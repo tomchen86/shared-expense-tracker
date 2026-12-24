@@ -288,6 +288,8 @@ export async function sendSnapshot(
 
 /** What the phone that joins a group checks and does as it takes its snapshot in. */
 export interface Joining {
+  /** The device identity that joins: nothing is asked for under another (SHARING-321.1). */
+  deviceId: string;
   /** Whether the snapshot is one to take in: asked once it is judged, before anything is written. */
   accepts: (snapshot: SyncSnapshot) => boolean;
   /** Runs in the transaction that takes the snapshot in, once it is in. */
@@ -368,6 +370,7 @@ async function downloadChunks(
       apiUrl,
       method: 'GET',
       path: chunkPath(envelope, index),
+      deviceId: joining?.deviceId,
     });
     if (!answer) return { outcome: 'no-answer' };
     if (answer.status !== 200 || !isSnapshotChunkResponse(answer.body))
@@ -428,6 +431,7 @@ async function downloadAndImport(
     apiUrl,
     path: `/groups/${groupId}/snapshot`,
     method: 'GET',
+    deviceId: joining?.deviceId,
   });
   if (!asked) return { outcome: 'no-answer' };
   let snapshotId: string | null = null;

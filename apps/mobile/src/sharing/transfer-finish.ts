@@ -14,6 +14,7 @@ import type { Database } from '../storage';
 import { notifyApplied } from '../sync/apply';
 import { deleteGroupKeys, makeReadOnlyCopy } from '../sync/read-only-copy';
 import { storeConfirmation } from '../sync/records';
+import { countTransfer, onceLoaded } from '../sync/replacements';
 import { recheckUnsentStamps } from '../sync/stamps';
 import {
   GIVE_UP_AFTER_MS,
@@ -64,33 +65,17 @@ function refusedForGood(status: number, said: unknown) {
 }
 
 const refusals = new WeakSet<Database>();
-const held = new WeakSet<Database>();
 
-/**
- * Shows that the shared groups were not moved, once for each refusal (SHARING-356.2).
- * While a move holds it, it waits until the move has gone back to the loaded app.
- */
+/** Shows that the shared groups were not moved, once for each refusal (SHARING-356.2). */
 export function showTransferRefusal(database: Database) {
-  if (held.has(database) || !refusals.delete(database)) return;
-  Alert.alert(
-    currentMessage('move.groupsFailed'),
-    currentMessage('move.groupsFailedBody'),
-    [{ text: currentMessage('common.ok') }],
-  );
-}
-
-/** Holds back a refusal's alert while `work` runs, and shows it afterwards. */
-export async function holdingTransferRefusal<T>(
-  database: Database,
-  work: () => Promise<T>,
-): Promise<T> {
-  held.add(database);
-  try {
-    return await work();
-  } finally {
-    held.delete(database);
-    showTransferRefusal(database);
-  }
+  onceLoaded(database, () => {
+    if (!refusals.delete(database)) return;
+    Alert.alert(
+      currentMessage('move.groupsFailed'),
+      currentMessage('move.groupsFailedBody'),
+      [{ text: currentMessage('common.ok') }],
+    );
+  });
 }
 
 /** Makes every ledger that waits a read-only copy for `reason`, and forgets its keys. */
@@ -126,14 +111,12 @@ async function finishOnce(
     await stopWaiting(database, ledgers, 'lapsed');
     return 'lapsed';
   }
-  if (identity?.status !== 'ready') return 'failed';
+  const keys = new Map<string, Uint8Array | undefined>();
+  for (const { groupId, epoch } of ledgers)
+    keys.set(groupId, await readGroupKey(groupId, epoch));
+  if (identity?.status !== 'ready' || [...keys.values()].includes(undefined))
+    return 'failed';
   const { deviceId } = identity;
-  const keys = new Map<string, Uint8Array>();
-  for (const { groupId, epoch } of ledgers) {
-    const key = await readGroupKey(groupId, epoch);
-    if (!key) return 'failed';
-    keys.set(groupId, key);
-  }
   /** The body, with the events as they are once their stamps are checked at `nowMs` (SHARING-504.1). */
   const bodyAsOf = async (nowMs: number) => {
     const moved = await database.transaction(async (tx) => {
@@ -181,6 +164,7 @@ async function finishOnce(
         group.events[0].id === ledgers[index].id,
     )
   ) {
+    countTransfer(database, 'done');
     await database.transaction(async (tx) => {
       for (const [index, ledger] of ledgers.entries()) {
         await storeConfirmation(tx, ledger.groupId, [

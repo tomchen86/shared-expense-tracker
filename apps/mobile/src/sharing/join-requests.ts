@@ -16,6 +16,7 @@ import type { Database, SqlExecutor } from '../storage';
 import { notifyApplied } from '../sync/apply';
 import { GIVE_UP_AFTER_MS, jsonIn } from '../sync/loop';
 import { deleteGroupKeys } from '../sync/read-only-copy';
+import { localDataReplacements } from '../sync/replacements';
 import { apiUrl } from './api-address';
 import { inDeviceTurn, sendApiRequest } from './api-request';
 import {
@@ -27,7 +28,17 @@ import {
 import { tellDoorbell } from './doorbell-signal';
 import type { InviteCredentials } from './invite-card';
 import { cannotUse, wentWrong } from './join-invite';
-import { discardJoinKeysForIdentityChange } from './join-keys';
+import { discardJoinKeysForIdentityChange, dropJoinKeys } from './join-keys';
+import { askAgain } from './join-questions';
+import {
+  REQUEST_PURPOSE as purpose,
+  fromStored,
+  requestByCode,
+  setState,
+  stateOf,
+  type RequestState,
+  type StoredJoinRequest,
+} from './own-requests';
 
 export interface JoinRequest extends InviteCredentials {
   /** Its place among the phone's requests, once it is stored. */
@@ -64,17 +75,6 @@ export interface EndedJoinRequest {
 
 export const connectAgain = 'common.offline';
 export const alreadyIn = 'join.member';
-const purpose = 'shared-expense/invite/request/v1';
-/** What a join request's key is derived for, and what its associated data starts with (SHARING-135.2). */
-export const REQUEST_PURPOSE = purpose;
-
-type StoredJoinRequest = Omit<JoinRequest, 'takeover'> & {
-  takeover: number | null;
-};
-
-function fromStored({ takeover, ...request }: StoredJoinRequest): JoinRequest {
-  return { ...request, ...(takeover === 1 && { takeover: true }) };
-}
 
 /** This phone's requests in the order they were stored, those that have ended too. */
 export async function listJoinRequests(db: SqlExecutor) {
@@ -99,17 +99,6 @@ export async function forgetEndedRequest(db: SqlExecutor, position: number) {
     'DELETE FROM join_requests WHERE position = ? AND code IS NULL',
     [position],
   );
-}
-
-export async function requestByCode(
-  db: SqlExecutor,
-  code: string,
-): Promise<JoinRequest | undefined> {
-  const [request] = await db.all<StoredJoinRequest>(
-    'SELECT * FROM join_requests WHERE code = ?',
-    [code],
-  );
-  return request && fromStored(request);
 }
 
 function encryptedBody(
@@ -200,6 +189,22 @@ const requestKey = (request: JoinRequest, deviceId: string) => [
   deviceId,
 ];
 
+/** Deletes a request that an answer has ended, with any keys that joining under its invite left. */
+const forget = (
+  db: Database,
+  request: JoinRequest,
+  deviceId: string,
+  state: RequestState,
+) =>
+  db.transaction(async (tx) => {
+    if (stateOf(db, request.code) !== state) return;
+    await tx.run(
+      `DELETE FROM join_requests WHERE ${sameRequest}`,
+      requestKey(request, deviceId),
+    );
+    await dropJoinKeys(tx, request.code).catch(() => undefined);
+  });
+
 /** Replace a lapsed identity in its device turn, after clearing the discarded requests' keys. */
 async function replaceLapsedJoinDevice(
   db: Database,
@@ -265,16 +270,33 @@ export type SendResult =
  * it retryable. `stored` is the request as the local data holds it, when `request` is to
  * replace what it chose (SHARING-212.2): the row changes once the API has the new content.
  */
-export async function sendJoinRequest(
-  ...args: Parameters<typeof sendOnce>
+export function sendJoinRequest(
+  db: Database,
+  request: JoinRequest,
+  userId: string,
+  isNew: boolean,
+  onStored: () => void,
+  stored: JoinRequest = request,
 ): Promise<SendResult> {
-  try {
-    return await sendOnce(...args);
-  } finally {
-    // A request the API took waits for approval, and keeps a connection, also after all
-    // the data was replaced (SHARING-393.2).
-    tellDoorbell(args[0], { kind: 'sent', code: args[1].code });
-  }
+  const { code } = request;
+  const earlier = stateOf(db, code);
+  // Another request than the one that was sent under this invite before (SHARING-521.1).
+  const state = isNew ? setState(db, code) : earlier;
+  state.sending = sendOnce(db, request, userId, isNew, onStored, stored, state)
+    .then((result) => {
+      // Nothing was stored, so the earlier one is the last again, unless the user has made
+      // yet another since.
+      if (result.kind === 'blocked' && stateOf(db, code) === state)
+        setState(db, code, earlier);
+      return result;
+    })
+    .finally(() => {
+      state.sending = undefined;
+      // A request the API took waits for approval, and keeps a connection, also after all
+      // the data was replaced (SHARING-393.2).
+      tellDoorbell(db, { kind: 'sent', code });
+    });
+  return state.sending;
 }
 
 async function sendOnce(
@@ -283,7 +305,8 @@ async function sendOnce(
   userId: string,
   isNew: boolean,
   onStored: () => void,
-  stored: JoinRequest = request,
+  stored: JoinRequest,
+  state: RequestState,
 ): Promise<SendResult> {
   let device: SigningDevice | undefined;
   try {
@@ -302,12 +325,17 @@ async function sendOnce(
     if (!(error instanceof SeedReadError))
       return { kind: 'blocked', message: wentWrong };
   }
-  if (isNew) {
-    try {
-      const saved = await db.run(
+  try {
+    const kept = await db.transaction(async (tx) => {
+      // A move may have cancelled it behind the screen that sends it again: sent, it could
+      // be approved with no request left here (SHARING-516.1).
+      if (!isNew) return requestByCode(tx, request.code);
+      // Not into other data than it was asked for on. The user ID need not tell: an import
+      // can have brought the old phone's before a move does.
+      const { changes } = await tx.run(
         `INSERT INTO join_requests (code, secret, groupName, name, memberId, takeover, copyGroupId)
          SELECT ?, ?, ?, ?, ?, ?, ? FROM local_identity, device_identity
-         WHERE userId = ? AND deviceId = COALESCE(?, deviceId)`,
+         WHERE userId = ? AND deviceId = COALESCE(?, deviceId) AND ? = ?`,
         [
           request.code,
           request.secret,
@@ -318,13 +346,16 @@ async function sendOnce(
           request.copyGroupId ?? null,
           userId,
           device?.deviceId ?? null,
+          state.replacements,
+          localDataReplacements(db),
         ],
       );
-      if (!saved.changes) return { kind: 'blocked', message: wentWrong };
-      onStored();
-    } catch {
-      return { kind: 'blocked', message: wentWrong };
-    }
+      return changes;
+    });
+    if (!kept) return { kind: 'blocked', message: wentWrong };
+    if (isNew) onStored();
+  } catch {
+    return { kind: 'blocked', message: wentWrong };
   }
   try {
     if (device) {
@@ -337,11 +368,19 @@ async function sendOnce(
       );
       const key = requestKey(stored, device.deviceId);
       if (result === 'confirmed') {
-        await db.run(
-          `UPDATE join_requests SET name = ?, memberId = ?, takeover = ?, sent = 1, outcome = NULL
-           WHERE ${sameRequest}`,
-          [request.name, request.memberId, request.takeover ? 1 : null, ...key],
-        );
+        // Checked as the write is queued: a later request takes this one's place before
+        // its own row is (SHARING-521.1).
+        if (stateOf(db, request.code) === state)
+          await db.run(
+            `UPDATE join_requests SET name = ?, memberId = ?, takeover = ?, sent = 1, outcome = NULL
+             WHERE ${sameRequest}`,
+            [
+              request.name,
+              request.memberId,
+              request.takeover ? 1 : null,
+              ...key,
+            ],
+          );
         return {
           kind: 'request',
           request: { ...request, sent: 1, outcome: null },
@@ -352,7 +391,7 @@ async function sendOnce(
       if (typeof result === 'object') {
         if (result.refused === 'already-a-member')
           return { kind: 'member', request };
-        await db.run(`DELETE FROM join_requests WHERE ${sameRequest}`, key);
+        await forget(db, stored, device.deviceId, state);
         return { kind: 'refused', message: refusalMessages[result.refused] };
       }
     }
@@ -368,22 +407,35 @@ export type CancelResult =
   /** The API will not cancel it: this phone is a member device, so it was approved (SHARING-143.2). */
   | { kind: 'member' };
 
-/** A confirmed DELETE is safe to repeat if removing its local row failed. */
-export async function cancelJoinRequest(
+/**
+ * A confirmed DELETE is safe to repeat if removing its local row failed. Whoever cancels
+ * a request that is being cancelled gets what that comes to (SHARING-525.1).
+ */
+export function cancelJoinRequest(
   db: Database,
   request: JoinRequest,
 ): Promise<CancelResult> {
-  try {
-    return await cancelOnce(db, request);
-  } finally {
-    // A cancelled request keeps no connection (SHARING-393.2).
-    tellDoorbell(db);
-  }
+  const { code } = request;
+  const state = stateOf(db, code);
+  state.cancelling ??= cancelOnce(db, request, state)
+    .finally(() => {
+      state.cancelling = undefined;
+      // A cancelled request keeps no connection (SHARING-393.2).
+      tellDoorbell(db);
+    })
+    .then((result) => {
+      // A member approved it first: the phone asks, and joins (SHARING-143.2, SHARING-517.1).
+      if (result.kind === 'member')
+        void askAgain(db, code).catch(() => undefined);
+      return result;
+    });
+  return state.cancelling;
 }
 
 async function cancelOnce(
   db: Database,
   request: JoinRequest,
+  state: RequestState,
 ): Promise<CancelResult> {
   const failed = (message: LabelKey): CancelResult => ({
     kind: 'failed',
@@ -405,10 +457,7 @@ async function cancelOnce(
       if (answer !== 'confirmed' && answer !== 'authorization-lost')
         return failed(wentWrong);
     }
-    await db.run(
-      `DELETE FROM join_requests WHERE ${sameRequest}`,
-      requestKey(request, identity.deviceId),
-    );
+    await forget(db, request, identity.deviceId, state);
     return { kind: 'cancelled' };
   } catch {
     return failed(wentWrong);

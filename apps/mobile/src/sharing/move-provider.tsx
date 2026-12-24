@@ -15,6 +15,7 @@ import {
 } from '@shared-expense/domain/crypto';
 import { exportedWhen, listed } from '../backup/use-backup';
 import { useLocalDatabase, useReloadLocalData } from '../shell';
+import { holdUntilLoaded } from '../sync/replacements';
 import type { LabelKey } from '../ui/i18n';
 import { currentLocale } from '../ui/i18n/current';
 import { message as currentMessage } from '../ui/i18n/provider';
@@ -26,7 +27,7 @@ import {
   type SendMoveFailure,
   type TransferSummary,
 } from './move';
-import { holdingTransferRefusal, showTransferRefusal } from './transfer-finish';
+import { showTransferRefusal } from './transfer-finish';
 
 // What Move to a New Phone keeps while the app runs (SHARING-340.2 to 385.1): how far a
 // move is, the pairing code and the digits the new phone shows, which are kept in memory
@@ -48,6 +49,7 @@ const RECEIVE_FAILURES: Record<ReceiveMoveFailure, [LabelKey, LabelKey]> = {
   newer: [UNABLE_TO_MOVE, 'move.newer'],
   stopped: [UNABLE_TO_MOVE, 'move.stoppedOld'],
   lost: [UNABLE_TO_MOVE, 'move.connectionLost'],
+  'not-cancelled': [UNABLE_TO_MOVE, CONNECT],
   'not-written': [UNABLE_TO_MOVE, 'move.unchanged'],
 };
 
@@ -200,8 +202,10 @@ export function MoveProvider({ children }: { children: ReactNode }) {
             groups,
             expenses,
           });
-        // A refusal to finish is told once the app is back as it loads (SHARING-356.2).
-        return holdingTransferRefusal(database, async () => {
+        // What there is to tell of the replacement is told once the app is back as it
+        // loads (SHARING-356.2, SHARING-520.1).
+        let loaded: (() => void) | undefined;
+        try {
           const result = await receiveMove(database, {
             showPairing: (pairing) => setStage({ at: 'qr', pairing }),
             showCode: (code) => setStage({ at: 'digits', code }),
@@ -214,7 +218,10 @@ export function MoveProvider({ children }: { children: ReactNode }) {
                     : { at: 'receiving', ...at },
               ),
             confirm: (summary) => confirmReplace(describe(summary)),
-            replaceLocalData: (replace) => database.transaction(replace),
+            replaceLocalData: (replace) => {
+              loaded = holdUntilLoaded(database);
+              return database.transaction(replace);
+            },
             cancelled,
           });
           if (result.outcome === 'cancelled') return;
@@ -223,9 +230,12 @@ export function MoveProvider({ children }: { children: ReactNode }) {
               const [title, body] = leaveFirst(result.groups);
               Alert.alert(title, body, [{ text: currentMessage('common.ok') }]);
             };
-          if (result.outcome !== 'failed') return reloadData();
+          if (result.outcome !== 'failed') return await reloadData();
           return () => alertFailure(...RECEIVE_FAILURES[result.reason]);
-        });
+        } finally {
+          loaded?.();
+          showTransferRefusal(database);
+        }
       }),
     [database, move, reloadData],
   );

@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { Alert, AppState } from 'react-native';
 import { useLocalDatabase, useLocalIdentity, useStartedOn } from '../shell';
+import { localDataReplacements } from '../sync/replacements';
 import type { InviteCredentials } from './invite-card';
 import { onInviteLink } from './invite-links';
 import { askJoinResult, type JoinResult } from './join-decisions';
@@ -28,7 +29,7 @@ import {
   type JoinCard,
   type JoinCopy,
 } from './join-invite';
-import { askWith, questionsOf } from './join-questions';
+import { askWith } from './join-questions';
 import {
   alreadyIn,
   cancelJoinRequest,
@@ -37,13 +38,13 @@ import {
   forgetEndedRequest,
   listJoinRequests,
   renewBeforeCopyConfirmation,
-  requestByCode,
   sendJoinRequest,
   type CancelResult,
   type EndedJoinRequest,
   type JoinRequest,
   type SendResult,
 } from './join-requests';
+import { requestByCode, stateOf } from './own-requests';
 import { offerNotifications, refreshPushToken } from './push-token';
 import { navigateToGroup, usePushTaps } from './use-push-taps';
 
@@ -94,10 +95,9 @@ export function useJoinGroup() {
   const [revision, changed] = useReducer((n: number) => n + 1, 0);
   // A fresh object identifies each opening, even when the same link is reopened.
   const active = useRef<InviteCredentials | undefined>(undefined);
-  const [sending] = useState(() => new Map<string, Promise<SendResult>>());
-  const [cancelling] = useState(() => new Map<string, Promise<CancelResult>>());
-  // Shared with the doorbell, which asks too (SHARING-393.2).
-  const asking = questionsOf(db);
+  // The questions whose answers this screen shows, also one that was on its way before an
+  // import started the screen again.
+  const [followed] = useState(() => new WeakSet<Promise<JoinResult>>());
   // The card each request's last question read, for the form that chooses again, or why
   // it read none. In memory only (SHARING-212.2).
   const [cards] = useState(() => new Map<string, JoinCard | CardUnread>());
@@ -177,40 +177,39 @@ export function useJoinGroup() {
    */
   const askAbout = useCallback(
     async (code: string, afterSend = false) => {
-      if (sending.has(code) || cancelling.has(code)) return;
-      let job = asking.get(code);
-      if (!job) {
-        // Before the question: a request that ends keeps its place, and loses its code.
-        const before = requestByCode(db, code).catch(() => undefined);
-        job = askJoinResult(db, code, {
-          // A card that was read stays, whatever a later question reads.
-          onCard: (card) => {
-            if (typeof card === 'object' || typeof cards.get(code) !== 'object')
-              cards.set(code, card);
-          },
-          onApproved: () => {
-            changed();
-            void before.then((request) => {
-              const link = active.current;
-              if (request && link?.code === code)
-                setPage({
-                  kind: 'approved',
-                  request: { ...request, outcome: 'approved' },
-                  link,
-                });
-            });
-          },
-        })
-          .catch((): JoinResult => ({ outcome: 'failed' }))
-          .finally(() => {
-            asking.delete(code);
-            changed();
+      const isBusy = () => {
+        const { sending, cancelling } = stateOf(db, code);
+        return Boolean(sending ?? cancelling);
+      };
+      if (isBusy()) return;
+      // Before the question: a request that ends keeps its place, and loses its code.
+      const before = requestByCode(db, code).catch(() => undefined);
+      const job = askJoinResult(db, code, {
+        // A card that was read stays, whatever a later question reads.
+        onCard: (card) => {
+          if (typeof card === 'object' || typeof cards.get(code) !== 'object')
+            cards.set(code, card);
+        },
+        onApproved: () => {
+          changed();
+          void before.then((request) => {
+            const link = active.current;
+            if (request && link?.code === code)
+              setPage({
+                kind: 'approved',
+                request: { ...request, outcome: 'approved' },
+                link,
+              });
           });
-        asking.set(code, job);
-        void job.then(async (asked) => {
+        },
+      });
+      const answered = job.catch((): JoinResult => ({ outcome: 'failed' }));
+      if (!followed.has(job)) {
+        followed.add(job);
+        void answered.then(async (asked) => {
+          changed();
           const link = active.current;
-          if (link?.code !== code || sending.has(code) || cancelling.has(code))
-            return;
+          if (link?.code !== code || isBusy()) return;
           if (asked.outcome === 'joined') {
             close();
             navigateToGroup({ id: asked.groupId, archived: 0 });
@@ -228,9 +227,9 @@ export function useJoinGroup() {
           }
         });
       }
-      await job;
+      await answered;
     },
-    [db, sending, cancelling, asking, cards, close, pageFor],
+    [db, followed, cards, close, pageFor],
   );
 
   // A question the doorbell asks shows here as this screen's own do (SHARING-393.2).
@@ -297,8 +296,11 @@ export function useJoinGroup() {
         return;
       active.current = link;
       // Capture an operation before the local reads in case its answer arrives during them.
-      const put = sending.get(link.code);
-      const del = cancelling.get(link.code);
+      const {
+        sending: put,
+        cancelling: del,
+        replacements,
+      } = stateOf(db, link.code);
       // A card opens on its request at once, as the card shows it; what the local data
       // holds replaces it below.
       setPage((previous) =>
@@ -323,11 +325,14 @@ export function useJoinGroup() {
           request: saved,
           link,
         };
-        if (put) {
+        // What is on its way for a request that went with the data it was in says nothing
+        // of this link (SHARING-521.1).
+        const gone = !saved && replacements !== localDataReplacements(db);
+        if (put && !gone) {
           setPage({ kind: 'sending' });
           await showSendResult(link, put, stored);
-        } else if (del) {
-          if (stored) setPage(stored);
+        } else if (del && stored) {
+          setPage(stored);
           await showCancelResult(link, del);
         } else if (saved) {
           setPage(pageFor(saved, link));
@@ -339,17 +344,7 @@ export function useJoinGroup() {
           setPage({ kind: 'notice', message: wentWrong, retry: true, link });
       }
     },
-    [
-      db,
-      sending,
-      cancelling,
-      close,
-      read,
-      pageFor,
-      askAbout,
-      showSendResult,
-      showCancelResult,
-    ],
+    [db, close, read, pageFor, askAbout, showSendResult, showCancelResult],
   );
 
   useEffect(() => {
@@ -411,15 +406,13 @@ export function useJoinGroup() {
     from: Extract<Page, { kind: 'form' | 'request' }>,
     request: JoinRequest,
   ) {
-    if (
-      active.current !== from.link ||
-      sending.has(request.code) ||
-      cancelling.has(request.code)
-    )
-      return;
     const { link } = from;
     const stored = from.kind === 'form' ? from.again : from.stored;
     const isNew = from.kind === 'form' && !stored;
+    const { sending, cancelling, replacements } = stateOf(db, request.code);
+    // A new request waits for nothing about one that went with the data it was in.
+    const gone = isNew && replacements !== localDataReplacements(db);
+    if (active.current !== link || (!gone && (sending || cancelling))) return;
     setPage(
       from.kind === 'form' ? { ...from, preparing: true } : { kind: 'sending' },
     );
@@ -430,12 +423,8 @@ export function useJoinGroup() {
       isNew,
       changed,
       stored,
-    ).finally(() => {
-      sending.delete(request.code);
       // Renewal can remove other request cards even when this draft could not be sent.
-      changed();
-    });
-    sending.set(request.code, job);
+    ).finally(changed);
     // The API will not take it from a member device: it may have been approved meanwhile.
     void job.then((result) => {
       if (result.kind === 'member') void askAbout(request.code, true);
@@ -446,7 +435,7 @@ export function useJoinGroup() {
   }
 
   function askToCancel(link: InviteCredentials, request: JoinRequest) {
-    if (active.current !== link || cancelling.has(request.code)) return;
+    if (active.current !== link || stateOf(db, request.code).cancelling) return;
     Alert.alert(
       currentMessage('join.cancelTitle'),
       currentMessage('join.cancelWarning'),
@@ -456,25 +445,9 @@ export function useJoinGroup() {
           text: currentMessage('join.cancel'),
           style: 'destructive',
           onPress: () => {
-            if (
-              active.current !== link ||
-              sending.has(request.code) ||
-              cancelling.has(request.code)
-            )
-              return;
-            const job = cancelJoinRequest(db, request)
-              .then((result) => {
-                if (result.kind === 'cancelled') changed();
-                return result;
-              })
-              .finally(() => {
-                cancelling.delete(request.code);
-              });
-            cancelling.set(request.code, job);
-            // A member approved it first: the phone asks, and joins (SHARING-143.2).
-            void job.then((result) => {
-              if (result.kind === 'member') void askAbout(request.code);
-            });
+            const { sending, cancelling } = stateOf(db, request.code);
+            if (active.current !== link || sending || cancelling) return;
+            const job = cancelJoinRequest(db, request).finally(changed);
             void showCancelResult(link, job);
           },
         },

@@ -30,6 +30,7 @@ import { getRandomValues } from 'expo-crypto';
 import type { Database, SqlExecutor } from '../storage';
 import { syncGroup } from '../sync/loop';
 import { sharedGroup, writeLocalChange } from '../sync/records';
+import { countTransfer } from '../sync/replacements';
 import { applyRoster } from '../sync/roster';
 import { GIVE_UP_AFTER_MS, jsonIn, readGroupKey } from '../sync/transport';
 import { apiUrl } from './api-address';
@@ -41,7 +42,12 @@ import {
 } from './device-identity';
 import { deleteGroupKey, storeGroupKey } from './group-key';
 import { keysOfJoinsUnderWay } from './join-keys';
-import { renewBeforeCopyConfirmation } from './join-requests';
+import {
+  cancelJoinRequest,
+  connectAgain,
+  renewBeforeCopyConfirmation,
+} from './join-requests';
+import { fromStored, stateOf, type StoredJoinRequest } from './own-requests';
 import { openSignedSocket } from './signed-socket';
 import { finishTransfer, type FinishOutcome } from './transfer-finish';
 
@@ -69,7 +75,7 @@ export interface ReceiveMoveSteps {
   showCode(code: string): void;
   /** Asks the user whether the bundle's data may replace this phone's (SHARING-351.2). */
   confirm(summary: TransferSummary): Promise<boolean>;
-  /** Runs the replacement in one transaction of the phone's database (SHARING-352.3). */
+  /** Runs the replacement in one transaction of the phone's database (SHARING-352.4). */
   replaceLocalData(
     replace: (transaction: SqlExecutor) => Promise<void>,
   ): Promise<void>;
@@ -99,6 +105,8 @@ export type ReceiveMoveFailure =
   | 'stopped'
   /** The connection closed, or the old phone did not answer in time. */
   | 'lost'
+  /** No answer to the request that cancels a request to join (SHARING-518.1). */
+  | 'not-cancelled'
   | 'not-written';
 
 /** What became of receiving a move (SHARING-348.2 to 356.2). */
@@ -113,7 +121,8 @@ export type ReceiveMoveResult =
   | { outcome: 'cancelled' }
   /**
    * Nothing was written: the phone is in these shared ledgers, oldest first, which the data
-   * would remove from it (SHARING-394.1).
+   * would remove from it (SHARING-394.1), or a member has just approved it for the one
+   * named (SHARING-517.1).
    */
   | { outcome: 'member'; groups: string[] }
   /** Nothing was written. */
@@ -631,7 +640,48 @@ async function sendThrough(
 // The new phone's side
 
 /**
- * In the transaction that replaces the local data (SHARING-352.3, SHARING-353.1): keeps
+ * The first of this phone's requests whose approval could take over a member, or would by
+ * what the API may have of it (SHARING-516.1).
+ */
+async function requestToCancel(db: SqlExecutor) {
+  const [request] = await db.all<StoredJoinRequest>(
+    `SELECT * FROM join_requests WHERE takeover = 1 OR outcome = 'choose-again'
+     ORDER BY position LIMIT 1`,
+  );
+  return request && fromStored(request);
+}
+
+/**
+ * Cancels them one after another, each once what is on its way about it has a result,
+ * however long that takes (SHARING-525.1). Resolves with how the move ends when one is
+ * not cancelled.
+ */
+async function cancelRequests(
+  database: Database,
+): Promise<ReceiveMoveResult | undefined> {
+  for (
+    let request = await requestToCancel(database);
+    request;
+    request = await requestToCancel(database)
+  ) {
+    const { sending } = stateOf(database, request.code);
+    if (sending) {
+      await sending;
+      continue;
+    }
+    const cancelled = await cancelJoinRequest(database, request);
+    // A member has approved it (SHARING-517.1).
+    if (cancelled.kind === 'member')
+      return { outcome: 'member', groups: [request.groupName] };
+    if (cancelled.kind === 'failed')
+      return failed(
+        cancelled.message === connectAgain ? 'not-cancelled' : 'not-written',
+      );
+  }
+}
+
+/**
+ * In the transaction that replaces the local data (SHARING-352.4, SHARING-353.1): keeps
  * this phone's device identity, drops the old phone's join requests, and makes each
  * shared ledger this device's, waiting to finish the transfer with the roster event that
  * says this phone stands for you.
@@ -761,8 +811,7 @@ async function receiveThrough(
       : undefined;
   if (!isTransferExpiryResponse(opening)) return failed('error');
   const device = await ensureDevice(database).catch(() => 'lost' as const);
-  const own = await readStoredDevice(database);
-  if (device === 'lost' || !own) return failed('error');
+  if (device === 'lost') return failed('error');
   // A connection that opens after a Cancel is closed at once.
   const room = await unlessCancelled(
     steps.cancelled,
@@ -908,23 +957,38 @@ async function receiveThrough(
     groups = await memberOf();
     if (groups.length > 0) return end({ outcome: 'member', groups });
     steps.progress?.('finishing');
+    const stopped = await cancelRequests(database);
+    if (stopped) return end(stopped);
 
-    // The keys come first: replaced data never lacks them (SHARING-352.3).
+    // The keys come first: replaced data never lacks them (SHARING-352.4).
     try {
       for (const { groupId, epoch, key } of bundle.keys)
         await storeGroupKey(groupId, epoch, key);
+      let own: Awaited<ReturnType<typeof readStoredDevice>>;
       await files.replaceWithExportFile(
         database,
         path,
-        // Asked once more where no join can come between the answer and the replacement
-        // (SHARING-503.1).
+        // Asked once more where nothing can come between the answer and the replacement:
+        // no join (SHARING-503.1), no request (SHARING-518.1), and none of what ends a
+        // join and deletes its keys.
         (replace) =>
           steps.replaceLocalData(async (tx) => {
-            if ((await sharedLedgersIn(tx)).length > 0)
-              throw new Error('In a shared ledger since Replace was pressed');
+            own = await readStoredDevice(tx);
+            if (
+              own?.deviceId !== device.deviceId ||
+              (await sharedLedgersIn(tx)).length > 0 ||
+              (await requestToCancel(tx))
+            )
+              throw new Error('Not as it was when Replace was pressed');
+            for (const { groupId, epoch } of bundle.keys)
+              if (!(await readGroupKey(groupId, epoch)))
+                throw new Error('A join has deleted a key of the move');
             await replace(tx);
           }),
-        (tx) => takeOver(tx, own, device.boxKey, transferId),
+        async (tx) => {
+          await takeOver(tx, own!, device.boxKey, transferId);
+          countTransfer(database, 'replaced');
+        },
       );
     } catch {
       // Whatever stopped it, a ledger the phone has joined since keeps its keys, and a join

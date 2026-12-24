@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useLocalDatabase, useReplaceLocalData } from '../shell';
 import { pickFile, removePath } from '../storage/expo-files';
+import { holdUntilLoaded } from '../sync/replacements';
 import { formatDay, shortTime } from '../ui/i18n/formats';
 import { translate, type Translate } from '../ui/i18n';
 import { currentLocale } from '../ui/i18n/current';
@@ -126,8 +127,13 @@ export function useBackup() {
       );
       return;
     }
-    if (await confirmReplace(describe(summary, currentLocale())))
+    if (!(await confirmReplace(describe(summary, currentLocale())))) return;
+    const loaded = holdUntilLoaded(database);
+    try {
       await importData(database, file, replaceLocalData);
+    } finally {
+      loaded();
+    }
   }
 
   return {

@@ -1,0 +1,483 @@
+import { ActionSheetIOS, Alert } from 'react-native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
+import {
+  alertsShown,
+  dataIn,
+  exportData,
+  importFile,
+  pressAlertButton,
+  removePhones,
+  resetPhones,
+  type Phone,
+} from '../acceptance/backup-app';
+import { isOpen } from '../acceptance/group-details-app';
+import { resetPhone } from '../acceptance/ledger-expense-app';
+import { leaveAndComeBack } from '../acceptance/ledger-list-period-app';
+import {
+  API,
+  T,
+  apiAnswersNext,
+  apiRefusesNext,
+  mistakes,
+  received,
+  removeWorld,
+  resetWorld,
+  roomsAre,
+} from '../acceptance/sharing-app';
+import { startDecisionApi } from '../acceptance/sharing-decision-app';
+import {
+  keepAnswersBack,
+  secondsPass,
+  startInviteApi,
+} from '../acceptance/sharing-invite-app';
+import { forgetLinks } from '../acceptance/sharing-invite-link-app';
+import {
+  BRISBANE_LINK,
+  CODE_A,
+  TITLE,
+  WAITING,
+  WENT_WRONG,
+  brisbaneInvites,
+  brisbaneInvitesWithTwoPhones,
+  cancellations,
+  isCancelling,
+  isSending,
+  joinLines,
+  joined,
+  openLink,
+  pressInJoin,
+  requestCard,
+  send,
+  sendings,
+} from '../acceptance/sharing-join-app';
+import {
+  asked,
+  closeJoin,
+  memberApproves,
+  memberRemovesThePhone,
+} from '../acceptance/sharing-outcome-app';
+import { apiTakesPushTokens, resetPush } from '../acceptance/sharing-push-app';
+import { startRemovalApi } from '../acceptance/sharing-removal-app';
+import {
+  FINISHING,
+  REPLACE,
+  SHOW,
+  alertNumber,
+  danaSendsData,
+  danasBundle,
+  finishes,
+  isFinish,
+  moveLines,
+  noNetworkFor,
+  openMove,
+  pressInMove,
+  qrCodes,
+  roomMistakes,
+  startNewPhone,
+  startTransferApi,
+  until,
+} from '../acceptance/sharing-transfer-app';
+import {
+  fakePhoneAppearance,
+  fakeReduceTransparency,
+  settle,
+} from '../acceptance/shell-appearance-app';
+import { tapTab } from '../acceptance/shell-tabs-app';
+import { REQUESTS, roomTells } from '../acceptance/sync-doorbell-app';
+import { startEventApi } from '../acceptance/sync-screens-app';
+
+// How the screens of the new phone meet a request to join that is under way when all its
+// data is replaced, beyond the acceptance tests of docs/specs/sharing/spec.md: how long a
+// move waits, what Join Group may still do while the move goes on, and what it shows of a
+// join that an import did not end. The phone and the API are those of
+// sharing-transfer-receive.test.tsx.
+
+/** What an import's last statement, which takes the file off the app's connection, waits for. */
+let mockDetaches: Promise<void> | undefined;
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: async () => {
+    const database = await jest
+      .requireActual<typeof import('../acceptance/backup-app')>(
+        '../acceptance/backup-app',
+      )
+      .openPhoneDatabase();
+    return {
+      ...database,
+      exec: async (sql: string) => {
+        if (sql.startsWith('DETACH')) await mockDetaches;
+        return database.exec(sql);
+      },
+    };
+  },
+}));
+
+jest.mock(
+  '../../src/storage/expo-files',
+  () =>
+    jest.requireActual<typeof import('../acceptance/backup-app')>(
+      '../acceptance/backup-app',
+    ).phoneFiles,
+);
+
+jest.mock('expo-localization', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('../acceptance/ledger-expense-app')>(
+      '../acceptance/ledger-expense-app',
+    );
+  return {
+    ...jest.requireActual<object>('expo-localization'),
+    getLocales: () => phone().phoneLocales(),
+    getCalendars: () => phone().phoneCalendars(),
+    useLocales: () => phone().phoneLocales(),
+    useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+jest.mock(
+  'expo-secure-store',
+  () =>
+    jest.requireActual<typeof import('../acceptance/sharing-app')>(
+      '../acceptance/sharing-app',
+    ).secureStore,
+  { virtual: true },
+);
+
+jest.mock(
+  'expo-crypto',
+  () =>
+    jest.requireActual<typeof import('../acceptance/sharing-app')>(
+      '../acceptance/sharing-app',
+    ).randomSource,
+  { virtual: true },
+);
+
+jest.mock(
+  '../../src/sharing/push',
+  () =>
+    jest.requireActual<typeof import('../acceptance/sharing-push-app')>(
+      '../acceptance/sharing-push-app',
+    ).pushStandIn,
+);
+
+jest.mock(
+  'expo-camera',
+  () =>
+    jest.requireActual<typeof import('../acceptance/sharing-transfer-app')>(
+      '../acceptance/sharing-transfer-app',
+    ).camera,
+  { virtual: true },
+);
+
+jest.mock(
+  'expo-keep-awake',
+  () =>
+    jest.requireActual<typeof import('../acceptance/sharing-transfer-app')>(
+      '../acceptance/sharing-transfer-app',
+    ).keepAwake,
+  { virtual: true },
+);
+
+const apiUrlBefore = process.env.EXPO_PUBLIC_API_URL;
+
+beforeEach(() => {
+  mockDetaches = undefined;
+  jest.clearAllMocks();
+  jest.useFakeTimers({ now: T });
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  jest
+    .spyOn(ActionSheetIOS, 'showActionSheetWithOptions')
+    .mockImplementation(() => undefined);
+  resetPhones();
+  resetPhone();
+  resetWorld();
+  startEventApi();
+  startDecisionApi();
+  startRemovalApi();
+  startTransferApi();
+  resetPush({ permission: 'denied' });
+  apiTakesPushTokens();
+  forgetLinks();
+  process.env.EXPO_PUBLIC_API_URL = API;
+  fakePhoneAppearance('light');
+  fakeReduceTransparency(false);
+});
+
+afterEach(async () => {
+  const wrong = [...mistakes(), ...roomMistakes()];
+  jest.restoreAllMocks();
+  if (apiUrlBefore === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+  else process.env.EXPO_PUBLIC_API_URL = apiUrlBefore;
+  await removePhones();
+  await removeWorld();
+  expect(wrong).toEqual([]);
+});
+
+/** The names of the groups in the phone's local data. */
+const groupsOn = (phone: Phone) =>
+  dataIn(phone.database).groups.map(
+    (row) => (JSON.parse(row) as { name: string }).name,
+  );
+
+/**
+ * The new phone shows its QR code, and Join Group asks to take over Casey in Brisbane;
+ * once `asks` has run, Join Group is closed and Dana's data, which has Osaka, comes in:
+ * the app asks whether to replace what is on this phone.
+ */
+async function asksWhetherToReplace(asks: () => Promise<unknown>) {
+  roomsAre('open');
+  const dana = await danasBundle({
+    shared: { Osaka: ['Taylor', 'Casey', 'Blake'] },
+  });
+  const { phone } = await startNewPhone({ name: 'Sam' });
+  startInviteApi();
+  brisbaneInvitesWithTwoPhones();
+  await openMove();
+  await pressInMove(SHOW);
+  await waitFor(() => expect(qrCodes()).toHaveLength(1));
+  await openLink(BRISBANE_LINK);
+  await pressInJoin(joined('Casey'));
+  await asks();
+  await closeJoin();
+  const before = alertsShown().length;
+  await danaSendsData(dana);
+  expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+  return { phone, before: before + 1 };
+}
+
+const isAsking = ({ method, path }: { method: string; path: string }) =>
+  method === 'GET' && /^\/invites\/[^/]+\/request$/.test(path);
+
+const isSnapshot = ({ method, path }: { method: string; path: string }) =>
+  method === 'GET' && /^\/groups\/[^/]+\/snapshots\//.test(path);
+
+const TOO_MANY = (retryAfterMs: number) => ({
+  error: 'too-many-requests',
+  retryAfterMs,
+});
+
+test('a move waits for the sending of a takeover as long as it takes, here three minutes, and cancels the request only then', async () => {
+  let first!: () => Promise<void>;
+  const { phone, before } = await asksWhetherToReplace(async () => {
+    apiRefusesNext(isSending, TOO_MANY(60_000));
+    // The API takes 55 seconds to say to wait, and never answers the sending after that.
+    first = keepAnswersBack(
+      (each) => isSending(each) && sendings().length === 1,
+    );
+    keepAnswersBack((each) => isSending(each) && sendings().length === 2);
+    await pressInJoin('Send Request');
+  });
+  await pressAlertButton('Replace');
+  await secondsPass(55);
+  await first();
+
+  await secondsPass(115);
+
+  expect(sendings()).toHaveLength(2);
+  expect(moveLines()).toContain(FINISHING);
+  expect(cancellations()).toEqual([]);
+  expect(finishes()).toEqual([]);
+  await secondsPass(10);
+  await waitFor(() => expect(finishes()).toHaveLength(1));
+  expect(cancellations()).toHaveLength(1);
+  await waitFor(() => expect(groupsOn(phone)).toEqual(['Osaka']));
+  expect(alertsShown()).toHaveLength(before);
+});
+
+test('a move cancels nothing once the API has refused the takeover that it waited for', async () => {
+  let refused!: () => Promise<void>;
+  const { phone, before } = await asksWhetherToReplace(async () => {
+    apiAnswersNext(isSending, 409, JSON.stringify({ error: 'requests-full' }));
+    refused = keepAnswersBack(isSending);
+    await pressInJoin('Send Request');
+  });
+  await pressAlertButton('Replace');
+  await settle();
+  expect(moveLines()).toContain(FINISHING);
+
+  await refused();
+
+  await waitFor(() => expect(groupsOn(phone)).toEqual(['Osaka']));
+  expect(cancellations()).toEqual([]);
+  expect(alertsShown()).toHaveLength(before);
+});
+
+test('a move waits while the user’s own cancellation is to be sent again later, and goes by what that one comes to', async () => {
+  const { phone, before } = await asksWhetherToReplace(async () => {
+    await send();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+    apiRefusesNext(isCancelling, TOO_MANY(30_000));
+    await pressInJoin('Cancel Request');
+    await pressAlertButton('Cancel Request');
+    await until(() => cancellations().length > 0, 'the cancellation');
+  });
+  await pressAlertButton('Replace');
+
+  await secondsPass(25);
+
+  expect(moveLines()).toContain(FINISHING);
+  expect(cancellations()).toHaveLength(1);
+  expect(finishes()).toEqual([]);
+  await secondsPass(10);
+  await waitFor(() => expect(finishes()).toHaveLength(1));
+  // The refused one and the one sent again are the user's: the move sent none.
+  expect(cancellations()).toHaveLength(2);
+  await waitFor(() => expect(groupsOn(phone)).toEqual(['Osaka']));
+  expect(alertsShown()).toHaveLength(before);
+});
+
+test('Try Again sends nothing for a request that the move has cancelled behind Join Group, though the move is not over', async () => {
+  let online!: () => void;
+  const { phone } = await asksWhetherToReplace(async () => {
+    online = noNetworkFor(isSending);
+    await send();
+  });
+  online();
+  // Opened from elsewhere while the app asks, so it is there before the move cancels.
+  await openLink(BRISBANE_LINK);
+  const finished = keepAnswersBack(isFinish);
+  await pressAlertButton('Replace');
+  await until(() => finishes().length > 0, 'the request that finishes');
+  expect(cancellations()).toHaveLength(1);
+
+  await pressInJoin('Try Again');
+
+  await waitFor(() =>
+    expect(alertsShown().at(-1)).toEqual([
+      'Unable to Send Request',
+      WENT_WRONG,
+    ]),
+  );
+  expect(sendings()).toEqual([]);
+  await finished();
+  await waitFor(() => expect(groupsOn(phone)).toEqual(['Osaka']));
+  expect(sendings()).toEqual([]);
+});
+
+test('Join Group opens the group when a join that an import did not end has ended, though it was opened only after the import', async () => {
+  roomsAre('open');
+  const { phone } = await startNewPhone({ name: 'Sam' });
+  startInviteApi();
+  brisbaneInvites();
+  await openLink(BRISBANE_LINK);
+  await send();
+  await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+  await closeJoin();
+  await tapTab('Settings');
+  const exported = await exportData();
+  memberApproves();
+  const snapshotComes = keepAnswersBack(isSnapshot);
+  await roomTells(CODE_A, REQUESTS);
+  await until(() => received().some(isSnapshot), 'the snapshot');
+  await importFile(exported.copy);
+  await tapTab('Groups');
+  await fireEvent.press(requestCard('Brisbane')!);
+  await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+
+  await snapshotComes();
+
+  await waitFor(() => expect(groupsOn(phone)).toEqual(['Brisbane']));
+  await waitFor(() => expect(isOpen(TITLE)).toBe(false));
+  expect(isOpen('Brisbane')).toBe(true);
+});
+
+test('the phone says that it has not joined only once the import is over', async () => {
+  roomsAre('open');
+  await startNewPhone({ name: 'Sam' });
+  // The file is from before the phone had a device identity.
+  const exported = await exportData();
+  startInviteApi();
+  brisbaneInvites();
+  await openLink(BRISBANE_LINK);
+  await send();
+  await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+  await closeJoin();
+  await tapTab('Settings');
+  memberApproves();
+  const snapshotComes = keepAnswersBack(isSnapshot);
+  await roomTells(CODE_A, REQUESTS);
+  await until(() => received().some(isSnapshot), 'the snapshot');
+  // The app shows the new data already while the import's last statement takes its time.
+  let detach!: () => void;
+  mockDetaches = new Promise((resolve) => {
+    detach = resolve;
+  });
+  await importFile(exported.copy);
+  const before = alertsShown().length;
+
+  await snapshotComes();
+  await settle();
+
+  expect(alertsShown()).toHaveLength(before);
+  detach();
+  await waitFor(() => expect(alertsShown()).toHaveLength(before + 1));
+  expect(alertsShown().at(-1)?.[0]).toBe('Unable to Join Group');
+});
+
+test('the same link asks for a new request after an import, though the one sent before it has no answer yet', async () => {
+  roomsAre('open');
+  await startNewPhone({ name: 'Sam' });
+  const exported = await exportData();
+  startInviteApi();
+  brisbaneInvites();
+  await openLink(BRISBANE_LINK);
+  const first = keepAnswersBack(
+    (each) => isSending(each) && sendings().length === 1,
+  );
+  await pressInJoin('Send Request');
+  await closeJoin();
+  await tapTab('Settings');
+  await importFile(exported.copy);
+
+  await openLink(BRISBANE_LINK);
+  await send();
+
+  await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+  expect(sendings()).toHaveLength(2);
+  await first();
+  expect(joinLines()[0]).toBe(WAITING);
+});
+
+test('a request that an answer ends shows as declined, with no alert, though an import has replaced the data since the question', async () => {
+  roomsAre('open');
+  const { phone } = await startNewPhone({ name: 'Sam' });
+  startInviteApi();
+  brisbaneInvites();
+  await openLink(BRISBANE_LINK);
+  await send();
+  await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+  await closeJoin();
+  const online = noNetworkFor(({ path }) =>
+    /^\/groups\/.*\/snapshot$/.test(path),
+  );
+  memberApproves();
+  await roomTells(CODE_A, REQUESTS);
+  await waitFor(() =>
+    expect(dataIn(phone.database).join_requests).toEqual([
+      expect.stringContaining('"approved"'),
+    ]),
+  );
+  online();
+  await tapTab('Settings');
+  const exported = await exportData();
+  memberRemovesThePhone();
+  const answered = keepAnswersBack(isAsking);
+  const from = asked().length;
+  await leaveAndComeBack();
+  await until(() => asked().length > from, 'the question');
+  const before = alertsShown().length;
+  await importFile(exported.copy);
+  const shown = alertsShown().length;
+
+  await answered();
+
+  await waitFor(() =>
+    expect(dataIn(phone.database).join_requests).toEqual([
+      expect.stringContaining('"declined"'),
+    ]),
+  );
+  await settle();
+  // The import's own question is the one alert since.
+  expect(shown).toBe(before + 1);
+  expect(alertsShown()).toHaveLength(shown);
+});

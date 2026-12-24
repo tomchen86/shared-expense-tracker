@@ -186,19 +186,22 @@ module.exports = {
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
     './apps/mobile/src/sharing/join-form.tsx': { branches: 94.23 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-requests.ts': { branches: 94.52 },
+    './apps/mobile/src/sharing/join-requests.ts': { branches: 95.18 },
+    './apps/mobile/src/sharing/own-requests.ts': { branches: 100 },
     './apps/mobile/src/sharing/refresh-invite-card.ts': { branches: 96.87 },
-    './apps/mobile/src/sharing/use-join-group.ts': { branches: 91.7 },
+    './apps/mobile/src/sharing/use-join-group.ts': { branches: 92.3 },
     './apps/mobile/src/sync/invites.ts': { branches: 75 },
     // Admitting a phone (ADR-0039): the roster, the API's four requests about a join request,
-    // and what the member's phone and the applicant's phone do with them. No acceptance test
-    // takes the API's address or the phone's identity away in the middle of an approval, makes
-    // an applicant's name too long for an event, or holds a request's row down.
+    // and what the member's phone and the applicant's phone do with them, also when the
+    // applicant's data is replaced meanwhile. No acceptance test takes the API's address or
+    // the phone's identity away in the middle of an approval, makes an applicant's name too
+    // long for an event, or holds a request's row down.
     './packages/domain/src/api/join-decisions.ts': { branches: 100 },
     './apps/api/src/sharing/decision-routes.ts': { branches: 100 },
     './apps/api/src/sharing/join-decisions.ts': { branches: 100 },
     './apps/mobile/src/sync/roster.ts': { branches: 100 },
-    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.45 },
+    './apps/mobile/src/sharing/join-decisions.ts': { branches: 95.49 },
+    './apps/mobile/src/sharing/replaced-while-joining.ts': { branches: 100 },
     './apps/mobile/src/sharing/received-requests.ts': { branches: 97.05 },
     './apps/mobile/src/groups/join-requests.tsx': { branches: 95 },
     // The event API: what stores a shared ledger's events, numbers them and hands them
@@ -295,9 +298,9 @@ module.exports = {
     './apps/api/src/sharing/transfer-routes.ts': { branches: 100 },
     './apps/api/src/sharing/transfer-room.ts': { branches: 100 },
     './apps/api/src/node-room.ts': { branches: 81.25 },
-    './apps/mobile/src/sharing/move.ts': { branches: 94.33 },
+    './apps/mobile/src/sharing/move.ts': { branches: 94.89 },
     './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
-    './apps/mobile/src/sharing/transfer-finish.ts': { branches: 90 },
+    './apps/mobile/src/sharing/transfer-finish.ts': { branches: 92.1 },
     './apps/mobile/src/sharing/move-provider.tsx': { branches: 88.23 },
     './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
     './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
