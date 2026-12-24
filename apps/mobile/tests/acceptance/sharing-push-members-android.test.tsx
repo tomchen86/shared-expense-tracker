@@ -1,6 +1,19 @@
-import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { pressInListDialog } from './android-dialog-app';
-import { GROUP_ACTIONS, alertsShown, membersShown } from './group-details-app';
+import {
+  GROUP_ACTIONS,
+  alertsShown,
+  memberField,
+  membersShown,
+  openMemberField,
+  screenForBar,
+} from './group-details-app';
 import {
   fillForm,
   openNewExpense,
@@ -29,13 +42,14 @@ import {
   selectedTab,
   tab,
   tapTab,
+  titleOfBar,
 } from './shell-tabs-app';
 import { eachTestGetsAPhone, showMembers } from './sync-app';
 import { startEventApi } from './sync-screens-app';
 
 // Runs on Android only (apps/mobile/jest.config.cjs), as sharing-push-members.test.tsx does
-// on iOS: a tap on a notification of a request to join while Members is open on the Groups
-// tab and the user is on another one, which only Android's tab bar lets a user do.
+// on iOS: a tap on a notification while Members is open on the Groups tab and the user is on
+// another one, or in a form over the tabs, which only Android's tab bar lets a user do.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
@@ -117,14 +131,17 @@ const DANA_ROW = `Dana, ${NEW_MEMBER}`;
 
 const titles = (name = 'Groups') => navigationBarTitles(tab(name));
 
-/** The user taps the notification of a request to join `groupId`; a second passes, in which every screen has opened or closed. */
-async function tapsJoinRequest(groupId: string) {
-  await tapsNotification({ kind: 'join-request', groupId });
+/** The user taps the notification with this data; a second passes, in which every screen has opened or closed. */
+async function taps(data: { kind: string; groupId: string }) {
+  await tapsNotification(data);
   await act(async () => {
     await jest.advanceTimersByTimeAsync(1_000);
   });
   await settle();
 }
+
+const tapsJoinRequest = (groupId: string) =>
+  taps({ kind: 'join-request', groupId });
 
 describe('SHARING-510.1', () => {
   test.each(['Expenses', 'Settings'])(
@@ -186,28 +203,84 @@ describe('SHARING-511.1', () => {
     expect(titles('Expenses')).toEqual(['Expenses', 'Brisbane']);
   });
 
-  test("[SHARING-511.1] with the group's Members open on the Groups tab and New Expense over the tabs, a tap opens the group's screen and Members over the form, and going back shows what was typed, with nothing asking to discard it", async () => {
-    const { brisbane } = await startWithInvite();
-    await showMembers('Brisbane');
-    await tapTab('Expenses');
-    await openNewExpense();
-    await fillForm({ title: 'Taxi' });
+  describe('with New Expense over the tabs', () => {
+    /** The titles of the screens over the form, when it is open. */
     const overTheForm = () => {
       const all = navigationBarTitles();
+      expect(all).toContain('New Expense');
       return all.slice(all.indexOf('New Expense') + 1);
     };
 
-    await tapsJoinRequest(brisbane);
+    /** The names typed in every open Members, also in one under the form, which counts as hidden. */
+    const namesTyped = () =>
+      screen
+        .queryAllByLabelText('Member name', { includeHiddenElements: true })
+        .map((field) => field.props.value as string);
 
-    expect(overTheForm().join(' > ')).toContain('Brisbane > Members');
-    expect(alertsShown()).toEqual([]);
-    await pressBack();
-    expect(overTheForm()).toContain('Brisbane');
-    expect(overTheForm()).not.toContain('Members');
-    await pressBack();
-    expect(overTheForm()).toEqual([]);
-    expect(titleField().props.value).toBe('Taxi');
-    expect(titles()).toEqual(['Groups', 'Brisbane']);
-    expect(alertsShown()).toEqual([]);
+    /** Starts to add a member in the Members over the form. */
+    async function typesOverTheForm(name: string) {
+      const bars = navigationBars().filter(
+        (bar) => titleOfBar(bar) === 'Members',
+      );
+      const members = within(screenForBar(bars.at(-1)!));
+      await fireEvent.press(
+        members.getByRole('button', { name: 'Add Member' }),
+      );
+      await settle();
+      await fireEvent.changeText(members.getByLabelText('Member name'), name);
+    }
+
+    /** Brisbane's Members is open on the Groups tab, with a name typed in it, and New Expense over the tabs, with a title. */
+    async function typesInMembersAndNewExpense() {
+      const { brisbane } = await startWithInvite();
+      await showMembers('Brisbane');
+      await openMemberField();
+      await fireEvent.changeText(memberField()!, 'Evan');
+      await tapTab('Expenses');
+      await openNewExpense();
+      await fillForm({ title: 'Taxi' });
+      return brisbane;
+    }
+
+    /** The form shows, and the Members under it is open: both have what was typed in them. */
+    function expectBothAsTheyWere() {
+      expect(overTheForm()).toEqual([]);
+      expect(titleField().props.value).toBe('Taxi');
+      expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
+      expect(namesTyped()).toEqual(['Evan']);
+      expect(alertsShown()).toEqual([]);
+    }
+
+    test("[SHARING-511.1] [SHARING-510.1] a tap opens the group's screen and Members over the form, a second one opens nothing more and leaves the name typed there, and going back shows the form with what was typed, over the Members that was open", async () => {
+      const brisbane = await typesInMembersAndNewExpense();
+
+      await tapsJoinRequest(brisbane);
+
+      const opened = overTheForm();
+      expect(opened.join(' > ')).toContain('Brisbane > Members');
+      expect(opened.filter((title) => title === 'Members')).toHaveLength(1);
+      expect(alertsShown()).toEqual([]);
+      await typesOverTheForm('Fran');
+      await tapsJoinRequest(brisbane);
+      expect(overTheForm()).toEqual(opened);
+      expect(namesTyped()).toEqual(['Evan', 'Fran']);
+      await pressBack();
+      expect(overTheForm()).toContain('Brisbane');
+      expect(overTheForm()).not.toContain('Members');
+      await pressBack();
+      expectBothAsTheyWere();
+    });
+
+    test("[SHARING-511.1] [SHARING-467.4] a tap for a new expense opens the group's screen over the form, and going back shows the form with what was typed, over the Members that was open", async () => {
+      const brisbane = await typesInMembersAndNewExpense();
+
+      await taps({ kind: 'new-expense', groupId: brisbane });
+
+      expect(overTheForm()).toContain('Brisbane');
+      expect(overTheForm()).not.toContain('Members');
+      expect(alertsShown()).toEqual([]);
+      await pressBack();
+      expectBothAsTheyWere();
+    });
   });
 });

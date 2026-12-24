@@ -9693,7 +9693,7 @@ WHILE the app is in the foreground, the mobile app SHALL have the system show no
 
 ### Requirement: SHARING-416.3 Tapping a notification of a request to join opens that group's Members
 
-WHEN the user taps a notification whose data is `{"kind":"join-request","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with its Members open over it (GROUPS-23.2), as tapping the button of groups' GROUPS-130.2 does: Members lists the requests as SHARING-190.2 says of opening it, and shows them (groups' GROUPS-131.3). When the tap launches the app, this happens once the local data is open, as SHARING-71.2 says of a link. A tap that launches the app or brings it back from the background is the app opening like any other: the sync of each shared ledger, the asking for results and the hand-over of the push token follow sync's SYNC-89.4, SHARING-210.2 and SHARING-412.2, and the tap itself starts no sync. It shows what is there now, with no alert: when the request has been approved, rejected or cancelled meanwhile, or its invite is no longer valid, Members has no such row. When a Members is open already, SHARING-510.1 says when the tap shows that one and opens no screen, and SHARING-511.1 which ones it closes. When Join Group is open, the tap closes it, then opens that group's screen with its Members, as SHARING-130.2 closes Join Group to open one of this phone's groups. IF this phone does not have that group, or has it archived, as a read-only copy, or as a group that is not a shared ledger, THEN the mobile app SHALL open no screen because of the tap, and show no alert.
+WHEN the user taps a notification whose data is `{"kind":"join-request","groupId":"<group ID>"}`, and this phone has that group as an unarchived shared ledger that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen (SHARING-130.2), with its Members open over it (GROUPS-23.2), as tapping the button of groups' GROUPS-130.2 does: Members lists the requests as SHARING-190.2 says of opening it, and shows them (groups' GROUPS-131.3). When the tap launches the app, this happens once the local data is open, as SHARING-71.2 says of a link. A tap that launches the app or brings it back from the background is the app opening like any other: the sync of each shared ledger, the asking for results and the hand-over of the push token follow sync's SYNC-89.4, SHARING-210.2 and SHARING-412.2, and the tap itself starts no sync. It shows what is there now, with no alert: when the request has been approved, rejected or cancelled meanwhile, or its invite is no longer valid, Members has no such row. When a Members is open already, SHARING-510.1 says when the tap shows that one and opens no screen, and SHARING-511.1 which ones it closes. When Join Group is open, the tap closes it first, as SHARING-130.2 closes Join Group to open one of this phone's groups. IF this phone does not have that group, or has it archived, as a read-only copy, or as a group that is not a shared ledger, THEN the mobile app SHALL open no screen because of the tap, and show no alert.
 
 #### Scenario: from the background
 
@@ -9722,7 +9722,7 @@ WHEN the user taps a notification whose data is `{"kind":"join-request","groupId
 
 ### Requirement: SHARING-510.1 A tap on a request to join shows the group's Members that is open already
 
-WHEN the user taps a notification for which SHARING-416.3 opens a group's Members, and that Members is open as the last screen of the Groups tab, with no screen over the tabs (New Expense is one) other than Join Group, which the tap closes, the mobile app SHALL select the Groups tab and open no screen, so that the Members that was open shows. It stays as it was: what was typed in it is still there, and Invite still shows when it was open over it. The tap counts as opening Members for SHARING-190.2, also when that Members was the screen showing, so the requests are listed again.
+WHEN the user taps a notification for which SHARING-416.3 opens a group's Members, and that Members is open as the last screen of the Groups tab, with no form over the tabs, such as New Expense, the mobile app SHALL select the Groups tab and open no screen, so that the Members that was open shows. It stays as it was: what was typed in it is still there, and Invite still shows when it was open over it. The tap counts as opening Members for SHARING-190.2, also when that Members was the screen showing, so the requests are listed again.
 
 #### Scenario: another tab is selected
 
@@ -9749,14 +9749,19 @@ WHEN the user taps a notification for which SHARING-416.3 opens a group's Member
 - **WHEN** on the Expenses root screen, the user taps the notification of Dana's request, and then another one of a request to join Brisbane
 - **THEN** Brisbane's Members is open once: closing it shows Brisbane's screen
 
-### Requirement: SHARING-511.1 A tap on a request to join closes the other Members
+### Requirement: SHARING-511.1 A tap on a notification closes the other Members
 
-WHEN the user taps a notification for which SHARING-416.3 opens a group's Members or SHARING-510.1 shows it, the mobile app SHALL close every other Members that is the last screen of its tab, whichever group's it is and whichever tab it is on, as tapping its "Close" does (groups' GROUPS-23.2). A Members that cannot be closed at that moment (SHARING-467.3 says when) stays, and the tap does not wait for it. A Members with another screen over it on its tab, such as Rename Member, stays too, with that screen and what was typed in it: going back from the group's screen shows them again.
+WHEN the user taps a notification for which SHARING-416.3 opens a group's Members, SHARING-510.1 shows it or SHARING-467.4 opens or shows a group's screen, the mobile app SHALL close every Members other than the one SHARING-510.1 shows, whichever group's it is and whichever tab it is on, as tapping its "Close" does (groups' GROUPS-23.2); Invite closes with it when it is open over that Members. A Members with another screen over it on its tab, such as Rename Member, or with a form over the tabs, such as New Expense, stays, with what was typed in it and in what is over it: going back from the group's screen shows that screen or form again, with the Members still under it. A Members that cannot be closed at that moment stays when the tap is on a notification of a request to join; SHARING-467.4 says when that is, and that a tap for a new expense or repayment waits.
 
 #### Scenario: another group's Members
 
-- **WHEN** Tokyo's Members is open over Tokyo's screen, and the user taps the notification of a request to join Brisbane
-- **THEN** Brisbane's Members shows over Brisbane's screen, and Tokyo's Members is closed
+- **WHEN** Tokyo's Members is open over Tokyo's screen on the Groups tab, or, with Tokyo archived, over its screen on the Settings tab, and the user taps the notification of a request to join Brisbane
+- **THEN** the Groups tab is selected, and Brisbane's Members shows over Brisbane's screen; Tokyo's screen is still open, under Brisbane's or on the Settings tab, with no Members over it
+
+#### Scenario: Invite is open over another group's Members
+
+- **WHEN** Invite is open over Brisbane's Members and shows the invite, and the user taps the notification of a request to join the shared ledger Tokyo
+- **THEN** Invite and Brisbane's Members are closed, and Tokyo's Members shows over Tokyo's screen
 
 #### Scenario: the Members that a search on Expenses opened
 
@@ -9770,8 +9775,13 @@ WHEN the user taps a notification for which SHARING-416.3 opens a group's Member
 
 #### Scenario: New Expense is open
 
-- **WHEN** on Android, Brisbane's Members is open on the Groups tab, and New Expense, opened from the Expenses tab, has the title "Taxi" typed; the user taps the notification of a request to join Brisbane
-- **THEN** Brisbane's Members shows over Brisbane's screen, and no "Discard Changes?"; after closing Members and going back once, New Expense is there with "Taxi", and on the Groups tab under it Brisbane's screen has no Members over it
+- **WHEN** on Android, Brisbane's Members is open on the Groups tab, with "Evan" typed in its name field, and New Expense, opened from the Expenses tab, has the title "Taxi" typed; the user taps the notification of a request to join Brisbane, types "Fran" in the Members that it opens, and taps another one
+- **THEN** Brisbane's Members shows over Brisbane's screen, each opened once, with "Fran" still in its name field, and no "Discard Changes?"; after closing Members and going back once, New Expense is there with "Taxi", and on the Groups tab under it Brisbane's Members is still open, with "Evan"
+
+#### Scenario: a new expense while New Expense is open
+
+- **WHEN** the same screens are open with the same text typed, and the user taps the notification of a new expense in Brisbane
+- **THEN** Brisbane's screen shows, with no Members over it, and no "Discard Changes?"; after going back once, New Expense is there with "Taxi", and on the Groups tab under it Brisbane's Members is still open, with "Evan"
 
 #### Scenario: Rename Member is open over Members
 
@@ -9781,7 +9791,7 @@ WHEN the user taps a notification for which SHARING-416.3 opens a group's Member
 #### Scenario: a Members that cannot be closed
 
 - **WHEN** "Leave" is tapped in the confirmation for leaving Brisbane; before the API has answered, the user taps the notification of a request to join the shared ledger Tokyo; then the API answers the leave request with 500
-- **THEN** Tokyo's Members shows over Tokyo's screen before the answer; after it, closing Tokyo's Members and going back once shows Brisbane's Members
+- **THEN** after the answer, closing Tokyo's Members and going back once shows Brisbane's Members
 
 ### Requirement: SHARING-417.1 Tapping a notification of an approval or a rejection opens that request
 
@@ -9819,7 +9829,7 @@ WHEN the user taps a notification whose data is `{"kind":"join-approved","code":
 
 ### Requirement: SHARING-418.2 Tapping a notification with other data only opens the app
 
-IF the user taps a notification whose data is none of those of SHARING-416.3, SHARING-417.1 and SHARING-467.3 — another `kind`, no `kind`, a `groupId` that is not a group ID or a `code` that is not an invite's code, or data that is not an object — THEN the mobile app SHALL open no screen because of it and show no alert: the app opens as it does from its icon.
+IF the user taps a notification whose data is none of those of SHARING-416.3, SHARING-417.1 and SHARING-467.4 — another `kind`, no `kind`, a `groupId` that is not a group ID or a `code` that is not an invite's code, or data that is not an object — THEN the mobile app SHALL open no screen because of it and show no alert: the app opens as it does from its icon.
 
 #### Scenario: data the app does not know
 
@@ -9833,7 +9843,7 @@ IF the user taps a notification whose data is none of those of SHARING-416.3, SH
 
 ### Requirement: SHARING-460.2 The notification switches show what the API answers
 
-WHEN Members begins to show the notification section (groups' GROUPS-215.1), and when the user comes back, from Rename Member, a group's screen or another tab, to a Members that shows it, the mobile app SHALL ask the API for this phone's settings in that group (SHARING-454.1), and once it has the answer show in each of the three rows a switch, on or off as that setting is. Until then the rows show their names and no switch, also when they had switches before: no switch shows a setting the API has not said. Members begins to show the section when it opens on a shared ledger, and when the group becomes one while Members is open (SHARING-92.1). The settings are not kept in the local data, so every opening asks; coming back asks because the user can have changed one meanwhile in another Members of that group, opened after a tap on a notification (SHARING-467.3). While a change in that group is still being saved (SHARING-462.1), it asks once that has ended; a Members that is itself still saving a change when the user comes back to it goes on as SHARING-462.1 says and does not ask. The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining.
+WHEN Members begins to show the notification section (groups' GROUPS-215.1), and when the user comes back, from Rename Member, a group's screen or another tab, to a Members that shows it, the mobile app SHALL ask the API for this phone's settings in that group (SHARING-454.1), and once it has the answer show in each of the three rows a switch, on or off as that setting is. Until then the rows show their names and no switch, also when they had switches before: no switch shows a setting the API has not said. Members begins to show the section when it opens on a shared ledger, and when the group becomes one while Members is open (SHARING-92.1). The settings are not kept in the local data, so every opening asks; coming back asks because the user can have changed one meanwhile in another Members of that group, opened after a tap on a notification (SHARING-467.4). While a change in that group is still being saved (SHARING-462.1), it asks once that has ended; a Members that is itself still saving a change when the user comes back to it goes on as SHARING-462.1 says and does not ask. The request is given up 60,000 milliseconds after it was sent when it has no response by then, as SHARING-145.1 says of the requests for joining.
 
 #### Scenario: the settings arrive
 
@@ -9847,7 +9857,7 @@ WHEN Members begins to show the notification section (groups' GROUPS-215.1), and
 
 #### Scenario: back from a second Members of the group
 
-- **WHEN** Members of Brisbane is open with "New Expenses" off, and Rename Member over it; the user taps the notification of a new expense in Brisbane (SHARING-467.3), opens Members from the group's screen, turns "New Expenses" on there, and goes back to the first Members, closing the second Members, the group's screen and Rename Member; then turns "Repayments" off
+- **WHEN** Members of Brisbane is open with "New Expenses" off, and Rename Member over it; the user taps the notification of a new expense in Brisbane (SHARING-467.4), opens Members from the group's screen, turns "New Expenses" on there, and goes back to the first Members, closing the second Members, the group's screen and Rename Member; then turns "Repayments" off
 - **THEN** back on the first Members, the three rows have no switch until the API has answered, and then "New Expenses" is on; the API receives `PUT /groups/<Brisbane's group ID>/notifications` with `{"joinRequests":true,"newExpenses":true,"repayments":false}`
 
 #### Scenario: back from another tab
@@ -9959,9 +9969,9 @@ WHILE the system says the user has not yet been asked whether this app may send 
 - **WHEN** the user turns "New Expenses" on, and answers the prompt "Don't Allow"
 - **THEN** the change is saved (SHARING-462.1); "Notifications are turned off in system settings." and "Open System Settings" show in place of "Notifications aren't turned on yet." and "Turn On Notifications"
 
-### Requirement: SHARING-467.3 Tapping a notification of a new expense or repayment opens that group
+### Requirement: SHARING-467.4 Tapping a notification of a new expense or repayment opens that group
 
-WHEN the user taps a notification whose data is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`, and this phone has that group as a shared ledger, archived or not, that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen, for an archived group the one on the Settings tab (SHARING-130.2), with neither Join Group nor Members open over it. A tap that launches the app or brings it back goes as SHARING-416.3 says: opening the app syncs, and the tap itself starts no sync. For a group this phone does not have, or has as a read-only copy or as a group that is not a shared ledger, no screen opens and no alert shows. When that group's screen is the one showing, or shows once Join Group or Members is closed, no second one opens over it. The group's screen that a search on the Expenses tab opened there (ledger's LEDGER-441.1) is not that screen: it opens searching, so the new record may not be on it. The tap opens the one on the Groups tab, or on the Settings tab for an archived group, and the one on the Expenses tab stays as it was, with its search, and with no Members over it. A form that was open, with what was typed in it, is still there when the user goes back from the group's screen.
+WHEN the user taps a notification whose data is `{"kind":"new-expense","groupId":"<group ID>"}` or `{"kind":"new-repayment","groupId":"<group ID>"}`, and this phone has that group as a shared ledger, archived or not, that is not a read-only copy, the mobile app SHALL open that group's screen, the same as the system handing over the link of that screen, for an archived group the one on the Settings tab (SHARING-130.2), with neither Join Group nor Members open over it. A tap that launches the app or brings it back goes as SHARING-416.3 says: opening the app syncs, and the tap itself starts no sync. For a group this phone does not have, or has as a read-only copy or as a group that is not a shared ledger, no screen opens and no alert shows. When that group's screen is the one showing, or shows once Join Group or Members is closed, no second one opens over it. The group's screen that a search on the Expenses tab opened there (ledger's LEDGER-441.1) is not that screen: it opens searching, so the new record may not be on it. The tap opens the one on the Groups tab, or on the Settings tab for an archived group, and the one on the Expenses tab stays as it was, with its search. SHARING-511.1 says which Members that were open the tap closes. A form that was open, with what was typed in it, is still there when the user goes back from the group's screen.
 
 WHILE a Members cannot be closed, whichever group's it is, because a member's name is being saved, a member is being removed or the user is leaving (groups' GROUPS-23.2, GROUPS-27.3, GROUPS-151.2), the tap SHALL wait: until that has its result, no screen opens or closes because of it. A leave or a removal that gets no answer has its result once it is given up (SHARING-286.1). Then the tap does what is said above, for the group as it is by then: a group the user has left is a read-only copy (SHARING-276.3), so no screen opens for it. A later tap on any notification takes the place of one that waits, also a tap that does not wait itself (SHARING-416.3 to SHARING-418.2): of several, only the last one counts. A tap that waits is forgotten when the app is closed: the next launch opens no screen because of it.
 

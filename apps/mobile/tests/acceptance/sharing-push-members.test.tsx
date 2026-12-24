@@ -55,6 +55,7 @@ import {
 } from './sharing-invite-link-app';
 import {
   closeInvite,
+  inviteBar,
   inviteButton,
   invited,
   keepAnswersBack,
@@ -815,25 +816,72 @@ describe('SHARING-511.1', () => {
   const membersOpen = () =>
     navigationBarTitles().filter((title) => title === 'Members').length;
 
-  test("[SHARING-511.1] with another group's Members open, a tap closes it and opens the group's Members over the group's screen", async () => {
-    const { brisbane } = await startWithInvite({
-      Brisbane: ['Casey', 'Blake'],
-      Tokyo: ['Dana'],
-    });
-    await showMembers('Tokyo');
+  test.each([
+    [
+      'another group',
+      () => showMembers('Tokyo'),
+      { Groups: ['Groups', 'Tokyo', 'Brisbane', 'Members'] },
+    ],
+    [
+      'an archived group',
+      async () => {
+        await archiveGroup('Tokyo');
+        await openArchivedGroups();
+        await openArchivedGroup('Tokyo');
+        await openMembers('Tokyo');
+      },
+      {
+        Groups: ['Groups', 'Brisbane', 'Members'],
+        Settings: ['Settings', 'Archived Groups', 'Tokyo'],
+      },
+    ],
+  ])(
+    "[SHARING-511.1] with the Members of %s open, a tap closes it, leaves the screen under it, and opens the group's Members over the group's screen",
+    async (_, open, after) => {
+      const { brisbane } = await startWithInvite({
+        Brisbane: ['Casey', 'Blake'],
+        Tokyo: ['Dana'],
+      });
+      await open();
 
-    await tapsNotification(joinRequestTap(brisbane));
+      await tapsNotification(joinRequestTap(brisbane));
 
+      await waitFor(() =>
+        expect(navigationBarTitles(tab('Groups')).slice(-2)).toEqual([
+          'Brisbane',
+          'Members',
+        ]),
+      );
+      await comesToRest();
+      expect(membersOpen()).toBe(1);
+      expect(selectedTab()).toBe('Groups');
+      for (const [name, titles] of Object.entries(after))
+        expect(navigationBarTitles(tab(name))).toEqual(titles);
+      await waitFor(() => expect(membersShown()).toEqual(MEMBERS));
+    },
+  );
+
+  test("[SHARING-511.1] with Invite open over another group's Members, a tap closes both and opens the group's Members over the group's screen", async () => {
+    await startWithInvite({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Casey'] }, [
+      'Brisbane',
+      'Tokyo',
+    ]);
+    const tokyo = await groupId('Tokyo');
+    await invited('Brisbane');
+
+    await tapsNotification(joinRequestTap(tokyo));
+
+    const titles = () => navigationBarTitles(tab('Groups'));
     await waitFor(() =>
-      expect(navigationBarTitles(tab('Groups')).slice(-2)).toEqual([
-        'Brisbane',
-        'Members',
-      ]),
+      expect(titles().slice(-2)).toEqual(['Tokyo', 'Members']),
     );
     await comesToRest();
-    expect(membersOpen()).toBe(1);
-    expect(selectedTab()).toBe('Groups');
-    await waitFor(() => expect(membersShown()).toEqual(MEMBERS));
+    // Invite has a bar of its own, so an open one would be in this list too.
+    expect(titles()).toEqual(['Groups', 'Brisbane', 'Tokyo', 'Members']);
+    expect(inviteBar()).toBeUndefined();
+    await waitFor(() =>
+      expect(membersShown()).toEqual([YOU, 'Casey', 'Add Member']),
+    );
   });
 
   test("[SHARING-511.1] with the group's Members open over the screen that a search on Expenses opened, a tap opens Members on the Groups tab, and leaves the search where it is, with no Members over it", async () => {
@@ -921,7 +969,7 @@ describe('SHARING-418.2', () => {
   });
 });
 
-describe('SHARING-467.3', () => {
+describe('SHARING-467.4', () => {
   /** A tap that opens Brisbane's screen, then back on the Expenses root: the taps are heard. */
   async function heardThenBack(brisbane: string) {
     await tapTab('Expenses');
@@ -931,7 +979,7 @@ describe('SHARING-467.3', () => {
     await tapTab('Expenses');
   }
 
-  test("[SHARING-467.3] a tap that brings the app back from the background opens the group's screen with the new expense, and the ledger syncs as on any opening, no more", async () => {
+  test("[SHARING-467.4] a tap that brings the app back from the background opens the group's screen with the new expense, and the ledger syncs as on any opening, no more", async () => {
     const { brisbane } = await startWithInvite();
     await tapTab('Expenses');
     // What an opening without a tap does.
@@ -957,7 +1005,7 @@ describe('SHARING-467.3', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test("[SHARING-467.3] a tap with the app open opens the group's screen and starts no sync", async () => {
+  test("[SHARING-467.4] a tap with the app open opens the group's screen and starts no sync", async () => {
     const { brisbane } = await startWithInvite();
     await tapTab('Expenses');
     const from = received().length;
@@ -969,7 +1017,7 @@ describe('SHARING-467.3', () => {
     expect(downloads(brisbane, from)).toBe(0);
   });
 
-  test("[SHARING-467.3] a tap that launches the app opens the group's screen once the app has loaded", async () => {
+  test("[SHARING-467.4] a tap that launches the app opens the group's screen once the app has loaded", async () => {
     const { app, brisbane } = await startWithInvite();
     await app.unmount();
     await settle();
@@ -1017,7 +1065,7 @@ describe('SHARING-467.3', () => {
       },
     ],
   ])(
-    '[SHARING-467.3] when %s, a tap leaves one screen of the group, with no Members over it: one step back is the Groups root',
+    '[SHARING-467.4] when %s, a tap leaves one screen of the group, with no Members over it: one step back is the Groups root',
     async (_, tapped, open) => {
       const { brisbane } = await startWithInvite();
       await heardThenBack(brisbane);
@@ -1032,7 +1080,7 @@ describe('SHARING-467.3', () => {
     },
   );
 
-  test("[SHARING-467.3] with another group's Members open, a tap closes it and opens the group's screen", async () => {
+  test("[SHARING-467.4] with another group's Members open, a tap closes it and opens the group's screen", async () => {
     const { brisbane } = await startWithInvite({
       Brisbane: ['Casey', 'Blake'],
       Tokyo: ['Casey'],
@@ -1048,7 +1096,7 @@ describe('SHARING-467.3', () => {
     expect(selectedTab()).toBe('Groups');
   });
 
-  test("[SHARING-467.3] a form with something typed is still there after going back from the group's screen, and nothing asks to discard it", async () => {
+  test("[SHARING-467.4] a form with something typed is still there after going back from the group's screen, and nothing asks to discard it", async () => {
     const { brisbane } = await startWithInvite();
     await tapTab('Expenses');
     await openNewExpense();
@@ -1063,7 +1111,7 @@ describe('SHARING-467.3', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test("[SHARING-467.3] with Join Group open, a tap closes it and opens the group's screen, and a tap for a group this phone does not have leaves it open", async () => {
+  test("[SHARING-467.4] with Join Group open, a tap closes it and opens the group's screen, and a tap for a group this phone does not have leaves it open", async () => {
     const { brisbane } = await startWithInvite();
     await tapTab('Expenses');
     await receiveLink(HALF_LINK);
@@ -1078,7 +1126,7 @@ describe('SHARING-467.3', () => {
     await expectBrisbanesScreen();
   });
 
-  test('[SHARING-467.3] a tap for an archived group opens its screen on the Settings tab', async () => {
+  test('[SHARING-467.4] a tap for an archived group opens its screen on the Settings tab', async () => {
     const { brisbane } = await startWithInvite();
     await archiveGroup('Brisbane');
     await tapTab('Expenses');
@@ -1094,7 +1142,7 @@ describe('SHARING-467.3', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test("[SHARING-467.3] with an archived group's Members open over its screen, a tap leaves one screen of the group: one step back is Archived Groups", async () => {
+  test("[SHARING-467.4] with an archived group's Members open over its screen, a tap leaves one screen of the group: one step back is Archived Groups", async () => {
     const { brisbane } = await startWithInvite();
     await archiveGroup('Brisbane');
     await openArchivedGroups();
@@ -1121,7 +1169,7 @@ describe('SHARING-467.3', () => {
       () => openMembers('Brisbane'),
     ],
   ])(
-    "[SHARING-467.3] with %s showing, a tap opens the group's screen on the Groups tab, and leaves the search where it is, with no Members over it",
+    "[SHARING-467.4] with %s showing, a tap opens the group's screen on the Groups tab, and leaves the search where it is, with no Members over it",
     async (_, open) => {
       const { brisbane } = await startWithInvite();
       await searchOpensBrisbane();
@@ -1168,7 +1216,7 @@ describe('SHARING-467.3', () => {
       expect(selectedTab()).toBe('Groups');
     }
 
-    test('[SHARING-467.3] a tap while the user leaves the group waits for the answer, and then opens no screen of what is a read-only copy', async () => {
+    test('[SHARING-467.4] a tap while the user leaves the group waits for the answer, and then opens no screen of what is a read-only copy', async () => {
       const { brisbane } = await inMembersWithDana();
       await leaves();
       const before = alertsShown().length;
@@ -1185,7 +1233,7 @@ describe('SHARING-467.3', () => {
       expect(alertsShown().slice(before)).toEqual([]);
     });
 
-    test('[SHARING-467.3] a tap while the user leaves in Members over the screen that a search on Expenses opened waits too, and then opens nothing on the Groups tab', async () => {
+    test('[SHARING-467.4] a tap while the user leaves in Members over the screen that a search on Expenses opened waits too, and then opens nothing on the Groups tab', async () => {
       const { brisbane } = await inMembersWithDana(async () => {
         await searchOpensBrisbane();
         await openMembers('Brisbane');
@@ -1211,7 +1259,7 @@ describe('SHARING-467.3', () => {
       expect(textsOn('Brisbane')).toContain(LEFT_BANNER);
     });
 
-    test("[SHARING-467.3] a tap while a member is being removed waits until that is done, and then closes Members: one step back from the group's screen is the Groups root", async () => {
+    test("[SHARING-467.4] a tap while a member is being removed waits until that is done, and then closes Members: one step back from the group's screen is the Groups root", async () => {
       const { brisbane } = await inMembersWithDana();
       await removesDana();
       const before = alertsShown().length;
@@ -1231,7 +1279,7 @@ describe('SHARING-467.3', () => {
       ['leave', leaves, 'leave', UNABLE_TO_LEAVE],
       ['removal', removesDana, 'rotation', UNABLE_TO_REMOVE],
     ] as const)(
-      "[SHARING-467.3] a tap during a %s that the API then refuses opens the group's screen, with the alert that says so and Members closed",
+      "[SHARING-467.4] a tap during a %s that the API then refuses opens the group's screen, with the alert that says so and Members closed",
       async (_, begins, request, title) => {
         const { brisbane } = await inMembersWithDana();
         apiAnswersRemoval(request, 500, {});
@@ -1256,7 +1304,7 @@ describe('SHARING-467.3', () => {
       ['leave', leaves, 'leave', UNABLE_TO_LEAVE],
       ['removal', removesDana, 'rotation', UNABLE_TO_REMOVE],
     ] as const)(
-      "[SHARING-467.3] a tap during a %s that the API never answers opens the group's screen once 60 seconds have passed, with the alert that says so and Members closed",
+      "[SHARING-467.4] a tap during a %s that the API never answers opens the group's screen once 60 seconds have passed, with the alert that says so and Members closed",
       async (_, begins, request, title) => {
         const { brisbane } = await inMembersWithDana();
         // Kept back for good: the phone gives up before it hears of it.
@@ -1283,7 +1331,7 @@ describe('SHARING-467.3', () => {
       },
     );
 
-    test("[SHARING-467.3] a tap for another group waits too, and then opens that group's screen, with Members closed", async () => {
+    test("[SHARING-467.4] a tap for another group waits too, and then opens that group's screen, with Members closed", async () => {
       const { tokyo } = await inMembersWithDana();
       await leaves();
 
@@ -1298,7 +1346,7 @@ describe('SHARING-467.3', () => {
       expect(selectedTab()).toBe('Groups');
     });
 
-    test('[SHARING-467.3] of two taps that wait, only the last one opens a screen', async () => {
+    test('[SHARING-467.4] of two taps that wait, only the last one opens a screen', async () => {
       const { brisbane, tokyo } = await inMembersWithDana();
       await removesDana();
 
@@ -1312,7 +1360,7 @@ describe('SHARING-467.3', () => {
       expect(titles()).toEqual(['Groups', 'Brisbane']);
     });
 
-    test("[SHARING-467.3] of two taps that wait, the first one's screen never opens: none of it is under the last one's", async () => {
+    test("[SHARING-467.4] of two taps that wait, the first one's screen never opens: none of it is under the last one's", async () => {
       // On the Groups tab only its root is open, so that a screen the first tap opened would stay there.
       const { brisbane, tokyo } = await inMembersWithDana(async () => {
         await searchOpensBrisbane();
@@ -1339,7 +1387,7 @@ describe('SHARING-467.3', () => {
       expect(titles()).toEqual(['Groups']);
     });
 
-    test('[SHARING-467.3] [SHARING-416.3] a tap on a request to join takes the place of a tap that waits, and the Members it opens stays open', async () => {
+    test('[SHARING-467.4] [SHARING-416.3] a tap on a request to join takes the place of a tap that waits, and the Members it opens stays open', async () => {
       const { tokyo } = await inMembersWithDana();
       await leaves();
       await tapsNotification(expenseTap(tokyo));
@@ -1358,7 +1406,7 @@ describe('SHARING-467.3', () => {
       expect(selectedTab()).toBe('Groups');
     });
 
-    test('[SHARING-467.3] a tap that waits is forgotten when the app is closed: the next launch opens no screen', async () => {
+    test('[SHARING-467.4] a tap that waits is forgotten when the app is closed: the next launch opens no screen', async () => {
       const { app, tokyo } = await inMembersWithDana();
       apiAnswersRemoval('leave', 500, {});
       await leaves();
@@ -1397,7 +1445,7 @@ describe('SHARING-467.3', () => {
       'a group of this phone that is not a shared ledger',
       () => groupId('Tokyo'),
     ],
-  ])('[SHARING-467.3] opens no screen for %s', async (_, prepare) => {
+  ])('[SHARING-467.4] opens no screen for %s', async (_, prepare) => {
     const { brisbane } = await startWithInvite({
       Brisbane: ['Casey', 'Blake'],
       Tokyo: [],
