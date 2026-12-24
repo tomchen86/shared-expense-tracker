@@ -8,10 +8,11 @@ import {
 import { act, renderHook } from '@testing-library/react-native';
 import { useRevealBelow } from '../../src/ui/use-reveal-below';
 
-// What the tests of useRevealBelow share. Each test file mocks the title's height (56), the home
-// indicator (34) and Liquid Glass itself, since jest.mock applies to the file that calls it.
+// What the tests of useRevealBelow share. Each test file mocks the title's height (56), the status
+// bar (62), the home indicator (34), Liquid Glass and whether the form is in a sheet itself, since
+// jest.mock applies to the file that calls it.
 
-/** A view at `y` in the window, `height` tall. */
+/** A view measured at `y`, `height` tall. */
 export const at = (y: number, height: number) => ({
   current: {
     measureInWindow: (
@@ -20,13 +21,13 @@ export const at = (y: number, height: number) => ({
   } as unknown as ComponentRef<typeof View>,
 });
 
-// A scroll view from y = 100 to the bottom of an 800-point window, whose visible part ends above
-// the 34-point home indicator, at 766.
-export function setup() {
+// A scroll view from y = 100 to `bottom`, the window's by default. Measured from the top of an
+// 800-point window, its visible part ends above the 34-point home indicator, at 766.
+export function setup(bottom = 800) {
   const scrollTo = jest.fn();
   const scroll = {
     current: {
-      ...at(100, 700).current,
+      ...at(100, bottom - 100).current,
       scrollTo,
     } as unknown as ComponentRef<typeof ScrollView>,
   };
