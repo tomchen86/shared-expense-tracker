@@ -530,6 +530,8 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
             groupId={id}
             members={group.members}
             formerMembers={group.formerMembers}
+            busy={busy}
+            busyRef={busyRef}
           />
         )}
         <GroupedSection>
@@ -668,6 +670,8 @@ export function MembersScreen({ base = '/groups' }: { base?: GroupBase }) {
             groupId={id}
             members={group.members}
             formerMembers={group.formerMembers}
+            busy={busy}
+            busyRef={busyRef}
             refreshOnOpen={false}
           />
         </InviteSheet>
