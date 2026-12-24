@@ -2357,7 +2357,7 @@ WHILE Invite shows an invite, the mobile app SHALL show that group's received re
 
 ### Requirement: SHARING-433.1 Answering a request from Invite
 
-WHEN the user taps a request on Invite, the mobile app SHALL offer that request's menu over Invite as on Members (GROUPS-132.2, GROUPS-133.1), with Invite as the screen that opened it. The same eligibility, confirmation, handling, results and errors apply (SHARING-194.2, SHARING-195.3, SHARING-199.1 to SHARING-202.1, SHARING-288.1, SHARING-322.1). An answer is for the request as shown when its menu opened. The menu and the answer leave Invite and its QR code in place, subject to the usual closing rules (SHARING-102.1, SYNC-81.1, SYNC-376.1).
+WHEN the user taps a request on Invite, the mobile app SHALL offer that request's menu over Invite as on Members (GROUPS-132.2, GROUPS-133.2), with Invite as the screen that opened it. The same eligibility, confirmation, handling, results and errors apply (SHARING-194.2, SHARING-195.3, SHARING-199.1 to SHARING-202.1, SHARING-288.1, SHARING-322.1). An answer is for the request as shown when its menu opened. The menu and the answer leave Invite and its QR code in place, subject to the usual closing rules (SHARING-102.1, SYNC-81.1, SYNC-376.1).
 
 #### Scenario: two requests
 

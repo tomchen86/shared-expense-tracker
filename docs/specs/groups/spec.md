@@ -519,6 +519,11 @@ WHILE removing a member is in progress, the mobile app SHALL disable Close, make
 - **WHEN** Blake is removed while the name field holds "Dana", and before it is saved, Return is pressed in the name field
 - **THEN** Dana is not added; once it is saved, Blake is gone, and the name field is still "Dana"
 
+#### Scenario: tapping a request
+
+- **WHEN** "Requests" on Members has Dana's row; "Remove from Group" is chosen in Blake's menu, and before it is saved, Dana's row is tapped
+- **THEN** no menu pops up, neither then nor once Blake is gone; tapped again after that, Dana's row pops up the menu with the title "Dana"
+
 #### Scenario: after it cannot be saved
 
 - **WHEN** after the removal cannot be saved
@@ -888,14 +893,19 @@ WHEN saving is not in progress, and the user taps Cancel in a name form, swipes 
 - **WHEN** on iOS, a name form is swiped down, or on Android, the back button is pressed
 - **THEN** the form closes, and nothing is saved
 
-### Requirement: GROUPS-44.2 Locks the name forms and the name field while saving is in progress
+### Requirement: GROUPS-44.3 Locks the name forms and the name field while saving is in progress
 
-WHILE a name form or Members' name field is saving, the mobile app SHALL not let the name be changed, and not save again or point anything out again when confirm is tapped or Return is pressed again; a name form also makes the name field not editable, disables its Cancel and confirm, and does not close because it is swiped down or Android's back button is pressed; Members' name field keeps focus and the keyboard while saving, the text typed does not change the name, Members' Close is disabled, no member row can be tapped, and Members does not close because it is swiped down or Android's back button is pressed either; all of these last until it is saved or cannot be saved.
+WHILE a name form or Members' name field is saving, the mobile app SHALL not let the name be changed, and not save again or point anything out again when confirm is tapped or Return is pressed again; a name form also makes the name field not editable, disables its Cancel and confirm, and does not close because it is swiped down or Android's back button is pressed; Members' name field keeps focus and the keyboard while saving, and Members is locked as GROUPS-27.3 says; all of these last until it is saved or cannot be saved.
 
 #### Scenario: while adding
 
 - **WHEN** "Blake" is typed in Members' name field and Return is pressed, and it has not been saved yet
 - **THEN** the name field is still "Blake", the keyboard stays open, and text typed now does not change the name; Close is disabled, and Members stays open; once it is saved, Blake has been added, the name field is cleared and the next one can be typed, and Close can be tapped again
+
+#### Scenario: a request and "Invite with Link" while adding
+
+- **WHEN** "Requests" on Members has Dana's row; "Evan" is typed in the name field and Return is pressed, and before it is saved, Dana's row and "Invite with Link" are tapped
+- **THEN** no menu pops up and Invite does not open, neither then nor once Evan has been added; tapped again after that, Dana's row pops up the menu with the title "Dana", and "Invite with Link" opens Invite
 
 #### Scenario: pressing two times in a row
 
@@ -2518,9 +2528,9 @@ WHILE a group is a shared ledger, archived or not, that is not a read-only copy,
 - **WHEN** Members of Brisbane is open with its three switches, and the API answers a sync that this phone is not a member phone, so Brisbane becomes a read-only copy
 - **THEN** the section is gone
 
-### Requirement: GROUPS-133.1 After a request's row is tapped, its menu pops up once, by the local data at that moment
+### Requirement: GROUPS-133.2 After a request's row is tapped, its menu pops up once, by the local data at that moment
 
-WHEN the user taps a request's row on Members, the mobile app SHALL decide by the local data at that moment whether this request can be approved (sharing's SHARING-194.2), and pop up that row's menu (GROUPS-132.2) only once the decision has a result. While the decision has no result yet, Members shows as usual, and that row's text does not change; tapping that row again, or another request's row, now pops up no menu: one tap pops up at most one menu. IF Members has already closed before the decision has a result, THEN the mobile app SHALL pop up no menu. IF the local data cannot be read for the decision, THEN the mobile app SHALL still pop up the menu, with the request's name as the title, the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order, with no "Approve": declining does not need to read the local data (sharing's SHARING-201.1).
+WHEN the user taps a request's row on Members, the mobile app SHALL decide by the local data at that moment whether this request can be approved (sharing's SHARING-194.2), and pop up that row's menu (GROUPS-132.2) only once the decision has a result. While the decision has no result yet, Members shows as usual, and that row's text does not change; tapping that row again, or another request's row, now pops up no menu: one tap pops up at most one menu. IF Members has already closed, or is locked (GROUPS-27.3), when the decision has a result, THEN the mobile app SHALL pop up no menu. IF the local data cannot be read for the decision, THEN the mobile app SHALL still pop up the menu, with the request's name as the title, the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order, with no "Approve": declining does not need to read the local data (sharing's SHARING-201.1).
 
 #### Scenario: tapping again while the decision has no result
 
@@ -2531,6 +2541,11 @@ WHEN the user taps a request's row on Members, the mobile app SHALL decide by th
 
 - **WHEN** while reading the local data has no result yet, Dana's row is tapped, and then Members is closed; afterwards the reading finishes
 - **THEN** no menu pops up
+
+#### Scenario: Members is locked before the menu pops up
+
+- **WHEN** "Requests" on Members has Evan's row; while reading the local data has no result yet, it is tapped, and then "Remove" is tapped in the confirmation for removing Dana, whom another phone represents; the reading finishes, and only afterwards does the API answer the key rotation request
+- **THEN** no menu for Evan pops up, neither when the reading finishes nor once the removal has a result
 
 #### Scenario: the local data cannot be read
 
@@ -2574,6 +2589,11 @@ WHILE removing a member another phone represents is in progress, that is, after 
 
 - **WHEN** the name is "Taylor", "Leave" is tapped in the confirmation for leaving, and the API has not yet answered the leave request
 - **THEN** your row is "Taylor (You)" and "Leaving…", with the accessibility label "Taylor (You), Leaving…"; Close is disabled, and tapping any row outside the notification section does nothing
+
+#### Scenario: tapping a request
+
+- **WHEN** "Requests" on Members has Evan's row, and it is tapped while the API has not yet answered the key rotation request that removes Dana, or the request to leave; afterwards the API answers 500
+- **THEN** no menu pops up, neither before the answer nor after it; once the alert shows that says it did not succeed, tapping Evan's row pops up the menu with the title "Evan"
 
 #### Scenario: not succeeding
 

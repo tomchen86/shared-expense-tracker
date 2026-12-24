@@ -9,9 +9,12 @@ import {
   lastAlertButtons,
   membersButton,
   membersShown,
+  memberField,
   openGroup,
+  openMemberField,
   pressAlertButton,
   pressOnBar,
+  pressReturn,
   removeMember,
   renameMember,
   screenOf,
@@ -93,8 +96,8 @@ import {
   wantsToTakeOver,
   withdraws,
 } from './sharing-decision-app';
-import { keepAnswersBack } from './sharing-invite-app';
-import { settle } from './shell-appearance-app';
+import { inviteBar, keepAnswersBack, pressInvite } from './sharing-invite-app';
+import { holdWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import {
   LATER,
@@ -528,11 +531,11 @@ describe('GROUPS-131.3', () => {
   });
 });
 
-describe('GROUPS-133.1', () => {
+describe('GROUPS-133.2', () => {
   const sheets = () =>
     jest.mocked(ActionSheetIOS.showActionSheetWithOptions).mock.calls;
 
-  test('[GROUPS-133.1] opens one menu when a request is tapped twice before the phone has read its data', async () => {
+  test('[GROUPS-133.2] opens one menu when a request is tapped twice before the phone has read its data', async () => {
     await inMembersWithDana();
     const before = sheets().length;
     const reads = holdTransactions();
@@ -549,7 +552,7 @@ describe('GROUPS-133.1', () => {
     expect(sheets().at(-1)![0]).toMatchObject({ title: 'Dana' });
   });
 
-  test('[GROUPS-133.1] opens no menu when Members is closed before the phone has read its data', async () => {
+  test('[GROUPS-133.2] opens no menu when Members is closed before the phone has read its data', async () => {
     await inMembersWithDana();
     const before = sheets().length;
     const reads = holdTransactions();
@@ -563,7 +566,7 @@ describe('GROUPS-133.1', () => {
     expect(sheets()).toHaveLength(before);
   });
 
-  test('[GROUPS-133.1] says that something went wrong, with Decline and Cancel only, when the phone cannot read its data as a request is tapped', async () => {
+  test('[GROUPS-133.2] says that something went wrong, with Decline and Cancel only, when the phone cannot read its data as a request is tapped', async () => {
     await inMembersWithDana();
     const before = sheets().length;
     const reads = holdTransactions();
@@ -582,6 +585,66 @@ describe('GROUPS-133.1', () => {
     const menu = await tapMember(DANA_ROW);
     await menu!.dismiss();
     expect(menu).toMatchObject({ items: [APPROVE, DECLINE, CANCEL] });
+  });
+});
+
+describe('Members is locked', () => {
+  const menusOfDana = () =>
+    jest
+      .mocked(ActionSheetIOS.showActionSheetWithOptions)
+      .mock.calls.filter(([{ title }]) => title === 'Dana').length;
+
+  /** Types "Evan" in Members' name field, and presses Return with every write held. */
+  async function addsEvan() {
+    await openMemberField();
+    await fireEvent.changeText(memberField()!, 'Evan');
+    const writes = holdWrites();
+    await pressReturn(memberField()!);
+    expect(membersShown()).not.toContain('Evan');
+    return writes;
+  }
+
+  test('[GROUPS-27.3] opens no menu for a request while a member no phone represents is removed, and opens one again after it', async () => {
+    await inMembersWithDana();
+    const writes = holdWrites();
+    await removeMember('Blake');
+
+    expect(await tapMember(DANA_ROW)).toBeUndefined();
+
+    await writes.release();
+    await expectMembers([DANA_ROW, YOU, 'Casey', 'Add Member']);
+    await settle();
+    // A menu that only waited for the save would have opened by now.
+    expect(menusOfDana()).toBe(0);
+    expect(await tapMember(DANA_ROW)).toMatchObject({ title: 'Dana' });
+  });
+
+  test('[GROUPS-44.3] opens no menu for a request while a new member is saved, and opens one again after it', async () => {
+    await inMembersWithDana();
+    const writes = await addsEvan();
+
+    expect(await tapMember(DANA_ROW)).toBeUndefined();
+
+    await writes.release();
+    await waitFor(() => expect(membersShown()).toContain('Evan'));
+    await settle();
+    expect(menusOfDana()).toBe(0);
+    expect(await tapMember(DANA_ROW)).toMatchObject({ title: 'Dana' });
+  });
+
+  test('[GROUPS-44.3] does not open Invite while a new member is saved, and opens it after that', async () => {
+    await inMembersWithDana();
+    const writes = await addsEvan();
+
+    await fireEvent.press(membersButton('Invite with Link'));
+    await settle();
+
+    expect(inviteBar()).toBeUndefined();
+    await writes.release();
+    await waitFor(() => expect(membersShown()).toContain('Evan'));
+    await settle();
+    expect(inviteBar()).toBeUndefined();
+    await pressInvite();
   });
 });
 

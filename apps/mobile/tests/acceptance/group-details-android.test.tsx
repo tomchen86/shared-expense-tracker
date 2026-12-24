@@ -448,7 +448,7 @@ test('[GROUPS-43.2] closes each name form with Back without saving', async () =>
   expect(exitApp).not.toHaveBeenCalled();
 });
 
-test('[GROUPS-44.2] keeps Members open when Back is pressed while the new member is saved', async () => {
+test('[GROUPS-44.3] keeps Members open when Back is pressed while the new member is saved', async () => {
   await startInMembers();
   await openMemberField();
   await fireEvent.changeText(memberField()!, 'Blake');
@@ -468,7 +468,7 @@ test('[GROUPS-44.2] keeps Members open when Back is pressed while the new member
   expect(exitApp).not.toHaveBeenCalled();
 });
 
-test('[GROUPS-44.2] keeps Rename Member open when Back is pressed while it saves', async () => {
+test('[GROUPS-44.3] keeps Rename Member open when Back is pressed while it saves', async () => {
   await startInMembers(['Blak']);
   await openRenameMember('Blak');
   await fireEvent.changeText(memberNameField(), 'Blake');
@@ -489,7 +489,7 @@ test('[GROUPS-44.2] keeps Rename Member open when Back is pressed while it saves
   expect(exitApp).not.toHaveBeenCalled();
 });
 
-test('[GROUPS-44.2] keeps Rename Group open when Back is pressed while it saves', async () => {
+test('[GROUPS-44.3] keeps Rename Group open when Back is pressed while it saves', async () => {
   await startWithName();
   await createGroup('Trip');
   await openGroup('Trip');
