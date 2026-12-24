@@ -39,6 +39,12 @@ export interface ApiRequest {
   /** The body to send; text is sent as its UTF-8 bytes. */
   body?: Uint8Array | string;
   /**
+   * Makes the body anew, in place of `body`, each time the request is about to be signed,
+   * as of the corrected time it is then signed with: a clock corrected in between cannot
+   * make the API take a body that was checked against the old one (SHARING-504.1).
+   */
+  bodyAsOf?: (nowMs: number) => Promise<Uint8Array | string>;
+  /**
    * The body to send instead when the API refused the request for its clock: asked for
    * once, after the new clock offset is saved and before the one resend (SHARING-27.2).
    */
@@ -147,16 +153,21 @@ export function refusalIn(answer: Answer): Refusal | undefined {
     : undefined;
 }
 
-/** The four fields that sign a request as of this moment (SHARING-25.1). */
+/**
+ * The four fields that sign a request as of this moment (SHARING-25.1), or as of the
+ * reading of the corrected time that its body was just made with.
+ */
 export async function signatureHeaders(
   database: Database,
   device: SigningDevice,
   method: string,
   path: string,
   body: Uint8Array,
+  bodyMadeAtMs?: number,
 ): Promise<Record<string, string>> {
   // A retry can wake after a join replaced this device. Check the ID again before signing.
-  const timestampMs = await readCorrectedTime(database, device.deviceId);
+  const nowMs = await readCorrectedTime(database, device.deviceId);
+  const timestampMs = bodyMadeAtMs ?? nowMs;
   const nonce = bytesToHex(getRandomValues(new Uint8Array(NONCE_LENGTH)));
   const signature = device.sign(
     signedRequestBytes({
@@ -184,10 +195,23 @@ export async function signatureHeaders(
 async function sendSigned(
   database: Database,
   device: SigningDevice,
-  { apiUrl, method, path, body, contentType }: Outgoing,
-  giveUpAfterMs: number | undefined,
+  { apiUrl, method, path, body: given, contentType }: Outgoing,
+  { bodyAsOf, giveUpAfterMs }: Pick<ApiRequest, 'bodyAsOf' | 'giveUpAfterMs'>,
 ): Promise<Answer | undefined> {
-  const headers = await signatureHeaders(database, device, method, path, body);
+  let body = given;
+  let madeAtMs: number | undefined;
+  if (bodyAsOf) {
+    madeAtMs = await readCorrectedTime(database, device.deviceId);
+    body = bytesToSend(await bodyAsOf(madeAtMs));
+  }
+  const headers = await signatureHeaders(
+    database,
+    device,
+    method,
+    path,
+    body,
+    madeAtMs,
+  );
   // Said outright: left to itself, iOS calls a body with no type a submitted form.
   if (body.length > 0) headers['content-type'] = contentType;
   return fetchAnswer(
@@ -258,16 +282,17 @@ async function exchange(
   database: Database,
   device: SigningDevice,
   request: Outgoing,
-  {
-    bodyAfterClockCorrection,
-    giveUpAfterMs,
-  }: Pick<ApiRequest, 'bodyAfterClockCorrection' | 'giveUpAfterMs'>,
+  options: Pick<
+    ApiRequest,
+    'bodyAsOf' | 'bodyAfterClockCorrection' | 'giveUpAfterMs'
+  >,
 ): Promise<Answer | undefined> {
+  const { bodyAfterClockCorrection } = options;
   let outgoing = request;
   let clockCorrected = false;
   let waited = false;
   for (;;) {
-    const answer = await sendSigned(database, device, outgoing, giveUpAfterMs);
+    const answer = await sendSigned(database, device, outgoing, options);
     const refusal = answer && refusalIn(answer);
     if (refusal?.error === 'clock') {
       await saveClockOffsetMs(database, refusal.serverTimeMs - Date.now());

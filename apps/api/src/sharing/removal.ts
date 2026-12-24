@@ -17,6 +17,7 @@ import {
   type LockedGroup,
 } from '../sync/groups';
 import type { RoomNews } from '../sync/room-news';
+import { revokeValidInvite } from './invites';
 
 // Taking a device out of a group (ADR-0041): a member device rotates the group's key and
 // removes others with the same request, leaves, or fetches the boxes of the rotations it
@@ -27,9 +28,17 @@ import type { RoomNews } from '../sync/room-news';
 type RemovalRefusal = EventApiRefusal | RotationRefusal;
 
 /**
+ * Whether the member device `m`, a row of `group_members`, was approved and has not finished
+ * joining: the handover of its approval is still kept (SHARING-185.1). A part of a statement.
+ */
+export const stillJoining = (tx: TransactionSql) => tx`EXISTS (
+  SELECT FROM invite_handovers h JOIN group_invites i ON i.code = h.code
+  WHERE i.group_id = m.group_id AND h.device_id = m.device_id)`;
+
+/**
  * Deletes what the API keeps for these devices in the group: that they are member
  * devices, with their progress and whether they wait for a snapshot, the snapshots made
- * for them, their boxes and their handovers (SHARING-250.1, SHARING-254.1).
+ * for them, their boxes and their handovers (SHARING-250.2, SHARING-254.1).
  */
 export async function forgetDevices(
   tx: TransactionSql,
@@ -193,10 +202,11 @@ export async function storeRotation(
 }
 
 /**
- * Rotates the group's key in one transaction under its lock (SHARING-250.1): it stores
+ * Rotates the group's key in one transaction under its lock (SHARING-250.2): it stores
  * the rotation's events under the new epoch, takes the devices of `remove` out of the
  * group, moves the group to the new epoch and keeps one box for each device that stays,
- * or does none of it and resolves with the first reason of SHARING-262.1.
+ * or does none of it and resolves with the first reason of SHARING-262.1. When it takes a
+ * device out, it revokes the group's invite too (SHARING-500.1).
  */
 export function rotateKey(
   sql: Sql,
@@ -204,7 +214,7 @@ export function rotateKey(
   deviceId: string,
   rotation: RotateKeyRequest,
   now: () => number,
-  /** Gets the notices of the devices it removes and of its events (SYNC-361.1, 362.1). */
+  /** Gets the notices of the devices it removes, of its events and of the invite it revokes (SYNC-361.1, 362.1, SHARING-391.1). */
   news: RoomNews,
 ): Promise<RotateKeyResponse | RemovalRefusal> {
   return sql.begin<RotateKeyResponse | RemovalRefusal>(
@@ -225,18 +235,22 @@ export function rotateKey(
         return { error: 'rotation-not-needed' };
       }
 
+      const time = now();
       const stored = await storeRotation(
         tx,
         groupId,
         deviceId,
         group,
         rotation,
-        now(),
+        time,
         'rotation',
       );
       if ('error' in stored) return stored;
       for (const removed of rotation.remove) news.outOfGroup(groupId, removed);
       await news.ledgerIfNew(tx, groupId, group, stored, deviceId);
+      if (rotation.remove.length > 0) {
+        await revokeValidInvite(tx, groupId, time, news);
+      }
       return stored;
     },
   ) as Promise<RotateKeyResponse | RemovalRefusal>;
@@ -244,14 +258,16 @@ export function rotateKey(
 
 /**
  * Takes the device out of the group in one transaction under its lock (SHARING-254.1).
- * While other member devices stay, the group needs a rotation from then on; when none
- * does, the group and everything the API stores for it are deleted, except that the
- * codes of its invites stay used (SHARING-255.1).
+ * While other member devices stay, the group needs a rotation from then on, and its
+ * invite is revoked (SHARING-500.1); when none does, the group and everything the API
+ * stores for it are deleted, except that the codes of its invites stay used
+ * (SHARING-255.1).
  */
 export function leaveGroup(
   sql: Sql,
   groupId: string,
   deviceId: string,
+  now: () => number,
   /** Gets what the group's room is told of the leave (SYNC-362.1, 363.1, SHARING-391.1). */
   news: RoomNews,
 ): Promise<LeaveGroupResponse | RemovalRefusal> {
@@ -269,6 +285,7 @@ export function leaveGroup(
       if (deleted.length === 0) {
         // The others sync, and learn that the group needs a new key.
         await news.toMembers(tx, groupId, 'ledger', deviceId);
+        await revokeValidInvite(tx, groupId, now(), news);
       } else {
         // The devices that asked learn that the invite is no longer valid.
         news.toApplicants(groupId, {});

@@ -1,7 +1,7 @@
 # ADR-0041: A device leaves in one request, those who stay rotate the key, and a phone without access keeps a read-only copy
 
 - Date: 2026-11-24
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0087
 
 ## Context
 

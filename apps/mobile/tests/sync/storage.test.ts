@@ -41,7 +41,12 @@ import {
   readDuplicateTargets,
 } from '../../src/sync/duplicates';
 import { latestStamp, readSyncRecord } from '../../src/sync/records';
-import { checkUnsentStamps, takeUploadedStamps } from '../../src/sync/stamps';
+import {
+  checkUnsentStamps,
+  recheckUnsentStamps,
+  takeUploadedStamps,
+} from '../../src/sync/stamps';
+import { beginUpload } from '../../src/sync/upload-state';
 import { moveExpenseToTrash } from '../../src/ledger/trash';
 import {
   listExpenses,
@@ -199,6 +204,39 @@ test('a checked stamp stays ahead of a received title hidden by the optimistic t
       expect.objectContaining({ title: 'Brunch', changedAt: 4_600_000 }),
     ]);
     expect(await latestStamp(database)).toEqual(checked.content.stamp);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+test('the check before a move finishes takes a checked stamp back, and leaves an event that may have reached the API', async () => {
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(4_600_000);
+  try {
+    await shareTrip();
+    await save();
+    await save();
+    const [sent, kept] = await listUnsentSyncEvents(database);
+    await database.transaction(async (tx) => {
+      await checkUnsentStamps(tx);
+      await beginUpload(tx, [sent.id]);
+    });
+    clock.mockReturnValue(1_000_000);
+
+    expect(
+      await database.transaction((tx) => recheckUnsentStamps(tx, 1_000_000)),
+    ).toEqual(new Set([split.groupId]));
+
+    // The new stamp is still after every stamp left, the sent one's included.
+    expect(await listUnsentSyncEvents(database)).toEqual([
+      sent,
+      {
+        ...kept,
+        content: {
+          ...kept.content,
+          stamp: { ms: 4_600_001, counter: 0, device: 'phone' },
+        },
+      },
+    ]);
   } finally {
     clock.mockRestore();
   }

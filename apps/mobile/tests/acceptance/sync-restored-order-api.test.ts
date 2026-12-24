@@ -202,7 +202,7 @@ test.each([
   { renames: 0, time: HIGH, checked: true },
   { renames: 10, time: NOW + 420_000, checked: false },
 ])(
-  '[SYNC-479.1] [SYNC-96.3] [SYNC-86.2] Window seat then Aisle at $time (checked through Tokyo $checked, $renames renames)',
+  '[SYNC-479.1] [SYNC-96.3] [SYNC-86.3] Window seat then Aisle at $time (checked through Tokyo $checked, $renames renames)',
   async ({ renames, time, checked }) => {
     const { a, b, A, key, brisbane, tokyo, held, replaced, before } =
       await windowSeat(renames);
@@ -515,7 +515,7 @@ async function unansweredUpload(reached: boolean) {
 
 test('[SYNC-87.2] [SYNC-96.3] a clock refusal of a retry keeps the stamp downloaded after the first reply was lost', async () =>
   unansweredUpload(true));
-test('[SYNC-87.2] [SYNC-86.2] the original upload never arrived and the download is empty, but the retry still keeps its stamp after a clock refusal', async () =>
+test('[SYNC-87.2] [SYNC-86.3] the original upload never arrived and the download is empty, but the retry still keeps its stamp after a clock refusal', async () =>
   unansweredUpload(false));
 
 async function waitingAmounts() {
@@ -1490,7 +1490,7 @@ test('[SYNC-479.1] [SYNC-13.1] settlement cannot replay a raised note over a tom
 });
 
 test.each([false, true])(
-  '[SYNC-87.2] [SYNC-86.2] Tokyo checked a never-sent event before its first clock refusal (mixed with an unanswered ID %s)',
+  '[SYNC-87.2] [SYNC-86.3] Tokyo checked a never-sent event before its first clock refusal (mixed with an unanswered ID %s)',
   async (mixed) => {
     const { a, b, A, key, tokyo, brisbane } = await twoPhones({
       tokyoShared: true,
@@ -1541,7 +1541,7 @@ test.each([false, true])(
   },
 );
 
-test('[SYNC-481.1] [SYNC-86.2] recovering the key after an unanswered fallback cannot raise Aisle even when it never arrived', async () => {
+test('[SYNC-481.1] [SYNC-86.3] recovering the key after an unanswered fallback cannot raise Aisle even when it never arrived', async () => {
   const {
     a,
     b,

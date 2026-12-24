@@ -34,6 +34,7 @@ import {
   useMessages,
   message as currentMessage,
 } from '../ui/i18n/provider';
+import { subscribeToAppliedEvents } from '../sync/apply';
 import { SyncEventTooLargeError, unstampedExpenseUnits } from '../sync/records';
 import {
   ArchivedExpenseError,
@@ -85,8 +86,6 @@ export interface LoadedForm {
    * they were (LEDGER-412.1).
    */
   everyMember: ListedMember[];
-  /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.7). */
-  recentStores: RecentStores;
   initialGroupId?: string;
   expense?: Expense;
   /** The way `expense` has (LEDGER-287.4), read with it. */
@@ -95,24 +94,49 @@ export interface LoadedForm {
   units?: ExpenseUnits;
 }
 
-/** What the form shows from the local data, read again each time it comes back into focus. */
+/**
+ * What `begin` reads from the local data, once a read has ended: a read that ends after a
+ * later one has begun changes nothing.
+ */
+function useLatestRead<T>(begin: () => Promise<T>) {
+  const [value, setValue] = useState<T>();
+  const [error, setError] = useState<unknown>();
+  const latest = useRef<Promise<T>>(undefined);
+  const read = useCallback(() => {
+    const request = begin();
+    latest.current = request;
+    request.then(
+      (answer) => {
+        if (latest.current === request) setValue(() => answer);
+      },
+      (failure: unknown) => {
+        if (latest.current === request) setError(failure);
+      },
+    );
+    return request;
+  }, [begin]);
+  if (error) throw error;
+  return [value, read, latest] as const;
+}
+
+/**
+ * What the form shows from the local data, read again each time it comes back into focus. The
+ * recent stores are read apart from the rest: they alone follow a sync while the form is
+ * open, whichever ledger it changes (SYNC-390.4, LEDGER-591.1).
+ */
 export function useExpenseFormData(
   expenseId: string | undefined,
   initialGroupId: string | undefined,
 ) {
   const database = useLocalDatabase();
   const focused = useIsFocused();
-  const [loaded, setLoaded] = useState<LoadedForm>();
-  const [error, setError] = useState<unknown>();
-  const latestRead = useRef<Promise<LoadedForm>>(undefined);
-  const read = useCallback(() => {
-    const request = Promise.all([
+  const readForm = useCallback(() => {
+    return Promise.all([
       listCategories(database),
       expenseId ? readExpenseToEdit(database, expenseId) : undefined,
       listGroups(database),
       listEveryMember(database),
-      listRecentStores(database),
-    ]).then(([categories, toEdit, groups, everyMember, recentStores]) => {
+    ]).then(([categories, toEdit, groups, everyMember]) => {
       // The form edits no expense that is in the trash.
       const { expense, units, split } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
@@ -123,31 +147,35 @@ export function useExpenseFormData(
         split,
         groups,
         everyMember,
-        recentStores,
         initialGroupId: groups.find(
           (group) => group.id === initialGroupId && !isReadOnlyGroup(group),
         )?.id,
       };
     });
-    latestRead.current = request;
-    request.then(
-      (form) => {
-        if (latestRead.current === request) setLoaded(form);
-      },
-      (failure: unknown) => {
-        if (latestRead.current === request) setError(failure);
-      },
-    );
-    return request;
   }, [database, expenseId, initialGroupId]);
+  const [loaded, read, latestRead] = useLatestRead<LoadedForm>(readForm);
+  const [recentStores, readStores] = useLatestRead(
+    useCallback(() => listRecentStores(database), [database]),
+  );
   useEffect(() => {
     void read();
-  }, [read, focused]);
-  if (error) throw error;
-  return { loaded, latestRead: () => latestRead.current!, reread: read };
+    void readStores();
+  }, [read, readStores, focused]);
+  useEffect(
+    () => subscribeToAppliedEvents(database, () => void readStores()),
+    [database, readStores],
+  );
+  return {
+    loaded,
+    recentStores,
+    latestRead: () => latestRead.current!,
+    reread: read,
+  };
 }
 
 export type ExpenseFormProps = LoadedForm & {
+  /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.7). */
+  recentStores: RecentStores;
   latestRead: () => Promise<LoadedForm>;
   reread: () => Promise<LoadedForm>;
 };

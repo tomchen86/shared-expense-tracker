@@ -1,7 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import type { UploadedEvent } from '@shared-expense/domain/api';
 import { registered, type Answer, type Phone } from './sharing-api';
-import { taylorWithBrisbaneAndCasey } from './sharing-invites-api';
+import {
+  CODE_B,
+  card,
+  expectRequestAnswered,
+  putInvite,
+  sendRequest,
+  taylorWithBrisbaneAndCasey,
+} from './sharing-invites-api';
 import { BRISBANE, addMember, call, event } from './sync-api';
 
 // The tests of removing a device, leaving and rotating the group key stand in for the
@@ -184,6 +191,21 @@ export async function threeInBrisbane(): Promise<[Phone, Phone, Phone]> {
   await addMember(BRISBANE, casey);
   await addMember(BRISBANE, dana);
   return [taylor, casey, dana];
+}
+
+/**
+ * `applicant` sends its request `content` under a new invite that Taylor's phone makes: a
+ * member device that left or was removed took the invite before it, and the requests under
+ * that one, along (SHARING-500.1).
+ */
+export async function asksUnderANewInvite(
+  taylor: Phone,
+  applicant: Phone,
+  content: Uint8Array,
+  code = CODE_B,
+) {
+  expect((await putInvite(taylor, BRISBANE, code, card())).status).toBe(200);
+  expectRequestAnswered(await sendRequest(applicant, code, content), code);
 }
 
 /** The rotation by which Taylor's phone removes Dana's: boxes for Taylor's and Casey's phones. */

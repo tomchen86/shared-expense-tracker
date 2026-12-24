@@ -5,7 +5,7 @@ import {
   TRANSFER_OPEN_MS,
 } from '@shared-expense/domain/api';
 import { CLOCK_TOLERANCE_MS, REGISTRATION_WINDOW_MS } from './sharing/devices';
-import { leaveGroups } from './sharing/removal';
+import { leaveGroups, stillJoining } from './sharing/removal';
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1_000;
 
@@ -80,9 +80,7 @@ export async function cleanUp(sql: Sql, now: number): Promise<void> {
     await leaveGroups(
       tx,
       tx`SELECT m.group_id, m.device_id FROM group_members m
-        WHERE m.progress_at_ms < ${retainFromMs} AND EXISTS (
-          SELECT FROM invite_handovers h JOIN group_invites i ON i.code = h.code
-          WHERE i.group_id = m.group_id AND h.device_id = m.device_id)`,
+        WHERE m.progress_at_ms < ${retainFromMs} AND ${stillJoining(tx)}`,
     );
     await tx`
       WITH cutoffs AS MATERIALIZED (
