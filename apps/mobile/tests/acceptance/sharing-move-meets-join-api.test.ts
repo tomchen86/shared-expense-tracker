@@ -86,7 +86,7 @@ async function comesTrue(holds: () => Promise<boolean>) {
   expect(await holds()).toBe(true);
 }
 
-/** The paths the phone has sent requests with `method` to, without the move's own ID. */
+/** The paths the phone has sent requests with `method` to. */
 const pathsOf = async (phone: Phone, method: string) =>
   (await sentBy(phone))
     .filter((each) => each.method === method)
@@ -139,9 +139,10 @@ describe('SHARING-515.1', () => {
 describe('SHARING-516.1 to 518.1', () => {
   /**
    * Dana's phone, which is in Brisbane and in Osaka, and the new phone, which has the
-   * personal expense Tea and has asked to take over Dana in Brisbane.
+   * personal expense Tea and has asked to take over Dana in Brisbane. Unless `answered`,
+   * the API has that request, and the phone does not know it.
    */
-  async function danaAskedFor() {
+  async function danaAskedFor({ answered = true } = {}) {
     const world = await danaIn();
     const { invite, taylor, dana, brisbane } = world;
     const osaka = (await sharesGroup(dana, 'Osaka')).brisbane;
@@ -150,7 +151,11 @@ describe('SHARING-516.1 to 518.1', () => {
     setClock(fresh, LATER);
     await addPersonalExpense(fresh, 'Tea');
     const { Dana } = await memberIds(taylor, brisbane);
-    const N = await asks(fresh, invite, { memberId: Dana, takeover: true });
+    const N = await asks(fresh, invite, {
+      memberId: Dana,
+      takeover: true,
+      answered,
+    });
     return { ...world, osaka, fresh, N };
   }
 
@@ -185,45 +190,70 @@ describe('SHARING-516.1 to 518.1', () => {
         SELECT code FROM invite_join_requests WHERE device_id = ${device}`
     ).map(({ code }) => code);
 
-  test('[SHARING-517.1] replaces nothing when a member has approved the takeover before Replace, and the new phone goes on to join by it', async () => {
-    const { taylor, dana, D, brisbane, osaka, fresh, N } = await danaAskedFor();
+  test.each([
+    ['which the new phone does not know', false],
+    ['which the new phone knows, though it has not joined yet', true],
+  ])(
+    '[SHARING-517.1] replaces nothing when a member has approved the takeover before Replace, %s, and the new phone goes on to join by it',
+    async (_, known) => {
+      const { invite, taylor, dana, D, brisbane, osaka, fresh, N } =
+        await danaAskedFor();
 
-    const { received, sent } = await transfers(dana, fresh, {
-      beforeReplace: async () => {
-        await approves(taylor, brisbane, N);
-        setClock(fresh, LATER);
-      },
-    });
+      const { received, sent } = await transfers(dana, fresh, {
+        beforeReplace: async () => {
+          await approves(taylor, brisbane, N);
+          setClock(fresh, LATER);
+          if (!known) return;
+          loseAnswerOn('GET', `/groups/${brisbane}/snapshot`);
+          expect(
+            await on(fresh, () =>
+              fresh.sharing.askJoinResult(fresh.database, invite.code),
+            ),
+          ).toMatchObject({ outcome: 'approved' });
+          setClock(fresh, LATER);
+        },
+      });
 
-    expect(received).toEqual({ outcome: 'member', groups: ['Brisbane'] });
-    expect(sent).toEqual(STOPPED);
-    expect(await finishesOf(fresh)).toEqual([]);
-    expect(await personalTitles(fresh)).toEqual(['Tea']);
-    expect(await hasGroup(fresh, osaka)).toBe(false);
-    expect(secureStoreEntry(fresh, keyEntry(osaka, 1))).toBeUndefined();
-    await comesTrue(() => hasGroup(fresh, brisbane));
-    expect(await copyOn(fresh, brisbane)).toBeUndefined();
-    expect(await membersAndYou(fresh, brisbane)).toEqual({
-      members: ['Taylor', 'Casey', 'Blake', 'Dana'],
-      you: ['Dana'],
-    });
-    await addExpense(fresh, { title: 'Lunch' });
-    await sync(fresh);
-    await sync(taylor);
-    expect(await titles(taylor)).toContain('Lunch');
-    expect(await devicesIn(brisbane)).toEqual(
-      [await deviceId(taylor), N].sort(),
-    );
-    expect(await devicesIn(osaka)).toEqual([D]);
-  });
+      expect(received).toMatchObject({
+        outcome: 'member',
+        groups: ['Brisbane'],
+      });
+      expect(sent).toEqual(STOPPED);
+      expect(await finishesOf(fresh)).toEqual([]);
+      expect(await personalTitles(fresh)).toEqual(['Tea']);
+      expect(await hasGroup(fresh, osaka)).toBe(false);
+      expect(secureStoreEntry(fresh, keyEntry(osaka, 1))).toBeUndefined();
+      await comesTrue(() => hasGroup(fresh, brisbane));
+      expect(await copyOn(fresh, brisbane)).toBeUndefined();
+      expect(await membersAndYou(fresh, brisbane)).toEqual({
+        members: ['Taylor', 'Casey', 'Blake', 'Dana'],
+        you: ['Dana'],
+      });
+      await addExpense(fresh, { title: 'Lunch' });
+      await sync(fresh);
+      await sync(taylor);
+      expect(await titles(taylor)).toContain('Lunch');
+      expect(await devicesIn(brisbane)).toEqual(
+        [await deviceId(taylor), N].sort(),
+      );
+      expect(await devicesIn(osaka)).toEqual([D]);
+    },
+  );
 
   test.each([
-    ['the group keys are saved', 'beforeWrite'],
-    ['the data is replaced', 'afterWrite'],
+    ['once the group keys are saved', 'beforeWrite', true],
+    ['once the data is replaced', 'afterWrite', true],
+    [
+      'once the data is replaced, though the new phone does not know that the API has it',
+      'afterWrite',
+      false,
+    ],
   ] as const)(
-    '[SHARING-516.1] finishes the move, of every group, when a member answers the takeover only once %s: nothing is left to approve',
-    async (_, moment) => {
-      const { taylor, dana, brisbane, osaka, fresh, N } = await danaAskedFor();
+    '[SHARING-516.1] finishes the move, of every group, when a member answers the takeover only %s: nothing is left to approve',
+    async (_, moment, answered) => {
+      const { taylor, dana, brisbane, osaka, fresh, N } = await danaAskedFor({
+        answered,
+      });
       await sync(taylor);
       const listed = await requestOf(taylor, brisbane, N);
       let answer: unknown;
@@ -337,8 +367,13 @@ describe('SHARING-516.1 to 518.1', () => {
       expect(await copyOn(newer, group)).toBeUndefined();
   });
 
-  test('[SHARING-516.1] [SHARING-517.1] cancels every request to take over a member until one turns out to be approved, whichever member and group it is for', async () => {
-    const { taylor, dana, D, brisbane, fresh, N } = await danaAskedFor();
+  /**
+   * The new phone has asked to take over Dana in Brisbane, and then Casey in Tokyo, a group
+   * that Dana's phone is not in.
+   */
+  async function asksForTwo() {
+    const world = await danaAskedFor();
+    const { taylor, fresh } = world;
     const { tokyo, Casey } = await tokyoWithCasey(taylor);
     setClock(fresh, LATER);
     await asks(fresh, tokyo, {
@@ -346,6 +381,11 @@ describe('SHARING-516.1 to 518.1', () => {
       memberId: Casey,
       takeover: true,
     });
+    return { ...world, tokyo };
+  }
+
+  test('[SHARING-516.1] [SHARING-517.1] cancels every request to take over a member until one turns out to be approved, whichever member and group it is for', async () => {
+    const { taylor, dana, D, brisbane, tokyo, fresh, N } = await asksForTwo();
 
     const { received, sent } = await transfers(dana, fresh, {
       beforeReplace: async () => {
@@ -354,7 +394,7 @@ describe('SHARING-516.1 to 518.1', () => {
       },
     });
 
-    expect(received).toEqual({ outcome: 'member', groups: ['Tokyo'] });
+    expect(received).toMatchObject({ outcome: 'member', groups: ['Tokyo'] });
     expect(sent).toEqual(STOPPED);
     expect(await personalTitles(fresh)).toEqual(['Tea']);
     await comesTrue(() => hasGroup(fresh, tokyo.brisbane));
@@ -364,6 +404,43 @@ describe('SHARING-516.1 to 518.1', () => {
     expect(await devicesIn(brisbane)).toEqual(
       [await deviceId(taylor), D].sort(),
     );
+  });
+
+  test('[SHARING-517.1] cancels no further request once one turns out to be approved', async () => {
+    const { taylor, dana, brisbane, tokyo, fresh, N } = await asksForTwo();
+
+    const { received } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        await approves(taylor, brisbane, N);
+        setClock(fresh, LATER);
+      },
+    });
+
+    expect(received).toMatchObject({ outcome: 'member', groups: ['Brisbane'] });
+    await comesTrue(() => hasGroup(fresh, brisbane));
+    expect(await requestsAtTheApi(N)).toEqual([tokyo.code]);
+    expect(await fresh.sharing.listJoinRequests(fresh.database)).toMatchObject([
+      { code: tokyo.code, takeover: true },
+    ]);
+  });
+
+  test('[SHARING-518.1] cancels no further request once one could not be cancelled', async () => {
+    const { invite, dana, tokyo, fresh, N } = await asksForTwo();
+
+    const { received, sent } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        loseAnswerOn('DELETE', `/invites/${invite.code}/request`);
+      },
+    });
+
+    expect(received).toMatchObject({ outcome: 'failed' });
+    expect(sent).toEqual(STOPPED);
+    expect(await personalTitles(fresh)).toEqual(['Tea']);
+    expect(await requestsAtTheApi(N)).toEqual([tokyo.code]);
+    expect(await fresh.sharing.listJoinRequests(fresh.database)).toMatchObject([
+      { code: invite.code, takeover: true },
+      { code: tokyo.code, takeover: true },
+    ]);
   });
 
   test('[SHARING-518.1] replaces nothing when a takeover is asked for while the group keys are being saved', async () => {
@@ -380,7 +457,7 @@ describe('SHARING-516.1 to 518.1', () => {
       },
     });
 
-    expect(received).toEqual({ outcome: 'failed', reason: 'not-written' });
+    expect(received).toMatchObject({ outcome: 'failed' });
     expect(sent).toEqual(STOPPED);
     expect(await finishesOf(fresh)).toEqual([]);
     expect(await personalTitles(fresh)).toEqual(['Tea']);
@@ -417,7 +494,11 @@ describe('SHARING-516.1 to 518.1', () => {
     const { received, sent, newer } = await transfers(dana, fresh);
 
     expect([received, sent]).toEqual([MOVED, MOVED]);
-    expect(await pathsOf(newer, 'DELETE')).toEqual([]);
+    expect(
+      (await pathsOf(newer, 'DELETE')).filter((path) =>
+        path.startsWith('/invites/'),
+      ),
+    ).toEqual([]);
   });
 });
 

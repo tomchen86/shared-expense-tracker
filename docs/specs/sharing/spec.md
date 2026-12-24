@@ -8381,12 +8381,17 @@ IF this phone joins a shared ledger after "Replace" is tapped (SHARING-352.4) an
 
 ### Requirement: SHARING-516.1 Before it replaces the data, the new phone cancels the requests that a takeover could answer
 
-WHEN the user taps "Replace" in the confirmation, and this phone is not stopped by SHARING-394.1, the mobile app SHALL cancel each request in the local data that is to take over a member (SHARING-320.1) or that must choose again (SHARING-212.2), one after another in the order they were stored, and replace the data (SHARING-352.4) only once the local data has no such request left. Cancelling one is sending the request that cancels a request (SHARING-117.2), and deleting the request from the local data once the API answers that it is cancelled; it is gone also when the move then replaces nothing. Taking over a member changes the group's key: approved after the old phone packed its data, it would have the API refuse the finish request (SHARING-313.3), and leave the user no phone that can use that group. Once a request is cancelled, no member can approve it (SHARING-302.1). The API may hold one that must choose again as a request to take over a member, when its answer to the sending did not reach this phone (SHARING-212.2). Any other request is not cancelled: the approval of one that waits does not stop the move (SHARING-501.1, SHARING-515.1), and one that has ended (SHARING-213.1, SHARING-214.1) can no longer be approved.
+WHEN the user taps "Replace" in the confirmation, and this phone is not stopped by SHARING-394.1, the mobile app SHALL cancel each request in the local data that is to take over a member (SHARING-320.1), whether or not it is sent or approved, or that must choose again (SHARING-212.2), one after another in the order they were stored, and replace the data (SHARING-352.4) only once the local data has no such request left. Cancelling one is sending the request that cancels a request (SHARING-117.2), and deleting the request from the local data once the API answers that it is cancelled; it is gone also when the move then replaces nothing. Taking over a member changes the group's key: approved after the old phone packed its data, it would have the API refuse the finish request (SHARING-313.3), and leave the user no phone that can use that group. Once a request is cancelled, no member can approve it (SHARING-302.1). When the API's answer to the sending did not reach this phone, the API has a request that is still unsent here (SHARING-139.2), and may have one that must choose again as a request to take over a member (SHARING-212.2). Any other request is not cancelled: the approval of one that waits does not stop the move (SHARING-501.1, SHARING-515.1), and one that has ended (SHARING-213.1, SHARING-214.1) can no longer be approved.
 
 #### Scenario: a member approves the takeover after Replace
 
 - **WHEN** the shared ledgers in Dana's phone's data are Brisbane and Osaka; the new phone has asked to take over Dana in Brisbane, and Taylor's phone shows that request in Members; "Replace" is tapped, and after the data is replaced and before the finish request reaches the API, "Approve" is tapped on Taylor's phone
 - **THEN** on Taylor's phone, "Unable to Approve" shows, with the message "This request has already been answered."; the API answers that the move is done; on the new phone, Brisbane and Osaka are shared ledgers, neither is a read-only copy, and Brisbane's Members has "Dana (You)"; Lunch, added in Brisbane on the new phone, reaches Taylor's phone; the new phone is a member phone of both groups, and Dana's phone of neither
+
+#### Scenario: the phone does not know that the API has the request
+
+- **WHEN** the shared ledgers in Dana's phone's data are Brisbane and Osaka; the new phone has asked to take over Dana in Brisbane, and the API took the request, but its answer did not reach the phone; Dana's phone sends the data, "Replace" is tapped, and once the data is replaced, "Approve" is tapped for that request on Taylor's phone
+- **THEN** on Taylor's phone, "Unable to Approve" shows, with the message "This request has already been answered."; the API answers that the move is done; on the new phone, Brisbane and Osaka are shared ledgers, and neither is a read-only copy
 
 #### Scenario: a request that must choose again
 
@@ -8407,10 +8412,20 @@ IF the API refuses to cancel a request before the data is replaced (SHARING-516.
 - **WHEN** the shared ledgers in Dana's phone's data are Brisbane and Osaka; the new phone, which has the personal expense Tea, has asked to take over Dana in Brisbane; after "Replace All Data?" shows, Taylor's phone approves that request, and before the new phone learns of it, "Replace" is tapped
 - **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again."; the local data has Tea, and no Osaka and no Coffee; the secure store has no group key of Osaka; the API has not received the finish request; the peer receives `{"type":"stop"}`. The new phone then finishes joining Brisbane: its Members has "Dana (You)", and Lunch, added there on the new phone, reaches Taylor's phone. Dana's phone is still a member phone of Osaka, and no longer one of Brisbane
 
+#### Scenario: approved, and the phone knows it but has not joined yet
+
+- **WHEN** the same, but before "Replace" is tapped, the new phone learns that the request was approved, and the request that asks whether there is a snapshot gets no response, so it has not joined yet (SHARING-221.1)
+- **THEN** the same as above: "Leave Shared Groups First" shows, the data is not replaced, and the new phone then finishes joining Brisbane
+
 #### Scenario: two requests, and only the second is approved
 
 - **WHEN** the new phone has asked to take over Dana in Brisbane, and then to take over Casey in Tokyo, a group Dana's phone is not in; Dana's phone sends the data, and after "Replace All Data?" shows, Taylor's phone approves the request in Tokyo; "Replace" is tapped
 - **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Tokyo, and moving the data here would remove that group from it. Leave the group first, then try again."; the data is not replaced; neither the API nor the local data has the request for Dana any more, and Dana's phone is still a member phone of Brisbane; the new phone finishes joining Tokyo
+
+#### Scenario: two requests, and only the first is approved
+
+- **WHEN** the same two requests, and after "Replace All Data?" shows, Taylor's phone approves the one in Brisbane, and not the one in Tokyo; "Replace" is tapped
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again."; the new phone finishes joining Brisbane; the API and the local data still have the request to take over Casey in Tokyo
 
 ### Requirement: SHARING-518.1 A request that cannot be cancelled stops the move
 
@@ -8420,6 +8435,11 @@ IF one of the requests to cancel before the data is replaced (SHARING-516.1) is 
 
 - **WHEN** the new phone, which has the personal expense Tea, has asked to take over Dana in Brisbane; Dana's phone sends the data, and "Replace" is tapped, but the request that cancels a request gets no response, or gets 500
 - **THEN** in each case, "Unable to Move Data" shows, when there was no response with the message "Connect to the internet and try again.", and when it got 500 with "Your data could not be moved. Your data was not changed."; the local data has Tea and that request, and no Coffee; the secure store has no group key; the API has not received the finish request; the peer receives `{"type":"stop"}`
+
+#### Scenario: two requests, and the first cannot be cancelled
+
+- **WHEN** the new phone has asked to take over Dana in Brisbane, and then to take over Casey in Tokyo; Dana's phone sends the data, and "Replace" is tapped; the API carries out the request that cancels the one in Brisbane, but its answer does not reach the phone
+- **THEN** "Unable to Move Data" shows, with the message "Connect to the internet and try again."; the data is not replaced; the local data still has both requests, and the API still has the one in Tokyo
 
 #### Scenario: a request sent while the group keys are being saved
 

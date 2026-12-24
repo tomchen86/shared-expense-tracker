@@ -3361,7 +3361,7 @@ describe('SHARING-517.1 and 518.1', () => {
     return { dana, phone, before: before + 1 };
   }
 
-  test('[SHARING-517.1] saves no key, replaces nothing and says to leave first when a member has approved the takeover and nobody has told the phone, which then joins the group', async () => {
+  test('[SHARING-517.1] leaves no key, replaces nothing and says to leave first when a member has approved the takeover and nobody has told the phone, which then joins the group', async () => {
     const { dana, phone, before } = await asksToTakeOver();
     memberApproves();
 
@@ -3394,7 +3394,7 @@ describe('SHARING-517.1 and 518.1', () => {
       NOT_WRITTEN,
     ],
   ])(
-    '[SHARING-518.1] saves no key, replaces nothing and keeps the request when its cancellation %s',
+    '[SHARING-518.1] leaves no key, replaces nothing and keeps the request when its cancellation %s',
     async (_, fails, message) => {
       const { dana, phone, before } = await asksToTakeOver();
       const data = dataIn(phone.database);
@@ -3411,6 +3411,39 @@ describe('SHARING-517.1 and 518.1', () => {
       expect(theConnection().state).toBe('closed by the app');
     },
   );
+
+  test('[SHARING-518.1] leaves no key, replaces nothing and keeps the request when the phone asks to take over a member while the group keys are being saved', async () => {
+    roomsAre('open');
+    const { dana, phone } = await ready(
+      { shared: { Osaka: ['Taylor', 'Casey', 'Blake'] } },
+      { name: 'Sam', expenses: [TEA] },
+    );
+    startInviteApi();
+    brisbaneInvitesWithTwoPhones();
+    await showMove();
+    await showQr();
+    const before = alertsShown().length;
+    await danaSendsData(dana);
+    expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    const keysAreSaved = holdSecureStoreWrites();
+    await pressAlertButton('Replace');
+
+    await openLink(BRISBANE_LINK);
+    await pressInJoin(joinedAs('Casey'));
+    await sendRequest();
+    await waitFor(() => expect(joinLines()[0]).toBe(WAITING_FOR_APPROVAL));
+    keysAreSaved();
+
+    expect(await alertNumber(before + 2)).toEqual([
+      UNABLE_TO_MOVE,
+      NOT_WRITTEN,
+    ]);
+    expect(heldOn(phone)).toEqual({ expenses: ['Tea'], groups: [] });
+    expect(dataIn(phone.database).join_requests).toHaveLength(1);
+    expect(keyEntry(dana.groups.Osaka)).toBeUndefined();
+    expect(finishes()).toEqual([]);
+    expect(typesSent().at(-1)).toBe('stop');
+  });
 });
 
 describe('SHARING-520.1', () => {

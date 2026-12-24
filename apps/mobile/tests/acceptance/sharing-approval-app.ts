@@ -16,6 +16,7 @@ import {
   endWorld,
   fromHex,
   keyOf,
+  loseAnswerOn,
   newPhone,
   opened,
   send,
@@ -123,7 +124,8 @@ export async function phoneOf(name: string, invite: Inviting): Promise<Phone> {
  * `memberId` is the member it picks; a new member unless given. `copyGroupId`
  * is the phone's copy of the invite's group, which Join Group finds from the card and hands
  * over with the request (SHARING-226.4); none unless given. With `takeover` it asks to take
- * the member over, who has a phone (SHARING-320.1).
+ * the member over, who has a phone (SHARING-320.1). Unless `answered`, the API takes the
+ * request and its answer is lost, so the phone keeps the request as unsent (SHARING-139.2).
  */
 export async function asks(
   phone: Phone,
@@ -134,8 +136,10 @@ export async function asks(
     memberId = null as string | null,
     copyGroupId = null as string | null,
     takeover = false,
+    answered = true,
   } = {},
 ): Promise<string> {
+  if (!answered) loseAnswerOn('PUT', `/invites/${invite.code}/request`);
   const result = await on(phone, () =>
     phone.sharing.sendJoinRequest(
       phone.database,
@@ -154,8 +158,8 @@ export async function asks(
       () => undefined,
     ),
   );
-  if (result.kind !== 'request' || !result.request.sent) {
-    throw new Error(`The request was not sent: ${JSON.stringify(result)}`);
+  if (result.kind !== 'request' || Boolean(result.request.sent) !== answered) {
+    throw new Error(`Not the request's state: ${JSON.stringify(result)}`);
   }
   return deviceId(phone);
 }
