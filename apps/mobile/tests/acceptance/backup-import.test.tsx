@@ -1612,7 +1612,7 @@ test('[BACKUP-18.1] [LEDGER-140.3] imports a file exported before the lists had 
   expect(capsuleOf(expensesRoot(), 'Amount')).toBe('3 or more');
 });
 
-test('[LEDGER-244.3] folds an expense with no time of its last change, from a file exported before expenses had one, under Older on Deleted Expenses', async () => {
+test('[LEDGER-244.4] folds an expense with no time of its last change, from a file exported before expenses had one, under Older on Deleted Expenses', async () => {
   const source = newPhone();
   await writeData(source, {
     name: 'Taylor',
