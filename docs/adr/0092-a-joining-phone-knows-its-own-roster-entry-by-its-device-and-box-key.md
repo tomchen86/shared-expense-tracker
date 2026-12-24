@@ -1,4 +1,4 @@
-# ADR-0093: A joining phone knows its own roster entry by its device ID and box key, not by its user ID
+# ADR-0092: A joining phone knows its own roster entry by its device ID and box key, not by its user ID
 
 - Date: 2026-12-24
 - Status: Accepted
