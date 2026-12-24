@@ -660,7 +660,7 @@ function PeriodListBody({
           onAmountPresented={periods.setAmountPopoverOpen}
         />
       )}
-      {/* In the cards' place, under what stands above the cards (GROUPS-177.1). */}
+      {/* In the cards' place, under what stands above the cards (GROUPS-177.2). */}
       {!searching && (showCapsules || total) && periods.empty && (
         <GestureDetector gesture={noticeSwipe}>
           <View collapsable={false} {...(steps ? {} : dragIsNoPress)}>

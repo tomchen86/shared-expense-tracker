@@ -242,7 +242,7 @@ export type UnitBaseline<Values = Record<string, unknown>> = {
 
 /**
  * An expense's units as its stored row holds them: the six without the store, which goes on
- * its own (SYNC-23.5, SYNC-390.4), the money carrying `split`, which stands for the way the
+ * its own (SYNC-23.6, SYNC-390.4), the money carrying `split`, which stands for the way the
  * expense has (SYNC-391.2), or none.
  */
 export function storedExpenseUnits(
@@ -274,7 +274,7 @@ export function unstampedExpenseUnits(
  * The units among `values` whose value differs from the one in `stored`, each with the
  * stamp it has there as its base, and with no base where `stored` has none. `stored` is
  * what the record holds, or what it held when the form that made the change opened
- * (SYNC-23.5).
+ * (SYNC-23.6).
  */
 export function changedUnits(values: object, stored: UnitBaseline) {
   const changes: Record<string, { value: unknown; base?: SyncStamp }> = {};
@@ -450,7 +450,7 @@ async function writeEvent(
  * `values` that changed, or nothing when none did. Called inside the transaction that
  * writes the capability's own rows (SYNC-21.1). A change made in a form gives `opened`,
  * the units the record held when the form opened: the event then holds what differs from
- * those, based on their stamps, whatever the record holds now (SYNC-23.5). Resolves with
+ * those, based on their stamps, whatever the record holds now (SYNC-23.6). Resolves with
  * the stamp of the event it wrote, if it wrote one.
  */
 export async function writeLocalChange<T extends SyncRecordType>(
@@ -469,7 +469,7 @@ export async function writeLocalChange<T extends SyncRecordType>(
 
   // A page can tie a received unit with a still movable write. Remember
   // which version the form saw, even if it opened before that page
-  // (SYNC-23.5, SYNC-479.1). Only a base on the movable write follows it.
+  // (SYNC-23.6, SYNC-479.1). Only a base on the movable write follows it.
   const key = { type, id };
   const received = await readReceived(tx, group.groupId, key);
   const fixed: UnitBaseline = isReceivedRecord(received?.state, key)

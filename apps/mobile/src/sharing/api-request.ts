@@ -80,7 +80,7 @@ export type ApiResult =
   | { outcome: 'authorization-lost' }
   /**
    * Not sent: the phone holds another device identity than the one the request was made
-   * for, whose authorization need not be lost (SHARING-321.1, BACKUP-29.1), or its local
+   * for, whose authorization need not be lost (SHARING-321.1, BACKUP-29.2), or its local
    * data was replaced while the request waited for its turn (BACKUP-86.1).
    */
   | { outcome: 'identity-changed' };

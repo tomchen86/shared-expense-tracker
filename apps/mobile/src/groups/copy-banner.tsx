@@ -14,7 +14,7 @@ const COPY_BANNERS: Record<
   lapsed: 'groups.cannotSync',
 };
 
-/** What a read-only copy's screen shows among its notices: why it is one, what it never sent, and Delete Copy (GROUPS-155.5, GROUPS-157.2). */
+/** What a read-only copy's screen shows among its notices: why it is one, what it never sent, and Delete Copy (GROUPS-155.6, GROUPS-157.2). */
 export function CopyBanner({
   copy,
   deleting,

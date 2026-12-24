@@ -7,7 +7,7 @@ import { useThemeColors } from '../ui/theme';
 import { fontSizes } from '../ui/sizes';
 
 /**
- * A button among a group's notices (GROUPS-177.1), or above its Balances, that says what waits for
+ * A button among a group's notices (GROUPS-177.2), or above its Balances, that says what waits for
  * the person or what they can do, and leads there. A screen reader reads the sentence and the
  * hint, not the icon or the chevron.
  */

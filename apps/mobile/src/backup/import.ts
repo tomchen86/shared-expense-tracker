@@ -1101,7 +1101,7 @@ export async function replaceWithExportFile(
 /**
  * Imports the accepted export file at `path` (BACKUP-13.4). On a phone that holds no
  * seed for the file's device identity, the file's shared ledgers become read-only copies
- * in the same transaction (BACKUP-29.1): the phone could never sync them, and what it
+ * in the same transaction (BACKUP-29.2): the phone could never sync them, and what it
  * wrote meanwhile would never be sent.
  */
 export async function importData(

@@ -439,7 +439,7 @@ export function useExpenseForm({
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
-  // it (SYNC-23.5). The form reads the expense again each time it comes back into focus, and
+  // it (SYNC-23.6). The form reads the expense again each time it comes back into focus, and
   // keeps this.
   const [opened] = useState(() => ({
     expense,

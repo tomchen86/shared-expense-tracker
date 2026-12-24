@@ -49,7 +49,7 @@ export async function readOnlyCopyOf(
   return {
     reason,
     // What it never sent: its unsent events, and each expense whose way was never sent
-    // (GROUPS-155.5, SYNC-437.3), which a copy that does not sync never sends either.
+    // (GROUPS-155.6, SYNC-437.3), which a copy that does not sync never sends either.
     unsent: unsent + (await listUnsentWays(database, groupId)).length,
     ...(takenOver === 1 && { takenOver: true }),
     ...(transferred === 1 && { transferred: true }),
