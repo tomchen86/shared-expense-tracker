@@ -25,41 +25,36 @@ afterEach(() => {
   app.currentState = 'active';
 });
 
-/** A signal, and how many listeners it has. */
-function countedSignal() {
+/** A signal, and the listeners it has. */
+function watchedSignal() {
   const controller = new AbortController();
   const { signal } = controller;
-  const listeners = new Set<unknown>();
-  const add = signal.addEventListener.bind(signal);
-  const remove = signal.removeEventListener.bind(signal);
-  signal.addEventListener = (type: string, listener: () => void) => {
-    listeners.add(listener);
-    add(type, listener);
-  };
-  signal.removeEventListener = (type: string, listener: () => void) => {
-    listeners.delete(listener);
-    remove(type, listener);
+  const added = jest.spyOn(signal, 'addEventListener');
+  const removed = jest.spyOn(signal, 'removeEventListener');
+  const listeners = () => {
+    const gone = removed.mock.calls.map(([, listener]) => listener);
+    return added.mock.calls.filter(([, listener]) => !gone.includes(listener));
   };
   return { controller, signal, listeners };
 }
 
 test('leaves no listener once the user is back', async () => {
-  const { signal, listeners } = countedSignal();
+  const { signal, listeners } = watchedSignal();
   const waiting = untilInFront(signal);
-  expect([hears.length, listeners.size]).toEqual([1, 1]);
+  expect([hears.length, listeners().length]).toEqual([1, 1]);
 
   hears[0]('active');
 
   await waiting;
-  expect([hears.length, listeners.size]).toEqual([0, 0]);
+  expect([hears.length, listeners().length]).toEqual([0, 0]);
 });
 
 test('ends and leaves no listener once the signal is aborted', async () => {
-  const { controller, signal, listeners } = countedSignal();
+  const { controller, signal, listeners } = watchedSignal();
   const waiting = untilInFront(signal);
 
   controller.abort();
 
   await waiting;
-  expect([hears.length, listeners.size]).toEqual([0, 0]);
+  expect([hears.length, listeners().length]).toEqual([0, 0]);
 });

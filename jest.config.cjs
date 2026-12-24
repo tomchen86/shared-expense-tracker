@@ -303,7 +303,7 @@ module.exports = {
     './apps/mobile/src/sharing/move.ts': { branches: 94.89 },
     './apps/mobile/src/sharing/signed-socket.ts': { branches: 83.33 },
     './apps/mobile/src/sharing/transfer-finish.ts': { branches: 92.1 },
-    './apps/mobile/src/sharing/move-provider.tsx': { branches: 88.23 },
+    './apps/mobile/src/sharing/move-provider.tsx': { branches: 88.88 },
     './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
     './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
