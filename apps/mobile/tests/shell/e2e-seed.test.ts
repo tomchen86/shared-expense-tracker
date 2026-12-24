@@ -13,7 +13,10 @@ jest.mock('expo-localization', () => ({
   getLocales: () => [{ currencyCode: 'AUD' }],
 }));
 
-jest.mock('../../src/ui/typed-keys', () => ({ typedKeysAreKept: false }));
+jest.mock('../../src/ui/typed-keys', () => ({
+  __esModule: true,
+  typedKeysAreKept: false,
+}));
 
 let database: Database;
 beforeEach(() => {
