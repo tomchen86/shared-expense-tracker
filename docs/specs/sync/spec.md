@@ -2503,7 +2503,7 @@ WHEN the user taps Save on a shared ledger's Edit Category to save a category (C
 
 ### Requirement: SYNC-39.2 Applies category events
 
-WHEN an event of a shared ledger's category is applied, the mobile app SHALL make this stored category the merged result, and make the open screens show the new data without relaunching: a category whose three units have all arrived is a category of this shared ledger, and stays even when its name or color is the same as another category's in this scope (CATEGORIES-12.4 and CATEGORIES-13.4 check only what is typed); categories whose units have not all arrived appear on no screen; the group's default category Uncategorized is not affected by events: its name and color do not change, and it is never archived or deleted. An Edit Category of this category that is already open does not follow: the name field and the color the form is to save are still those when it opened, the stored values come only the next time it opens, and tapping Save follows SYNC-476.2; when this category is permanently deleted (SYNC-40.1), the form also stays open, and the name field is still the one when it opened; after that, every time Save is tapped, whether the name or color was changed, only an icon was chosen, or nothing was changed, the alert for when it cannot be saved shows as CATEGORIES-16.1 says, the form stays open, and no event is written.
+WHEN an event of a shared ledger's category is applied, the mobile app SHALL make this stored category the merged result, and make the open screens show the new data without relaunching: a category whose three units have all arrived is a category of this shared ledger, and stays even when its name or color is the same as another category's in this scope (CATEGORIES-12.4 and CATEGORIES-9.3 concern only the category form); categories whose units have not all arrived appear on no screen; the group's default category Uncategorized is not affected by events: its name and color do not change, and it is never archived or deleted. An Edit Category of this category that is already open does not follow: the name field and the color the form is to save are still those when it opened, the stored values come only the next time it opens, and tapping Save follows SYNC-476.2; when this category is permanently deleted (SYNC-40.1), the form also stays open, and the name field is still the one when it opened; after that, every time Save is tapped, whether the name or color was changed, only an icon was chosen, or nothing was changed, the alert for when it cannot be saved shows as CATEGORIES-16.1 says, the form stays open, and no event is written.
 
 #### Scenario: a category another phone adds
 
@@ -4528,7 +4528,7 @@ WHEN the mobile app starts syncing a shared ledger, the mobile app SHALL, before
 
 #### Scenario: the record says it is not in the trash
 
-- **WHEN** that record's "whether it is in the trash" is "no", yet the Taylor repaying Casey 50.00 USD this phone stores is in the trash; the mobile app starts syncing Brisbane
+- **WHEN** Brisbane is a shared ledger with Dinner; this phone stores Taylor repaying Casey 50.00 USD, dated `2026-10-30`, in the trash, yet the local data has a record of a repayment with the same ID, whose three units have all arrived: the money unit 5000 USD, the payer Taylor and the receiver Casey, the date `2026-10-30`, and "whether it is in the trash" "no"; the mobile app starts syncing Brisbane
 - **THEN** this repayment comes back to Brisbane's screen, and your net is "You're owed $16.66"; Brisbane's Deleted Expenses does not have it; no event is written
 
 #### Scenario: the record still lacks units
@@ -4761,7 +4761,7 @@ IF the group that an upload or download request goes to does not record this pho
 
 #### Scenario: a phone taken over
 
-- **WHEN** Casey's phone is a member phone of Brisbane and was removed by a takeover request (SHARING-300.1); it uploads a new event, then downloads from cursor 0. Another phone, registered and never a member phone, downloads Brisbane and Tokyo, which has not been created yet, each from cursor 0
+- **WHEN** Casey's phone is a member phone of Brisbane and was removed by a request of the takeover API (SHARING-300.1); it uploads a new event, then downloads from cursor 0. Another phone, registered and never a member phone, downloads Brisbane and Tokyo, which has not been created yet, each from cursor 0
 - **THEN** all four requests are refused with the reason not a member (403), with exactly the same body; Casey's phone's two responses carry the header `x-replaced: takeover`, and neither of the other phone's two responses carries this header
 
 #### Scenario: a phone replaced by moving to a new phone
@@ -5541,7 +5541,7 @@ WHEN the cleanup runs, the API SHALL make every member phone that meets these tw
 #### Scenario: downloaded later, getting the answer that a snapshot is needed
 
 - **WHEN** Brisbane has event A, and the sequence number S covers is 1; Taylor's phone approves Casey with cursor 1 at T, then downloads to cursor 2; the cleanup runs, and A is deleted; at the API's time T+20D, Casey's phone downloads from cursor 0 and gets the answer that a snapshot is needed; cleanup at T+30D+1, and S is deleted; at the API's time T+40D, Casey's phone asks whether there is a snapshot and is refused with the reason no snapshot; cleanup at T+50D, then at T+50D+1
-- **THEN** of the three cleanups, after each of the first two, Casey's phone asking for the result of code A gets that it is approved; after the third, its download of Brisbane is refused with the reason not a member
+- **THEN** of the last three cleanups, after each of the first two, Casey's phone asking for the result of code A gets that it is approved; after the third, its download of Brisbane is refused with the reason not a member
 
 #### Scenario: a phone that has downloaded events
 
@@ -9256,7 +9256,7 @@ WHEN a sync of a shared ledger ends, and the phone's clock at that moment is 259
 
 #### Scenario: relaunching
 
-- **WHEN** Brisbane's last sync time is 4 days ago; the app is relaunched with no network, and Brisbane's screen is opened
+- **WHEN** Brisbane's last sync time is `2026-10-30T04:01:00Z`; the app is relaunched with no network when the clock is `2026-11-03T04:01:00Z`, and Brisbane's screen is opened
 - **THEN** after the sync on the app opening ends, Brisbane's screen shows "Last synced Oct 30, 2026. Pull down to sync."
 
 #### Scenario: no last sync time yet
@@ -9692,7 +9692,7 @@ WHEN a request makes a group store at least one new event—an upload (SYNC-50.1
 
 #### Scenario: the events a takeover carries
 
-- **WHEN** Casey's phone has request P; another member phone, Evan's phone, is connected; Taylor's phone sends the takeover request, letting Casey's phone take over Dana's phone
+- **WHEN** Casey's phone has request P; another member phone, Evan's phone, is connected; Taylor's phone sends the request of the takeover API, letting Casey's phone take over Dana's phone
 - **THEN** Evan's phone's connection receives, in order, one ledger notification and one request notification
 
 #### Scenario: the events a key rotation and removal carries
@@ -9717,7 +9717,7 @@ WHEN a request makes a group store at least one new event—an upload (SYNC-50.1
 
 ### Requirement: SYNC-362.1 A phone that is not a member phone receives no notification, and its connection is closed
 
-WHEN a request makes a phone no longer a member phone of a group, that is, a key rotation request removes it (sharing's SHARING-250.2), a takeover request removes it (SHARING-300.1), or a finish request replaces it (SHARING-314.3), the API SHALL, once that request is done, first send one ledger notification to its member phone's connection in this group's room, then close that connection, whether or not that request carried events: its phone syncs on the notification (SYNC-372.1) and learns at once that it is no longer a member (SYNC-300.1), without waiting until the app is next opened. WHEN a member phone leaves by itself (SHARING-254.1), the API SHALL close its connection without sending a notification: it is the phone that sent that request; the same holds when the group is deleted as its last member phone leaves (SHARING-255.1). The API SHALL not send notifications to the connections of phones that are no longer member phones of this group at that time, however they stopped being one: when the room is to notify every member phone's connection of this group (SYNC-361.1; SYNC-363.1's moments when a phone leaves and when one starts waiting for a snapshot; sharing's SHARING-391.1), those connections that are not member phones' at that time do not receive that notification, and are closed. This is what happens when the cleanup treats a phone as having left (SYNC-152.1): the cleanup is not a request and does not tell the room, and that phone's connection is closed only the next time the room is to notify every member phone's connection. When only one phone is notified—a snapshot is stored complete (SYNC-363.1), or a removal that carries no events notifies only the phone removed—the notification goes only to that one, and other connections receive nothing because of it; whether connections of phones that are not member phones are also closed at that time is not set by this rule, and no phone can tell. When it connects again after its connection is closed, it is refused as SYNC-360.2 says, with the reason not a member; when it was replaced by a finish request, the new phone can connect from that moment on. Other phones' connections, and this phone's connections in other groups' rooms, are not affected.
+WHEN a request makes a phone no longer a member phone of a group, that is, a key rotation request removes it (sharing's SHARING-250.2), a request of the takeover API removes it (SHARING-300.1), or a finish request replaces it (SHARING-314.3), the API SHALL, once that request is done, first send one ledger notification to its member phone's connection in this group's room, then close that connection, whether or not that request carried events: its phone syncs on the notification (SYNC-372.1) and learns at once that it is no longer a member (SYNC-300.1), without waiting until the app is next opened. WHEN a member phone leaves by itself (SHARING-254.1), the API SHALL close its connection without sending a notification: it is the phone that sent that request; the same holds when the group is deleted as its last member phone leaves (SHARING-255.1). The API SHALL not send notifications to the connections of phones that are no longer member phones of this group at that time, however they stopped being one: when the room is to notify every member phone's connection of this group (SYNC-361.1; SYNC-363.1's moments when a phone leaves and when one starts waiting for a snapshot; sharing's SHARING-391.1), those connections that are not member phones' at that time do not receive that notification, and are closed. This is what happens when the cleanup treats a phone as having left (SYNC-152.1): the cleanup is not a request and does not tell the room, and that phone's connection is closed only the next time the room is to notify every member phone's connection. When only one phone is notified—a snapshot is stored complete (SYNC-363.1), or a removal that carries no events notifies only the phone removed—the notification goes only to that one, and other connections receive nothing because of it; whether connections of phones that are not member phones are also closed at that time is not set by this rule, and no phone can tell. When it connects again after its connection is closed, it is refused as SYNC-360.2 says, with the reason not a member; when it was replaced by a finish request, the new phone can connect from that moment on. Other phones' connections, and this phone's connections in other groups' rooms, are not affected.
 
 #### Scenario: removed
 
@@ -9736,7 +9736,7 @@ WHEN a request makes a phone no longer a member phone of a group, that is, a key
 
 #### Scenario: taken over
 
-- **WHEN** Dana's phone is connected; Taylor's phone sends the takeover request, letting Casey's phone take over Dana's phone
+- **WHEN** Dana's phone is connected; Taylor's phone sends the request of the takeover API, letting Casey's phone take over Dana's phone
 - **THEN** Dana's phone's connection receives one ledger notification and is then closed; it connects again and is refused with the reason not a member
 
 #### Scenario: replaced by moving to a new phone
