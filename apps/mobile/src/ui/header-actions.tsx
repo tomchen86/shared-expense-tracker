@@ -1,4 +1,4 @@
-import type { HeldAction } from './held-actions';
+import type { ButtonHint, HeldAction } from './held-actions';
 
 export interface HeaderAction {
   /** The text of an iOS button or of a menu item, and the accessible name. */
@@ -32,7 +32,7 @@ export interface HeaderActionsProps {
    * A scan button (SHELL-114.1), whose accessible name is the action's label; left of confirm.
    * Holding it offers `held` in this order, and nothing while the button is disabled.
    */
-  scan?: HeaderAction & { held: HeldAction[] };
+  scan?: HeaderAction & { held: HeldAction[]; hint?: ButtonHint };
   /**
    * The other actions, any number of them, in a menu named `label`: the accessible name of
    * its button and the title of Android's list dialog (SHELL-48.3). `badge` puts a dot on
