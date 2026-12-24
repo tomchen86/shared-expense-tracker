@@ -2084,7 +2084,7 @@ WHEN the user starts a drag from a group's card that does not reveal "Archive", 
 
 #### Scenario: Android
 
-- **WHEN** on an Android phone, the Groups root screen has enough groups to scroll, and the user drags from one card about 200 dp left and about 150 dp up; later, while no card reveals "Archive", the user drags from one card about 120 dp left and about 390 dp up; neither drag goes left past the position of SHELL-69.1
+- **WHEN** on an Android phone with a screen of 360×640 dp, the Groups root screen has enough groups to scroll, and the user drags from one card about 180 dp left and about 110 dp up; later, while no card reveals "Archive", the user drags from one card about 110 dp left and about 290 dp up; neither drag goes left past the position of SHELL-69.1
 - **THEN** after the first drag this card reveals "Archive", the list does not scroll, and this card is still where it was; after the second the list scrolls, and "Archive" is not revealed
 
 ### Requirement: GROUPS-80.1 (e2e) On iOS 26 or later, dragging horizontally right from a closed card goes back
