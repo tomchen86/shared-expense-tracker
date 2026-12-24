@@ -159,7 +159,10 @@ export async function asks(
     ),
   );
   if (result.kind !== 'request' || Boolean(result.request.sent) !== answered) {
-    throw new Error(`Not the request's state: ${JSON.stringify(result)}`);
+    const wrong = answered
+      ? 'The request was not sent'
+      : 'The answer was not lost';
+    throw new Error(`${wrong}: ${JSON.stringify(result)}`);
   }
   return deviceId(phone);
 }

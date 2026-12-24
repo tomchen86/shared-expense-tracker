@@ -725,15 +725,21 @@ describe('SHARING-519.1', () => {
   test('[SHARING-519.1] leaves a group that is moved in as a shared ledger its group key, and nothing else of joining', async () => {
     const { invite, taylor, dana, fresh, brisbane } = await danaKAsked();
     const { arrives } = await startsToJoin(fresh, invite);
+    let ended: unknown;
+    let key: unknown;
+    let stray: unknown;
 
     const { received, sent, newer } = await transfers(dana, fresh, {
       afterWrite: async () => {
-        expect(await arrives()).not.toMatchObject({ outcome: 'joined' });
-        expect(secureStoreEntry(fresh, keyEntry(brisbane, 1))).toBeDefined();
-        expect(await strayEntries(fresh, [brisbane])).toEqual([]);
+        ended = await arrives();
+        key = secureStoreEntry(fresh, keyEntry(brisbane, 1));
+        stray = await strayEntries(fresh, [brisbane]);
       },
     });
 
+    expect(ended).not.toMatchObject({ outcome: 'joined' });
+    expect(key).toBeDefined();
+    expect(stray).toEqual([]);
     expect([received, sent]).toEqual([MOVED, MOVED]);
     expect(await copyOn(newer, brisbane)).toBeUndefined();
     expect((await membersAndYou(newer, brisbane)).you).toEqual(['Dana']);
@@ -766,14 +772,16 @@ describe('SHARING-519.1', () => {
       fresh.sharing.askJoinResult(fresh.database, tokyo.code),
     );
     await asked.seen;
+    let ended: unknown;
 
     const { newer } = await transfers(dana, fresh, {
       afterWrite: async () => {
         replaced.show();
-        expect(await joining).not.toMatchObject({ outcome: 'joined' });
+        ended = await joining;
       },
     });
 
+    expect(ended).not.toMatchObject({ outcome: 'joined' });
     expect(await hasGroup(newer, tokyo.brisbane)).toBe(false);
     expect(await strayEntries(newer, [brisbane])).toEqual([]);
   });
