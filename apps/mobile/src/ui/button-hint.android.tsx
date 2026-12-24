@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import {
   Box,
   Text,
@@ -7,16 +7,19 @@ import {
   TooltipBox,
   type TooltipBoxRef,
 } from '@expo/ui/jetpack-compose';
-import { fillMaxSize } from '@expo/ui/jetpack-compose/modifiers';
+import { fillMaxSize, padding } from '@expo/ui/jetpack-compose/modifiers';
 import type { ButtonHint } from './held-actions';
 import { useMessages } from './i18n/provider';
 import { MaterialHost } from './material.android';
 
 /**
  * Material's rich tooltip for the button that this lies in. It covers the button, for the tooltip to
- * stand at, and takes no touch. A press outside the tooltip closes it and still reaches what lies
- * there, as long as it takes no focus and Compose hears of no press on what it stands at
- * (LEDGER-676.1).
+ * stand at. A press outside the tooltip closes it and still reaches what lies there, as long as it
+ * takes no focus and Compose hears of no press on what it stands at (LEDGER-676.1).
+ *
+ * The view around the host keeps every touch for the button. The host cannot: React Native asks only
+ * its own views for `pointerEvents`, so the host would be what the finger touches. It goes when the
+ * press closes the tooltip, and the rest of the touch would be lost with it.
  */
 export function HintTooltip({ hint }: { hint: ButtonHint }) {
   const t = useMessages();
@@ -47,22 +50,25 @@ export function HintTooltip({ hint }: { hint: ButtonHint }) {
     };
   }, [shows]);
   return (
-    <MaterialHost pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <TooltipBox ref={box} isPersistent enableUserInput={false}>
-        <TooltipBox.RichTooltip>
-          <TooltipBox.RichTooltip.Text>
-            <Text>{text}</Text>
-          </TooltipBox.RichTooltip.Text>
-          <TooltipBox.RichTooltip.Action>
-            <TextButton
-              onClick={() => void box.current?.dismiss().catch(() => {})}
-            >
-              <Text>{t('common.ok')}</Text>
-            </TextButton>
-          </TooltipBox.RichTooltip.Action>
-        </TooltipBox.RichTooltip>
-        <Box modifiers={[fillMaxSize()]} />
-      </TooltipBox>
-    </MaterialHost>
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <MaterialHost style={StyleSheet.absoluteFill}>
+        <TooltipBox ref={box} isPersistent enableUserInput={false}>
+          <TooltipBox.RichTooltip>
+            <TooltipBox.RichTooltip.Text>
+              {/* Material puts the first baseline 24 dp down, and larger text at the very edge. */}
+              <Text modifiers={[padding(0, 8, 0, 0)]}>{text}</Text>
+            </TooltipBox.RichTooltip.Text>
+            <TooltipBox.RichTooltip.Action>
+              <TextButton
+                onClick={() => void box.current?.dismiss().catch(() => {})}
+              >
+                <Text>{t('common.ok')}</Text>
+              </TextButton>
+            </TooltipBox.RichTooltip.Action>
+          </TooltipBox.RichTooltip>
+          <Box modifiers={[fillMaxSize()]} />
+        </TooltipBox>
+      </MaterialHost>
+    </View>
   );
 }

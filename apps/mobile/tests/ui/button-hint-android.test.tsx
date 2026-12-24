@@ -1,9 +1,11 @@
 import type { ReactNode, Ref } from 'react';
-import { act, render } from '@testing-library/react-native';
+import { StyleSheet, type ViewProps } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { HintTooltip } from '../../src/ui/button-hint.android';
 
-// Compose shows no tooltip before it has drawn its box, and says so by failing. The acceptance tests'
-// stand-in for the box is always there at once.
+// What the acceptance tests' stand-in for Compose's box leaves out: Compose shows no tooltip before it
+// has drawn its box, and says so by failing; and on a phone the box lies in a native view, which a
+// finger could touch in the place of the button.
 
 const mockShow = jest.fn<Promise<void>, []>();
 const mockDismiss = jest.fn<Promise<void>, []>();
@@ -29,10 +31,14 @@ jest.mock('@expo/ui/jetpack-compose', () => {
 });
 jest.mock('@expo/ui/jetpack-compose/modifiers', () => ({
   fillMaxSize: () => ({}),
+  padding: () => ({}),
 }));
-jest.mock('../../src/ui/material.android', () => ({
-  MaterialHost: ({ children }: { children: ReactNode }) => children,
-}));
+jest.mock('../../src/ui/material.android', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    MaterialHost: (props: ViewProps) => <View {...props} testID="host" />,
+  };
+});
 
 const onShow = jest.fn();
 const onEnd = jest.fn();
@@ -78,4 +84,16 @@ test('a tooltip that was taken away before it was drawn is not tried again', asy
   expect(mockShow).toHaveBeenCalledTimes(tries);
   expect(mockDismiss).toHaveBeenCalled();
   expect(onEnd).not.toHaveBeenCalled();
+});
+
+test('the native view of the tooltip lies in a view of React Native that covers the button and takes no touch', async () => {
+  mockShow.mockReturnValue(new Promise(() => {}));
+  await render(tooltip(true));
+  // `pointerEvents` on the native view itself does nothing on Android.
+  const around = screen.getByTestId('host').parent!;
+  expect(around.type).toBe('View');
+  expect(around.props.pointerEvents).toBe('none');
+  expect(StyleSheet.flatten(around.props.style)).toMatchObject(
+    StyleSheet.absoluteFill,
+  );
 });
