@@ -24,7 +24,7 @@ Also considered:
 ## Decision
 
 - A personal expense's items are in a table of their own, `personal_expense_items`: the expense, the place in the form's order from 1, the name or none, and the amount. The discount is in another, `personal_expense_discounts`, with no row when there is none. Both hang on `expenses` and go with it. One new migration creates them.
-- They are the expense's own data and no split. Only a personal expense has them, and it has a discount only together with an item (LEDGER-633.1, BACKUP-113.1).
+- They are the expense's own data and no split. Only a personal expense has them, and it has a discount only together with an item (LEDGER-635.1, BACKUP-113.1).
 - When a personal expense becomes a group expense, they are stored with its split if that is By item, and otherwise not at all. Either way none is left in these two tables (LEDGER-637.1).
 - Nothing changes in what is synced: neither the events nor the snapshots have a place for a personal expense, and format version 1 stays what it is (ADR-0058, ADR-0090).
 

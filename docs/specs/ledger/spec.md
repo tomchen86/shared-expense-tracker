@@ -1774,7 +1774,7 @@ In these scenarios the phone region's currency, and so the form's, is TWD unless
 
 ### Requirement: LEDGER-615.2 A scan puts the receipt's items on the form
 
-WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.2), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.1 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.2), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none. A personal expense's form shows the items at once (LEDGER-630.1); while "Split with others" is on, they show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
+WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.2), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.1 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.2), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. A discount field that a personal expense's form does not show, because the form has no item (LEDGER-630.1), does not count: the items come in, and the receipt's discount, or none, takes the place of what the field holds. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none. A personal expense's form shows the items at once (LEDGER-630.1); while "Split with others" is on, they show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
 
 In the scenarios from here to LEDGER-638.1, the deli's receipt and the grocer's (LEDGER-580.1) print the items `Soup` 6.50 and `Rye Bread` 4.00, and `Olive Oil` 17.00 and `Pears` 6.00, "the deli's with" other rows prints those in place of its items and its total, Brisbane has Taylor, Casey and Blake, and "in Brisbane, By item" is to turn on "Split with others", select Brisbane and set the split to By item.
 
@@ -1807,6 +1807,11 @@ In the scenarios from here to LEDGER-638.1, the deli's receipt and the grocer's 
 
 - **WHEN** in Brisbane, By item, an item is added for Casey only and "Wine" is filled in its name; or "0" in its amount; or nothing in it, and "1" in "Discount"; before the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, or while it is being read
 - **THEN** each time there is that one item, as it was, for Casey only, and "Discount" is empty, or "1"; the title is "Harbour Deli" and the amount "4.50"
+
+#### Scenario: a discount that does not show
+
+- **WHEN** in Brisbane, By item, an item is added, "5" is filled in "Discount", the item is removed, and "Split with others" is turned off; then the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned; or the deli's receipt, which has no money off; or the deli's with no items, only `Total` 10.50; and then in Brisbane, By item
+- **THEN** below "ITEMS" are "Soup", "6.50", and "Discount" is "2.00"; or "Soup", "6.50" and "Rye Bread", "4.00", and "Discount" is empty; or there is no "ITEMS"; and under By item the items and the discount are the same, or, after the third receipt, there are no items and "Discount" is "5"
 
 #### Scenario: more than 100 items
 
@@ -2043,6 +2048,11 @@ In the scenarios from here to LEDGER-638.1, "the voucher receipt" is the deli's 
 - **WHEN** the deli's receipt is scanned; "Split with others" is turned on, Brisbane is selected, and the split is set to By item; and then "Split with others" is turned off
 - **THEN** after the first two of these the form has no items and no "ITEMS"; under By item it has the two items, each once, and no "ITEMS"; and then the two are below "ITEMS"
 
+#### Scenario: turned on and off on Edit Expense
+
+- **WHEN** on the voucher expense's Edit Expense, "Split with others" is turned on, Brisbane is selected, and "Split with others" is turned off
+- **THEN** below "ITEMS" are "Soup", "6.50" and "Rye Bread", "3.00", and "Discount" is "2.00"
+
 #### Scenario: items typed under By item
 
 - **WHEN** in Brisbane, By item, an item is added for Casey only, with the name "Wine" and the amount "30", then another that is not filled in, and "Split with others" is turned off
@@ -2071,6 +2081,11 @@ WHILE a personal expense's form shows items (LEDGER-630.1), the mobile app SHALL
 
 - **WHEN** the deli's with `Soup` 6.50, `Rye Bread` 3.00 and `Total` 10.50 is scanned; then "Item 2 amount" is changed to "4"
 - **THEN** below "Discount" is "There's a $1.00 mismatch. Items may be missing or misread."; then there is no such sentence
+
+#### Scenario: scanned under By item
+
+- **WHEN** in Brisbane, By item, the deli's with `Soup` 6.50, `Rye Bread` 3.00 and `Total` 10.50 is scanned; and then "Split with others" is turned off
+- **THEN** below "Discount" is still "There's a $1.00 mismatch. Items may be missing or misread."
 
 #### Scenario: more than the amount
 
@@ -2123,7 +2138,7 @@ IF a personal expense's form shows items (LEDGER-630.1), and an item's amount fi
 
 ### Requirement: LEDGER-633.1 A personal expense has no discount without an item
 
-WHEN the user removes the only item of a personal expense's form, the mobile app SHALL also empty the discount field: the section goes with its sentence, By item later has no discount, and the items of the next scan come in (LEDGER-615.2). A discount that is on the form with no item when "Split with others" is turned off is kept for By item (LEDGER-50.6), but while the switch is off its field is not shown, and what it holds is not stored, is no change and disables nothing.
+WHEN the user removes the only item of a personal expense's form, the mobile app SHALL also empty the discount field: the section goes with its sentence, By item later has no discount, and the items of the next scan come in (LEDGER-615.2). A discount that is on the form with no item when "Split with others" is turned off is not emptied: LEDGER-50.6 keeps it for By item, until a scan gives items (LEDGER-615.2), and LEDGER-630.1, LEDGER-632.1, LEDGER-634.1 and LEDGER-635.1 leave it out of the personal expense.
 
 #### Scenario: removing the last item
 
@@ -2193,6 +2208,16 @@ WHEN a personal expense is saved (LEDGER-21.2, LEDGER-22.2), the mobile app SHAL
 - **WHEN** the deli's with `Soup` 6.50, `Voucher` -2.00 and `Total` 4.50 is scanned, "Item 1 name" and "Item 1 amount" are cleared, and Add is tapped
 - **THEN** Harbour Deli of 450 USD is saved, and its details screen has no "ITEMS" and no "Discount"
 
+#### Scenario: a discount of 0
+
+- **WHEN** the voucher receipt is scanned, "0" is filled in "Discount", and Add is tapped
+- **THEN** the form closes, and Harbour Deli's details screen has "Soup", "$6.50", "Rye Bread" and "$3.00", and no "Discount"
+
+#### Scenario: two receipts
+
+- **WHEN** the voucher receipt is scanned, and Add is tapped; the grocer's with `Salt` 1.00, `Rice` 2.00, `Tofu` 3.00, `Milk` 4.00, `Eggs` 5.00, `Corn` 6.00, `Figs` 7.00, `Soap` 8.00, `Kale` 9.00, `Oats` 10.00, `Plum` 11.00, `Beef` 12.00 and `Total` 78.00 is scanned, and Add is tapped; and on Elm Grocer's Edit Expense, "Item 1 name" is changed to "Sea Salt", and Save is tapped
+- **THEN** Elm Grocer's Edit Expense had these twelve items in this order, and "Discount" was empty, and its details screen has them with "Sea Salt" first; Harbour Deli still has "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00" on its details screen, and only these two items on its Edit Expense
+
 #### Scenario: changed on Edit Expense
 
 - **WHEN** on the voucher expense's Edit Expense, "Item 2 name" is changed to "Toast", "Remove item 1" is tapped, an item is added with the name "Pie" and the amount "2", "Discount" is cleared, and Save is tapped; and then Edit Expense is opened again, both items are removed, and Save is tapped
@@ -2213,6 +2238,11 @@ WHEN a personal expense is saved (LEDGER-21.2, LEDGER-22.2), the mobile app SHAL
 - **WHEN** on the voucher expense's Edit Expense, "Item 1 name" is changed to "Broth", "Remove item 2" is tapped, and Save is tapped while the database cannot be written
 - **THEN** after the form is closed with Discard, its details screen still has "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00"
 
+#### Scenario: cannot be added
+
+- **WHEN** the voucher receipt is scanned, and Add is tapped while the database cannot be written, from the first write on or from a later one; and then Add is tapped when it can be written
+- **THEN** after the first there is no expense, and nothing of the items is stored; then there is one Harbour Deli, with its two items and the discount
+
 #### Scenario: deleted permanently
 
 - **WHEN** the voucher expense is moved to the trash, restored, moved there again, and deleted permanently there
@@ -2226,6 +2256,11 @@ WHEN the Edit Expense of a personal expense is opened, the mobile app SHALL brin
 
 - **WHEN** the voucher expense's Edit Expense is opened
 - **THEN** below "ITEMS" are "Soup", "6.50" and "Rye Bread", "3.00", "Discount" is "2.00", no field has focus, and Save is disabled
+
+#### Scenario: a category added meanwhile
+
+- **WHEN** on the voucher expense's Edit Expense, "Item 1 name" is changed to "Broth", and the category Gym is added with "+ Add New Category" (LEDGER-62.2)
+- **THEN** the form has the category Gym, and "Item 1 name" is still "Broth"
 
 #### Scenario: a mismatch, and an item with no name
 
@@ -2268,7 +2303,7 @@ WHEN a personal expense is saved as a group expense (LEDGER-57.2), the mobile ap
 
 ### Requirement: LEDGER-638.1 The details screen lists a personal expense's items
 
-WHEN the details screen of a personal expense that has stored items (LEDGER-635.1) is opened, the mobile app SHALL show, below the category's tag, or below the store when it has one, and above "NOTE" (LEDGER-37.3), the section "ITEMS" ("品項"), with one row for each item, in the stored order: its name, or "Item <number>" when it has none, the number being its place among the stored items, and its amount; and then, when a discount is stored, one row with "Discount" ("折扣") and the discount with a minus sign in front. The amounts use the expense's currency and the phone region's currency format (LEDGER-40.3). A name too long for its line goes on over more lines, and its amount always shows whole. The section has no "Left over" row, and does not say when the items do not come to the amount. The read-only details screen of Trash has it too (LEDGER-78.5). An expense with no stored items has no such section.
+WHEN the details screen of a personal expense that has stored items (LEDGER-635.1) is opened, the mobile app SHALL show, below the category's tag, or below the store when it has one, and above "NOTE" (LEDGER-37.3), the section "ITEMS" ("品項"), with one row for each item, in the stored order: its name, or "Item <number>" when it has none, the number being its place among the stored items, and its amount, which is "$0.00" in USD for an item that was saved without one; and then, when a discount is stored, one row with "Discount" ("折扣") and the discount with a minus sign in front. The amounts use the expense's currency and the phone region's currency format (LEDGER-40.3). A name too long for its line goes on over more lines, and its amount always shows whole. The section has no "Left over" row, and does not say when the items do not come to the amount. The read-only details screen of Trash has it too (LEDGER-78.5). An expense with no stored items has no such section.
 
 #### Scenario: a receipt's items
 
@@ -2284,6 +2319,16 @@ WHEN the details screen of a personal expense that has stored items (LEDGER-635.
 
 - **WHEN** the nameless receipt (LEDGER-618.1) is scanned, Add is tapped, and the details screen of Harbour Deli is opened
 - **THEN** after "ITEMS" come "Soup", "$6.50", "Item 2" and "$4.00", and there is no "Discount" and no sentence
+
+#### Scenario: an item with no amount
+
+- **WHEN** the deli's receipt is scanned, "Item 2 amount" is cleared, Add is tapped, and the details screen of Harbour Deli is opened
+- **THEN** after "ITEMS" come "Soup", "$6.50", "Rye Bread" and "$0.00"
+
+#### Scenario: corrected from there
+
+- **WHEN** on the voucher expense's details screen "Edit" is tapped, "Item 1 name" is changed to "Broth", and Save is tapped
+- **THEN** the details screen shows again (LEDGER-38.1), with "Broth", "$6.50" after "ITEMS", and no "Soup"
 
 #### Scenario: a long name
 
@@ -5576,6 +5621,11 @@ The mobile app SHALL keep in the local data a group expense's split, storing onl
 
 - **WHEN** on New Expense, the form's currency is USD, the amount is "100.01", the title is "Dinner", Brisbane is selected, the people sharing are Taylor and Casey, in that order, the split is set to By percentage, "70" and "30" are filled in, Equally is selected again, and Add is tapped; then this expense's Edit Expense is opened
 - **THEN** the shares are, in order, Taylor 5001, Casey 5000; it is "Split, Equally", and when the split is set to By percentage, the two fields are both empty
+
+#### Scenario: a scanned receipt, saved as Equally
+
+- **WHEN** on New Expense, the voucher receipt (LEDGER-630.1) is scanned, "Split with others" is turned on, Brisbane is selected, the split is left as Equally, and Add is tapped
+- **THEN** the local data has nothing of the items or the discount
 
 #### Scenario: shared ledger
 

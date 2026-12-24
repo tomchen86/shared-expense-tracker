@@ -74,6 +74,29 @@ export const MISREAD = deli('10.50', SOUP, ['Rye Bread', '3.00']);
 /** The second item's row has only a number, and an amount (LEDGER-618.1). */
 export const NAMELESS = deli('10.50', SOUP, ['400123', '4.00']);
 
+/** Twelve items that differ, so that the tenth to the twelfth come after the second (LEDGER-635.1). */
+export const TWELVE: Row[] = [
+  'Salt',
+  'Rice',
+  'Tofu',
+  'Milk',
+  'Eggs',
+  'Corn',
+  'Figs',
+  'Soap',
+  'Kale',
+  'Oats',
+  'Plum',
+  'Beef',
+].map((name, index) => [name, `${index + 1}.00`]);
+/** The grocer's receipt (LEDGER-580.1) with them. */
+export const TWELVE_ITEMS = receipt({
+  store: 'Elm Grocer',
+  date: '20/10/2026',
+  items: TWELVE,
+  total: '78.00',
+});
+
 export const mismatch = (amount: string) =>
   `There's a ${amount} mismatch. Items may be missing or misread.`;
 export const NO_NAME =

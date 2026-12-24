@@ -63,6 +63,7 @@ import {
   VOUCHER_RECEIPT,
   addPersonal,
   addTheExpense,
+  deli,
   expectNoFocus,
   itemsHeading,
   mismatch,
@@ -337,12 +338,13 @@ test('[LEDGER-616.1] [LEDGER-630.1] has only the items of the second receipt, un
   expect(itemTexts()).toEqual(GROCER_ITEMS);
   expect(discountText()).toBe('');
 
-  await fillItem(1, { name: 'Broth' });
   await doScan([SOUP_WITH_VOUCHER]);
+  await fillItem(1, { name: 'Broth' });
+  await doScan([GROCER]);
 
-  expect(itemTexts()).toEqual([['Broth', '17.00'], GROCER_ITEMS[1]]);
-  expect(discountText()).toBe('');
-  expect(formShows().amount).toBe('4.50');
+  expect(itemTexts()).toEqual([['Broth', '6.50']]);
+  expect(discountText()).toBe('2.00');
+  expect(formShows().amount).toBe('23.00');
 });
 
 // LEDGER-631.1: what the form says of a receipt's items
@@ -362,9 +364,11 @@ test('[LEDGER-631.1] [LEDGER-617.1] says below Discount, in the secondary color,
 });
 
 test('[LEDGER-631.1] gives the difference when the items are over the amount, by however much, and says nothing in red', async () => {
+  const { secondary } = await textColors();
   await scanPersonal(OVER);
 
   expect(itemSentenceTexts()).toEqual([mismatch('$4.00')]);
+  expect(colorOf(itemSentences()[0])).toBe(secondary);
 
   await removeItem(2);
   expect(itemSentenceTexts()).toEqual([]);
@@ -397,12 +401,14 @@ test('[LEDGER-632.1] [LEDGER-302.3] saves an expense whose items are over the am
 });
 
 test('[LEDGER-631.1] [LEDGER-632.1] gives the difference when the discount is more than the items, says nothing in red, and saves the expense with both', async () => {
+  const { secondary } = await textColors();
   await scanPersonal(SOUP_WITH_VOUCHER);
   expect(itemSentenceTexts()).toEqual([]);
 
   await fillItem(1, { amount: '1' });
 
   expect(itemSentenceTexts()).toEqual([mismatch('$5.50')]);
+  expect(colorOf(itemSentences()[0])).toBe(secondary);
   expect(canAdd()).toBe(true);
   await addTheExpense();
   expect((await storedExpenses())[0]).toMatchObject({
@@ -435,6 +441,18 @@ test('[LEDGER-631.1] [LEDGER-618.1] says that an item of the receipt has no name
   await fillItem(2, { name: 'Rye Bread' });
 
   expect(itemSentenceTexts()).toEqual([]);
+});
+
+test('[LEDGER-631.1] [LEDGER-50.6] still says that a receipt scanned under By item does not come to the amount once Split with others is off', async () => {
+  await openPersonalForm();
+  await chooseGroup('Brisbane');
+  await chooseWay('By item');
+  await doScan([MISREAD]);
+
+  await setSplit(false);
+
+  expect(itemsHeading()).not.toBeNull();
+  expect(itemSentenceTexts()).toEqual([mismatch('$1.00')]);
 });
 
 test.each<[string, { amount: string }, string | undefined]>([
@@ -541,15 +559,61 @@ test.each(['5', '12abc'])(
   },
 );
 
-test('[LEDGER-633.1] [LEDGER-634.1] closes without asking when all that is left on the form is the discount of an item that is gone', async () => {
-  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
-  await openNewExpense();
+/** New Expense that is not shared, with a discount of 5 left under By item without an item. */
+async function leaveADiscountUnderByItem() {
+  await openPersonalForm();
   await chooseGroup('Brisbane');
   await chooseWay('By item');
   await addItem();
   await fillDiscount('5');
   await removeItem(1);
   await setSplit(false);
+  expect(showsItems()).toBe(false);
+}
+
+test.each([
+  ['its own discount', SOUP_WITH_VOUCHER, [['Soup', 650]], '2.00', [200]],
+  [
+    'no discount',
+    DELI,
+    [
+      ['Soup', 650],
+      ['Rye Bread', 400],
+    ],
+    '',
+    [],
+  ],
+])(
+  '[LEDGER-615.2] [LEDGER-633.1] lets the items of a receipt in past a discount that the form does not show, with %s in its place',
+  async (_, scanned, items, discount, discounts) => {
+    await leaveADiscountUnderByItem();
+
+    await doScan([scanned]);
+
+    expect(itemsHeading()).not.toBeNull();
+    expect(discountText()).toBe(discount);
+    await addTheExpense();
+    expect(await storedItems(file)).toEqual({ items, discounts });
+  },
+);
+
+test('[LEDGER-615.2] [LEDGER-633.1] leaves such a discount for By item when a scan gives no items, and there it keeps those of a receipt out', async () => {
+  await leaveADiscountUnderByItem();
+
+  await doScan([deli('10.50')]);
+
+  expect(formShows().amount).toBe('10.50');
+  expect(showsItems()).toBe(false);
+  await chooseGroup('Brisbane');
+  await chooseWay('By item');
+  expect(discountText()).toBe('5');
+  await doScan([DELI]);
+  expect(itemCount()).toBe(0);
+  expect(discountText()).toBe('5');
+});
+
+test('[LEDGER-633.1] [LEDGER-634.1] closes without asking when all that is left on the form is the discount of an item that is gone', async () => {
+  await leaveADiscountUnderByItem();
 
   await press('Cancel');
 

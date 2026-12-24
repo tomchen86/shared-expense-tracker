@@ -59,7 +59,7 @@ import { tapTab } from './shell-tabs-app';
 // Taipei at 2026-11-18 14:32, in a region whose currency is USD. What must be let in is saved
 // through the expense form, so the files hold what the app itself stores; what must be refused is
 // written in the two tables the app keeps the items and the discount in, with no constraint in
-// the way. That a value of another type, a U+0000 or bytes that are not UTF-8 are refused in every
+// the way. That a text in the place of a number, a U+0000 or bytes that are not UTF-8 are refused in every
 // column is in the tests that walk all of them (BACKUP-53.2, BACKUP-63.1, BACKUP-64.1).
 
 jest.mock('../../src/storage/expo', () => ({
@@ -310,8 +310,24 @@ test('[BACKUP-113.1] [LEDGER-303.1] imports a personal expense with 100 items', 
   expect(itemTexts()).toHaveLength(100);
 }, 60_000);
 
+test('[BACKUP-113.1] counts the items of each expense by themselves: 100 on one and one on another', async () => {
+  const { file } = await taylorsExport();
+  const withItems = edited(
+    file,
+    `${ITEMS + MORE(98)}
+     INSERT INTO personal_expense_items (expenseId, position, name, amountMinor)
+       SELECT id, 1, 'Ticket', 300 FROM expenses WHERE title = 'Train';`,
+  );
+  await startOn(phone);
+
+  await importFile(withItems);
+
+  expect(stored(dataIn(phone.database)).items).toHaveLength(101);
+}, 60_000);
+
 test.each<[string, string]>([
   ['an item below 0', AMOUNT(-1)],
+  ['an item of 9.5', AMOUNT(9.5)],
   ['an item past the largest amount', AMOUNT(1_000_000_000_000)],
   ['a name that is empty', NAME("''")],
   ['a name of three spaces', NAME("'   '")],
@@ -321,6 +337,7 @@ test.each<[string, string]>([
   ['a name with a U+0085 in it', NAME("'Lat' || char(133) || 'te'")],
   ['a stored discount of 0', DISCOUNT(0)],
   ['a discount below 0', DISCOUNT(-1)],
+  ['a discount of 1.5', DISCOUNT(1.5)],
   ['a discount past the largest amount', DISCOUNT(1_000_000_000_000)],
   ['a discount and no item', 'DELETE FROM personal_expense_items;'],
   ['101 items', MORE(99)],
@@ -346,6 +363,7 @@ test.each<[string, string]>([
 test.each<[string, string]>([
   ['items', 'DELETE FROM personal_expense_discounts;'],
   ['items and a discount', ''],
+  ['only a discount', 'DELETE FROM personal_expense_items;'],
 ])(
   "[BACKUP-113.1] writes nothing and says the file cannot be used when a group's expense has %s stored as a personal expense's",
   async (_what, sql) => {
