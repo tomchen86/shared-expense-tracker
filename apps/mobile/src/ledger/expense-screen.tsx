@@ -390,11 +390,15 @@ export function ExpenseScreen({
                     formatCurrency(amountMinor, expense.currency, locale),
                   ).map(([name, amount], index) => (
                     // Not a DetailRow: here the name gives way, and the amount shows whole.
-                    <View key={index} style={styles.row}>
-                      <Text style={{ flexShrink: 1, color: colors.text }}>
+                    <View key={index} style={[styles.row, styles.itemRow]}>
+                      <Text style={[styles.itemName, { color: colors.text }]}>
                         {name}
                       </Text>
-                      <Text style={{ color: colors.textMuted }}>{amount}</Text>
+                      <Text
+                        style={[styles.itemAmount, { color: colors.textMuted }]}
+                      >
+                        {amount}
+                      </Text>
                     </View>
                   ))}
                 </GroupedSection>
@@ -603,6 +607,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 16,
   },
+  // An amount that would leave the name less than two fifths of the row, as large text can,
+  // goes below the name instead of squeezing it out of sight.
+  itemRow: { flexWrap: 'wrap', alignContent: 'center', rowGap: 4 },
+  itemName: { flexBasis: '40%', flexGrow: 1, flexShrink: 1 },
+  itemAmount: { marginLeft: 'auto', textAlign: 'right' },
   value: { flexShrink: 1, textAlign: 'right' },
   labels: { flexShrink: 1, gap: 2 },
   subtitle: { fontSize: fontSizes.footnote },

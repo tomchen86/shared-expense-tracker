@@ -1,7 +1,8 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { act } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { act, within } from '@testing-library/react-native';
 import {
   expectFormClosed,
   formButton,
@@ -11,6 +12,10 @@ import {
   resetPhone,
   watchAlerts,
 } from '../acceptance/ledger-expense-app';
+import {
+  detailScreen,
+  openDetails,
+} from '../acceptance/ledger-expense-list-app';
 import {
   addItem,
   chooseGroup,
@@ -43,8 +48,8 @@ import {
 import { componentsIn } from '../acceptance/shell-tabs-app';
 import type { Database } from '../../src/storage';
 
-// The items on a personal expense's form: cases that the acceptance tests leave open. The
-// receipts are made up.
+// The items on a personal expense's form and details: cases that the acceptance tests leave
+// open. The receipts are made up.
 
 let mockOpen: () => Promise<Database>;
 
@@ -275,4 +280,24 @@ test("keeps a receipt's items out for a discount below an item that is not fille
   expect(formShows().amount).toBe('10.50');
   expect(itemTexts()).toEqual([['', '']]);
   expect(discountText()).toBe('1');
+});
+
+// Jest lays nothing out: at the largest text on an iPhone SE, an amount beside a name that only
+// shrinks left the name no width at all.
+test('puts an amount below its name on the details once both do not fit in the row', async () => {
+  await openPersonalForm();
+  await doScan([DELI]);
+  await press('Add');
+  await settle();
+  await openDetails('Harbour Deli');
+
+  const inDetails = within(detailScreen());
+  const name = StyleSheet.flatten(inDetails.getByText('Soup').props.style);
+  const amount = inDetails.getByText('$6.50');
+  const row = StyleSheet.flatten(amount.parent!.props.style);
+  // The row breaks where the amount and the least width of the name do not fit in one line.
+  expect(row).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+  expect(name).toMatchObject({ flexBasis: '40%', flexGrow: 1 });
+  // On its own line it still stands on the right.
+  expect(StyleSheet.flatten(amount.props.style).marginLeft).toBe('auto');
 });
