@@ -55,7 +55,7 @@ tags:
       - swipe:
           start: 50%, 80%
           end: 50%, 25%
-          duration: 800
+          duration: 2000
 - runFlow:
     when:
       platform: Android
@@ -88,7 +88,7 @@ tags:
       - swipe:
           start: 50%, 80%
           end: 50%, 25%
-          duration: 800
+          duration: 2000
 - runFlow:
     when:
       platform: Android
