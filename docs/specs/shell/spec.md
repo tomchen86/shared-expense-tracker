@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a menu holds at most two actions, and a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
@@ -169,7 +169,7 @@ The mobile app SHALL use the URL `/` for the Expenses tab, `/groups` for the Gro
 
 ### Requirement: SHELL-12.1 Screens pushed from Settings stay in the Settings tab
 
-WHEN Archived Groups (`/settings/archived-groups`) or Manage Categories (`/settings/manage-categories`) is pushed from the Settings root screen, the mobile app SHALL push it onto the Settings tab's stack, titled "Archived Groups" or "Manage Categories", with Settings still selected in the tab bar.
+WHEN Archived Groups (`/settings/archived-groups`) or Manage Categories (`/settings/manage-categories`) is pushed from the Settings root screen, the mobile app SHALL push it onto the Settings tab's stack, titled "Archived Groups" or "Manage Categories", with Settings still selected in the tab bar. The rows that push them: SHELL-23.2.
 
 #### Scenario: pushing Archived Groups
 
@@ -334,12 +334,12 @@ WHILE the name is being saved, the mobile app SHALL make the name field not edit
 
 ### Requirement: SHELL-22.1 Shows an alert when saving fails
 
-IF the name cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the name at its original value, and have the field keep the typed text and become editable again.
+IF the name cannot be saved, THEN the mobile app SHALL show SHELL-33.1's alert, keep the name at its original value, and have the field keep the typed text and become editable again.
 
 #### Scenario: the write fails
 
-- **WHEN** while the database cannot be written, "Taylor" is typed, and the field loses focus
-- **THEN** "Unable to Save Settings" shows with the message "Your settings could not be saved. Please try again.", the name is still its original value, and the field shows "Taylor" and can be edited
+- **WHEN** the name "Taylor" was saved, and while the database cannot be written, "Sam" is typed, and the field loses focus
+- **THEN** "Unable to Save Settings" shows with the message "Your settings could not be saved. Please try again.", the name is still "Taylor", and the field shows "Sam" and can be edited
 
 #### Scenario: trying again
 
@@ -348,7 +348,7 @@ IF the name cannot be saved, THEN the mobile app SHALL show an alert with the ti
 
 ### Requirement: SHELL-23.2 Tapping an entry row pushes a screen in the Settings tab
 
-WHEN the user taps "Manage Categories", "Archived Groups" or "Trash" on the Settings root screen, the mobile app SHALL push the matching screen in the Settings tab.
+WHEN the user taps "Manage Categories", "Archived Groups" or "Trash" on the Settings root screen, the mobile app SHALL push the matching screen in the Settings tab. The URLs and titles of the first two: SHELL-12.1.
 
 #### Scenario: tapping Manage Categories
 
@@ -390,7 +390,7 @@ WHERE iOS, WHEN the content of a tab's root screen is longer than the screen and
 
 ### Requirement: SHELL-26.1 The APPEARANCE section of the Settings root screen
 
-The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System.
+The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System. What VoiceOver reads of it on iOS: SHELL-40.1.
 
 #### Scenario: opening Settings
 
@@ -483,7 +483,7 @@ WHILE the appearance option is being saved, the mobile app SHALL make the Appear
 
 ### Requirement: SHELL-33.1 Shows an alert when the appearance option cannot be saved
 
-IF the appearance option cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the app's appearance and the marked option at their original values, and make the picker operable again.
+IF the appearance option cannot be saved, THEN the mobile app SHALL show an alert with the title "Unable to Save Settings" and the message "Your settings could not be saved. Please try again.", keep the app's appearance and the marked option at their original values, and make the picker operable again. Its counterpart for the name: SHELL-22.1.
 
 #### Scenario: the write fails
 
@@ -572,7 +572,7 @@ WHERE iOS, WHEN the user taps an option of the Appearance segmented control on t
 
 ### Requirement: SHELL-40.1 (e2e) Accessibility of the iOS appearance picker
 
-WHERE iOS, the mobile app SHALL make the Appearance segmented control, in accessibility, a group named "Appearance" holding the three options "System", "Light" and "Dark", with the current option marked as selected, for VoiceOver to read out.
+WHERE iOS, the mobile app SHALL make the Appearance segmented control, in accessibility, a group named "Appearance" holding the three options "System", "Light" and "Dark", with the current option marked as selected, for VoiceOver to read out. The options are those of SHELL-26.1.
 
 #### Scenario: opening Settings
 
@@ -806,7 +806,7 @@ WHERE Android, WHEN the user taps an icon button in the header that is not disab
 
 ### Requirement: SHELL-51.1 The Android menu's dialog can be closed directly
 
-WHERE Android, WHILE the dialog of `more_vert` is open, WHEN the user presses the back button or taps outside the dialog, the mobile app SHALL close the dialog and run no action.
+WHERE Android, WHILE the dialog of `more_vert` is open, WHEN the user presses the back button or taps outside the dialog, the mobile app SHALL close the dialog and run no action. Its counterpart for the dialog of an options menu: SHELL-55.1.
 
 #### Scenario: pressing the back button
 
@@ -862,7 +862,7 @@ WHERE iOS, the mobile app SHALL put the options menu the screen gives on the rig
 
 ### Requirement: SHELL-55.1 Android options menus
 
-WHERE Android, the mobile app SHALL put the options menu the screen gives on the right of the header, as an icon button of at least 48×48 dp whose icon is the Material Symbols icon the screen gives, with the accessibility label "<menu name>, <current option> selected"; when it is tapped, a dialog titled with the menu's name pops up, listing the options in order, with ", selected" after the current option, and with no "Cancel"; choosing an option runs its action once; pressing the back button or tapping outside the dialog closes the dialog and runs no action.
+WHERE Android, the mobile app SHALL put the options menu the screen gives on the right of the header, as an icon button of at least 48×48 dp whose icon is the Material Symbols icon the screen gives, with the accessibility label "<menu name>, <current option> selected"; when it is tapped, a dialog titled with the menu's name pops up, listing the options in order, with ", selected" after the current option, and with no "Cancel"; choosing an option runs its action once; pressing the back button or tapping outside the dialog closes the dialog and runs no action, as with the dialog of `more_vert` (SHELL-51.1).
 
 #### Scenario: the button
 
@@ -881,7 +881,7 @@ WHERE Android, the mobile app SHALL put the options menu the screen gives on the
 
 ### Requirement: SHELL-60.1 Shows an error when a screen cannot read the local data
 
-IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only "Unable to Load Local Data", "Your data was not changed." and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.1 applies.
+IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only the two lines of SHELL-4.1 and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.1 applies.
 
 #### Scenario: the Groups root screen
 
@@ -1132,7 +1132,7 @@ The mobile app SHALL make text that takes only one line and does not fit fade ou
 
 ### Requirement: SHELL-69.1 (e2e) Cards and category rows can be swiped all the way left
 
-WHEN the user swipes a card that reveals an action (LEDGER-70.2, GROUPS-47.1) or a category row (CATEGORIES-32.3) all the way left, more than 60% of the width, and then releases it, the mobile app SHALL treat it as tapping the action it reveals; when it is released after a swipe of fewer than 60%, the action is only revealed, not triggered.
+WHEN the user swipes a card that reveals an action (LEDGER-70.2, GROUPS-47.1) or a category row (CATEGORIES-32.3) all the way left, more than 60% of the width, and then releases it, the mobile app SHALL treat it as tapping the action it reveals; when it is released after a swipe of fewer than 60%, the action is only revealed, not triggered. For a swipe past that point and back before the release, see SHELL-70.1.
 
 #### Scenario: an expense card
 

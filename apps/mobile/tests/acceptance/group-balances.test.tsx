@@ -345,7 +345,7 @@ test('[GROUPS-68.10] shows no period row and no total on a group without expense
   expect(periodName(screenOf('Brisbane'))).toBeUndefined();
 });
 
-test("[GROUPS-68.10] [GROUPS-177.1] shows an archived group's period row and total above Restore Group and the cards", async () => {
+test("[GROUPS-68.10] [GROUPS-177.2] shows an archived group's period row and total above Restore Group and the cards", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAndTaxi();
   await archiveGroup('Brisbane');

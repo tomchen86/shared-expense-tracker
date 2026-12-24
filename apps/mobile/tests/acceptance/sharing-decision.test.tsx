@@ -303,7 +303,7 @@ describe('GROUPS-130.2', () => {
     await expectJoinCount('Brisbane', 2);
   });
 
-  test('[GROUPS-130.2] [GROUPS-177.1] puts the button, when it is the only notice, under your net balance and above the cards', async () => {
+  test('[GROUPS-130.2] [GROUPS-177.2] puts the button, when it is the only notice, under your net balance and above the cards', async () => {
     await startWithInvite();
     await addDinner();
     await asks();

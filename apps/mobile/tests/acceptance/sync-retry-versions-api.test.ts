@@ -283,7 +283,7 @@ test.each([
   { local: 'Aisle', early: true, saw: 'Aisle' },
   { local: 'Zoo', early: false, saw: 'Zoo' },
 ])(
-  '[SYNC-23.5] [SYNC-479.1] a save between pages still follows the displayed version after restart ($saw, opened early $early)',
+  '[SYNC-23.6] [SYNC-479.1] a save between pages still follows the displayed version after restart ($saw, opened early $early)',
   async ({ local, early, saw }) => {
     const setup = await twoPhones({ expenses: ['Dinner'], tokyoShared: true });
     const { b, A, B, key, brisbane, tokyo } = setup;

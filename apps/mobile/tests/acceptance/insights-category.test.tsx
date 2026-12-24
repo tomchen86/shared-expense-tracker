@@ -1091,7 +1091,7 @@ test("[INSIGHTS-47.1] [INSIGHTS-52.2] keeps the month on a category's expenses o
 
   await goBackFromCategory(FOOD);
 
-  // ... and Insights, under them, is on the month INSIGHTS-40.2 selects.
+  // ... and Insights, under them, is on the month INSIGHTS-40.3 selects.
   await expectPeriod('September 2026');
   expect(rows()).toEqual([['Transportation', '$2.00 · 100.0%']]);
 });
