@@ -795,6 +795,8 @@ test('[INSIGHTS-40.3] selects the latest month when the year of the selected mon
 
 test('[INSIGHTS-40.3] selects the latest year, not a month, when the selected year has no expenses left', async () => {
   await startWithGroups(BRISBANE);
+  // An earlier year, so the earliest year left is not the latest.
+  await spend('2023-06-10', '4.00');
   await spend('2024-11-10', '1.00');
   await spend('2025-01-20', '2.00', 'Food & Dining', 'Lunch');
   await openInsights();

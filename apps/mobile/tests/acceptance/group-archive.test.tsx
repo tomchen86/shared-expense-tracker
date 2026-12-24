@@ -702,10 +702,11 @@ test("[GROUPS-56.3] lists an archived group's members in Members, none of them a
 
 test("[GROUPS-56.3] lists a member who was removed and added back last in an archived group's Members", async () => {
   await startWithGroups(['Brisbane']);
-  await openWithMembers('Brisbane', ['Casey', 'Blake']);
-  await removeMember('Casey');
-  await waitFor(() => expect(membersShown()).not.toContain('Casey'));
-  await addMember('Casey');
+  // The order expected is neither the alphabetical one nor the one they were first added in.
+  await openWithMembers('Brisbane', ['Blake', 'Casey']);
+  await removeMember('Blake');
+  await waitFor(() => expect(membersShown()).not.toContain('Blake'));
+  await addMember('Blake');
   await pressOnBar('Members', 'Close');
   await expectClosed('Members');
   await goBackFrom('Brisbane');
@@ -714,7 +715,7 @@ test("[GROUPS-56.3] lists a member who was removed and added back last in an arc
   await openMembers('Brisbane');
 
   await waitFor(() =>
-    expect(textsOn('Members')).toEqual(['Taylor (You)', 'Blake', 'Casey']),
+    expect(textsOn('Members')).toEqual(['Taylor (You)', 'Casey', 'Blake']),
   );
 });
 

@@ -274,7 +274,7 @@ IF a donut chart has more than 5 categories, THEN the domain package SHALL draw 
 
 ### Requirement: INSIGHTS-12.1 Refuses to calculate when a total exceeds the largest safe integer
 
-IF a currency's total in any period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate and return no periods. Its counterparts: INSIGHTS-44.1 for a date range, INSIGHTS-55.1 for the expenses each row counts.
+IF a currency's total in any period is more than 9,007,199,254,740,991, THEN the domain package SHALL refuse to calculate and return no periods. Its counterparts: INSIGHTS-44.1 for a date range, INSIGHTS-55.1 for the period whose expenses are listed by category.
 
 #### Scenario: exactly at the limit
 
@@ -704,7 +704,7 @@ IF the period selected in month or year mode is no longer a period because expen
 
 #### Scenario: a year with no expenses left
 
-- **WHEN** there are personal expenses of $1.00 in November 2024 and $2.00 in January 2025, 2025 is selected in year mode, and the date of the one in January 2025 is changed to `2024-08-15`
+- **WHEN** there are personal expenses of $4.00 in June 2023, $1.00 in November 2024 and $2.00 in January 2025, 2025 is selected in year mode, and the date of the one in January 2025 is changed to `2024-08-15`
 - **THEN** the selected period is "2024", with a total of $3.00
 
 #### Scenario: none left
