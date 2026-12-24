@@ -22,19 +22,20 @@ import {
 import {
   accessibilityLabel,
   buttonStyle,
+  createViewModifierEventListener,
   disabled as disabledModifier,
   foregroundStyle,
   frame,
   menuActionDismissBehavior,
   menuIndicator,
   menuOrder,
-  onDisappear,
   pickerStyle,
   tag,
 } from '@expo/ui/swift-ui/modifiers';
 import { CATEGORY_DOT_IMAGES } from './category-dot-images';
 import { FadeText } from './fade-text';
 import { useMessages } from './i18n/provider';
+import { onMenuClose } from './menu-closing';
 import type { MenuFieldOption, MenuFieldProps } from './menu-field';
 import { useThemeColors } from './theme';
 import { fontSizes, circle } from './sizes';
@@ -124,21 +125,27 @@ export function MenuField({
 
 /**
  * A system menu that no one sees until it is open: it lies over what React Native draws under it
- * and takes the presses on it.
+ * and takes the presses on it. `onClose` is that of a MenuField.
  */
 export function InvisibleMenu({
-  modifiers = [],
+  modifiers: more = [],
+  onClose,
   ...menu
-}: Omit<ComponentProps<typeof Menu>, 'label'>) {
+}: Omit<ComponentProps<typeof Menu>, 'label'> &
+  Pick<MenuFieldProps, 'onClose'>) {
+  const modifiers = [
+    ...(onClose ? [onMenuClose(onClose)] : []),
+    buttonStyle('plain'),
+    menuIndicator('hidden'),
+    ...more,
+  ];
   return (
     <Host ignoreSafeArea="all" style={StyleSheet.absoluteFill}>
       <Menu
         {...menu}
-        modifiers={[
-          buttonStyle('plain'),
-          menuIndicator('hidden'),
-          ...modifiers,
-        ]}
+        modifiers={modifiers}
+        // Expo UI's other views do this themselves; its Menu does not (58.0.27).
+        {...createViewModifierEventListener(modifiers)}
         label={
           <Rectangle
             modifiers={[
@@ -186,15 +193,12 @@ export function MenuOverlay({
   title?: string;
   fixedOrder?: boolean;
 }) {
-  // The only word a system menu could give of its closing is that its options disappear. In a
-  // trial on iOS 27.2 they did not, whether a choice or a press outside closed the menu.
   const toggles = options.map((option) => (
     <Toggle
       key={option.id}
       label={option.name}
       isOn={selected.includes(option.id)}
       onIsOnChange={() => onSelect(option.id)}
-      modifiers={onClose ? [onDisappear(onClose)] : undefined}
     />
   ));
   // A system menu draws the second text of an item's label under the first, smaller and in
@@ -231,6 +235,7 @@ export function MenuOverlay({
   );
   return (
     <InvisibleMenu
+      onClose={onClose}
       modifiers={[
         menuActionDismissBehavior(multiple ? 'disabled' : 'automatic'),
         ...(fixedOrder ? [menuOrder('fixed')] : []),

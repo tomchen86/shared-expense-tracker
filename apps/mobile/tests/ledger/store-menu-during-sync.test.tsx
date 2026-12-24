@@ -26,6 +26,7 @@ import {
   startWithStores,
   taxiArrives,
 } from '../acceptance/sync-store-form-app';
+import { menuCloses } from './menu-closes';
 
 // The Store menu on iOS while another phone's stores arrive, beyond what the acceptance
 // tests of docs/specs/ledger/spec.md do: a screen reader opens the menu without a touch, so
@@ -99,4 +100,29 @@ test('a press on a store that a sync has just taken off the list leaves the form
   await settle();
 
   expect(storeRowValue()).toBe(STALL.name);
+});
+
+test('the menu lets go of the stores it was opened with as it closes, so that an opening without a touch lists them as they are', async () => {
+  const { brisbane } = await startWithStores();
+  await openNewExpense();
+  await openStoreSystemMenu();
+  await lunchArrives(brisbane);
+  expect(storeMenuNames()).toEqual([STALL.name, STARBUCKS.name, SEARCH_STORES]);
+
+  await menuCloses(menuField('Store').view);
+
+  expect(storeMenuNames()).toEqual([
+    DIN_TAI_FUNG.name,
+    STALL.name,
+    STARBUCKS.name,
+    SEARCH_STORES,
+  ]);
+  await taxiArrives(brisbane);
+  expect(storeMenuNames()).toEqual([
+    CORNER_DELI.name,
+    DIN_TAI_FUNG.name,
+    STALL.name,
+    STARBUCKS.name,
+    SEARCH_STORES,
+  ]);
 });
