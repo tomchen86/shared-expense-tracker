@@ -1,12 +1,10 @@
 import { Alert } from 'react-native';
-import { act, screen } from '@testing-library/react-native';
+import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import {
-  allowWrites,
   alertsShown,
   close,
   exportData,
-  failWrites,
   fromBeforeScanHints,
   importFile,
   newPhone,
@@ -21,12 +19,17 @@ import {
   elementsAt,
   holdAddButton,
   liftFromAddButton,
-  runAddButtonAction,
   touchAddButton,
   chooseOnAddButton,
 } from './add-button-app';
 import { showGroup } from './group-balances-app';
-import { goBackFrom, openGroup } from './group-details-app';
+import {
+  expectClosed,
+  expectOpen,
+  goBackFrom,
+  openGroup,
+  pressOnBar,
+} from './group-details-app';
 import {
   addExpenseButton,
   expectForm,
@@ -40,8 +43,8 @@ import {
   setAppLanguage,
   setRegionCurrency,
 } from './ledger-expense-app';
-import { groupAddButton } from './ledger-group-expense-app';
-import { setShortcut } from './ledger-list-period-app';
+import { groupAddButton, rowValue } from './ledger-group-expense-app';
+import { leaveAndComeBack, setShortcut } from './ledger-list-period-app';
 import {
   FILE,
   NO_TOTAL,
@@ -65,17 +68,27 @@ import {
   SCAN_HINT,
   closeHint,
   comesToRest,
+  fingerDownOnPlus,
+  fingerDownOnScan,
   hints,
   pressBesideHint,
+  timePasses,
 } from './scan-hint-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
+import {
+  HALF_LINK,
+  TITLE as JOIN_GROUP,
+  forgetLinks,
+  receiveLink,
+} from './sharing-invite-link-app';
 import { push, tapTab } from './shell-tabs-app';
+import { hasIOS16, resetTips } from './tip-stand-in';
 
-// The hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-673.1): when each one
+// The hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-677.1): when each one
 // shows, that it does so once, and what ends it. Android's own are in
 // ledger-scan-hints-android.test.tsx.
 //
@@ -84,6 +97,10 @@ import { push, tapTab } from './shell-tabs-app';
 
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),
+);
+
+jest.mock('../../src/ui/system-tip', () =>
+  jest.requireActual('./tip-stand-in'),
 );
 
 jest.mock('../../src/storage/expo', () => ({
@@ -123,6 +140,8 @@ beforeEach(() => {
   resetPhones();
   resetPhone();
   resetScanner();
+  resetTips();
+  forgetLinks();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
   phone = newPhone();
@@ -172,10 +191,25 @@ async function seeScanHint() {
   expect(hints()).toEqual([SCAN_HINT]);
 }
 
+/** iOS does not tell the screen under a form that the form has closed. */
 async function closeForm() {
   await press('Cancel');
   await expectFormClosed();
-  await comesToRest();
+  await timePasses();
+}
+
+/** The user follows an invite link; one without its end needs no network. */
+async function openInvite() {
+  await receiveLink(HALF_LINK);
+  await expectOpen(JOIN_GROUP);
+  await timePasses();
+}
+
+/** Nor does iOS tell the screen under Join Group. */
+async function closeInvite() {
+  await pressOnBar(JOIN_GROUP, 'Close');
+  await expectClosed(JOIN_GROUP);
+  await timePasses();
 }
 
 /** The hints that show on the Expenses tab, and on a New Expense opened from it. */
@@ -261,15 +295,41 @@ test('[LEDGER-670.1] [LEDGER-671.1] shows only the form’s hint while a form co
   expect(hints()).toEqual([]);
 
   letAllGo();
-  await settle();
-  await wait(1000);
-  await settle();
+  await timePasses();
   expect(scanButton().disabled).toBe(false);
   expect(hints()).toEqual([SCAN_HINT]);
 
   await closeForm();
   expect(hints()).toEqual([PLUS_HINT]);
 });
+
+test.each([
+  ['+', async () => {}, PLUS_HINT],
+  [
+    'the scan button',
+    async () => {
+      await openNewExpense();
+      await comesToRest();
+    },
+    SCAN_HINT,
+  ],
+])(
+  '[LEDGER-670.1] [LEDGER-671.1] keeps the hint of %s back while Join Group covers it',
+  async (_, open, hint) => {
+    await turnOnAndClose();
+    for (let asked = 0; asked < 9; asked += 1) hold('android');
+    await start();
+    await open();
+    await openInvite();
+
+    letAllGo();
+    await timePasses();
+    expect(hints()).toEqual([]);
+
+    await closeInvite();
+    expect(hints()).toEqual([hint]);
+  },
+);
 
 test('[LEDGER-671.1] shows the scan button its own hint once it can be used, also when that of + has shown', async () => {
   await start();
@@ -334,6 +394,21 @@ test('[LEDGER-670.1] [LEDGER-671.1] says both in Traditional Chinese', async () 
   expect(hints()).toEqual(['長按即可選擇照片或檔案。']);
 });
 
+test('[LEDGER-677.1] shows neither on iOS 16, and both once the iPhone has iOS 17', async () => {
+  await turnOnAndClose();
+  hasIOS16(true);
+  const app = await start();
+  expect(await hintsOnBoth()).toEqual(NONE);
+  await close(app);
+
+  hasIOS16(false);
+  await start();
+  expect(await hintsOnBoth()).toEqual({
+    onExpenses: [PLUS_HINT],
+    onForm: [SCAN_HINT],
+  });
+});
+
 // Once
 
 test('[LEDGER-672.1] shows neither again after the app was closed while it showed', async () => {
@@ -389,13 +464,16 @@ test('[LEDGER-672.1] takes to another phone which of the two were seen', async (
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.1] shows both once after an import of a file from before the hints', async () => {
-  const app = await start();
+test('[LEDGER-672.1] shows both once more after an import of a file from before the hints, also where both were seen', async () => {
+  await start();
   await turnOnInSettings();
   const { copy } = await exportData();
-  await close(app);
+  await tapTab('Expenses');
+  await comesToRest();
+  expect(hints()).toEqual([PLUS_HINT]);
+  await seeScanHint();
+  await closeForm();
 
-  await start(newPhone());
   await tapTab('Settings');
   await settle();
   await importFile(await fromBeforeScanHints(copy));
@@ -404,21 +482,6 @@ test('[LEDGER-672.1] shows both once after an import of a file from before the h
   await seeScanHint();
   await closeForm();
   expect(await hintsOnBoth()).toEqual(NONE);
-});
-
-test('[LEDGER-672.1] says nothing when it cannot be saved that a hint was seen, and does not show it again', async () => {
-  await start();
-  await turnOnInSettings();
-  failWrites();
-  await tapTab('Expenses');
-  await comesToRest();
-  expect(hints()).toEqual([PLUS_HINT]);
-  await seeScanHint();
-  await closeForm();
-
-  expect(await hintsOnBoth()).toEqual(NONE);
-  expect(alertsShown()).toEqual([]);
-  allowWrites();
 });
 
 // What ends it
@@ -461,29 +524,34 @@ test.each([
   },
 );
 
-test('[LEDGER-673.1] ends the hint of + when another tab is chosen', async () => {
-  await writeBrisbane();
-  await start();
-  await seePlusHint();
-  await tapTab('Settings');
-  await settle();
-  expect(hints()).toEqual([]);
-
-  await tapTab('Expenses');
-  await comesToRest();
-  expect(hints()).toEqual([]);
-});
-
+// On iOS a press on another tab or on Cancel closes the hint first, so a link or the like is what
+// takes the user away from one that shows.
+const back = () => act(async () => router.back());
 test.each([
+  [
+    'a link opens another tab',
+    () => push('/settings'),
+    async () => {
+      await tapTab('Groups');
+      await comesToRest();
+    },
+  ],
   [
     'a form covers it',
     () => push('/repayments/new'),
-    () => act(async () => router.back()),
+    async () => {
+      await back();
+      await timePasses();
+    },
   ],
+  ['Join Group covers it', openInvite, closeInvite],
   [
     'its screen is left',
     () => goBackFrom('Brisbane'),
-    () => openGroup('Brisbane'),
+    async () => {
+      await openGroup('Brisbane');
+      await comesToRest();
+    },
   ],
 ])(
   '[LEDGER-673.1] ends the hint of a group’s + when %s',
@@ -501,52 +569,94 @@ test.each([
     expect(hints()).toEqual([]);
 
     await comeBack();
-    await comesToRest();
     expect(groupAddButton('Brisbane')).toBeDefined();
     expect(hints()).toEqual([]);
   },
 );
 
-// The button beside its hint
-
-// A finger on the button closes the hint as it goes down. A screen reader's double tap has no finger.
 test.each([
-  ['the first tap', pressBesideHint],
-  ['a screen reader’s first double tap', async () => {}],
+  [
+    'its form is closed',
+    closeForm,
+    async () => {
+      await openNewExpense();
+      await comesToRest();
+    },
+  ],
+  ['Join Group covers it', openInvite, closeInvite],
 ])(
-  '[LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form with %s on + beside its hint',
-  async (_, fingerDown) => {
+  '[LEDGER-673.1] ends the hint of the scan button when %s',
+  async (_, leave, comeBack) => {
     await start();
     await seePlusHint();
-    const button = addExpenseButton();
-    expect(elementsAt(button)).toEqual(['Add expense']);
+    await seeScanHint();
 
-    await fingerDown();
-    await touchAddButton(button);
-    await liftFromAddButton(button);
-    await expectForm('New Expense');
-    expect(formCount()).toBe(1);
+    await leave();
+    expect(hints()).toEqual([]);
+
+    await comeBack();
+    expect(scanButton().disabled).toBe(false);
     expect(hints()).toEqual([]);
   },
 );
 
-test('[LEDGER-673.1] [LEDGER-641.1] offers the three ways when + is held beside its hint, and to a screen reader', async () => {
+test('[LEDGER-673.1] ends the hint of + when + stops offering to scan', async () => {
   await start();
   await seePlusHint();
-  expect(actionLabels(addExpenseButton())).toEqual([SCAN, PHOTO, FILE]);
-
-  await pressBesideHint();
-  expect(await holdAddButton(addExpenseButton())).toEqual([SCAN, PHOTO, FILE]);
-  expect(formTitle()).toBeUndefined();
+  await leaveAndComeBack(() => setRegionCurrency('JPY'));
+  expect(actionLabels(addExpenseButton())).toEqual([]);
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-673.1] [LEDGER-642.1] scans from an action of + that a screen reader runs beside its hint', async () => {
+// The button beside its hint. The hint is there as the finger comes down.
+
+test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint', async () => {
   await start();
   await seePlusHint();
-  userChooses(null);
+  const button = addExpenseButton();
+  expect(elementsAt(button)).toEqual(['Add expense']);
 
-  await runAddButtonAction(addExpenseButton(), PHOTO);
+  await fingerDownOnPlus(button);
+  expect(hints()).toEqual([]);
+  await touchAddButton(button);
+  await liftFromAddButton(button);
+  await expectForm('New Expense');
+  expect(formCount()).toBe(1);
+  expect(hints()).toEqual([]);
+});
+
+test('[LEDGER-676.1] [LEDGER-673.1] [GROUPS-64.1] opens the group’s form with the first tap on its + beside the hint', async () => {
+  await writeBrisbane();
+  await start();
+  await turnOnInSettings();
+  await tapTab('Groups');
+  await openGroup('Brisbane');
+  await comesToRest();
+  expect(hints()).toEqual([PLUS_HINT]);
+  const button = groupAddButton('Brisbane')!;
+
+  await fingerDownOnPlus(button);
+  expect(hints()).toEqual([]);
+  await touchAddButton(button);
+  await liftFromAddButton(button);
+  await expectForm('New Expense');
+  expect(rowValue('Group')).toBe('Brisbane');
+  expect(hints()).toEqual([]);
+});
+
+test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-642.1] offers the three ways with the first long press on + beside its hint, and starts the one chosen', async () => {
+  await start();
+  await seePlusHint();
+  const button = addExpenseButton();
+
+  await fingerDownOnPlus(button);
+  expect(hints()).toEqual([]);
+  expect(await holdAddButton(button)).toEqual([SCAN, PHOTO, FILE]);
+  expect(formTitle()).toBeUndefined();
+  expect(hints()).toEqual([]);
+
+  userChooses(null);
+  await chooseOnAddButton(button, PHOTO);
   await expectForm('New Expense');
   await comesToRest();
   expect(opened()).toEqual(['photos']);
@@ -554,23 +664,31 @@ test('[LEDGER-673.1] [LEDGER-642.1] scans from an action of + that a screen read
 });
 
 test.each([
-  ['a tap', () => scanButton().tap(), 'camera'],
-  ['a photo chosen on it', () => scanButton().choose(PHOTO), 'photos'],
+  ['tap', () => scanButton().tap(), 'camera'],
+  [
+    'long press',
+    async () => {
+      expect(await scanButton().hold()).toEqual([PHOTO, FILE]);
+      expect(opened()).toEqual([]);
+      await scanButton().choose(PHOTO);
+    },
+    'photos',
+  ],
 ])(
-  '[LEDGER-673.1] [LEDGER-576.1] [LEDGER-577.1] starts the scan with %s beside its hint, and ends the hint',
+  '[LEDGER-676.1] [LEDGER-673.1] [LEDGER-576.1] [LEDGER-577.1] does what it does without a hint at the first %s on the scan button',
   async (_, use, source) => {
     await start();
     await seePlusHint();
     await seeScanHint();
-    expect(await scanButton().hold()).toEqual([PHOTO, FILE]);
     userChooses(null);
 
+    await fingerDownOnScan();
+    expect(hints()).toEqual([]);
     await use();
     expect(opened()).toEqual([source]);
-    expect(hints()).toEqual([]);
     await scanEnds();
     await comesToRest();
     expect(hints()).toEqual([]);
-    expect(screen.queryByLabelText('Expense title')).not.toBeNull();
+    expect(formTitle()).toBe('New Expense');
   },
 );

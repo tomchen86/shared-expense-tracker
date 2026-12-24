@@ -1,10 +1,8 @@
 import { Alert } from 'react-native';
-import { act } from '@testing-library/react-native';
 import {
   elementsAt,
   holdAddButton,
   liftFromAddButton,
-  runAddButtonAction,
   touchAddButton,
 } from './add-button-app';
 import {
@@ -34,7 +32,6 @@ import {
   FILE,
   PHOTO,
   SCAN,
-  doScreenReaderAction,
   opened,
   scanButton,
   scanEnds,
@@ -52,6 +49,8 @@ import {
   SCAN_HINT,
   closeHint,
   comesToRest,
+  fingerDownOnPlus,
+  fingerDownOnScan,
   hintButtons,
   hints,
   pressBesideHint,
@@ -63,7 +62,7 @@ import {
 } from './shell-appearance-app';
 import { push, tapTab } from './shell-tabs-app';
 
-// Android's hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-673.1): Material's
+// Android's hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-676.1): Material's
 // tooltip, its button, and the gestures beside it. tooltip-stand-in draws it as the phone would. The
 // rest of these rules is tested on iOS.
 //
@@ -171,6 +170,8 @@ test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hin
   await closeHint();
   expect(hints()).toEqual([]);
   expect(formTitle()).toBeUndefined();
+  expect(elementsAt(addExpenseButton())).toEqual(['Add expense']);
+  expect(actionLabels(addExpenseButton())).toEqual([SCAN, PHOTO, FILE]);
 
   await openNewExpense();
   expect(scanButton().disabled).toBe(true);
@@ -185,6 +186,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hin
   expect(hints()).toEqual([]);
   expect(formTitle()).toBe('New Expense');
   expect(opened()).toEqual([]);
+  expect(screenReaderOffers()).toEqual([PHOTO, FILE]);
   await comesToRest();
   expect(hints()).toEqual([]);
   await close(app);
@@ -233,7 +235,21 @@ test('[LEDGER-670.1] [LEDGER-671.1] shows no hint on Android 8.1, and both once 
   await seeScanHint();
 });
 
-test('[LEDGER-673.1] ends each hint on Android when another place is pressed, another tab is chosen, or its form is closed', async () => {
+test('[LEDGER-673.1] ends each hint on Android when an empty place is pressed, and does nothing else', async () => {
+  await start();
+  await seePlusHint();
+  await pressBesideHint();
+  expect(hints()).toEqual([]);
+  expect(formTitle()).toBeUndefined();
+
+  await seeScanHint();
+  await pressBesideHint();
+  expect(hints()).toEqual([]);
+  expect(formTitle()).toBe('New Expense');
+  expect(opened()).toEqual([]);
+});
+
+test('[LEDGER-673.1] ends each hint on Android when another tab is chosen, or its form is closed', async () => {
   await start();
   await seePlusHint();
   await tapTab('Settings');
@@ -263,36 +279,28 @@ test('[LEDGER-673.1] [LEDGER-670.1] shows the hint on a group’s screen on Andr
   expect(hints()).toEqual([]);
 });
 
-// A finger on the button closes the hint as it goes down. TalkBack's double tap has no finger.
-const TAPS = [
-  ['the first tap', pressBesideHint],
-  ['TalkBack’s first double tap', async () => {}],
-] as const;
+// The button beside its hint. The hint is there as the finger comes down.
 
-test.each(TAPS)(
-  '[LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form with %s on + beside its hint on Android',
-  async (_, fingerDown) => {
-    await start();
-    await seePlusHint();
-    const button = addExpenseButton();
-    expect(elementsAt(button)).toEqual(['Add expense']);
-    expect(actionLabels(button)).toEqual([SCAN, PHOTO, FILE]);
-
-    await fingerDown();
-    await touchAddButton(button);
-    await liftFromAddButton(button);
-    await expectForm('New Expense');
-    expect(formCount()).toBe(1);
-    expect(hints()).toEqual([]);
-  },
-);
-
-test('[LEDGER-673.1] [LEDGER-641.1] offers the three ways when + is held beside its hint on Android', async () => {
+test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
   await start();
   await seePlusHint();
+  const button = addExpenseButton();
 
-  await pressBesideHint();
-  expect(await holdAddButton(addExpenseButton())).toEqual([SCAN, PHOTO, FILE]);
+  await fingerDownOnPlus(button);
+  await touchAddButton(button);
+  await liftFromAddButton(button);
+  await expectForm('New Expense');
+  expect(formCount()).toBe(1);
+  expect(hints()).toEqual([]);
+});
+
+test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] offers the three ways with the first long press on + beside its hint on Android', async () => {
+  await start();
+  await seePlusHint();
+  const button = addExpenseButton();
+
+  await fingerDownOnPlus(button);
+  expect(await holdAddButton(button)).toEqual([SCAN, PHOTO, FILE]);
   expect(hints()).toEqual([]);
   await pressInListDialog('Cancel');
   await comesToRest();
@@ -300,59 +308,31 @@ test('[LEDGER-673.1] [LEDGER-641.1] offers the three ways when + is held beside 
   expect(hints()).toEqual([]);
 });
 
-test.each([PHOTO, FILE])(
-  '[LEDGER-673.1] [LEDGER-642.1] [LEDGER-577.1] does %s for TalkBack beside each hint, and ends the hint',
-  async (way) => {
-    const source = way === PHOTO ? 'photos' : 'files';
-    await start();
-    await seePlusHint();
-    userChooses(null);
-    await runAddButtonAction(addExpenseButton(), way);
-    await expectForm('New Expense');
-    expect(hints()).toEqual([]);
-    await comesToRest();
-    await scanEnds();
-    expect(opened()).toEqual([source]);
-    expect(hints()).toEqual([]);
-    await pressBack();
-    await expectFormClosed();
-
-    await seeScanHint();
-    expect(screenReaderOffers()).toEqual([PHOTO, FILE]);
-    await act(async () => userChooses(null));
-    await doScreenReaderAction(way);
-    expect(opened()).toEqual([source, source]);
-    expect(hints()).toEqual([]);
-  },
-);
-
-test.each(TAPS)(
-  '[LEDGER-673.1] [LEDGER-576.1] starts the camera with %s on the scan button beside its hint on Android',
-  async (_, fingerDown) => {
-    await start();
-    await seePlusHint();
-    await seeScanHint();
-    userChooses(null);
-
-    await fingerDown();
-    await scanButton().tap();
-    expect(opened()).toEqual(['camera']);
-    expect(hints()).toEqual([]);
-    await scanEnds();
-    await comesToRest();
-    expect(hints()).toEqual([]);
-    expect(formTitle()).toBe('New Expense');
-  },
-);
-
-test('[LEDGER-673.1] [LEDGER-577.1] offers a photo and a file when the scan button is held beside its hint on Android', async () => {
+test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-576.1] starts the camera with the first tap on the scan button beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   await seeScanHint();
   userChooses(null);
 
-  await pressBesideHint();
+  await fingerDownOnScan();
+  await scanButton().tap();
+  expect(opened()).toEqual(['camera']);
+  expect(hints()).toEqual([]);
+  await scanEnds();
+  await comesToRest();
+  expect(hints()).toEqual([]);
+  expect(formTitle()).toBe('New Expense');
+});
+
+test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-577.1] offers a photo and a file with the first long press on the scan button beside its hint on Android', async () => {
+  await start();
+  await seePlusHint();
+  await seeScanHint();
+  userChooses(null);
+
+  await fingerDownOnScan();
   expect(await scanButton().hold()).toEqual([PHOTO, FILE]);
+  expect(hints()).toEqual([]);
   await pressInListDialog(PHOTO);
   await settle();
   expect(opened()).toEqual(['photos']);

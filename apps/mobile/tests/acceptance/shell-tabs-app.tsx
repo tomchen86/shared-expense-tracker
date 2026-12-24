@@ -69,11 +69,11 @@ export function nativeViews(name: RegExp, root = screen.container) {
 
 type HostView = ReturnType<typeof nativeViews>[number];
 
-/** Where @expo/ui puts what a tooltip of Compose, or a popover of SwiftUI, shows. */
+/** Where @expo/ui puts what a tooltip of Compose shows. */
 export const isHintContent = ({ props }: HostView) =>
-  props.slotName === 'tooltip' || props.name === 'popover';
+  props.slotName === 'tooltip';
 
-/** Whether `view` is in a tooltip or a popover, one that does not show too: the system draws it over the screen. */
+/** Whether `view` is in a tooltip, one that does not show too: the system draws it over the screen. */
 export function isInHint(view: HostView) {
   for (let outer: HostView | null = view; outer; outer = outer.parent)
     if (isHintContent(outer)) return true;

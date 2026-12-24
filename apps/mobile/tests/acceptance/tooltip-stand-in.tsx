@@ -20,6 +20,9 @@ import type {
 // - A press outside it closes it, and says so to nobody but whoever waits for `show()`. The press
 //   still reaches what lies there.
 // - It goes with its box.
+//
+// It refuses what Compose does otherwise then: a tooltip that is `focusable` takes the first press
+// outside it, and one with user input opens again when its button is held, and takes that press.
 
 /** Longer than none, and shorter than anyone reads. */
 const SHORT_MS = 1500;
@@ -33,7 +36,11 @@ export function standInFor(compose: { TooltipBox: TooltipBox }): TooltipBox {
   function TooltipBox({ ref, ...props }: TooltipBoxProps) {
     const [isShown, setShown] = useState(false);
     const close = useRef<() => void>(undefined);
-    const { isPersistent } = props;
+    const { isPersistent, enableUserInput, focusable } = props;
+    if (focusable || enableUserInput !== false)
+      throw new Error(
+        'The first press beside this tooltip would be lost: leave out focusable, and set enableUserInput to false',
+      );
     useImperativeHandle(
       ref,
       () => ({

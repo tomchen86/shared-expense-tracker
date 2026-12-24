@@ -34,13 +34,13 @@ tags:
 - tapOn: Expenses
 - waitForAnimationToEnd
 # Each button says once that it can be held, and the first touch beside the hint already counts:
-# here a tap on +, and a long press on the scan button.
+# here a tap on +, and a long press on the scan button. While a hint shows on iOS, Maestro finds
+# nothing but the hint and its button, so the form's fields are looked for once it has gone.
 - assertVisible: Touch and hold to scan a receipt.
 - tapOn: Add expense
 - waitForAnimationToEnd
-- assertVisible: Expense title
-- assertNotVisible: Touch and hold to scan a receipt.
 - assertVisible: Touch and hold to choose a photo or a file.
+- assertNotVisible: Touch and hold to scan a receipt.
 # Held, it offers the two others, and starts nothing.
 - longPressOn: Scan Receipt
 - waitForAnimationToEnd
@@ -51,8 +51,9 @@ tags:
       platform: Android
     commands:
       - tapOn: Cancel
-# iOS's menu has no Cancel: a press on the form's margin closes it and reaches nothing. The open
-# menu hides the form, and the simulator can drop such a press, which then runs once more.
+# iOS's menu has no Cancel: a press on the form's margin closes it and reaches nothing. The simulator
+# can drop such a press, which then runs once more, but not when only a hint is left: a second press
+# would close one that wrongly stayed.
 - runFlow:
     when:
       platform: iOS
@@ -63,7 +64,7 @@ tags:
             - tapOn:
                 point: 3%,50%
             - waitForAnimationToEnd
-            - assertVisible: Expense title
+            - assertNotVisible: Choose Photo
 - waitForAnimationToEnd
 - assertNotVisible: Choose Photo
 - assertNotVisible: Touch and hold to choose a photo or a file.
