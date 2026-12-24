@@ -608,9 +608,10 @@ export const styles = StyleSheet.create({
     gap: 16,
   },
   // An amount that would leave the name less than two fifths of the row, as large text can,
-  // goes below the name instead of squeezing it out of sight.
+  // goes below the name instead of squeezing it out of sight. The least width is a minWidth:
+  // Yoga takes the flexBasis of a row's only child that grows and shrinks as 0.
   itemRow: { flexWrap: 'wrap', alignContent: 'center', rowGap: 4 },
-  itemName: { flexBasis: '40%', flexGrow: 1, flexShrink: 1 },
+  itemName: { minWidth: '40%', flexGrow: 1, flexShrink: 1 },
   itemAmount: { marginLeft: 'auto', textAlign: 'right' },
   value: { flexShrink: 1, textAlign: 'right' },
   labels: { flexShrink: 1, gap: 2 },

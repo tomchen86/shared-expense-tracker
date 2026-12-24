@@ -297,7 +297,7 @@ test('puts an amount below its name on the details once both do not fit in the r
   const row = StyleSheet.flatten(amount.parent!.props.style);
   // The row breaks where the amount and the least width of the name do not fit in one line.
   expect(row).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
-  expect(name).toMatchObject({ flexBasis: '40%', flexGrow: 1 });
+  expect(name).toMatchObject({ minWidth: '40%', flexGrow: 1 });
   // On its own line it still stands on the right.
   expect(StyleSheet.flatten(amount.props.style).marginLeft).toBe('auto');
 });
