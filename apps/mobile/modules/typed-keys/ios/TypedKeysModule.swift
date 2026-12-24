@@ -17,7 +17,9 @@ public class TypedKeysModule: Module {
   /// React Native writes the text back into a field when the method says that it differs, and it
   /// compares the looks too, which differ after the first key into an empty field. While it writes,
   /// UIKit delivers the keys that wait, and React Native ignores every change. So a field that is
-  /// being edited and holds the same characters counts as the same.
+  /// being edited and holds the same characters in the same font counts as the same. The font never
+  /// differs after a key. It does when the user changes the phone's text size, and a field of
+  /// several lines has its new size only from that write.
   private static let kept: Bool = {
     let selector = NSSelectorFromString("_textOf:equals:")
     guard let view = NSClassFromString("RCTTextInputComponentView"),
@@ -29,10 +31,14 @@ public class TypedKeysModule: Module {
 
     typealias Same = @convention(c) (AnyObject, Selector, NSAttributedString?, NSAttributedString?) -> Bool
     let same = unsafeBitCast(method_getImplementation(method), to: Same.self)
+    let font = { (text: NSAttributedString) in
+      text.length > 0 ? text.attribute(.font, at: 0, effectiveRange: nil) as? UIFont : nil
+    }
     let replacement: @convention(block) (AnyObject, NSAttributedString?, NSAttributedString?) -> Bool = {
       view, next, shown in
       if let field = object_getIvar(view, input) as? UIView, field.isFirstResponder,
-        let next, let shown, (next.string as NSString).isEqual(to: shown.string) {
+        let next, let shown, (next.string as NSString).isEqual(to: shown.string),
+        font(next) == font(shown) {
         return true
       }
       return same(view, selector, next, shown)
