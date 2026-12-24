@@ -71,19 +71,33 @@ function placeIn(rows: readonly string[]) {
   return { house: houses[at], postcode: near.map(postcodeIn).find(Boolean) };
 }
 
+type Pages = readonly (readonly ReceiptLine[])[];
+
+/** What each receipt prints, as its pages are laid out only once for all the addresses. */
+const read = new WeakMap<Pages, ReturnType<typeof placeIn>>();
+
+function placeOn(pages: Pages) {
+  let place = read.get(pages);
+  if (!place) {
+    // Where the rows are does not hang on the currency.
+    const rows = pages.flatMap((lines) => layOut(lines, '').rows);
+    place = placeIn(
+      rows.map((row) => row.lines.map(({ text }) => text).join(' ')),
+    );
+    read.set(pages, place);
+  }
+  return place;
+}
+
 /**
  * Whether a store's address is the one that a receipt prints, or another, from the receipt's text
  * page by page; undefined when the two do not say (LEDGER-662.1).
  */
 export function compareReceiptAddress(
-  pages: readonly (readonly ReceiptLine[])[],
+  pages: Pages,
   address: string,
 ): 'same' | 'another' | undefined {
-  // Where its rows are does not hang on the currency.
-  const rows = pages
-    .flatMap((lines) => layOut(lines, '').rows)
-    .map((row) => row.lines.map(({ text }) => text).join(' '));
-  const [printed, stored] = [placeIn(rows), placeIn([address])];
+  const [printed, stored] = [placeOn(pages), placeIn([address])];
   const isSameHouse =
     printed.house && stored.house
       ? printed.house.street === stored.house.street &&
