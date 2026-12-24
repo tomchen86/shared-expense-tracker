@@ -619,7 +619,7 @@ test('[LEDGER-305.1] keeps the people pressed in Who Shares It? when Back closes
   expect(itemsFor()).toEqual(['Taylor (You) and Casey']);
 });
 
-test('[LEDGER-305.1] [LEDGER-300.2] adds and removes items on Android, under the names they have on iOS', async () => {
+test('[LEDGER-305.1] [LEDGER-300.3] adds and removes items on Android, under the names they have on iOS', async () => {
   await newByItem();
   await addItem();
   await fillItem(1, { name: 'Wine', amount: '30' });
@@ -652,7 +652,7 @@ test('[LEDGER-305.1] [LEDGER-300.2] adds and removes items on Android, under the
   expect(leftOver()).toBe('Left over $100.01, Shared equally');
 });
 
-test('[LEDGER-612.1] [LEDGER-614.1] shows Discount on Android under Add Item and above what is left over, with a keyboard of digits, and what is wrong with it in the place of what is left over', async () => {
+test('[LEDGER-612.2] [LEDGER-614.1] shows Discount on Android under Add Item and above what is left over, with a keyboard of digits, and what is wrong with it in the place of what is left over', async () => {
   await newByItem();
   expect(discountField()).toBeNull();
   await addItem();

@@ -42,6 +42,13 @@ import { revealPlacedExpense } from './list-filter-storage';
 import { RECENTLY_EDITED } from './list-order';
 import { paysInFull } from './payer-amounts';
 import {
+  PERSONAL_ITEM_COLUMNS,
+  storedPersonalItems,
+  writePersonalItems,
+  type PersonalItemColumns,
+  type PersonalItems,
+} from './personal-items';
+import {
   SPLIT_COLUMNS,
   deleteSplit,
   expenseSplit,
@@ -285,21 +292,29 @@ export async function readExpense(
  * The expense as Edit Expense opens with it, the way it has (LEDGER-287.5) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
  * event is applied between them: a save bases on these stamps and compares with this way
- * (SYNC-23.5).
+ * (SYNC-23.5). With them, what a personal expense keeps of its receipt (LEDGER-636.1).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
   id: string,
 ): Promise<
-  { expense: Expense; units?: ExpenseUnits; split?: ExpenseSplit } | undefined
+  | {
+      expense: Expense;
+      units?: ExpenseUnits;
+      split?: ExpenseSplit;
+      personalItems: PersonalItems;
+    }
+  | undefined
 > {
-  const [row] = await readExpenseRows<{ record: string | null } & SplitColumns>(
+  const [row] = await readExpenseRows<
+    { record: string | null } & SplitColumns & PersonalItemColumns
+  >(
     database,
     'WHERE e.id = ?',
     [id],
     `(SELECT record FROM sync_records
       WHERE groupId = e.spaceId AND type = 'expense' AND id = e.id) AS record,
-     ${SPLIT_COLUMNS}`,
+     ${SPLIT_COLUMNS} ${PERSONAL_ITEM_COLUMNS}`,
   );
   if (!row) return undefined;
   const record =
@@ -307,7 +322,12 @@ export async function readExpenseToEdit(
       ? undefined
       : (JSON.parse(row.record) as { units: ExpenseUnits });
   const expense = expenseOf(row);
-  return { expense, units: record?.units, split: expenseSplit(expense, row) };
+  return {
+    expense,
+    units: record?.units,
+    split: expenseSplit(expense, row),
+    personalItems: storedPersonalItems(row),
+  };
 }
 
 /**
@@ -421,8 +441,11 @@ export interface CardSelection {
   where: string;
   parameters: readonly SqlValue[];
   orderBy?: string;
-  /** Also read the way each expense has (LEDGER-287.5), which the details show. */
-  split?: boolean;
+  /**
+   * Also read what only the details show: the way each expense has (LEDGER-287.5) and what a
+   * personal one keeps of its receipt (LEDGER-635.1).
+   */
+  details?: boolean;
 }
 
 /**
@@ -436,11 +459,12 @@ export async function listExpensesForCards(
   const unsent = apiUrl()
     ? await readUnsentRecords(database, 'expense')
     : () => false;
-  const rows = await readExpenseRows<Partial<SplitColumns>>(
+  type DetailColumns = SplitColumns & PersonalItemColumns;
+  const rows = await readExpenseRows<Partial<DetailColumns>>(
     database,
     selection.where,
     selection.parameters,
-    selection.split ? SPLIT_COLUMNS : '',
+    selection.details ? `${SPLIT_COLUMNS} ${PERSONAL_ITEM_COLUMNS}` : '',
     selection.orderBy,
   );
   return rows.map((row) => {
@@ -448,8 +472,9 @@ export async function listExpensesForCards(
     const changedBy = moneyWriter(row.heldRecord, row.moneyWriters);
     return {
       ...expense,
-      ...(selection.split && {
-        split: expenseSplit(expense, row as SplitColumns),
+      ...(selection.details && {
+        split: expenseSplit(expense, row as DetailColumns),
+        personalItems: storedPersonalItems(row as DetailColumns),
       }),
       addedOrder: row.addedOrder,
       changedAt: row.changedAt,
@@ -546,6 +571,16 @@ export async function listRecentStores(database: SqlExecutor) {
 
 export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
 
+/** `decide`, worked out once for each different name. */
+function oncePerName(decide: (name: string) => boolean) {
+  const decided = new Map<string, boolean>();
+  return (name: string) => {
+    let answer = decided.get(name);
+    if (answer === undefined) decided.set(name, (answer = decide(name)));
+    return answer;
+  };
+}
+
 /**
  * The ID of the category of the space `spaceId` that the expenses on this phone, or else the
  * merchant list, give a store's name as a receipt or a bank prints it; undefined when neither
@@ -591,13 +626,15 @@ export async function categoryForStore(
     categories.find(
       (category) => categoryNameKey(category.name) === categoryNameKey(name),
     );
+  // Most expenses repeat a title and a store, and no other work comes in between.
+  const isTitle = oncePerName((title) => titles.includes(storeNameKey(title)));
+  const isStore = oncePerName(
+    (store) =>
+      storeNameKey(store) === key ||
+      (merchant !== undefined && storeMerchant(store) === merchant),
+  );
   for (const { title, store, ...expense } of expenses) {
-    const atStore =
-      titles.includes(storeNameKey(title)) ||
-      (store !== null &&
-        (storeNameKey(store) === key ||
-          (merchant && storeMerchant(store) === merchant)));
-    if (!atStore) continue;
+    if (!isTitle(title) && (store === null || !isStore(store))) continue;
     const category =
       expense.spaceId === spaceId
         ? categories.find(({ id }) => id === expense.categoryId)
@@ -617,6 +654,11 @@ type ExpenseInput = Pick<
    * out, the expense keeps the store it has (LEDGER-262.2).
    */
   store?: Store | null;
+  /**
+   * What a personal expense keeps of its receipt (LEDGER-635.1). Left out, it keeps nothing,
+   * and so does a group's, whose items are its split's (LEDGER-637.1).
+   */
+  personalItems?: PersonalItems;
 };
 
 /**
@@ -951,6 +993,7 @@ export async function saveExpense(
       // The form's way, when the shares now stored are the ones it gave: not while the form
       // had none, nor while a locked form keeps the money as it was stored.
       await writeSplit(transaction, id, way);
+    await writePersonalItems(transaction, id, input.personalItems);
     // The store is a unit of its own (SYNC-22.4, SYNC-23.5). An edit writes the form's store
     // when it differs from the one the expense had when the form opened, based on the stamp
     // the record's unit had then; an expense new to the ledger carries the store it holds.

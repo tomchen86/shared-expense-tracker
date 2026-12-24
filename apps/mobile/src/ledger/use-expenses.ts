@@ -20,6 +20,7 @@ import {
   type Expense,
 } from './expenses';
 import { participation } from './list-filter';
+import type { PersonalItems } from './personal-items';
 import { readRepayment } from './repayments';
 import type { ExpenseSplit } from './split';
 
@@ -37,6 +38,8 @@ export interface ExpenseView extends Expense {
   changedBy?: GroupMember;
   /** The way the expense has, on the screens that read it: the details (LEDGER-66.7). */
   split?: ExpenseSplit;
+  /** What a personal expense keeps of its receipt, on the same screens (LEDGER-638.1). */
+  personalItems?: PersonalItems;
   /** The earlier expense shown in the possible duplicate block, while this one is marked. */
   duplicateOf?: string;
   /** The assignment as stored, even after the category used for display changes. */
@@ -269,7 +272,7 @@ export function useExpenseAndDuplicate(id: string, place: ExpensePlace) {
       const rows = await listExpensesForCards(database, {
         where: `WHERE e.id IN (?1, ?2) AND ${where}`,
         parameters: [...ids, ...parameters],
-        split: true,
+        details: true,
       });
       return expenseViews(rows, context, identity);
     },

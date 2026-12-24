@@ -12,6 +12,7 @@ import {
   isLocalDate,
   merchantCategory,
   parseAmount,
+  tidyStoreName,
   toLocalDate,
 } from '@shared-expense/domain';
 import {
@@ -39,6 +40,7 @@ import { SyncEventTooLargeError, unstampedExpenseUnits } from '../sync/records';
 import {
   ArchivedExpenseError,
   ReadOnlyCopyError,
+  categoryForStore,
   listRecentStores,
   readExpenseToEdit,
   sameStore,
@@ -58,7 +60,9 @@ import {
   typedPaid,
   type PayerDraft,
 } from './payer-amounts';
+import type { PersonalItems } from './personal-items';
 import { doubtAbout } from './scanned-items';
+import type { ScannedStore } from './scanned-store';
 import {
   ITEM_LIMIT,
   LEFT_OVER_NAMES,
@@ -91,6 +95,8 @@ export interface LoadedForm {
   expense?: Expense;
   /** The way `expense` has (LEDGER-287.5), read with it. */
   split?: ExpenseSplit;
+  /** What `expense`, a personal one, keeps of its receipt (LEDGER-635.1), read with it. */
+  personalItems?: PersonalItems;
   /** The units the record of a shared ledger's expense held when `expense` was read. */
   units?: ExpenseUnits;
 }
@@ -139,13 +145,14 @@ export function useExpenseFormData(
       listEveryMember(database),
     ]).then(([categories, toEdit, groups, everyMember]) => {
       // The form edits no expense that is in the trash.
-      const { expense, units, split } =
+      const { expense, units, split, personalItems } =
         toEdit?.expense.trashOrder === undefined ? { ...toEdit } : {};
       return {
         categories,
         expense,
         units,
         split,
+        personalItems,
         groups,
         everyMember,
         initialGroupId: groups.find(
@@ -194,7 +201,7 @@ const skipsAmong = (participants: string[], skips: string[]) =>
 
 /**
  * What a save keeps with a split By amount or By item, as text to compare, whatever the
- * split's order (LEDGER-59.5).
+ * split's order (LEDGER-59.6).
  */
 const keptText = (participants: string[], kept: AmountSplit | ItemSplit) =>
   JSON.stringify([
@@ -219,7 +226,7 @@ const keptText = (participants: string[], kept: AmountSplit | ItemSplit) =>
       : [],
   ]);
 
-/** An item on the form (LEDGER-300.2): the text of its fields, and its people, none while it is for everyone (LEDGER-301.1). */
+/** An item on the form (LEDGER-300.3): the text of its fields, and its people, none while it is for everyone (LEDGER-301.1). */
 export interface ItemDraft {
   /** Which item it is, kept while the items before it are removed. */
   key: number;
@@ -237,6 +244,15 @@ const itemPeople = (participants: string[], people: string[]) => {
   const kept = participants.filter((id) => people.includes(id));
   return kept.length === participants.length ? [] : kept;
 };
+
+/**
+ * Whether what the discount field holds counts: a personal expense has no discount without an item,
+ * and its form does not show the field then (LEDGER-633.1, LEDGER-615.2).
+ */
+export const hasDiscount = (draft: {
+  split: boolean;
+  items: readonly ItemDraft[];
+}) => draft.split || draft.items.length > 0;
 
 type TextField = 'amount' | 'title' | 'note' | 'date';
 
@@ -256,6 +272,7 @@ export function useExpenseForm({
   expense,
   units,
   split,
+  personalItems: storedItems,
   groups,
   everyMember,
   recentStores,
@@ -312,6 +329,8 @@ export function useExpenseForm({
     const byAmount = groupLocked ? split?.byAmount : undefined;
     const byItem = groupLocked ? split?.byItem : undefined;
     const kept = byAmount ?? byItem;
+    // The items and the discount, By item's or a personal expense's (LEDGER-636.1).
+    const opensWith = byItem ?? storedItems;
     const categoryId =
       expense?.category.id ??
       categories.find(
@@ -359,11 +378,11 @@ export function useExpenseForm({
             : [],
         ),
       ),
-      // By item: each item's fields and people (LEDGER-300.2, LEDGER-301.1), an amount of 0
+      // By item: each item's fields and people (LEDGER-300.3, LEDGER-301.1), an amount of 0
       // with an empty field; the item Add Item added last, whose name field takes focus as it
       // appears, until another way is chosen; and the text of the discount's field, empty for
-      // none (LEDGER-613.1).
-      items: (byItem?.items ?? []).map((item, index): ItemDraft => ({
+      // none (LEDGER-613.2).
+      items: (opensWith?.items ?? []).map((item, index): ItemDraft => ({
         key: index,
         name: item.name ?? '',
         amount: item.amountMinor
@@ -372,8 +391,8 @@ export function useExpenseForm({
         people: item.people ?? [],
       })),
       focusedItem: undefined as number | undefined,
-      discount: byItem?.discountMinor
-        ? formatAmount(byItem.discountMinor, currency)!
+      discount: opensWith?.discountMinor
+        ? formatAmount(opensWith.discountMinor, currency)!
         : '',
       // What the receipt whose items a scan put on the form adds to them, such as tax or a tip
       // (LEDGER-617.1).
@@ -403,13 +422,20 @@ export function useExpenseForm({
       date: expense?.date ?? today,
       note: expense?.note ?? '',
       store: expense?.store,
-      // New Expense's category follows the title until one is chosen (LEDGER-245.1,
+      // The store that the last scan read, if it read one.
+      scannedStore: undefined as ScannedStore | undefined,
+      // The text that the Store sheet opens with: the scanned store name, until the user chooses a
+      // store or none (LEDGER-663.1).
+      storeSearch: '',
+      // New Expense's category follows the title until one is chosen (LEDGER-245.2,
       // LEDGER-246.1); this is the category it has while the title names no merchant.
       follows: !expense,
       fallbackCategoryId: categoryId,
       // Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.2); the
-      // items go with their discount (LEDGER-616.1).
-      givenBy: {} as { [field in TextField | 'items']?: 'user' | 'scan' },
+      // items go with their discount (LEDGER-616.1), and the store only the user's (LEDGER-661.1).
+      givenBy: {} as {
+        [field in TextField | 'items']?: 'user' | 'scan';
+      } & { store?: 'user' },
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
@@ -561,9 +587,20 @@ export function useExpenseForm({
     };
   }
   /**
+   * What a save stores of a personal expense's items (LEDGER-635.1): what By item keeps, but a
+   * discount only with an item. Nothing for a group's expense (LEDGER-637.1), or while the form has
+   * no item, whatever its discount holds then (LEDGER-633.1). Undefined while a field holds text
+   * that is no amount.
+   */
+  function personalItemsOf(draft: Draft): PersonalItems | undefined {
+    if (draft.split || draft.items.length === 0) return { items: [] };
+    const { byItem } = itemSplitOf(draft);
+    return byItem?.items.length === 0 ? { items: [] } : byItem;
+  }
+  /**
    * What LEDGER-284.6 compares with what the form opened with, as text: the amount, the
    * sharers in their order, the way, and the numbers a save keeps with that way
-   * (LEDGER-287.5), as LEDGER-59.5 compares them. Each item a save keeps counts with its
+   * (LEDGER-287.5), as LEDGER-59.6 compares them. Each item a save keeps counts with its
    * amount and its people, not its name; what a save does not keep does not count.
    */
   function numbersOf(draft: Draft) {
@@ -662,6 +699,10 @@ export function useExpenseForm({
   });
   /** What the form opened with of the split. */
   const [openedSplit] = useState(() => splitOf(initial, keeps));
+  /** And of a personal expense's items, as text to compare. */
+  const [openedItems] = useState(() =>
+    JSON.stringify(personalItemsOf(initial)),
+  );
   const [form, setForm] = useState(initial);
   // What the form holds now, which Add and Save save. `form` can be older: when the
   // phone is busy, the keys typed or the choice made just before Add or Save reach
@@ -712,6 +753,7 @@ export function useExpenseForm({
       draft,
       keeps,
     );
+    const personalItems = personalItemsOf(draft);
     const dirty =
       draft.amount.trim() !== initial.amount.trim() ||
       draft.title.trim() !== initial.title.trim() ||
@@ -725,7 +767,7 @@ export function useExpenseForm({
       draft.payers.some(
         (payer) => !initial.payers.some((first) => first.id === payer.id),
       ) ||
-      // Who pays how much, however it is typed (LEDGER-59.5).
+      // Who pays how much, however it is typed (LEDGER-59.6).
       holdsNoAmount(draft.payers, initial.currency) ||
       !!payments?.some(
         ({ participant, amountMinor: paid }) =>
@@ -735,8 +777,10 @@ export function useExpenseForm({
       ) ||
       draft.participants.length !== initial.participants.length ||
       draft.participants.some((id) => !initial.participants.includes(id)) ||
+      // A personal expense's items as a save stores them (LEDGER-634.1).
+      JSON.stringify(personalItems) !== openedItems ||
       // The way, each sharer's percentage however it is typed, what a save keeps with a
-      // split By amount or By item, and what each sharer's share comes to (LEDGER-59.5).
+      // split By amount or By item, and what each sharer's share comes to (LEDGER-59.6).
       // Text left in the fields of another way does not count.
       way !== openedSplit.way ||
       (way === 'amount' &&
@@ -768,6 +812,8 @@ export function useExpenseForm({
       dirty &&
       !!draft.title.trim() &&
       savedAmountMinor !== undefined &&
+      // Of a personal expense's items, only a text that is no amount holds it back (LEDGER-632.1).
+      !!personalItems &&
       (financialLocked ||
         !draft.split ||
         (!!draft.groupId &&
@@ -792,6 +838,7 @@ export function useExpenseForm({
       byItem,
       by,
       shares,
+      personalItems,
       canSave,
     };
   }
@@ -893,7 +940,7 @@ export function useExpenseForm({
     hint: formatAmount(0, initial.currency),
   }));
   // By how much the amounts, or the items less the discount, come to more than the form's amount
-  // (LEDGER-292.1, LEDGER-302.2), or the discount to more than the items (LEDGER-614.1).
+  // (LEDGER-292.1, LEDGER-302.3), or the discount to more than the items (LEDGER-614.1).
   const over =
     left! < 0 ? formatCurrency(-left!, initial.currency, locale) : undefined;
   const amountNotice: TotalNotice | undefined =
@@ -912,9 +959,11 @@ export function useExpenseForm({
           }
         : undefined;
   // What a scan left in doubt about its items, without the amount below a sentence that says one
-  // (LEDGER-617.1, LEDGER-618.1).
+  // (LEDGER-617.1, LEDGER-618.1); a personal expense's form has no such sentence (LEDGER-631.1).
   const doubt =
-    way === 'item' ? doubtAbout(form, left, initial.currency) : undefined;
+    way === 'item' || !form.split
+      ? doubtAbout(form, itemSplitOf(form).left, initial.currency)
+      : undefined;
   const scanNotice: TotalNotice | undefined =
     doubt === undefined
       ? undefined
@@ -941,7 +990,7 @@ export function useExpenseForm({
               first: names.get(people[0])!,
               second: names.get(people[1])!,
             });
-  // The items of a split By item, numbered from 1 (LEDGER-300.2), each with who shares it
+  // The items, numbered from 1 (LEDGER-300.3), each with who shares it under By item
   // (LEDGER-301.1).
   const items = form.items.map((item, index) => ({
     key: item.key,
@@ -1030,12 +1079,18 @@ export function useExpenseForm({
       [key]: value,
       givenBy: { ...before.givenBy, [key]: by },
     };
-    if (key !== 'title') {
-      update(() => next);
-      return;
-    }
-    const shown = derive(before).category;
-    if (followsTitle(before)) next.categoryId = categoryForTitle(next).id;
+    // With a scan's title comes its store, which decides the category too (takeScannedStore).
+    if (key !== 'title' || by === 'scan') update(() => next);
+    else updateWithCategory(next);
+  }
+
+  /**
+   * Puts `changed` on the form, with the category that goes with it, and has the screen reader say
+   * another one (LEDGER-247.1, LEDGER-665.1).
+   */
+  function updateWithCategory(changed: Draft) {
+    const shown = derive(latestForm.current).category;
+    const next = withCategory(changed);
     update(() => next);
     const now = derive(next).category;
     if (now.id !== shown.id)
@@ -1058,10 +1113,15 @@ export function useExpenseForm({
    * Whether the form's category still follows the title (LEDGER-246.1). A category
    * deleted while it is on the form has been replaced with Uncategorized, which ends it.
    */
-  function followsTitle(draft: Draft) {
-    return (
-      draft.follows && categories.some((item) => item.id === draft.categoryId)
-    );
+  function followsTitle(draft: Draft, among = categories) {
+    return draft.follows && among.some((item) => item.id === draft.categoryId);
+  }
+
+  /** `draft` with the category that its scanned store or its title gives it, while they decide it. */
+  function withCategory(draft: Draft, among = categories): Draft {
+    return followsTitle(draft, among)
+      ? { ...draft, categoryId: categoryForTitle(draft, among).id }
+      : draft;
   }
 
   /** The form's category while the title names no merchant: `fallbackCategoryId`, or Uncategorized once it is deleted. */
@@ -1072,11 +1132,16 @@ export function useExpenseForm({
     );
   }
 
-  /** The category the title of `draft` gives the form (LEDGER-245.1). */
-  function categoryForTitle(draft: Draft) {
-    const inSpace = categories.filter(
+  /** The category the scanned store of `draft` gives the form, or else its title (LEDGER-245.2, LEDGER-664.1). */
+  function categoryForTitle(draft: Draft, among: Category[]) {
+    const inSpace = among.filter(
       (item) => item.spaceId === (draft.groupId ?? identity.personalSpaceId),
     );
+    // Not found while it is the answer for a space that the form has left.
+    const scanned = inSpace.find(
+      (item) => item.id === draft.scannedStore?.categoryId,
+    );
+    if (scanned) return scanned;
     const merchant = merchantCategory(draft.title);
     return (
       (merchant !== undefined &&
@@ -1091,7 +1156,62 @@ export function useExpenseForm({
 
   /** Puts `store` on the form, or takes the form's store off: the title and the category stay (LEDGER-260.1). */
   function chooseStore(store: Store | undefined) {
-    update((previous) => ({ ...previous, store }));
+    update((previous) => ({
+      ...previous,
+      store,
+      storeSearch: '',
+      givenBy: { ...previous.givenBy, store: 'user' },
+    }));
+  }
+
+  /**
+   * The category of the store that a receipt names `printed`, in the space that the form has when
+   * the answer is there (LEDGER-664.1). None when the expenses cannot be read.
+   */
+  async function categoryOfStore(printed: string): Promise<string | undefined> {
+    const { groupId } = latestForm.current;
+    const id = await categoryForStore(
+      database,
+      printed,
+      groupId ?? identity.personalSpaceId,
+    ).catch(() => undefined);
+    return latestForm.current.groupId === groupId
+      ? id
+      : categoryOfStore(printed);
+  }
+
+  /**
+   * Takes the store that a scan read, or that it read none, in the place of the last one's: the one
+   * used before is the form's unless the user has chosen one (LEDGER-661.1, LEDGER-666.1).
+   */
+  function takeScannedStore(scannedStore: ScannedStore | undefined) {
+    if (savingRef.current) return;
+    const before = latestForm.current;
+    updateWithCategory({
+      ...before,
+      scannedStore,
+      storeSearch: scannedStore ? tidyStoreName(scannedStore.printed) : '',
+      store:
+        before.givenBy.store === 'user' ? before.store : scannedStore?.used,
+    });
+  }
+
+  /**
+   * Looks the scanned store's category up again, in the space that the form has changed to, among
+   * the categories that were read for the change (LEDGER-664.1).
+   */
+  async function updateStoreCategory(among: Category[]) {
+    const asked = latestForm.current.scannedStore;
+    if (!asked) return;
+    const categoryId = await categoryOfStore(asked.printed);
+    // Another receipt brought its own meanwhile.
+    if (latestForm.current.scannedStore !== asked) return;
+    update((previous) =>
+      withCategory(
+        { ...previous, scannedStore: { ...asked, categoryId } },
+        among,
+      ),
+    );
   }
 
   function changeDate(date: string) {
@@ -1099,21 +1219,21 @@ export function useExpenseForm({
   }
 
   /**
-   * Takes the group Select Group chose, or none. The form first reads the members the group
-   * has now, which an event applied since its last read may have changed (LEDGER-50.6,
-   * LEDGER-412.1).
+   * Takes the group Select Group chose, or none. The form first reads the members and the
+   * categories the group has now, which an event applied since its last read may have changed
+   * (LEDGER-50.6, LEDGER-412.1).
    */
   async function chooseGroup(groupId?: string) {
-    let now = groups;
+    let now: Pick<LoadedForm, 'groups' | 'categories'> = { groups, categories };
     try {
-      if (groupId !== undefined) now = (await reread()).groups;
+      if (groupId !== undefined) now = await reread();
     } catch {
       // The form shows the read error (SHELL-60.1).
       return;
     }
     const before = latestForm.current;
     if (savingRef.current || groupLocked || groupId === before.groupId) return;
-    const target = categories.filter(
+    const target = now.categories.filter(
       (item) => item.spaceId === (groupId ?? identity.personalSpaceId),
     );
     // The category of the same name in the new space (LEDGER-51.2). While the category
@@ -1134,11 +1254,11 @@ export function useExpenseForm({
       categoryId: matching.id,
       fallbackCategoryId: matching.id,
       follows,
-      listedMembers: everyone(groupId, now),
-      payers: yourPayer(groupId, now),
+      listedMembers: everyone(groupId, now.groups),
+      payers: yourPayer(groupId, now.groups),
       // Everyone shares it equally, and nothing typed for another group is kept but what is the
       // receipt's: the items, each for everyone, and their discount (LEDGER-50.6).
-      participants: everyone(groupId, now),
+      participants: everyone(groupId, now.groups),
       way: 'equally',
       percentages: new Map(),
       amounts: new Map(),
@@ -1152,13 +1272,19 @@ export function useExpenseForm({
       percentagesBegun: false,
       leftOverBegun: false,
     };
-    if (follows) next.categoryId = categoryForTitle(next).id;
+    if (follows) next.categoryId = categoryForTitle(next, now.categories).id;
     update(() => next);
+    void updateStoreCategory(now.categories);
   }
 
+  /** Turns "Split with others" on or off: no item field takes focus as it comes back (LEDGER-630.1). */
   function changeSplit(enabled: boolean) {
     if (savingRef.current || groupLocked) return;
-    update((previous) => ({ ...previous, split: enabled }));
+    update((previous) => ({
+      ...previous,
+      split: enabled,
+      focusedItem: undefined,
+    }));
     if (!enabled) void chooseGroup();
   }
 
@@ -1225,7 +1351,7 @@ export function useExpenseForm({
     });
   }
 
-  /** Chooses a way from the Split list (LEDGER-282.3): no item field takes focus as it comes back (LEDGER-300.2). */
+  /** Chooses a way from the Split list (LEDGER-282.3): no item field takes focus as it comes back (LEDGER-300.3). */
   function chooseWay(chosen: SplitWay) {
     if (savingRef.current || financialLocked) return;
     update((previous) => ({
@@ -1263,7 +1389,7 @@ export function useExpenseForm({
    * What was typed or pressed before a scan replaced them, and arrives after, changes nothing:
    * it comes from fields that were drawn for the items before (ItemFields' key).
    */
-  const editItems = (next: (previous: Draft) => Partial<Draft>) =>
+  const editItems = (next: (previous: Draft) => Partial<Draft> | false) =>
     changeByAmount(
       (previous) =>
         previous.itemScans === form.itemScans && {
@@ -1276,7 +1402,7 @@ export function useExpenseForm({
   const nextKey = (items: ItemDraft[]) =>
     Math.max(-1, ...items.map((item) => item.key)) + 1;
 
-  /** Adds an empty item for everyone after the last, whose name field takes focus (LEDGER-300.2). */
+  /** Adds an empty item for everyone after the last, whose name field takes focus (LEDGER-300.3). */
   const addItem = () =>
     editItems(({ items }) => {
       if (items.length >= ITEM_LIMIT) return {};
@@ -1287,11 +1413,17 @@ export function useExpenseForm({
       };
     });
 
-  /** Takes the item `key` off the form, with what it holds (LEDGER-300.2). */
+  /**
+   * Takes the item `key` off the form, with what it holds (LEDGER-300.3), and a personal expense's
+   * discount with its last item (LEDGER-633.1).
+   */
   const removeItem = (key: number) =>
-    editItems(({ items }) => ({
-      items: items.filter((item) => item.key !== key),
-    }));
+    editItems((previous) => {
+      const items = previous.items.filter((item) => item.key !== key);
+      return hasDiscount({ ...previous, items })
+        ? { items }
+        : { items, discount: '' };
+    });
 
   const changeItem = (key: number, field: 'name' | 'amount', text: string) =>
     editItems(({ items }) => ({
@@ -1300,11 +1432,13 @@ export function useExpenseForm({
       ),
     }));
 
-  const changeDiscount = (discount: string) => editItems(() => ({ discount }));
+  /** Not once the form shows no discount: a key can arrive after the last item is gone (LEDGER-633.1). */
+  const changeDiscount = (discount: string) =>
+    editItems((previous) => hasDiscount(previous) && { discount });
 
   /**
    * Puts what a scan gave in the place of the form's items, their discount and the charges that go
-   * with them, each item for everyone (LEDGER-615.1).
+   * with them, each item for everyone (LEDGER-615.2).
    */
   const takeScannedItems = ({
     items,
@@ -1447,6 +1581,7 @@ export function useExpenseForm({
           ...(sameStore(draft.store, initial.store)
             ? {}
             : { store: draft.store ?? null }),
+          personalItems: latest.personalItems,
         },
         opened.expense,
         !draft.split
@@ -1541,6 +1676,8 @@ export function useExpenseForm({
     change,
     chooseCategory,
     chooseStore,
+    categoryOfStore,
+    takeScannedStore,
     changeDate,
     chooseGroup,
     changeSplit,

@@ -640,7 +640,7 @@ test.each([
   ['星巴克', 'Food & Dining', '餐飲'],
   ['亞馬遜', 'Shopping', '購物'],
 ])(
-  '[SHELL-79.2] [CATEGORIES-61.2] [LEDGER-245.1] [LEDGER-247.1] [CATEGORIES-73.2] the merchant in %s still selects the same stored name',
+  '[SHELL-79.2] [CATEGORIES-61.2] [LEDGER-245.2] [LEDGER-247.1] [CATEGORIES-73.2] the merchant in %s still selects the same stored name',
   async (title, original, shown) => {
     await startExpenses();
     await openNewExpense();

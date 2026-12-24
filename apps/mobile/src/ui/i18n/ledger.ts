@@ -45,6 +45,7 @@ export const ledger = {
   'ledger.payersHeading': label('PAID BY', '付款人'),
   'ledger.splitHeading': label('SPLIT', '分攤額'),
   'ledger.archived': label('Archived · Read-only', '已封存 · 唯讀'),
+  'ledger.itemsHeading': label('ITEMS', '品項'),
   'ledger.noteHeading': label('NOTE', '備註'),
   'ledger.empty': label(
     'No expenses to display. Add a personal expense or get involved in a group expense.',

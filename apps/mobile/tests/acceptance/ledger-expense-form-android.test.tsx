@@ -371,7 +371,7 @@ test('[LEDGER-246.1] still follows the title after the category list is closed w
   expect(formCategory()).toBe('Entertainment');
 });
 
-test('[LEDGER-245.1] [LEDGER-246.1] follows the title on Android until a category is chosen in the sheet', async () => {
+test('[LEDGER-245.2] [LEDGER-246.1] follows the title on Android until a category is chosen in the sheet', async () => {
   await startExpenses();
   await openNewExpense();
   await fireEvent.changeText(titleField(), 'Uber');

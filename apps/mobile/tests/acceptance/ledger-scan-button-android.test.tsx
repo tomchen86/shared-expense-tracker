@@ -71,7 +71,7 @@ import { tapTab } from './shell-tabs-app';
 
 // Android's own scan button (SHELL-114.1): an icon button whose long press opens the app's list
 // dialog, which TalkBack also offers as actions; and one scan through it, from the switch in
-// Settings to the filled form, and its items under By item (LEDGER-615.1); the form closed with Back (LEDGER-587.1); and the document camera
+// Settings to the filled form, and its items under By item (LEDGER-615.2); the form closed with Back (LEDGER-587.1); and the document camera
 // that the switch has the system download (SHELL-113.1). The rules that are the same on iOS are
 // tested there.
 //
@@ -172,7 +172,7 @@ test('[LEDGER-575.1] [SHELL-110.1] has neither the switch nor the button on Andr
   expect(screen.queryByText('Scan Receipts')).toBeNull();
 });
 
-test('[LEDGER-576.1] [LEDGER-579.1] [LEDGER-580.1] scans with the camera on a tap, shows that it reads, and fills in the form', async () => {
+test('[LEDGER-576.1] [LEDGER-579.1] [LEDGER-580.2] scans with the camera on a tap, shows that it reads, and fills in the form', async () => {
   await openForm();
   userChooses([DELI]);
   const reading = hold('recognize 0');
@@ -191,7 +191,7 @@ test('[LEDGER-576.1] [LEDGER-579.1] [LEDGER-580.1] scans with the camera on a ta
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-615.1] has the items, the money off and the tax of a scan under By item on Android', async () => {
+test('[LEDGER-615.2] has the items, the money off and the tax of a scan under By item on Android', async () => {
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await setScanning(true);
   await openNewExpenseAtRest();

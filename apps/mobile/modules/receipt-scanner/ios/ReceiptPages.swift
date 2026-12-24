@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 import Vision
 
 /// Why a step failed. It never says what the system said, which can quote the receipt or the name
-/// of its file (LEDGER-552.2).
+/// of its file (LEDGER-552.3).
 enum ReceiptError: Error {
   case cannotOpen, noSuchPage, notRecognized
 }
