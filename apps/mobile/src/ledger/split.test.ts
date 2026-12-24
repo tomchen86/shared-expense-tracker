@@ -95,6 +95,7 @@ test('gives an expense its stored way, Equally for an even split with none, and 
     splitAmounts: '{}',
     splitLeftOverPeople: '{}',
     splitByAmountWay: null,
+    splitDiscount: null,
     splitItems: '[]',
     splitRecord: null,
   };
@@ -200,6 +201,19 @@ test.each<[string, Parameters<typeof wayBy>[1]]>([
           { name: 'Bread', amountMinor: 0 },
         ],
         leftOver: 'proportion',
+      },
+    },
+  ],
+  [
+    'By item, the rest there by the discount alone',
+    {
+      way: 'item',
+      percentages: [],
+      byItem: {
+        items: [{ name: 'Wine', amountMinor: 10001 }],
+        discountMinor: 500,
+        leftOver: 'percentage',
+        percentages: [100, 0, 0],
       },
     },
   ],

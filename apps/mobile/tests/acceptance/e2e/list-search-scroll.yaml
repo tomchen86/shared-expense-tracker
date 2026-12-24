@@ -26,7 +26,7 @@ name: "[LEDGER-148.1] Shows the results of a search from the top after the list 
 - swipe:
     start: 50%, 80%
     end: 50%, 25%
-    duration: 800
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Search
@@ -39,11 +39,11 @@ name: "[LEDGER-148.1] Shows the results of a search from the top after the list 
 - swipe:
     start: 50%, 45%
     end: 50%, 15%
-    duration: 800
+    duration: 2000
 - swipe:
     start: 50%, 45%
     end: 50%, 15%
-    duration: 800
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible: 36 items
 - tapOn: Close
@@ -58,7 +58,7 @@ name: "[LEDGER-148.1] Shows the results of a search from the top after the list 
 - swipe:
     start: 50%, 80%
     end: 50%, 25%
-    duration: 800
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Search
@@ -69,11 +69,11 @@ name: "[LEDGER-148.1] Shows the results of a search from the top after the list 
 - swipe:
     start: 50%, 45%
     end: 50%, 15%
-    duration: 800
+    duration: 2000
 - swipe:
     start: 50%, 45%
     end: 50%, 15%
-    duration: 800
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible: 24 items
 - tapOn: Close

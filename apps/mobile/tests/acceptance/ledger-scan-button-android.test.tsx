@@ -31,8 +31,10 @@ import {
   doScreenReaderAction,
   formShows,
   headerIcons,
+  doScan,
   openNewExpenseAtRest,
   opened,
+  receipt,
   scanButton,
   scanButtonView,
   scanEnds,
@@ -41,6 +43,16 @@ import {
   showsReading,
   stopButton,
 } from './ledger-scan-app';
+import {
+  chooseGroup,
+  chooseWay,
+  discountText,
+  itemTexts,
+  itemsFor,
+  leftOver,
+  rowValue,
+  startWithGroups,
+} from './ledger-group-expense-app';
 import { setShortcut, shortcutOn } from './ledger-list-period-app';
 import { announcements } from './ledger-trash-app';
 import {
@@ -59,7 +71,7 @@ import { tapTab } from './shell-tabs-app';
 
 // Android's own scan button (SHELL-114.1): an icon button whose long press opens the app's list
 // dialog, which TalkBack also offers as actions; and one scan through it, from the switch in
-// Settings to the filled form; the form closed with Back (LEDGER-587.1); and the document camera
+// Settings to the filled form, and its items under By item (LEDGER-615.1); the form closed with Back (LEDGER-587.1); and the document camera
 // that the switch has the system download (SHELL-113.1). The rules that are the same on iOS are
 // tested there.
 //
@@ -177,6 +189,39 @@ test('[LEDGER-576.1] [LEDGER-579.1] [LEDGER-580.1] scans with the camera on a ta
   expect(showsReading()).toBe(false);
   expect(formShows()).toEqual(DELI_FILLED);
   expect(alerts.shown()).toEqual([]);
+});
+
+test('[LEDGER-615.1] has the items, the money off and the tax of a scan under By item on Android', async () => {
+  await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
+  await setScanning(true);
+  await openNewExpenseAtRest();
+  await doScan([
+    receipt({
+      store: 'Harbour Deli',
+      date: '14/10/2026',
+      items: [
+        ['Soup', '6.50'],
+        ['Rye Bread', '3.00'],
+        ['Subtotal', '9.50'],
+        ['Voucher', '-2.00'],
+        ['Sales Tax', '0.75'],
+      ],
+      total: '8.25',
+    }),
+  ]);
+  expect(formShows()).toEqual({ ...DELI_FILLED, amount: '8.25' });
+
+  await chooseGroup('Brisbane');
+  expect(rowValue('Split')).toBe('Equally');
+  await chooseWay('By item');
+
+  expect(itemTexts()).toEqual([
+    ['Soup', '6.50'],
+    ['Rye Bread', '3.00'],
+  ]);
+  expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
+  expect(discountText()).toBe('2.00');
+  expect(leftOver()).toBe('Left over $0.75, Shared equally');
 });
 
 test('[LEDGER-577.1] opens a list dialog with a photo and a file when it is held', async () => {

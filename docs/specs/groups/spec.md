@@ -1336,7 +1336,7 @@ WHILE a group's screen has not yet finished reading this group's expenses, the m
 
 ### Requirement: GROUPS-63.1 Tapping a card on a group's screen pushes the details screen
 
-WHEN the user taps a card on a group's screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.6) on the tab the group's screen is in, with the title "Expense" and the URL `/groups/expenses/<expense ID>` on the Groups tab and `/settings/archived-groups/expenses/<expense ID>` on the Settings tab, and the tab bar still has the same tab selected; tapped two times in a row, it still pushes only one details screen, and going back or pressing Android's back button goes back to the group's screen.
+WHEN the user taps a card on a group's screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.7) on the tab the group's screen is in, with the title "Expense" and the URL `/groups/expenses/<expense ID>` on the Groups tab and `/settings/archived-groups/expenses/<expense ID>` on the Settings tab, and the tab bar still has the same tab selected; tapped two times in a row, it still pushes only one details screen, and going back or pressing Android's back button goes back to the group's screen.
 
 #### Scenario: the Groups tab
 

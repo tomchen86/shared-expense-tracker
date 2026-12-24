@@ -43,7 +43,7 @@ import {
 // (readExpenseToEdit). A way only one phone holds is the state the app that did not sync
 // splits left: the way in the phone's own tables, written into them here, while the
 // expense's money in the shared ledger's record carries no split or another one. This app
-// writes every way it saves into the money of an event (SYNC-435.1).
+// writes every way it saves into the money of an event (SYNC-435.2).
 
 jest.mock(
   'expo-secure-store',
@@ -103,7 +103,7 @@ const toEdit = async (phone: Phone, title: string) =>
     (await expenseOf(phone, title)).id,
   ))!;
 
-/** The way the expense has on the phone (LEDGER-287.4), with what goes with it. */
+/** The way the expense has on the phone (LEDGER-287.5), with what goes with it. */
 const wayOf = async (phone: Phone, title: string) =>
   (await toEdit(phone, title)).split;
 
@@ -292,7 +292,7 @@ async function itemsFromCasey(setup: Setup, ms = LATER) {
 }
 
 describe('SYNC-438.1', () => {
-  test('[SYNC-438.1] [SYNC-391.2] [LEDGER-287.4] an expense one phone saves By item reaches the other with the same way: its items, who each is for and how what is left over is split, and the shares the first phone worked out', async () => {
+  test('[SYNC-438.1] [SYNC-391.2] [LEDGER-287.5] an expense one phone saves By item reaches the other with the same way: its items, who each is for and how what is left over is split, and the shares the first phone worked out', async () => {
     const setup = await twoPhones();
     const { a, b } = setup;
     const ids = await memberIds(a);
@@ -328,6 +328,78 @@ describe('SYNC-438.1', () => {
     expect(await wayOf(b, 'Dinner')).toEqual(await wayOf(a, 'Dinner'));
     expect(await sharesOf(b, 'Dinner')).toEqual(await sharesOf(a, 'Dinner'));
     expect(await ledgerOf(b)).toEqual(await ledgerOf(a));
+    expect(await refusals(b)).toEqual([]);
+  });
+
+  test('[SYNC-438.1] [SYNC-391.2] [SYNC-125.4] the discount of a split By item reaches the other phone, and one that joins later, with the shares the first phone worked out', async () => {
+    const setup = await twoPhones();
+    const { a, b } = setup;
+    const ids = await memberIds(a);
+    const byItem = {
+      items: [
+        { name: 'Wine', amountMinor: 2500, people: [ids.Taylor, ids.Casey] },
+        { name: 'Steak', amountMinor: 7000 },
+      ],
+      leftOver: 'equally' as const,
+      discountMinor: 2000,
+    };
+    await addExpense(a, {
+      sharers: ['Taylor', 'Casey', 'Blake'],
+      way: { byItem },
+    });
+    expect(await sharesOf(a, 'Dinner')).toEqual([3663, 3662, 2676]);
+
+    await syncBoth(a, b);
+    const c = await newcomer(setup);
+    await sentSnapshot(b, c);
+    expect(await takeSnapshot(c)).toEqual(IMPORTED);
+
+    for (const phone of [a, b, c]) {
+      expect(await wayOf(phone, 'Dinner')).toEqual({
+        way: 'item',
+        percentages: [],
+        byItem,
+      });
+      expect(await sharesOf(phone, 'Dinner')).toEqual([3663, 3662, 2676]);
+    }
+    expect(await refusals(b)).toEqual([]);
+  });
+
+  test('[SYNC-438.1] [SYNC-14.2] [SYNC-12.2] two phones that each gave the same items another discount offline both hold the later one, and the earlier phone is asked to review, though every share is the same', async () => {
+    const less = (discountMinor?: number) => ({
+      byItem: {
+        items: [{ name: 'Soup', amountMinor: 4000 }],
+        leftOver: 'equally' as const,
+        ...(discountMinor !== undefined && { discountMinor }),
+      },
+    });
+    const setup = await twoPhones({
+      expenses: [
+        {
+          title: 'Lunch',
+          amountMinor: 10000,
+          sharers: ['Taylor', 'Casey'],
+          way: less(),
+        },
+      ],
+    });
+    const { a, b } = setup;
+    goOffline();
+    await editExpense(a, 'Lunch', { way: less(500) });
+    setClock(b, LATER);
+    await editExpense(b, 'Lunch', { way: less(1000) });
+    goOnline();
+    everyClockAt(setup, LATER);
+
+    await syncBoth(a, b);
+
+    for (const phone of [a, b]) {
+      expect(await sharesOf(phone, 'Lunch')).toEqual([5000, 5000]);
+      expect(await wayOf(phone, 'Lunch')).toMatchObject(less(1000));
+    }
+    expect(await toReview(a)).toEqual(['Lunch']);
+    expect(await toReview(b)).toEqual([]);
+    expect(await refusals(a)).toEqual([]);
     expect(await refusals(b)).toEqual([]);
   });
 
@@ -530,7 +602,7 @@ describe('SYNC-438.1', () => {
 });
 
 describe('SYNC-437.3', () => {
-  test('[SYNC-437.3] [SYNC-435.1] a sync writes a way only this phone holds as one event of the money with that way, based on the stamp the money had, uploads it, and the other phone opens the expense with it', async () => {
+  test('[SYNC-437.3] [SYNC-435.2] a sync writes a way only this phone holds as one event of the money with that way, based on the stamp the money had, uploads it, and the other phone opens the expense with it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner', 'Lunch'] });
     const { a, b } = setup;
     await amountsOnlyHere(a, 'Dinner');
@@ -746,7 +818,7 @@ describe('SYNC-437.3', () => {
   });
 
   // The record's money carries a way of the same kind as the one this phone holds, which
-  // differs in one of the parts SYNC-388.1 compares, as an edited export can leave it. A
+  // differs in one of the parts SYNC-388.2 compares, as an edited export can leave it. A
   // check of the kind alone, or one that leaves a part out, would take the two for the
   // same way. Each row: the way Lunch (100.01) is saved with before Brisbane becomes a
   // shared ledger, which the first Invite records in its money (SYNC-436.1); the statements
@@ -760,6 +832,7 @@ describe('SYNC-437.3', () => {
     shown: (ids: Record<string, string>) => { way: string };
     rows: (ids: Record<string, string>) => object[];
     rest: (ids: Record<string, string>) => object;
+    discount?: { discountMinor: number };
   }>([
     {
       kind: 'its percentages',
@@ -811,7 +884,7 @@ describe('SYNC-437.3', () => {
     },
     {
       // The amounts leave 50.00 over. Amounts that used the whole amount would be written
-      // with what is left over shared equally whatever the setting (SYNC-435.1).
+      // with what is left over shared equally whatever the setting (SYNC-435.2).
       kind: 'its Left over setting',
       saved: { byAmount: { amounts: [2001, 3000, 0], leftOver: 'equally' } },
       held: () => [
@@ -892,9 +965,33 @@ describe('SYNC-437.3', () => {
       ],
       rest: () => EVERYONE,
     },
+    {
+      kind: 'the discount',
+      saved: {
+        byItem: {
+          items: [{ name: 'Pizza', amountMinor: 4001 }],
+          leftOver: 'equally',
+        },
+      },
+      held: () => [
+        [
+          'UPDATE expense_splits_by_amount SET discountMinor = 500 WHERE expenseId = ?',
+        ],
+      ],
+      shown: () => ({
+        way: 'item',
+        byItem: {
+          items: [{ name: 'Pizza', amountMinor: 4001 }],
+          discountMinor: 500,
+        },
+      }),
+      rows: () => [{ amountMinor: 4001, participants: [], name: 'Pizza' }],
+      rest: () => EVERYONE,
+      discount: { discountMinor: 500 },
+    },
   ])(
     '[SYNC-437.3] [SYNC-391.2] a way held here that differs from the money’s split of the same kind only in $kind is a way never sent: the expense opens with it, and a sync writes it once, for the other phone too',
-    async ({ saved, held, shown: shownWith, rows, rest }) => {
+    async ({ saved, held, shown: shownWith, rows, rest, discount }) => {
       const setup = await twoPhones({
         expenses: ['Dinner', { title: 'Lunch', way: saved }],
       });
@@ -923,6 +1020,7 @@ describe('SYNC-437.3', () => {
             participants: shares.map((share) => share.participant),
             rows: rows(ids),
             rest: rest(ids),
+            ...discount,
           },
           base,
           T + 10 * MINUTE,
@@ -981,7 +1079,7 @@ describe('SYNC-437.3', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-437.3] [SYNC-435.1] Equally held only here against a split in the record: the expense opens Equally, and the sync writes the money with no split', async () => {
+  test('[SYNC-437.3] [SYNC-435.2] Equally held only here against a split in the record: the expense opens Equally, and the sync writes the money with no split', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     const theirs = await itemsFromCasey(setup);
@@ -1064,7 +1162,7 @@ describe('SYNC-437.3', () => {
     });
   });
 
-  test('[SYNC-437.3] [SYNC-435.1] writes no event for an expense whose money carries a split this app does not write: the phone holds no way of its own for it', async () => {
+  test('[SYNC-437.3] [SYNC-435.2] writes no event for an expense whose money carries a split this app does not write: the phone holds no way of its own for it', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b, key } = setup;
     const { id, amountMinor, currency, payments, shares } = await expenseOf(

@@ -87,7 +87,7 @@ import {
 // phone-b that give an expense a store, or its money a split, as its sync will
 // (applySyncEvents). A received store becomes the stored expense's store and is shown
 // (SYNC-390.4). A received split stays in the shared ledger's record as it came, and is
-// the expense's way when it is one this app writes (SYNC-391.2, SYNC-435.1): what the
+// the expense's way when it is one this app writes (SYNC-391.2, SYNC-435.2): what the
 // screens show of it is in sync-split-events.test.tsx. The tests read both where another
 // phone would get them from, the records of the snapshot the phone would make now
 // (snapshotRecords).
@@ -961,7 +961,7 @@ test('[SYNC-391.2] [SYNC-12.2] holds no split once a later event sets the money 
   expect((await keptUnits(dinner.id)).money?.value).not.toHaveProperty('split');
 });
 
-test('[SYNC-391.2] [SYNC-435.1] [LEDGER-120.1] an event that changes only the split to one this app does not write, or takes it away, leaves the stored expense, the time it was last changed and its place in Recently Edited as they were, and the record holds the split', async () => {
+test('[SYNC-391.2] [SYNC-435.2] [LEDGER-120.1] an event that changes only the split to one this app does not write, or takes it away, leaves the stored expense, the time it was last changed and its place in Recently Edited as they were, and the record holds the split', async () => {
   const { brisbane, dinner } = await withDinner();
   await addGroupExpense({
     group: 'Brisbane',
@@ -1048,7 +1048,7 @@ test('[SYNC-391.2] [SYNC-14.2] marks your expense for review when money that dif
   await expectToReview('Brisbane', ['Dinner']);
 });
 
-test('[SYNC-391.2] [SYNC-8.2] does not apply a split whose rows add up to more than the amount, and keeps the event with its reason', async () => {
+test('[SYNC-391.2] [SYNC-8.3] does not apply a split whose rows add up to more than the amount, and keeps the event with its reason', async () => {
   const { brisbane, dinner } = await withDinner();
   const before = await storedExpenses();
   const units = await keptUnits(dinner.id);
@@ -1080,7 +1080,7 @@ test('[SYNC-391.2] [SYNC-8.2] does not apply a split whose rows add up to more t
 
 // SYNC-23.5: a save on this phone of an expense whose money carries another phone's split
 
-test('[SYNC-23.5] [SYNC-435.1] a save that changes only who paid writes the money with the items another phone wrote, every row as it was', async () => {
+test('[SYNC-23.5] [SYNC-435.2] a save that changes only who paid writes the money with the items another phone wrote, every row as it was', async () => {
   const { dinner } = await withDinnerItems();
 
   const events = await eventsOf(() =>
@@ -1132,7 +1132,7 @@ async function saveAround(
   });
 }
 
-test("[SYNC-23.5] [SYNC-435.1] a save that changes only who paid writes the form's money, split Equally and so with no split, though a split arrived while the form was open: based on the stamp the money had when it opened", async () => {
+test("[SYNC-23.5] [SYNC-435.2] a save that changes only who paid writes the form's money, split Equally and so with no split, though a split arrived while the form was open: based on the stamp the money had when it opened", async () => {
   const setup = await withDinner();
 
   const events = await saveAround(
