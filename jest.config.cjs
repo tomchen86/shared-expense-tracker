@@ -85,6 +85,8 @@ module.exports = {
     './apps/mobile/src/ledger/percentage-fields.tsx': { branches: 100 },
     './apps/mobile/src/ledger/split.ts': { branches: 99.47 },
     './apps/mobile/src/ledger/item-fields.tsx': { branches: 100 },
+    // What a scan's items leave in doubt (LEDGER-617.1, LEDGER-618.1).
+    './apps/mobile/src/ledger/scanned-items.ts': { branches: 100 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
     './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },

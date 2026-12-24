@@ -280,7 +280,7 @@ export type RowLabel =
 
 /**
  * How the names of the form's row labelled `row` start. The Left over row's label holds
- * what is left over, as in Left over $80.01 (LEDGER-293.2), so only its first words are
+ * what is left over, as in Left over $80.01 (LEDGER-293.3), so only its first words are
  * known.
  */
 const rowStart = (row: RowLabel) =>
@@ -654,7 +654,7 @@ export async function pressSharers(...names: string[]) {
 /**
  * Makes the split start from nobody and then presses each of `names` in order, by the
  * names the list shows, such as Taylor (You): takes out everyone Split Between marks,
- * as it marks every member once a group is chosen (LEDGER-50.5), presses each name,
+ * as it marks every member once a group is chosen (LEDGER-50.6), presses each name,
  * then closes the list. A name given twice is pressed twice.
  */
 export async function chooseSharers(...names: string[]) {
@@ -713,7 +713,7 @@ export const percentageNoticeText = () => {
   return notice === null ? undefined : textOf(notice);
 };
 
-// By amount: each person's amount field (LEDGER-291.1), the Left over row (LEDGER-293.2),
+// By amount: each person's amount field (LEDGER-291.1), the Left over row (LEDGER-293.3),
 // who shares what is left over (LEDGER-294.1) and each person's percentage of it
 // (LEDGER-295.1)
 
@@ -811,8 +811,8 @@ export async function fillLeftOverPercentages(...entries: [string, string][]) {
   }
 }
 
-// By item: a row of fields and a For row for each item (LEDGER-300.1, LEDGER-301.1), Add
-// Item, and the sentences about the items (LEDGER-302.1, LEDGER-303.1). Items are counted
+// By item: a row of fields and a For row for each item (LEDGER-300.2, LEDGER-301.1), Add
+// Item, and the sentences about the items (LEDGER-302.2, LEDGER-303.1). Items are counted
 // from 1, as the form numbers them.
 
 export const ITEM_LIMIT = 'An expense can have up to 100 items.';
@@ -885,6 +885,34 @@ export const itemsNoticeText = () => {
   const notice = inForm().queryByText(/^The items are /);
   return notice === null ? undefined : textOf(notice);
 };
+
+// The discount under By item (LEDGER-612.1), and what the form says below it: the items or the
+// discount are over (LEDGER-302.2, LEDGER-614.1), or a receipt's items do not come to the
+// amount (LEDGER-617.1).
+
+/** The form's Discount field, or null when it shows none. */
+export const discountField = () => inForm().queryByLabelText('Discount');
+
+/** What the Discount field holds; undefined when the form shows none. */
+export const discountText = (): string | undefined => {
+  const field = discountField();
+  return field === null ? undefined : (field.props.value ?? '');
+};
+
+/** Types `text` over what the Discount field holds. */
+export async function fillDiscount(text: string) {
+  const field = discountField();
+  expect(field).not.toBeNull();
+  await fireEvent.changeText(field!, text);
+  await settle();
+}
+
+/** The sentences below the items and the discount that the form shows, top to bottom. */
+export const itemSentences = () =>
+  inForm().queryAllByText(
+    /^(The items are |The discount is |There's a |Items may be |An item has )/,
+  );
+export const itemSentenceTexts = () => itemSentences().map(textOf);
 
 /** The For rows of the items, top to bottom: their menus on iOS, their buttons on Android. */
 const forMenus = () =>
@@ -1060,6 +1088,8 @@ export interface GroupExpenseInput extends ExpenseInput {
   amounts?: string[];
   /** Splits By item: the items to add, in order. */
   items?: ItemInput[];
+  /** With `items`, what to type in Discount. */
+  discount?: string;
   /**
    * With `amounts` or `items`, how what is left over is split when not equally between everyone:
    * In proportion; equally between only `between`, by the names the form shows; or by
@@ -1082,6 +1112,7 @@ export async function fillGroupExpense({
   percentages,
   amounts,
   items,
+  discount,
   leftOver: rest,
   category,
   ...input
@@ -1107,6 +1138,7 @@ export async function fillGroupExpense({
   if (items !== undefined) {
     await chooseWay('By item');
     await addItems(sharers, ...items);
+    if (discount !== undefined) await fillDiscount(discount);
   }
   if (amounts !== undefined || items !== undefined) {
     if (rest === 'In proportion') await chooseLeftOver(rest);

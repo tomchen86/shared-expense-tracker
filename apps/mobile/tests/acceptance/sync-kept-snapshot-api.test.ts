@@ -461,7 +461,7 @@ test("[SYNC-390.4] [SYNC-127.4] [LEDGER-120.1] a snapshot that brings only a sto
   });
 });
 
-test('[SYNC-391.2] [SYNC-127.4] [SYNC-435.1] [LEDGER-120.1] a snapshot whose money differs from the stored one only by a split this app does not write leaves the stored expense and the time it was last edited as they were', async () => {
+test('[SYNC-391.2] [SYNC-127.4] [SYNC-435.2] [LEDGER-120.1] a snapshot whose money differs from the stored one only by a split this app does not write leaves the stored expense and the time it was last edited as they were', async () => {
   const setup = await twoPhones({ expenses: ['Dinner'] });
   const { a, b, key } = setup;
   const ids = await memberIds(a);

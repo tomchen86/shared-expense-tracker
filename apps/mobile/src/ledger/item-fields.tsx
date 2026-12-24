@@ -12,23 +12,28 @@ import { cleanSyncText, formatAmount } from '@shared-expense/domain';
 import { MenuField, type MenuFieldOption } from '../ui/menu-field';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
+import { AmountRow, Notice } from './payer-fields';
 import type { ExpenseFormEditor } from './use-expense-form';
 
 /**
- * The items of a split By item (LEDGER-300.1): for each, Remove item, its name and amount
+ * The items of a split By item (LEDGER-300.2): for each, Remove item, its name and amount
  * fields and its For row with Who Shares It? (LEDGER-301.1); then Add Item, or the sentence
- * that the expense has the most items it can have (LEDGER-303.1), and the sentence for items
- * over the amount (LEDGER-302.1).
+ * that the expense has the most items it can have (LEDGER-303.1), the discount on all of them
+ * (LEDGER-612.1), the sentence for items over the amount or a discount over the items
+ * (LEDGER-302.2, LEDGER-614.1), and what a scan left in doubt (LEDGER-617.1, LEDGER-618.1).
  */
 export function ItemFields({
   editor: {
+    form: { discount },
     items,
     itemsFull,
     itemsNotice,
+    scanNotice,
     currency,
     addItem,
     removeItem,
     changeItem,
+    changeDiscount,
     toggleItemPerson,
   },
   sharers,
@@ -130,11 +135,19 @@ export function ItemFields({
           </Text>
         </Pressable>
       )}
-      {itemsNotice && (
-        <Text style={[styles.note, { color: colors.error }]}>
-          {itemsNotice}
-        </Text>
+      {(items.length > 0 || discount !== '') && (
+        <AmountRow
+          label={t('ledger.discount')}
+          amount={discount}
+          hint={formatAmount(0, currency)}
+          disabled={disabled}
+          onChange={changeDiscount}
+        >
+          <Text style={textStyle}>{t('ledger.discount')}</Text>
+        </AmountRow>
       )}
+      {itemsNotice && <Notice {...itemsNotice} />}
+      {scanNotice && <Notice {...scanNotice} />}
     </>
   );
 }

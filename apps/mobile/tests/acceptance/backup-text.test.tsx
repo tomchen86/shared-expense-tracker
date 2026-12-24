@@ -352,7 +352,7 @@ const STORE_ADDRESS_OF_COFFEE_RUN = ofCoffeeRun(
 /**
  * Stores Brisbane's Dinner as split By item, in place of the way it was stored with: one
  * item of 20.00 for everyone in the split, named `text`, and what is left over split equally
- * between everyone (LEDGER-287.4).
+ * between everyone (LEDGER-287.5).
  */
 const FIRST_ITEM_OF_DINNER: TextEdit = {
   sql: (text) =>

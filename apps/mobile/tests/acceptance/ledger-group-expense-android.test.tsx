@@ -44,12 +44,17 @@ import {
   ADD_NEW_CATEGORY,
   addGroupExpense,
   addItem,
+  discountField,
+  fillDiscount,
   fillItem,
   itemAmountField,
+  itemButton,
   itemFields,
   itemForOptions,
   itemForRow,
   itemNameField,
+  itemSentences,
+  itemSentenceTexts,
   itemTexts,
   itemsFor,
   openItemFor,
@@ -74,6 +79,7 @@ import {
   percentageNoticeText,
   resultLines,
   paidFields,
+  splitRow,
   togglePayers,
   closeList,
   detailBarsOn,
@@ -397,7 +403,7 @@ test('[LEDGER-101.3] [LEDGER-282.3] leaves the way as it was when Cancel or Back
   expect(rowValue('Split')).toBe('By percentage');
 });
 
-test('[LEDGER-47.5] [LEDGER-50.5] shows Split between Everyone and Split Equally once a group is chosen on Android', async () => {
+test('[LEDGER-47.5] [LEDGER-50.6] shows Split between Everyone and Split Equally once a group is chosen on Android', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
 
@@ -463,7 +469,7 @@ async function newByAmount() {
   await chooseWay('By amount');
 }
 
-test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.2] [LEDGER-286.3] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, RESULT, and the shares stored', async () => {
+test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.3] [LEDGER-286.3] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, RESULT, and the shares stored', async () => {
   await newByAmount();
 
   expect(rowValue('Split')).toBe('By amount');
@@ -613,7 +619,7 @@ test('[LEDGER-305.1] keeps the people pressed in Who Shares It? when Back closes
   expect(itemsFor()).toEqual(['Taylor (You) and Casey']);
 });
 
-test('[LEDGER-305.1] [LEDGER-300.1] adds and removes items on Android, under the names they have on iOS', async () => {
+test('[LEDGER-305.1] [LEDGER-300.2] adds and removes items on Android, under the names they have on iOS', async () => {
   await newByItem();
   await addItem();
   await fillItem(1, { name: 'Wine', amount: '30' });
@@ -646,6 +652,34 @@ test('[LEDGER-305.1] [LEDGER-300.1] adds and removes items on Android, under the
   expect(leftOver()).toBe('Left over $100.01, Shared equally');
 });
 
+test('[LEDGER-612.1] [LEDGER-614.1] shows Discount on Android under Add Item and above what is left over, with a keyboard of digits, and what is wrong with it in the place of what is left over', async () => {
+  await newByItem();
+  expect(discountField()).toBeNull();
+  await addItem();
+  await fillItem(1, { amount: '30' });
+
+  await fillDiscount('5');
+
+  expect(discountField()).toHaveProp('keyboardType', 'decimal-pad');
+  expect(leftOver()).toBe('Left over $75.01, Shared equally');
+  expect(
+    inTreeOrder(
+      itemForRow(1),
+      itemButton('Add Item')!,
+      discountField()!,
+      splitRow('Left over'),
+    ),
+  ).toBe(true);
+
+  await fillDiscount('31');
+
+  expect(itemSentenceTexts()).toEqual([
+    'The discount is $1.00 more than the items.',
+  ]);
+  expect(leftOver()).toBeUndefined();
+  expect(inTreeOrder(discountField()!, itemSentences()[0])).toBe(true);
+});
+
 test("[GROUPS-63.1] goes back to the group's screen when Back is pressed on the details", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
@@ -674,7 +708,7 @@ test("[GROUPS-64.1] opens New Expense for the group from the + button on the gro
   expect(rowValue('Group')).toBe('Brisbane');
 });
 
-test("[LEDGER-66.6] [LEDGER-72.2] puts Edit and, at its right, Expense actions on a group expense's details on Android", async () => {
+test("[LEDGER-66.7] [LEDGER-72.2] puts Edit and, at its right, Expense actions on a group expense's details on Android", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await tapTab('Expenses');

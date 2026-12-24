@@ -922,7 +922,7 @@ test('[LEDGER-412.1] [LEDGER-60.6] does not lock an Edit Expense that was open w
   expect(lockShown()).toBe(true);
 });
 
-test('[LEDGER-412.1] [LEDGER-50.5] offers only the members the group has now once another group was chosen and this one chosen again', async () => {
+test('[LEDGER-412.1] [LEDGER-50.6] offers only the members the group has now once another group was chosen and this one chosen again', async () => {
   await startShared({ Brisbane: ['Casey', 'Blake'], Tokyo: ['Casey'] });
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -945,7 +945,7 @@ test('[LEDGER-412.1] [LEDGER-50.5] offers only the members the group has now onc
   ]);
 });
 
-test('[LEDGER-412.1] [LEDGER-50.5] lists no member removed before the group was chosen, when the read of the choice ends before the reads of the form leaving and coming back started after it', async () => {
+test('[LEDGER-412.1] [LEDGER-50.6] lists no member removed before the group was chosen, when the read of the choice ends before the reads of the form leaving and coming back started after it', async () => {
   await startShared({ Brisbane: ['Casey', 'Blake'] });
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
