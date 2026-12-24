@@ -29,7 +29,7 @@ name: "[LEDGER-147.4] [GROUPS-68.10] [LEDGER-108.4] Brings a list back to its to
 - swipe:
     start: 50%, 80%
     end: 50%, 25%
-    duration: 800
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Filters
@@ -49,7 +49,7 @@ name: "[LEDGER-147.4] [GROUPS-68.10] [LEDGER-108.4] Brings a list back to its to
 - swipe:
     start: 50%, 80%
     end: 50%, 25%
-    duration: 800
+    duration: 2000
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Filters
