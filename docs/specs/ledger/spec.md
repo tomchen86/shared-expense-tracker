@@ -1989,7 +1989,7 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 
 #### Scenario: nothing is pressed
 
-- **WHEN** a hint shows, and nothing is pressed for 60 seconds
+- **WHEN** a hint shows, and nothing is pressed for 60 seconds; and a system alert comes over it and is closed
 - **THEN** it still shows
 
 #### Scenario: closing it

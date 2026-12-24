@@ -85,6 +85,7 @@ import {
   forgetLinks,
   receiveLink,
 } from './sharing-invite-link-app';
+import { becomesInactive, comesToForeground } from './sharing-refresh-app';
 import { push, tapTab } from './shell-tabs-app';
 import { hasIOS16, resetTips } from './tip-stand-in';
 
@@ -486,16 +487,22 @@ test('[LEDGER-672.1] shows both once more after an import of a file from before 
 
 // What ends it
 
-test('[LEDGER-673.1] keeps each hint for as long as the user does nothing', async () => {
-  await start();
-  await seePlusHint();
+/** The user presses nothing, and then a system alert comes over the app and goes. */
+async function doesNothing() {
   await wait(60_000);
   await settle();
+  await becomesInactive();
+  await comesToForeground();
+}
+
+test('[LEDGER-673.1] keeps each hint for as long as the user does nothing, through a system alert too', async () => {
+  await start();
+  await seePlusHint();
+  await doesNothing();
   expect(hints()).toEqual([PLUS_HINT]);
 
   await seeScanHint();
-  await wait(60_000);
-  await settle();
+  await doesNothing();
   expect(hints()).toEqual([SCAN_HINT]);
 });
 
