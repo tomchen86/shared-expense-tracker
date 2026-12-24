@@ -16,11 +16,12 @@ import { AmountRow, Notice } from './payer-fields';
 import type { ExpenseFormEditor } from './use-expense-form';
 
 /**
- * The items of a split By item (LEDGER-300.2): for each, Remove item, its name and amount
- * fields and its For row with Who Shares It? (LEDGER-301.1); then Add Item, or the sentence
- * that the expense has the most items it can have (LEDGER-303.1), the discount on all of them
- * (LEDGER-612.1), the sentence for items over the amount or a discount over the items
- * (LEDGER-302.2, LEDGER-614.1), and what a scan left in doubt (LEDGER-617.1, LEDGER-618.1).
+ * The items of a split By item (LEDGER-300.3) or of a personal expense (LEDGER-630.1): for each,
+ * Remove item, its name and amount fields and, in a split, its For row with Who Shares It?
+ * (LEDGER-301.1); then Add Item, or the sentence that the expense has the most items it can have
+ * (LEDGER-303.1), the discount on all of them (LEDGER-612.2), the sentence for items over the
+ * amount or a discount over the items, in a split (LEDGER-302.3, LEDGER-614.1), and what a scan
+ * left in doubt (LEDGER-617.1, LEDGER-618.1).
  */
 export function ItemFields({
   editor: {
@@ -40,8 +41,8 @@ export function ItemFields({
   disabled,
 }: {
   editor: ExpenseFormEditor;
-  /** The people in the split, in its order, as Who Shares It? lists them. */
-  sharers: MenuFieldOption[];
+  /** The people in the split, in its order, as Who Shares It? lists them: left out when nobody shares. */
+  sharers?: MenuFieldOption[];
   disabled: boolean;
 }) {
   const t = useMessages();
@@ -100,16 +101,18 @@ export function ItemFields({
               onChangeText={(text) => changeItem(item.key, 'amount', text)}
             />
           </View>
-          <MenuField
-            multiple
-            title={t('ledger.whoShares')}
-            label={t('ledger.for')}
-            value={item.forValue}
-            disabled={disabled}
-            options={sharers}
-            selected={item.people}
-            onSelect={(id) => toggleItemPerson(item.key, id)}
-          />
+          {sharers && (
+            <MenuField
+              multiple
+              title={t('ledger.whoShares')}
+              label={t('ledger.for')}
+              value={item.forValue}
+              disabled={disabled}
+              options={sharers}
+              selected={item.people}
+              onSelect={(id) => toggleItemPerson(item.key, id)}
+            />
+          )}
         </View>
       ))}
       {itemsFull ? (

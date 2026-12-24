@@ -332,6 +332,7 @@ test('reads no units with a personal expense, and nothing for an expense that is
     units: undefined,
     // One share of the whole amount is an even split; the form shows no way outside a group.
     split: { way: 'equally', percentages: [] },
+    personalItems: { items: [] },
   });
   expect(await readExpenseToEdit(database, 'missing')).toBeUndefined();
   expect((await readExpenseToEdit(database, dinnerId))?.units).toMatchObject({

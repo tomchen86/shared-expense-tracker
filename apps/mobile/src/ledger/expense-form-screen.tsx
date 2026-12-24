@@ -223,6 +223,21 @@ function ExpenseEditor(props: ExpenseFormProps) {
           />
         </GroupedSection>
         <SplitSection editor={editor} reveal={reveal} />
+        {!form.split && form.items.length > 0 && (
+          <>
+            <Text style={[styles.heading, { color: colors.textMuted }]}>
+              {t('ledger.itemsHeading')}
+            </Text>
+            <GroupedSection>
+              <ItemFields
+                // As new with each scan's items, as under By item.
+                key={form.itemScans}
+                editor={editor}
+                disabled={saving}
+              />
+            </GroupedSection>
+          </>
+        )}
         {editor.result && (
           <>
             <Text style={[styles.heading, { color: colors.textMuted }]}>

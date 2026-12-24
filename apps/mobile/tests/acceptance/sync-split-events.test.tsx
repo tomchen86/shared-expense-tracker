@@ -41,6 +41,7 @@ import {
   percentageText,
   resultLines,
   rowValue,
+  setSplit,
   startWithGroups,
 } from './ledger-group-expense-app';
 import { showGroup } from './group-balances-app';
@@ -58,6 +59,7 @@ import {
   eachTestGetsAPhone,
   editWith,
   eventsOf,
+  everything,
   expenseTitled,
   groupId,
   members,
@@ -835,7 +837,7 @@ test('[SYNC-435.2] [SYNC-22.4] writes how the rest is split when the items come 
   });
 });
 
-test('[SYNC-435.2] [SYNC-391.2] [LEDGER-613.1] the discount another phone wrote is the expense’s here, on the details and in Edit Expense, and stays in the record when a save changes only the title', async () => {
+test('[SYNC-435.2] [SYNC-391.2] [LEDGER-613.2] the discount another phone wrote is the expense’s here, on the details and in Edit Expense, and stays in the record when a save changes only the title', async () => {
   await startShared();
   const ids = await members('Brisbane');
   const split = {
@@ -956,6 +958,74 @@ test('[SYNC-22.4] [SYNC-435.2] a personal expense that becomes the shared ledger
       participants: [ids.Taylor, ids.Casey],
       rows: [row(600, [ids.Casey], 'Latte')],
       rest: EVERYONE,
+    },
+  });
+});
+
+/** Adds the personal expense Harbour Deli, 8.25, with two items and a discount, and gives its ID. */
+async function addPersonalWithItems() {
+  await openNewExpense();
+  await fillForm({ amount: '8.25', title: 'Harbour Deli' });
+  await chooseGroup('Brisbane');
+  await chooseWay('By item');
+  await addItems(
+    [YOU, 'Casey', 'Blake'],
+    { name: 'Soup', amount: '6.50' },
+    { name: 'Rye Bread', amount: '3' },
+  );
+  await fillDiscount('2');
+  await setSplit(false);
+  await press('Add');
+  await expectFormClosed();
+  return (await expenseTitled('Harbour Deli')).id;
+}
+
+test('[LEDGER-637.1] [SYNC-22.4] [SYNC-435.2] a personal expense with items is in no event, and once it is the shared ledger’s with another split, neither its event nor the phone has anything of them', async () => {
+  await startShared();
+  let id = '';
+  expect(
+    await eventsOf(async () => {
+      id = await addPersonalWithItems();
+    }),
+  ).toEqual([]);
+  expect(JSON.stringify(everything())).toContain('Rye Bread');
+
+  const events = await eventsOf(() =>
+    editWith(id, () => chooseGroup('Brisbane')),
+  );
+
+  expect(unitsOfOnly(events).money.value).not.toHaveProperty('split');
+  expect(JSON.stringify(events)).toContain('Harbour Deli');
+  for (const text of ['Soup', 'Rye Bread', 'discount']) {
+    expect(JSON.stringify(events)).not.toContain(text);
+  }
+  for (const text of ['Soup', 'Rye Bread'])
+    expect(JSON.stringify(everything())).not.toContain(text);
+});
+
+test('[LEDGER-637.1] [SYNC-22.4] [SYNC-435.2] a personal expense’s items and discount are in its event once it is the shared ledger’s By item', async () => {
+  await startShared();
+  const id = await addPersonalWithItems();
+
+  const events = await eventsOf(() =>
+    editWith(id, async () => {
+      await chooseGroup('Brisbane');
+      await chooseWay('By item');
+      expect(itemTexts()).toEqual([
+        ['Soup', '6.50'],
+        ['Rye Bread', '3.00'],
+      ]);
+      expect(discountText()).toBe('2.00');
+    }),
+  );
+
+  expect(unitsOfOnly(events).money.value).toMatchObject({
+    amountMinor: 825,
+    split: {
+      way: 'item',
+      rows: [row(650, [], 'Soup'), row(300, [], 'Rye Bread')],
+      rest: EVERYONE,
+      discountMinor: 200,
     },
   });
 });
@@ -1369,7 +1439,7 @@ test('[LEDGER-284.6] keeps the shares it received when another way’s field is 
   ]);
 });
 
-test('[LEDGER-284.6] [LEDGER-59.5] keeps the shares it received when an item is added and left empty, and works them out once that item has a name', async () => {
+test('[LEDGER-284.6] [LEDGER-59.6] keeps the shares it received when an item is added and left empty, and works them out once that item has a name', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await haveLunchWith([1000, 2000], {

@@ -319,7 +319,7 @@ test('[LEDGER-284.6] [LEDGER-55.5] shows the stored shares while the form has no
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.6] [LEDGER-59.5] keeps the stored shares, with nothing to save, when someone is taken out of a split with no way and chosen again', async () => {
+test('[LEDGER-284.6] [LEDGER-59.6] keeps the stored shares, with nothing to save, when someone is taken out of a split with no way and chosen again', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -337,7 +337,7 @@ test('[LEDGER-284.6] [LEDGER-59.5] keeps the stored shares, with nothing to save
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-284.6] [LEDGER-59.5] splits evenly, with Save enabled, once Equally is chosen after By percentage on a split that had no way', async () => {
+test('[LEDGER-284.6] [LEDGER-59.6] splits evenly, with Save enabled, once Equally is chosen after By percentage on a split that had no way', async () => {
   const { dinner } = await withTheirShares();
   await openEditExpense(dinner.id);
 
@@ -574,7 +574,7 @@ test('[LEDGER-56.8] [SYNC-23.5] [SYNC-435.2] writes the amount group with the ne
   expect(rowValue('Split')).toBe('Equally');
 });
 
-test('[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] keeps new percentages, and writes the amount group with them, when only the percentages change and every share stays what it was', async () => {
+test('[LEDGER-56.8] [LEDGER-59.6] [SYNC-23.5] keeps new percentages, and writes the amount group with them, when only the percentages change and every share stays what it was', async () => {
   await startShared();
   const ids = await members('Brisbane');
   await addGroupExpense({
@@ -698,7 +698,7 @@ test('[LEDGER-287.5] [SYNC-22.4] [SYNC-435.2] writes an expense split By item in
   ]);
 });
 
-test("[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] keeps an item's new name, and writes the amount group with it, when only the name changes and every share stays what it was", async () => {
+test("[LEDGER-56.8] [LEDGER-59.6] [SYNC-23.5] keeps an item's new name, and writes the amount group with it, when only the name changes and every share stays what it was", async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -729,7 +729,7 @@ test("[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] keeps an item's new name, and writ
   expect(itemTexts()).toEqual([['Red wine', '20.00']]);
 });
 
-test('[LEDGER-613.1] [LEDGER-56.8] [SYNC-23.5] keeps a new discount, and writes the amount group with it, when every share stays what it was', async () => {
+test('[LEDGER-613.2] [LEDGER-56.8] [SYNC-23.5] keeps a new discount, and writes the amount group with it, when every share stays what it was', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -826,7 +826,7 @@ test('[LEDGER-56.8] [SYNC-23.5] writes the amount group with a row for each amou
   expect([YOU, 'Casey'].map(amountText)).toEqual(['50.00', '50.00']);
 });
 
-test('[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] [SYNC-435.2] keeps the new way to split what is left over, and writes the amount group with it, when only that way changes and every share stays what it was', async () => {
+test('[LEDGER-56.8] [LEDGER-59.6] [SYNC-23.5] [SYNC-435.2] keeps the new way to split what is left over, and writes the amount group with it, when only that way changes and every share stays what it was', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -858,7 +858,7 @@ test('[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] [SYNC-435.2] keeps the new way to 
   expect(leftOver()).toBe('Left over $60.00, In proportion');
 });
 
-test('[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] [SYNC-435.2] keeps other people sharing what is left over, and writes the amount group naming them in the order of the shares, when only they change and every share stays what it was', async () => {
+test('[LEDGER-56.8] [LEDGER-59.6] [SYNC-23.5] [SYNC-435.2] keeps other people sharing what is left over, and writes the amount group naming them in the order of the shares, when only they change and every share stays what it was', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',
@@ -892,7 +892,7 @@ test('[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] [SYNC-435.2] keeps other people sh
   expect(rowValue('Between')).toBe('2 people');
 });
 
-test('[LEDGER-56.8] [LEDGER-59.5] [SYNC-23.5] [SYNC-435.2] keeps new percentages of what is left over, and writes the amount group with one for each sharer, when only they change and every share stays what it was', async () => {
+test('[LEDGER-56.8] [LEDGER-59.6] [SYNC-23.5] [SYNC-435.2] keeps new percentages of what is left over, and writes the amount group with one for each sharer, when only they change and every share stays what it was', async () => {
   await startShared();
   await addGroupExpense({
     group: 'Brisbane',

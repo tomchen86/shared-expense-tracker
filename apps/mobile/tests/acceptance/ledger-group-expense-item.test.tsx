@@ -353,7 +353,7 @@ test('[LEDGER-282.3] [LEDGER-293.3] [LEDGER-294.1] [LEDGER-295.1] keeps one set 
 
 // The items
 
-test('[LEDGER-300.2] shows no item, only Add Item under Split, right after By item is chosen', async () => {
+test('[LEDGER-300.3] shows no item, only Add Item under Split, right after By item is chosen', async () => {
   await newDinner();
 
   await chooseWay('By item');
@@ -364,7 +364,7 @@ test('[LEDGER-300.2] shows no item, only Add Item under Split, right after By it
   expect(inTreeOrder(splitRow('Split'), shownButton('Add Item'))).toBe(true);
 });
 
-test('[LEDGER-300.2] adds an item with Remove item 1, an empty name hinting Item 1, an empty amount hinting 0.00 and For, Everyone, above Add Item', async () => {
+test('[LEDGER-300.3] adds an item with Remove item 1, an empty name hinting Item 1, an empty amount hinting 0.00 and For, Everyone, above Add Item', async () => {
   await newByItem();
 
   await addItem();
@@ -388,7 +388,7 @@ test('[LEDGER-300.2] adds an item with Remove item 1, an empty name hinting Item
   ).toBe(true);
 });
 
-test('[LEDGER-300.2] adds a second empty item for everyone under the first, which keeps what it holds', async () => {
+test('[LEDGER-300.3] adds a second empty item for everyone under the first, which keeps what it holds', async () => {
   await newByItem({ name: 'Wine', amount: '30' });
 
   await addItem();
@@ -412,7 +412,7 @@ test('[LEDGER-300.2] adds a second empty item for everyone under the first, whic
   ).toBe(true);
 });
 
-test('[LEDGER-300.2] focuses the name field of each item Add Item adds, and not its amount field', async () => {
+test('[LEDGER-300.3] focuses the name field of each item Add Item adds, and not its amount field', async () => {
   await newByItem();
 
   await addItem();
@@ -424,7 +424,7 @@ test('[LEDGER-300.2] focuses the name field of each item Add Item adds, and not 
   expect(itemAmountField(2).props.autoFocus).not.toBe(true);
 });
 
-test('[LEDGER-300.2] focuses no item field when By item is chosen again after Add Item', async () => {
+test('[LEDGER-300.3] focuses no item field when By item is chosen again after Add Item', async () => {
   await newByItem();
   await addItem();
   await chooseWay('Equally');
@@ -436,7 +436,7 @@ test('[LEDGER-300.2] focuses no item field when By item is chosen again after Ad
   expect(itemAmountField(1).props.autoFocus).not.toBe(true);
 });
 
-test('[LEDGER-300.2] focuses none of the stored items when Edit Expense opens', async () => {
+test('[LEDGER-300.3] focuses none of the stored items when Edit Expense opens', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner();
 
@@ -449,7 +449,7 @@ test('[LEDGER-300.2] focuses none of the stored items when Edit Expense opens', 
   }
 });
 
-test('[LEDGER-300.2] removes the item pressed: those after it move up with what they hold and who shares them, under new numbers', async () => {
+test('[LEDGER-300.3] removes the item pressed: those after it move up with what they hold and who shares them, under new numbers', async () => {
   await newByItem(
     { name: 'Wine', amount: '30' },
     { amount: '5' },
@@ -466,7 +466,7 @@ test('[LEDGER-300.2] removes the item pressed: those after it move up with what 
   expect(removeButtons()).toEqual(['Remove item 1', 'Remove item 2']);
 });
 
-test('[LEDGER-300.2] leaves only Add Item when the only item is removed', async () => {
+test('[LEDGER-300.3] leaves only Add Item when the only item is removed', async () => {
   await newByItem({ name: 'Wine', amount: '30' });
 
   await removeItem(1);
@@ -478,7 +478,7 @@ test('[LEDGER-300.2] leaves only Add Item when the only item is removed', async 
 });
 
 test.each(['Equally', 'By percentage', 'By amount'] as const)(
-  '[LEDGER-300.2] shows no item field, Remove item, For or Add Item while the way is %s',
+  '[LEDGER-300.3] shows no item field, Remove item, For or Add Item while the way is %s',
   async (way) => {
     await newByItem({ name: 'Wine', amount: '30' });
 
@@ -491,7 +491,7 @@ test.each(['Equally', 'By percentage', 'By amount'] as const)(
   },
 );
 
-test('[LEDGER-300.2] [LEDGER-66.7] stores the name of an item without the spaces around it, and no name for one of spaces only', async () => {
+test('[LEDGER-300.3] [LEDGER-66.7] stores the name of an item without the spaces around it, and no name for one of spaces only', async () => {
   await startWithGroups(BRISBANE);
   await addItemDinner({
     items: [
@@ -516,14 +516,14 @@ test('[LEDGER-300.2] [LEDGER-66.7] stores the name of an item without the spaces
   ]);
 });
 
-test("[LEDGER-300.2] reads full-width digits and a comma in an item's amount field", async () => {
+test("[LEDGER-300.3] reads full-width digits and a comma in an item's amount field", async () => {
   await newByItem({ amount: '２０,５' });
 
   expect(leftOver()).toBe('Left over $79.51, Shared equally');
 });
 
 test.each(['0', '0.0', '0.00', '０'])(
-  "[LEDGER-300.2] takes %p in an item's amount field for 0",
+  "[LEDGER-300.3] takes %p in an item's amount field for 0",
   async (typed) => {
     await newByItem({ amount: typed });
 
@@ -533,7 +533,7 @@ test.each(['0', '0.0', '0.00', '０'])(
   },
 );
 
-test("[LEDGER-300.2] keeps the items as they are when the form's amount changes, and the amount as typed", async () => {
+test("[LEDGER-300.3] keeps the items as they are when the form's amount changes, and the amount as typed", async () => {
   await newByItem({ name: 'Wine', amount: '30' });
 
   await fillForm({ amount: '90' });
@@ -542,7 +542,7 @@ test("[LEDGER-300.2] keeps the items as they are when the form's amount changes,
   expect(formAmountField()).toHaveProp('value', '90');
 });
 
-test("[LEDGER-300.2] hints 0 in an item's amount field of a currency without decimals", async () => {
+test("[LEDGER-300.3] hints 0 in an item's amount field of a currency without decimals", async () => {
   await newYenByItem('1000', EVERYONE);
 
   await addItem();
@@ -714,7 +714,7 @@ test('[LEDGER-301.1] takes a person taken out of the split out of the items whil
 
 // Items that add up to more than the form's amount
 
-test('[LEDGER-302.2] says by how much the items are over under Add Item, shows no Left over row, and disables Add', async () => {
+test('[LEDGER-302.3] says by how much the items are over under Add Item, shows no Left over row, and disables Add', async () => {
   await newByItem({ amount: '80' }, { amount: '30' });
 
   expect(itemsNoticeText()).toBe('The items are $9.99 over.');
@@ -723,7 +723,7 @@ test('[LEDGER-302.2] says by how much the items are over under Add Item, shows n
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test("[LEDGER-302.2] says nothing and enables Add once the items add up to the form's amount, with no Left over row", async () => {
+test("[LEDGER-302.3] says nothing and enables Add once the items add up to the form's amount, with no Left over row", async () => {
   await newByItem({ amount: '80' }, { amount: '30' });
 
   await fillItem(1, { amount: '70.01' });
@@ -733,7 +733,7 @@ test("[LEDGER-302.2] says nothing and enables Add once the items add up to the f
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-302.2] says nothing once an item is removed and the rest are under the amount', async () => {
+test('[LEDGER-302.3] says nothing once an item is removed and the rest are under the amount', async () => {
   await newByItem({ amount: '80' }, { amount: '30' });
 
   await removeItem(2);
@@ -743,7 +743,7 @@ test('[LEDGER-302.2] says nothing once an item is removed and the rest are under
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test("[LEDGER-302.2] keeps the items and the amount typed, and says the items are over, when the form's amount is lowered under them", async () => {
+test("[LEDGER-302.3] keeps the items and the amount typed, and says the items are over, when the form's amount is lowered under them", async () => {
   await newByItem({ amount: '70.01' }, { amount: '30' });
 
   await fillForm({ amount: '90' });
@@ -767,7 +767,7 @@ test.each([
   '0.000',
   '10000000000.00',
 ])(
-  "[LEDGER-302.2] disables Add without the sentence or a Left over row while an item's amount field holds %p",
+  "[LEDGER-302.3] disables Add without the sentence or a Left over row while an item's amount field holds %p",
   async (typed) => {
     await newByItem({ amount: '40' }, {});
     expect(formButton('Add').disabled).toBe(false);
@@ -781,7 +781,7 @@ test.each([
 );
 
 test.each(['', '0', '12abc'])(
-  "[LEDGER-302.2] says nothing about items that are over while the form's amount is %p",
+  "[LEDGER-302.3] says nothing about items that are over while the form's amount is %p",
   async (amount) => {
     await newByItem({ amount: '80' }, { amount: '30' });
     expect(itemsNoticeText()).toBe('The items are $9.99 over.');
@@ -794,7 +794,7 @@ test.each(['', '0', '12abc'])(
   },
 );
 
-test('[LEDGER-302.2] lets what the items hold stop nothing once the way is Equally', async () => {
+test('[LEDGER-302.3] lets what the items hold stop nothing once the way is Equally', async () => {
   await newByItem({ amount: '80' }, { amount: '12abc' });
   expect(formButton('Add').disabled).toBe(true);
 
@@ -804,7 +804,7 @@ test('[LEDGER-302.2] lets what the items hold stop nothing once the way is Equal
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-302.2] disables Save in Edit Expense while the items are over', async () => {
+test('[LEDGER-302.3] disables Save in Edit Expense while the items are over', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({ items: ALL_OF_IT });
   await openEditExpense(dinner.id);
@@ -815,7 +815,7 @@ test('[LEDGER-302.2] disables Save in Edit Expense while the items are over', as
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test("[LEDGER-302.2] writes by how much the items are over in the form's currency", async () => {
+test("[LEDGER-302.3] writes by how much the items are over in the form's currency", async () => {
   await newYenByItem('1000', EVERYONE, { amount: '800' }, { amount: '300' });
 
   expect(itemsNoticeText()).toBe('The items are ¥100 over.');
@@ -824,7 +824,7 @@ test("[LEDGER-302.2] writes by how much the items are over in the form's currenc
 // At most 100 items
 
 test(
-  '[LEDGER-303.1] [LEDGER-302.2] [LEDGER-293.3] shows Add Item up to 99 items; at 100 shows the sentence under the last item in its place, with the Left over row or the sentence about items that are over under it; and shows Add Item again once an item is removed',
+  '[LEDGER-303.1] [LEDGER-302.3] [LEDGER-293.3] shows Add Item up to 99 items; at 100 shows the sentence under the last item in its place, with the Left over row or the sentence about items that are over under it; and shows Add Item again once an item is removed',
   async () => {
     await newByItem();
     for (let item = 1; item <= 99; item += 1) await addItem();
@@ -1183,7 +1183,7 @@ async function newWineForCasey() {
   await addItems(EVERYONE, { name: 'Wine', amount: '30', for: ['Casey'] });
 }
 
-test('[LEDGER-50.6] [LEDGER-300.2] goes back to Equally, and keeps the items for everyone in the split, when another group is chosen', async () => {
+test('[LEDGER-50.6] [LEDGER-300.3] goes back to Equally, and keeps the items for everyone in the split, when another group is chosen', async () => {
   await newWineForCasey();
 
   await chooseGroup('Tokyo');
@@ -1206,7 +1206,7 @@ test('[LEDGER-50.6] keeps By item, the items and who shares each when the same g
   expect(itemsFor()).toEqual(['Casey']);
 });
 
-test('[LEDGER-50.6] [LEDGER-300.2] keeps the items, for everyone in the split, when the switch is turned off and on', async () => {
+test('[LEDGER-50.6] [LEDGER-300.3] keeps the items, for everyone in the split, when the switch is turned off and on', async () => {
   await newWineForCasey();
 
   await setSplit(false);
@@ -1475,7 +1475,7 @@ async function editWineDinner() {
   expect(formButton('Save').disabled).toBe(true);
 }
 
-test('[LEDGER-59.5] counts a changed name of an item as a change, and not once it is changed back or differs only in the spaces around it', async () => {
+test('[LEDGER-59.6] counts a changed name of an item as a change, and not once it is changed back or differs only in the spaces around it', async () => {
   await editWineDinner();
 
   await fillItem(1, { name: 'Red wine' });
@@ -1488,7 +1488,7 @@ test('[LEDGER-59.5] counts a changed name of an item as a change, and not once i
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] counts a changed amount of an item, or other people sharing it, as a change, and not once it is put back', async () => {
+test('[LEDGER-59.6] counts a changed amount of an item, or other people sharing it, as a change, and not once it is put back', async () => {
   await editWineDinner();
 
   await fillItem(1, { amount: '30' });
@@ -1502,7 +1502,7 @@ test('[LEDGER-59.5] counts a changed amount of an item, or other people sharing 
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] counts other people sharing an item as a change though every share stays what it was', async () => {
+test('[LEDGER-59.6] counts other people sharing an item as a change though every share stays what it was', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addItemDinner({
     items: [WINE, { name: 'Bread', for: ['Casey'] }],
@@ -1518,7 +1518,7 @@ test('[LEDGER-59.5] counts other people sharing an item as a change though every
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test("[LEDGER-59.5] counts no change when an item's amount is only written another way", async () => {
+test("[LEDGER-59.6] counts no change when an item's amount is only written another way", async () => {
   await editWineDinner();
 
   await fillItem(1, { amount: '３０.０１' });
@@ -1529,7 +1529,7 @@ test("[LEDGER-59.5] counts no change when an item's amount is only written anoth
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-59.5] counts an added item with neither a name nor an amount as no change, and as one once it has a name', async () => {
+test('[LEDGER-59.6] counts an added item with neither a name nor an amount as no change, and as one once it has a name', async () => {
   await editWineDinner();
 
   await addItem();
@@ -1545,7 +1545,7 @@ test('[LEDGER-59.5] counts an added item with neither a name nor an amount as no
   expect(alerts.shown()).toEqual([]);
 });
 
-test('[LEDGER-59.5] counts a removed item as a change', async () => {
+test('[LEDGER-59.6] counts a removed item as a change', async () => {
   await editWineDinner();
 
   await removeItem(1);
@@ -1556,7 +1556,7 @@ test('[LEDGER-59.5] counts a removed item as a change', async () => {
   expect(formTitle()).toBe('Edit Expense');
 });
 
-test("[LEDGER-59.5] counts text that is no amount in an item's amount field as a change, with Save disabled", async () => {
+test("[LEDGER-59.6] counts text that is no amount in an item's amount field as a change, with Save disabled", async () => {
   await editWineDinner();
 
   await fillItem(1, { amount: '12abc' });
@@ -1567,7 +1567,7 @@ test("[LEDGER-59.5] counts text that is no amount in an item's amount field as a
   expect(formTitle()).toBe('Edit Expense');
 });
 
-test('[LEDGER-59.5] locks Remove item, the fields and For of an item, Add Item, the Left over row and Between while the expense is saved', async () => {
+test('[LEDGER-59.6] locks Remove item, the fields and For of an item, Add Item, the Left over row and Between while the expense is saved', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
