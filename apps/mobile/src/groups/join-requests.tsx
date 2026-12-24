@@ -152,6 +152,8 @@ export function JoinRequests({
    * whether it is the same person (SHARING-288.1).
    */
   function approve(request: ReceivedJoinRequest, memberName?: string) {
+    // As in answer(), and before the question: Add Back there could come after the lock.
+    if (busyRef.current) return;
     const former =
       request.memberId === null
         ? formerMembers.find(
