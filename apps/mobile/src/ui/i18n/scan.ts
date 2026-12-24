@@ -9,6 +9,14 @@ export const scan = {
   'scan.receipt': label('Scan Receipt', '掃描收據'),
   'scan.photo': label('Choose Photo', '選擇照片'),
   'scan.file': label('Choose File', '選擇檔案'),
+  'scan.holdAdd': label(
+    'Touch and hold to scan a receipt.',
+    '長按即可掃描收據。',
+  ),
+  'scan.holdScan': label(
+    'Touch and hold to choose a photo or a file.',
+    '長按即可選擇照片或檔案。',
+  ),
   'scan.reading': label('Reading Receipt…', '正在讀取收據…'),
   'scan.stop': label('Stop Reading', '停止讀取'),
   'scan.finished': label('Finished Reading', '讀取完成'),

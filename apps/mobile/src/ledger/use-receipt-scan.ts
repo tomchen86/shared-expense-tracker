@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -26,6 +27,7 @@ import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
 import { usedStore, type ScannedStore } from './scanned-store';
 import { ITEM_LIMIT } from './split';
 import { hasDiscount, type ExpenseFormEditor } from './use-expense-form';
+import { useHoldHint } from './use-hold-hint';
 
 /**
  * Whether a receipt can be scanned for an expense in `currency`: once the phone has said that it
@@ -150,17 +152,28 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
   }
 
   const disabled = !atRest || saving || stage !== undefined;
-  // The scan chosen on + starts as soon as the button can be used (LEDGER-642.1).
+  // What comes first once the button can be used: the scan chosen on + (LEDGER-642.1), or else the
+  // hint, which this form never shows after such a scan (LEDGER-671.1).
+  const [first, setFirst] = useState<'scan' | 'hint'>();
+  const startChosen = useEffectEvent(
+    (source: ReceiptSource) => void start(source),
+  );
   useEffect(() => {
     if (!isOffered || disabled) return;
     const source = takeScan(key);
-    if (source) void start(source);
-  });
+    setFirst((decided) => decided ?? (source ? 'scan' : 'hint'));
+    if (source) startChosen(source);
+  }, [isOffered, disabled, key]);
+  const hint = useHoldHint(
+    'scan',
+    t('scan.holdScan'),
+    isOffered && !disabled && first === 'hint',
+  );
 
   const [camera, ...held] = waysToScan(t, (source) => void start(source));
   return {
     /** The header's scan button, where New Expense has one (LEDGER-575.1). */
-    button: isOffered ? { ...camera, disabled, held } : undefined,
+    button: isOffered ? { ...camera, disabled, held, hint } : undefined,
     reading: stage === 'reading',
     stop: end,
   };

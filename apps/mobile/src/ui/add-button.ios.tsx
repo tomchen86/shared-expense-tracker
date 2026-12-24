@@ -4,14 +4,16 @@ import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AddButtonProps } from './add-button';
+import { useTip } from './button-hint.ios';
 import { GlassSurface } from './glass-surface';
 import { HeldEntries } from './header-actions.ios';
 import { screenReaderActions } from './held-actions';
 import { InvisibleMenu } from './menu-field.ios';
 import { useThemeColors } from './theme';
 
-export function AddButton({ label, onPress, held }: AddButtonProps) {
+export function AddButton({ label, onPress, held, hint }: AddButtonProps) {
   const t = useMessages();
+  const button = useTip(hint);
 
   const colors = useThemeColors();
   const { bottom } = useSafeAreaInsets();
@@ -23,6 +25,7 @@ export function AddButton({ label, onPress, held }: AddButtonProps) {
 
   return (
     <Pressable
+      ref={button}
       accessibilityRole="button"
       accessibilityLabel={label ?? t('ledger.add')}
       {...(held && screenReaderActions(held))}
