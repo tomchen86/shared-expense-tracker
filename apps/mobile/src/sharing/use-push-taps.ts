@@ -11,6 +11,7 @@ import type { Database } from '../storage';
 import type { InviteCredentials } from './invite-card';
 import { requestByCode, type JoinRequest } from './join-requests';
 import { onPushTap } from './push';
+import { refreshReceivedRequests } from './received-requests';
 
 // A route parameter identifies one visit, not a standing instruction for a
 // group. Only a tap in this app can issue it. A normal link cannot open a sheet.
@@ -38,7 +39,7 @@ export function useMembersFromPush(
   }, [db, focused, group, id, membersTap]);
 }
 
-// Each Members that cannot be closed now, and the taps that wait for it (SHARING-467.3).
+// Each Members that cannot be closed now, and the taps that wait for it (SHARING-467.4).
 const held = new Set<object>();
 const waiting = new Set<() => void>();
 
@@ -58,34 +59,57 @@ export function useHoldPushTaps(holding: boolean) {
 
 interface NavigatorState {
   key: string;
-  index?: number;
-  routes: { key: string; name: string; state?: unknown }[];
+  type: string;
+  index: number;
+  routes: {
+    key: string;
+    name: string;
+    params?: { id?: string };
+    state?: unknown;
+  }[];
 }
 
-/** Closes Members, whichever group's it is and whichever tab it is on. */
-function closeMembers(navigation: {
-  getRootState: () => unknown;
-  dispatch: (action: {
-    type: string;
-    payload: { count: number };
-    target: string;
-    source: string;
-  }) => void;
-}) {
-  const closeIn = ({ key, index, routes }: NavigatorState) => {
-    for (const { state } of routes) if (state) closeIn(state as NavigatorState);
-    const top = routes[index ?? routes.length - 1];
+/**
+ * Closes every Members that may close, whichever group's it is and whichever tab it is on
+ * (SHARING-511.1). The one of the group `shown` on the Groups tab stays, and the result
+ * says whether it is there (SHARING-510.1).
+ */
+function closeMembers(
+  navigation: {
+    getRootState: () => unknown;
+    dispatch: (action: {
+      type: string;
+      payload: { count: number };
+      target: string;
+      source: string;
+    }) => void;
+  },
+  shown?: string,
+) {
+  let stays = false;
+  const closeIn = ({ key, type, index, routes }: NavigatorState) => {
+    const top = routes[index];
+    // Under another screen of its stack, or under a form over the tabs, Members stays with
+    // what was typed: iOS cannot take a sheet from under another one.
+    for (const { state } of type === 'stack' ? [top] : routes)
+      if (state) closeIn(state as NavigatorState);
+    if (!/(^|\/)members$/.test(top.name)) return;
+    // The other tabs' Members have a longer route name.
+    if (shown && top.name === 'members' && top.params?.id === shown) {
+      stays = true;
+      return;
+    }
     // It names Members: one that is closing already must not take the screen under it along.
-    if (top && /(^|\/)members$/.test(top.name))
-      navigation.dispatch({
-        type: 'POP',
-        payload: { count: 1 },
-        target: key,
-        source: top.key,
-      });
+    navigation.dispatch({
+      type: 'POP',
+      payload: { count: 1 },
+      target: key,
+      source: top.key,
+    });
   };
   const root = navigation.getRootState();
   if (root) closeIn(root as NavigatorState);
+  return stays;
 }
 
 /** Opens a group's screen as its link does (SHARING-130.2). */
@@ -125,9 +149,12 @@ export function usePushTaps(
         if (tap === current && group) {
           close();
           const id = data.groupId;
-          const route = navigation.getCurrentRoute() as
-            { name: string; params?: { id?: string } } | undefined;
-          if (route?.name === 'members' && route.params?.id === id) return;
+          if (closeMembers(navigation, id)) {
+            router.navigate({ pathname: '/groups/members', params: { id } });
+            // It lists the requests by itself only when it opens.
+            void refreshReceivedRequests(db, id);
+            return;
+          }
           pending.set(db, { id, tap });
           router.navigate({
             pathname: '/groups/[id]',
@@ -152,7 +179,7 @@ export function usePushTaps(
         } while (held.size > 0);
         if (tap === current && group) {
           close();
-          // Else a second screen of the group would open over it (SHARING-467.3).
+          // Else a second screen of the group would open over it (SHARING-467.4).
           closeMembers(navigation);
           navigateToGroup(group);
         }
