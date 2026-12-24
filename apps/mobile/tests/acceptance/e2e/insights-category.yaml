@@ -21,11 +21,13 @@ name: "[INSIGHTS-47.1] [INSIGHTS-50.1] [INSIGHTS-53.1] [INSIGHTS-54.1] Changes t
 - assertVisible: Choose period\. ${output.thisMonth} ${output.thisYear}
 - assertVisible: Food & Dining, .* percent
 # INSIGHTS-53.1: a swipe to the right that starts on a category row goes back a month, as one
-# on the rest of the content does, and opens nothing.
+# on the rest of the content does, and opens nothing. The swipe is slow: a quick one can fall into
+# one stall of a slow runner and is then lost.
 - swipe:
     from:
       text: Food & Dining, .* percent
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.lastMonth} ${output.lastMonthsYear}
 - assertVisible: Total spent.*
