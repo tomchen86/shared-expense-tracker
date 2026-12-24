@@ -22,7 +22,21 @@ import {
   type Phone,
   type RequestInput,
 } from './sharing-api';
+import {
+  approvalOf,
+  approve as approveJoin,
+  expectApproved as expectJoinApproved,
+} from './sharing-decisions-api';
+import {
+  CODE_A,
+  card,
+  expectRequestAnswered,
+  joinRequest,
+  putInvite,
+  sendRequest,
+} from './sharing-invites-api';
 import { threeInBrisbane } from './sharing-removal-api';
+import { expectTakenOver, takeOver, takeoverOf } from './sharing-takeover-api';
 import {
   BRISBANE,
   GROUP_LIMIT,
@@ -34,6 +48,7 @@ import {
   expectUploaded,
   upload,
 } from './sync-api';
+import { snapshotOf, uploadAll as uploadSnapshot } from './sync-snapshot-api';
 
 // The transfer tests stand in for a new phone that opens a move and an old phone that
 // approves it, and for both of them in the move's room (ADR-0015, ADR-0050, ADR-0051), in
@@ -561,6 +576,85 @@ export async function freshFinished(
     sequences,
   );
   return { ...approved, sent };
+}
+
+/** A group the new phone asks to join, and the invite's code it asks under. */
+export interface Asking {
+  groupId?: string;
+  code?: string;
+  /** The group's last sequence number; none unless given. */
+  last?: number;
+  /** The group's key epoch, which is 1 unless given. */
+  epoch?: number;
+  /** Taylor's phone makes the invite first unless this is false. */
+  invites?: boolean;
+}
+
+/**
+ * The new phone asks to join `groupId` under `code`. Resolves with the content of the
+ * request, and the card of the invite when Taylor's phone made it.
+ */
+export async function freshAsks(
+  { taylor, fresh }: Pick<TransferWorld, 'taylor' | 'fresh'>,
+  { groupId = BRISBANE, code = CODE_A, invites = true }: Asking = {},
+) {
+  const shown = card();
+  if (invites) {
+    expect((await putInvite(taylor, groupId, code, shown)).status).toBe(200);
+  }
+  const P = joinRequest();
+  expectRequestAnswered(await sendRequest(fresh, code, P), code);
+  return { P, shown };
+}
+
+/**
+ * The new phone asks to join a group, and Taylor's phone approves it with one event.
+ * Resolves with the approval, the snapshot that went with it and the invite's card.
+ */
+export async function approvedToJoin(
+  world: Pick<TransferWorld, 'taylor' | 'fresh'>,
+  asking: Asking = {},
+) {
+  const { taylor, fresh } = world;
+  const { groupId = BRISBANE, last = 0, epoch = 1 } = asking;
+  const { P, shown } = await freshAsks(world, asking);
+  const snapshot = snapshotOf(taylor, fresh, { epoch, sequence: last });
+  await uploadSnapshot(groupId, snapshot);
+  const approval = approvalOf(P, snapshot, { cursor: last, epoch });
+  expectJoinApproved(
+    await approveJoin(taylor, groupId, fresh, approval),
+    fresh,
+    approval,
+    [last + 1],
+  );
+  return { approval, snapshot, shown };
+}
+
+/**
+ * The new phone asks to take over a member, and Taylor's phone approves it with one event:
+ * the phones of `remove` go out, and the group moves on to the epoch after `epoch`.
+ */
+export async function approvedToTakeOver(
+  world: Pick<TransferWorld, 'taylor' | 'fresh'>,
+  phones: { remove: Phone[]; staying: Phone[] },
+  asking: Asking = {},
+) {
+  const { taylor, fresh } = world;
+  const { groupId = BRISBANE, last = 0, epoch = 1 } = asking;
+  const { P, shown } = await freshAsks(world, asking);
+  const snapshot = snapshotOf(taylor, fresh, { epoch, sequence: last });
+  await uploadSnapshot(groupId, snapshot);
+  const takeover = takeoverOf(P, snapshot, phones, {
+    cursor: last,
+    epoch: epoch + 1,
+  });
+  expectTakenOver(
+    await takeOver(taylor, groupId, fresh, takeover),
+    fresh,
+    takeover,
+    [last + 1],
+  );
+  return { takeover, snapshot, shown };
 }
 
 /** The new phone and Dana's phone connected to X's room, the new phone first. */
