@@ -16,6 +16,8 @@ import {
   addItem,
   chooseGroup,
   chooseWay,
+  discountField,
+  discountText,
   fillDiscount,
   itemAmountField,
   itemNameField,
@@ -85,11 +87,11 @@ afterEach(async () => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-const DELI_ITEMS = [
+const DELI_ITEMS: [string, string][] = [
   ['Soup', '6.50'],
   ['Rye Bread', '4.00'],
 ];
-const GROCER_ITEMS = [
+const GROCER_ITEMS: [string, string][] = [
   ['Olive Oil', '17.00'],
   ['Pears', '6.00'],
 ];
@@ -151,6 +153,35 @@ test('hands no open field or For list of an item over to one of the next receipt
   await act(async () => forList.props.onSelect(casey));
   await settle();
   expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
+});
+
+// On a phone a key can arrive after the next receipt's items, with the text of the field it was
+// pressed in: the first receipt's discount and the digit.
+test("takes nothing typed in a receipt's discount or items for the next one's", async () => {
+  const withVoucher = (items: [string, string][], off: string, total: string) =>
+    receipt({ items: [...items, ['Voucher', off]], total });
+  await openByItem();
+  await doScan([withVoucher(DELI_ITEMS, '-2.00', '8.50')]);
+  const discount = discountField()!;
+  const amount = itemAmountField(1);
+  const typeIn = async (field: typeof discount, text: string) => {
+    await act(async () => field.props.onChangeText(text));
+    await settle();
+  };
+
+  await doScan([withVoucher(GROCER_ITEMS, '-3.00', '20.00')]);
+  expect(discountText()).toBe('3.00');
+  expect(discountField() === discount).toBe(false);
+  await typeIn(discount, '72.00');
+  await typeIn(amount, '76.50');
+
+  expect(itemTexts()).toEqual(GROCER_ITEMS);
+  expect(discountText()).toBe('3.00');
+
+  // Nor are they the user's now: another receipt's still take their place.
+  await doScan([withVoucher(DELI_ITEMS, '-2.00', '8.50')]);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+  expect(discountText()).toBe('2.00');
 });
 
 // Wine is the only item and what is left over follows the items, so each owes half either way.

@@ -350,6 +350,8 @@ export function useExpenseForm({
       // What the receipt whose items a scan put on the form adds to them, such as tax or a tip
       // (LEDGER-617.1).
       charges: [] as number[],
+      // How many times a scan has put its items on the form (LEDGER-616.1).
+      itemScans: 0,
       // The Left over setting, which By amount and By item share (LEDGER-293.3).
       leftOver: kept?.leftOver ?? ('equally' as LeftOverWay),
       leftOverSkips: sharers.filter(
@@ -1225,12 +1227,19 @@ export function useExpenseForm({
       amounts: new Map(amounts).set(id, text),
     }));
 
-  /** Changes the items or their discount for the user, whose they are from then on (LEDGER-616.1). */
+  /**
+   * Changes the items or their discount for the user, whose they are from then on (LEDGER-616.1).
+   * What was typed or pressed before a scan replaced them, and arrives after, changes nothing.
+   */
   const editItems = (next: (previous: Draft) => Partial<Draft>) =>
-    changeByAmount((previous) => ({
-      givenBy: { ...previous.givenBy, items: 'user' },
-      ...next(previous),
-    }));
+    changeByAmount((previous) =>
+      previous.itemScans === form.itemScans
+        ? {
+            givenBy: { ...previous.givenBy, items: 'user' },
+            ...next(previous),
+          }
+        : {},
+    );
 
   /** The key of the next item added to `items`. */
   const nextKey = (items: ItemDraft[]) =>
@@ -1281,6 +1290,7 @@ export function useExpenseForm({
         people: [],
       })),
       focusedItem: undefined,
+      itemScans: previous.itemScans + 1,
       givenBy: { ...previous.givenBy, items: 'scan' },
     }));
 
