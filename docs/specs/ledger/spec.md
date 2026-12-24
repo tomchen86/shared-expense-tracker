@@ -9152,7 +9152,7 @@ WHEN the user makes a choice in a list of New Expense or Edit Expense that adds 
 
 #### Scenario: the added part taller than the visible area
 
-- **WHEN** with the text at the system's largest accessibility text size, Brisbane selected on New Expense, the people sharing Taylor, Casey and Blake, and the "Split" row the last visible row, By amount is selected in the Split list
+- **WHEN** with the text at the system's largest accessibility text size, the amount "100.01", Brisbane selected on New Expense, the people sharing Taylor, Casey and Blake, and the "Split" row the last visible row, By amount is selected in the Split list
 - **THEN** the form scrolls up until the "Split" row is below the header, as the first visible row, with the share amount fields below it; when the Left over row cannot be seen, scrolling up shows it
 
 #### Scenario: changing the Left over split
@@ -9271,8 +9271,8 @@ WHILE an expense card reveals "Delete", WHEN the user drags right from this card
 
 #### Scenario: Android
 
-- **WHEN** the drags right and up are repeated on the expense list on an Android phone
-- **THEN** the results are the same, with pt counted as dp on Android
+- **WHEN** on an Android phone with a screen of 360×640 dp, the expense list has enough cards to scroll, and a card is swiped left to reveal "Delete" before each of these drags, after each of which the finger is lifted: from this card, about 115 dp horizontally right; about 110 dp right and 60 dp down; about 270 dp right and 160 dp up; about 110 dp right and 20 dp down; slowly, about 20 dp right; from "Delete", about 80 dp right; from this card, about 110 dp right and 290 dp up; about 290 dp up; and from another card, about 290 dp up
+- **THEN** after the slow drag, the card springs back, and "Delete" is still revealed; after each of the others, "Delete" closes, it was not tapped, and no expense has been moved to the trash; the list scrolls in the last three drags only
 
 ### Requirement: LEDGER-89.2 (e2e) The list does not scroll while an expense card is dragged left
 
@@ -9290,8 +9290,8 @@ WHEN the user starts a drag from an expense card that can reveal "Delete" and do
 
 #### Scenario: Android
 
-- **WHEN** the drags above are repeated on an Android phone, not going left past the position of SHELL-69.1
-- **THEN** the results are the same, with pt counted as dp on Android
+- **WHEN** on an Android phone with a screen of 360×640 dp, the expense list has enough cards to scroll, and the user drags from one card about 180 dp left and 110 dp up and lifts the finger; then, while no card reveals "Delete", drags from one card about 110 dp left and 290 dp up and lifts the finger
+- **THEN** after the first drag, this card reveals "Delete", and the list does not scroll; after the second, the list scrolls, and "Delete" is not revealed
 
 ### Requirement: LEDGER-100.3 (e2e) On iOS, the form's lists are system menus
 
@@ -9304,8 +9304,8 @@ WHERE iOS, the mobile app SHALL make the category list, Select Group, Who Paid?,
 
 #### Scenario: a multiple-choice list does not close
 
-- **WHEN** on iOS, after Brisbane is selected, "Split between, Everyone" is tapped, and then "Casey" and "Blake", in that order
-- **THEN** the menu is still open after each of the two taps; after the menu is closed, the row is "Split between, 1 person"
+- **WHEN** on iOS, the name is "Taylor", and after Brisbane, whose members are Taylor and Casey, is selected, "Split between, Everyone" is tapped, "Casey" is tapped, and "Casey" is tapped again
+- **THEN** the menu is still open after each of the two taps: after the first, only Taylor (You) is marked as selected, and after the second, Taylor (You) and Casey are; after the menu is closed, the row is "Split between, Everyone"
 
 #### Scenario: the split is a single choice
 
@@ -9506,8 +9506,8 @@ WHERE iOS, the mobile app SHALL make each row that opens a list show its label, 
 
 #### Scenario: rows
 
-- **WHEN** on iOS, New Expense is opened with Brisbane selected
-- **THEN** "Category", "Group", "Paid by", "Split between" and "Split" each have the label on the left and the value and the up and down arrows on the right, with a dot before the category's value; a group with a very long name takes only one line, its end fading out with a gradient
+- **WHEN** on iOS, New Expense is opened with Brisbane selected; then the group "Brisbane House Sharing and Weekend Trips Up North!" is selected
+- **THEN** "Category", "Group", "Paid by", "Split between" and "Split" each have the label on the left and the value and the up and down arrows on the right, with a dot before the category's value; the long name takes only one line, its end fading out with a gradient
 
 #### Scenario: the dot
 
@@ -11100,7 +11100,7 @@ WHERE Android, the mobile app SHALL make the Category, Ledger, Paid by and Curre
 
 #### Scenario: deselecting the last condition
 
-- **WHEN** next, in Amount's sheet, Lowest amount's text is deleted and the sheet is closed, then the "Paid by, Casey" capsule is tapped, and "Casey" is tapped
+- **WHEN** next, in Amount's sheet, Lowest amount's text is deleted and the sheet is closed, then the "Paid by, Casey" capsule is tapped, "You" is tapped, then "Casey", and then outside the menu is tapped; next, the "Paid by, You" capsule is tapped, and "You" is tapped
 - **THEN** the menu closes, the capsule row disappears, the cards of Dinner and Taxi are both there, and the header has "Filters"
 
 #### Scenario: currency
@@ -11134,8 +11134,8 @@ WHERE Android, WHEN the user taps the Amount capsule, the mobile app SHALL, with
 
 #### Scenario: pressing the back button
 
-- **WHEN** while Min is "1", the "Amount, 1 or more" capsule is tapped, and the back button is pressed two times
-- **THEN** after the first press, the keyboard is dismissed, and the sheet is still open; after the second press, the sheet closes, the screen is still the expense list, and the capsule's accessibility label is "Amount, 1 or more"
+- **WHEN** on Android, Brisbane's screen has "Dinner" of 60.00 USD and "Taxi" of 25.00 USD, both of today, and its Min is "30"; the "Amount, 30 or more" capsule is tapped, and the back button is pressed two times
+- **THEN** after the first press, the keyboard is dismissed, and the sheet is still open; after the second press, the sheet closes, the screen is still Brisbane's, the capsule's accessibility label is "Amount, 30 or more", and the only card is Dinner's
 
 ### Requirement: LEDGER-137.1 The first date line shows the count when there is a filter
 
@@ -12698,8 +12698,8 @@ IF the user taps Save on the Edit Expense of a read-only copy's expense, THEN th
 
 #### Scenario: opening by URL
 
-- **WHEN** Dinner is a Brisbane expense; after Brisbane becomes a read-only copy, `/expenses/<Dinner's ID>/edit` is opened, the amount is changed to "120.00", and Save is tapped
-- **THEN** the alert titled "Read-only Copy" shows, with the message "This group is a read-only copy. Its expenses can't be changed."; the stored Dinner is unchanged
+- **WHEN** Dinner is a Brisbane expense; after Brisbane becomes a read-only copy, `/expenses/<Dinner's ID>/edit` is opened, the title is changed to "Supper", and Save is tapped
+- **THEN** the alert titled "Read-only Copy" shows, with the message "This group is a read-only copy. Its expenses can't be changed."; the form is still open, and the title is "Supper"; the stored Dinner is unchanged
 
 ### Requirement: LEDGER-222.2 A read-only copy cannot be chosen for recording expenses, and its expenses in the trash cannot be restored
 

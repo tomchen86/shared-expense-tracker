@@ -1196,12 +1196,12 @@ WHEN Android's Auto Backup or device-to-device transfer moves the app's data to 
 
 #### Scenario: restored to another phone
 
-- **WHEN** an Android phone that has a device identity and has recorded expenses makes a backup, the app is installed on another Android phone, and this backup is restored
+- **WHEN** an Android phone that has a device identity, groups and recorded expenses makes a backup, the app is installed on another Android phone, and this backup is restored
 - **THEN** the expenses and groups are all on the other phone, and that phone's authorization has lapsed
 
 #### Scenario: uninstalled and installed again
 
-- **WHEN** an Android phone that has a device identity and has recorded expenses makes a backup, uninstalls the app, then installs it again and restores from this backup
+- **WHEN** an Android phone that has a device identity, groups and recorded expenses makes a backup, uninstalls the app, then installs it again and restores from this backup
 - **THEN** the expenses and groups are all there, and this phone's authorization has lapsed
 
 ### Requirement: SHARING-44.1 Registers no new device when there is no IP hash key or the IP cannot be obtained
@@ -5769,8 +5769,8 @@ WHEN a sync of a shared ledger ends, and its download stopped before an event of
 
 #### Scenario: getting keys again later
 
-- **WHEN** while Taylor's phone is offline, Brisbane's key is rotated two times, each of the two times with a box for it, and key epochs 2 and 3 each have events; it syncs, and gets those two boxes with one request that gets keys; then Brisbane's key is rotated again, and Taylor's phone syncs again
-- **THEN** the `after` of the request that gets keys is 3; the two boxes given to it before cannot be found in the database
+- **WHEN** Dana's phone has synced and got the box of key epoch 2 with one request that gets keys; then Taylor's phone removes another phone, F, with a key rotation request that has a box for Dana's phone and events, and Dana's phone syncs again
+- **THEN** the `after` of the request that gets keys is 2; the secure store has the group key of key epoch 3; the box of key epoch 2 given to it before cannot be found in the database
 
 #### Scenario: the snapshot waited for is of a new key epoch
 
