@@ -59,7 +59,8 @@ export function useHoldPushTaps(holding: boolean) {
 
 interface NavigatorState {
   key: string;
-  type: string;
+  /** Not there until the navigator has handled an action. */
+  type?: string;
   index: number;
   routes: {
     key: string;
@@ -95,7 +96,7 @@ function closeMembers(
       if (state) closeIn(state as NavigatorState);
     if (!/(^|\/)members$/.test(top.name)) return;
     // The other tabs' Members have a longer route name.
-    if (shown && top.name === 'members' && top.params?.id === shown) {
+    if (top.name === 'members' && top.params?.id === shown) {
       stays = true;
       return;
     }
