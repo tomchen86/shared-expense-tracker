@@ -15,11 +15,8 @@ export function useTip(hint: ButtonHint | undefined) {
   useEffect(() => {
     if (text === undefined || !hasTips()) return;
     const takeAway = showTip(button.current!, text, {
-      // The button hears of the finger too, and the tip has to go before what the button opens.
-      touched: () => {
-        takeAway();
-        onEnd();
-      },
+      // The button hears of the finger too.
+      touched: () => onEnd(),
       closed: () => onEnd(),
     });
     onShow();

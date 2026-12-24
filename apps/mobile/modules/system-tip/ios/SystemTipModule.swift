@@ -59,8 +59,11 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
   private let tell: (String) -> Void
   /// Where the button is, in this window: a popover stands at a view of its own window.
   private let place = UIView()
+  /// The frame it was given last, which a view can give back rounded.
+  private var spot = CGRect.null
   private let finger = FingerDown()
   private var closing: Task<Void, Never>?
+  private var frames: CADisplayLink?
 
   /// Nil when the button is on no screen.
   init?(over button: UIView, tell: @escaping (String) -> Void) {
@@ -91,12 +94,32 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
     }
     isHidden = false
     layoutIfNeeded()
+    follow()
     rootViewController?.present(popover, animated: true)
+    frames = CADisplayLink(target: self, selector: #selector(follow))
+    frames?.add(to: .main, forMode: .common)
+  }
+
+  /// Puts the tip at the button again when that has moved. Nothing tells of a move, and after the
+  /// phone was turned React Native lays the button out later than UIKit this window: so each frame
+  /// looks, for as long as the tip shows.
+  @objc private func follow() {
+    guard button.window != nil else {
+      takeAway()
+      return tell("closed")
+    }
+    let now = button.convert(button.bounds, to: nil)
+    guard now != spot else { return }
+    spot = now
+    place.frame = now
+    rootViewController?.presentedViewController?.presentationController?.containerView?
+      .setNeedsLayout()
   }
 
   /// Needs nothing of the popover, which may still be opening.
   func takeAway() {
     closing?.cancel()
+    frames?.invalidate()
     button.removeGestureRecognizer(finger)
     isUserInteractionEnabled = false
     UIView.animate(withDuration: 0.2) {
@@ -109,11 +132,6 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
 
   /// The app's window stays the one that its alerts, pickers and keyboard ask for.
   override var canBecomeKey: Bool { false }
-
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    place.frame = button.convert(button.bounds, to: nil)
-  }
 
   /// A touch on the button is the app's (LEDGER-676.1), and so is every touch while no tip shows.
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {

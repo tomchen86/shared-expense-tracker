@@ -7,12 +7,24 @@ import {
   openNewExpense,
   press,
   resetPhone,
+  restart,
   startExpenses,
   watchAlerts,
 } from '../acceptance/ledger-expense-app';
 import { phoneDatabaseWithReads } from '../acceptance/ledger-expense-list-app';
-import { setScanning } from '../acceptance/ledger-scan-app';
-import { letAllGo, resetScanner } from '../acceptance/receipt-scanner-stand-in';
+import {
+  DELI,
+  openNewExpenseAtRest,
+  scanButton,
+  scanEnds,
+  setScanning,
+} from '../acceptance/ledger-scan-app';
+import {
+  hold,
+  letAllGo,
+  resetScanner,
+  userChooses,
+} from '../acceptance/receipt-scanner-stand-in';
 import {
   PLUS_HINT,
   SCAN_HINT,
@@ -26,12 +38,15 @@ import {
   failWrites,
   settle,
 } from '../acceptance/shell-appearance-app';
+import { tapTab } from '../acceptance/shell-tabs-app';
 import { resetTips } from '../acceptance/tip-stand-in';
 import type { Database } from '../../src/storage';
 
-// What the acceptance tests of the hints leave open: the phone cannot save that one has shown.
+// What the acceptance tests of the hints leave open: the phone cannot save that one has shown, what
+// happens before a screen has come to rest, and what the hints cost a phone that awaits none.
 
 let mockOpen: () => Promise<Database>;
+let mockListRenders = 0;
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () => mockOpen(),
@@ -44,6 +59,20 @@ jest.mock('../../src/ledger/receipt-scanner', () =>
 jest.mock('../../src/ui/system-tip', () =>
   jest.requireActual('../acceptance/tip-stand-in'),
 );
+
+// Counts how often the Expenses tab draws its list.
+jest.mock('../../src/ledger/list-period-ui', () => {
+  const actual = jest.requireActual<
+    typeof import('../../src/ledger/list-period-ui')
+  >('../../src/ledger/list-period-ui');
+  return {
+    ...actual,
+    PeriodList: (props: Parameters<typeof actual.PeriodList>[0]) => {
+      mockListRenders += 1;
+      return actual.PeriodList(props);
+    },
+  };
+});
 
 // Not virtual, as in the expense form's acceptance tests.
 jest.mock('expo-localization', () => {
@@ -101,4 +130,59 @@ test('a hint whose showing could not be saved still shows only once while the ap
   await comesToRest();
   expect(hints()).toEqual([]);
   expect(Alert.alert).not.toHaveBeenCalled();
+});
+
+test('a phone that awaits no hint draws no list again for one, with the setting off or its hint seen', async () => {
+  /** What the time in which a hint could come costs, once the user is back on the Expenses tab. */
+  const rendersAtRest = async () => {
+    await tapTab('Settings');
+    await tapTab('Expenses');
+    await settle();
+    mockListRenders = 0;
+    await timePasses();
+    return mockListRenders;
+  };
+  await startExpenses();
+  expect(await rendersAtRest()).toBe(0);
+
+  await setScanning(true);
+  // The counter does count: here the hint comes.
+  expect(await rendersAtRest()).toBeGreaterThan(0);
+  expect(hints()).toEqual([PLUS_HINT]);
+  await closeHint();
+  expect(await rendersAtRest()).toBe(0);
+});
+
+test('a screen that comes back is waited for again', async () => {
+  const app = await startExpenses();
+  await setScanning(true);
+  // More than one screen may ask whether the phone can scan.
+  for (let asked = 0; asked < 9; asked += 1) hold('android');
+  await restart(app);
+  await comesToRest();
+  await tapTab('Settings');
+  await tapTab('Expenses');
+
+  letAllGo();
+  await settle();
+  expect(hints()).toEqual([]);
+  await timePasses();
+  expect(hints()).toEqual([PLUS_HINT]);
+});
+
+test('the scan button says nothing while it scans, when the user was faster than its hint', async () => {
+  await startExpenses();
+  await setScanning(true);
+  await openNewExpenseAtRest();
+  userChooses([DELI]);
+  const readOn = hold('recognize 0');
+  await scanButton().tap();
+  await timePasses();
+  expect(scanButton().disabled).toBe(true);
+  expect(hints()).toEqual([]);
+
+  readOn();
+  await scanEnds();
+  await timePasses();
+  expect(hints()).toEqual([SCAN_HINT]);
 });
