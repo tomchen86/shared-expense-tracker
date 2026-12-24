@@ -1094,7 +1094,7 @@ export function useExpenseForm({
   }
 
   /** The category the scanned store of `draft` gives the form, or else its title (LEDGER-245.2, LEDGER-664.1). */
-  function categoryForTitle(draft: Draft, among = categories) {
+  function categoryForTitle(draft: Draft, among: Category[]) {
     const inSpace = among.filter(
       (item) => item.spaceId === (draft.groupId ?? identity.personalSpaceId),
     );
