@@ -164,7 +164,9 @@ async function expectWholeLink(picture: ImageData) {
 }
 
 // The image and any overlay around it must share the paper's centre.
-// Accept absolute offsets or a centred child of a flex container.
+// Accept absolute offsets or a centred child of a flex container. A test that also draws
+// the paper accepts only offsets, as `left` and `top` from the paper's corner: `draw`
+// places every view by those two alone.
 function expectLogo(paper: View, target = paper) {
   const images = nativeViews(/^Image$/, target);
   expect(images).toHaveLength(1);

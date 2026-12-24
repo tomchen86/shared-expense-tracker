@@ -109,9 +109,9 @@ function InviteLogo({
     },
     [load],
   );
-  // Only the first load is worth a wait: the shown logo stays while iOS loads a new size. A wait
-  // begun later might never end, because iOS reports loadStart after the result when the request
-  // finished before the view mounted.
+  // Only the first load is worth a wait: neither platform loads the logo again at a new size. A
+  // wait begun later might never end, because iOS reports loadStart after the result when the
+  // request finished before the view mounted.
   const settle = (ok: boolean) => {
     finish.current?.(ok);
     load.current = Promise.resolve(ok);
