@@ -5,11 +5,13 @@ name: '[LEDGER-70.2] [LEDGER-71.3] [LEDGER-73.3] [LEDGER-75.5] Swipes an expense
     file: common/launch-with-seed.yaml
     env:
       SEED: '{"expenses":[{"title":"Coffee run","amount":"8.75"}]}'
-# Swiping the card to the left shows its Delete button.
+# Swiping the card to the left shows its Delete button. The swipes are slow: a quick one can fall
+# into one stall of a slow runner and is then lost.
 - swipe:
     from:
       text: Coffee run, .*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn: Delete Coffee run expense
 # Undo right away: the notice goes after 5 seconds, which two checks can use up on a slow runner.
@@ -21,6 +23,7 @@ name: '[LEDGER-70.2] [LEDGER-71.3] [LEDGER-73.3] [LEDGER-75.5] Swipes an expense
     from:
       text: Coffee run, .*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - tapOn: Delete Coffee run expense
 - assertVisible: Moved to Trash

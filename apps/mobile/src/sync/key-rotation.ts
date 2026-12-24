@@ -577,7 +577,7 @@ export async function revokeInvitesOfThoseWhoLeft(
   database: Database,
   { apiUrl, groupId }: SyncTarget,
 ): Promise<void> {
-  const due = await database.transaction(async (tx) => {
+  const readDue = async (tx: SqlExecutor) => {
     if ((await recordedEpoch(tx, groupId)) === undefined) return [];
     const { device } = (await sharedGroup(tx, groupId))!;
     const roster = await readRoster(tx, groupId);
@@ -590,8 +590,15 @@ export async function revokeInvitesOfThoseWhoLeft(
       if (await inviteDueForRevocation(tx, groupId, code, roster, device))
         codes.push(code);
     return codes;
-  });
-  for (const code of due) {
+  };
+  const asked = new Set<string>();
+  for (;;) {
+    // Read again before each request: an invite's card, sent after the same departure, can
+    // have found it gone while the one before was revoked (SHARING-505.1).
+    const due = await database.transaction(readDue);
+    const code = due.find((invite) => !asked.has(invite));
+    if (!code) return;
+    asked.add(code);
     const answer = await sendApiRequest(database, {
       apiUrl,
       method: 'DELETE',

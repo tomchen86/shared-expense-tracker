@@ -72,7 +72,13 @@ export const removalRoutes = new Hono<AppEnv>()
       return answer({ error: 'request' });
     }
     const news = new RoomNews();
-    const left = await leaveGroup(c.env.sql, groupId, c.var.deviceId, news);
+    const left = await leaveGroup(
+      c.env.sql,
+      groupId,
+      c.var.deviceId,
+      c.env.now,
+      news,
+    );
     await news.tell(c.env.rooms);
     return answer(left);
   })

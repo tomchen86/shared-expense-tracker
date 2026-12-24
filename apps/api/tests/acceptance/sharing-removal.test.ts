@@ -14,13 +14,14 @@ import {
   type Phone,
 } from './sharing-api';
 import {
-  NONE,
   approvalOf,
   approvalRequest,
   approve,
   askResult,
   caseyAsked,
   expectApproved,
+  expectHandover,
+  expectRequests,
   isMemberDevice,
   listRequests,
   reject,
@@ -30,8 +31,10 @@ import {
   CODE_A,
   CODE_B,
   NO_INVITE,
+  WEEK,
   card,
   expectCard,
+  expectInvite,
   expectInviteRefused,
   expectRequestAnswered,
   joinRequest,
@@ -46,6 +49,7 @@ import {
   MOST_KEYS,
   ROTATION_NOT_NEEDED,
   SMALLEST_BOX,
+  asksUnderANewInvite,
   box,
   boxFor,
   bytesOf,
@@ -151,8 +155,8 @@ const without = (rotation: Rotation, field: keyof Rotation) =>
     Object.entries(rotation).filter(([name]) => name !== field),
   );
 
-describe('SHARING-250.1', () => {
-  test('[SHARING-250.1] removes a member device and moves the group to the next key epoch in one request', async () => {
+describe('SHARING-250.2', () => {
+  test('[SHARING-250.2] removes a member device and moves the group to the next key epoch in one request', async () => {
     const [taylor, casey, dana] = await threeInBrisbane();
     const rotation = removingDana(taylor, casey);
     setTime(T + 1_000);
@@ -166,7 +170,7 @@ describe('SHARING-250.1', () => {
     expect(await stateOf(taylor)).toEqual(wrongEpoch(2));
   });
 
-  test('[SHARING-250.1] stores the events of the request under the new key epoch, uploaded by the phone that sent it', async () => {
+  test('[SHARING-250.2] stores the events of the request under the new key epoch, uploaded by the phone that sent it', async () => {
     const [taylor, casey] = await threeInBrisbane();
     const rotation = removingDana(taylor, casey);
     setTime(T + 1_000);
@@ -185,7 +189,7 @@ describe('SHARING-250.1', () => {
     });
   });
 
-  test('[SHARING-250.1] takes later uploads only under the new key epoch', async () => {
+  test('[SHARING-250.2] takes later uploads only under the new key epoch', async () => {
     const [taylor, casey] = await threeInBrisbane();
     const rotation = removingDana(taylor, casey);
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
@@ -195,7 +199,7 @@ describe('SHARING-250.1', () => {
     expectUploaded(await upload(taylor, BRISBANE, next, 2), next, [2]);
   });
 
-  test('[SHARING-250.1] lets a phone whose progress is behind remove a device', async () => {
+  test('[SHARING-250.2] lets a phone whose progress is behind remove a device', async () => {
     const [taylor, casey] = await threeInBrisbane();
     await store(taylor, 3);
     await reach(taylor, 0);
@@ -204,7 +208,7 @@ describe('SHARING-250.1', () => {
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [4]);
   });
 
-  test('[SHARING-250.1] removes two devices at once', async () => {
+  test('[SHARING-250.2] removes two devices at once', async () => {
     const [taylor, casey, dana] = await threeInBrisbane();
     const rotation = rotationOf([taylor], { remove: [casey.deviceId, DANA] });
 
@@ -214,7 +218,7 @@ describe('SHARING-250.1', () => {
     expect(await isMemberDevice(BRISBANE, taylor)).toBe(true);
   });
 
-  test('[SHARING-250.1] rotates with no event', async () => {
+  test('[SHARING-250.2] rotates with no event', async () => {
     const [taylor, casey] = await threeInBrisbane();
     const rotation = removingDana(taylor, casey, { events: [] });
 
@@ -225,7 +229,7 @@ describe('SHARING-250.1', () => {
     expectPage(await download(casey, BRISBANE, 0), EMPTY_PAGE);
   });
 
-  test('[SHARING-250.1] lets a device that was approved remove the device that approved it', async () => {
+  test('[SHARING-250.2] lets a device that was approved remove the device that approved it', async () => {
     const { taylor, casey, P, S } = await caseyAsked();
     const dana = await registered(DANA);
     await addMember(BRISBANE, dana);
@@ -242,7 +246,7 @@ describe('SHARING-250.1', () => {
     expect(await isMemberDevice(BRISBANE, taylor)).toBe(false);
   });
 
-  test('[SHARING-250.1] keeps nothing of the removed device: its handover, its snapshot and its boxes go', async () => {
+  test('[SHARING-250.2] keeps nothing of the removed device: its handover, its snapshot and its boxes go', async () => {
     // Dana's phone asks and is approved, so that the API holds a handover for it.
     const [taylor, casey] = await threeInBrisbane();
     const applicant = await registered();
@@ -279,29 +283,115 @@ describe('SHARING-250.1', () => {
     expect(await timesStored(bytesOf(boxFor(first, casey)))).toBe(1);
     expect(await timesStored(bytesOf(boxFor(second, casey)))).toBe(1);
   });
+});
 
-  test('[SHARING-250.1] leaves the group’s invite and its requests as they were', async () => {
-    const [taylor, casey] = await threeInBrisbane();
+describe('SHARING-500.1', () => {
+  test('[SHARING-500.1] [SHARING-250.2] revokes the group’s invite when a device is removed, here the one that made it: another can be made at once, and never one with the old code', async () => {
+    const [taylor, casey, dana] = await threeInBrisbane();
     const applicant = await registered();
     const X = card();
-    expect((await putInvite(taylor, BRISBANE, CODE_A, X)).status).toBe(200);
+    expect((await putInvite(dana, BRISBANE, CODE_A, X)).status).toBe(200);
     const P = joinRequest();
     expectRequestAnswered(await sendRequest(applicant, CODE_A, P), CODE_A);
     const rotation = removingDana(taylor, casey);
 
     expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
 
-    expectCard(await readInvite(applicant, CODE_A), T + 604_800_000, X);
-    expect((await listRequests(taylor, BRISBANE)).body).toEqual({
-      requests: [
-        {
-          code: CODE_A,
-          deviceId: applicant.deviceId,
-          request: Buffer.from(P).toString('hex'),
-        },
-      ],
-      more: false,
-    });
+    expectInviteRefused(await readInvite(dana, CODE_A), NO_INVITE);
+    expect(await timesStored(X)).toBe(0);
+    expect(await timesStored(P)).toBe(0);
+    expectInviteRefused(
+      await putInvite(casey, BRISBANE, CODE_A, card()),
+      NO_INVITE,
+    );
+    const Y = card();
+    expectInvite(await putInvite(casey, BRISBANE, CODE_B, Y), CODE_B, T + WEEK);
+    expectCard(await readInvite(applicant, CODE_B), T + WEEK, Y);
+  });
+
+  test('[SHARING-500.1] revokes the group’s invite when a device leaves, also one that another device made, before the key is rotated', async () => {
+    const [taylor, casey, dana] = await threeInBrisbane();
+    const applicant = await registered();
+    const X = card();
+    expect((await putInvite(taylor, BRISBANE, CODE_A, X)).status).toBe(200);
+    const P = joinRequest();
+    expectRequestAnswered(await sendRequest(applicant, CODE_A, P), CODE_A);
+
+    expectLeft(await leave(dana, BRISBANE), dana);
+
+    expectInviteRefused(await readInvite(dana, CODE_A), NO_INVITE);
+    expect(await timesStored(X)).toBe(0);
+    expect(await timesStored(P)).toBe(0);
+    const Y = card();
+    expectInvite(await putInvite(casey, BRISBANE, CODE_B, Y), CODE_B, T + WEEK);
+    expectCard(await readInvite(applicant, CODE_B), T + WEEK, Y);
+  });
+
+  test('[SHARING-500.1] still tells a device approved under the invite so after another is removed, and tells the removed one, which had not joined either, that there is no such invite', async () => {
+    const { taylor, casey, P, S } = await caseyAsked();
+    const forCasey = approvalOf(P, S);
+    expectApproved(
+      await approve(taylor, BRISBANE, casey, forCasey),
+      casey,
+      forCasey,
+      [1],
+    );
+    const dana = await registered(DANA);
+    const Q = joinRequest();
+    expectRequestAnswered(await sendRequest(dana, CODE_A, Q), CODE_A);
+    const R = snapshotOf(taylor, dana, { sequence: 1 });
+    await uploadAll(BRISBANE, R);
+    const forDana = approvalOf(Q, R, { cursor: 1 });
+    expectApproved(
+      await approve(taylor, BRISBANE, dana, forDana),
+      dana,
+      forDana,
+      [2],
+    );
+    const rotation = removingDana(taylor, casey);
+
+    expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [3]);
+
+    expectHandover(await askResult(casey, CODE_A), BRISBANE, taylor, forCasey);
+    expectInviteRefused(await askResult(dana, CODE_A), NO_INVITE);
+    expect(await timesStored(bytesOf(forDana.box))).toBe(0);
+  });
+
+  test('[SHARING-500.1] keeps the invite made after a leave, and its request, when a rotation removes no device', async () => {
+    const [taylor, casey, dana] = await threeInBrisbane();
+    const applicant = await registered();
+    expectLeft(await leave(dana, BRISBANE), dana);
+    const Y = card();
+    expect((await putInvite(casey, BRISBANE, CODE_B, Y)).status).toBe(200);
+    const P = joinRequest();
+    expectRequestAnswered(await sendRequest(applicant, CODE_B, P), CODE_B);
+    const rotation = rotationOf([taylor, casey]);
+
+    expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [1]);
+
+    expectCard(await readInvite(applicant, CODE_B), T + WEEK, Y);
+    expectRequests(await listRequests(taylor, BRISBANE), [
+      [CODE_B, applicant, P],
+    ]);
+  });
+
+  test('[SHARING-500.1] keeps the invite when the cleanup takes out a device that was approved and never joined', async () => {
+    const { taylor, casey, P, S } = await caseyAsked();
+    const approval = approvalOf(P, S);
+    expectApproved(
+      await approve(taylor, BRISBANE, casey, approval),
+      casey,
+      approval,
+      [1],
+    );
+    setTime(T + THIRTY_DAYS);
+    const Y = card();
+    expect((await putInvite(taylor, BRISBANE, CODE_B, Y)).status).toBe(200);
+
+    await cleanUpAt(T + THIRTY_DAYS + 1);
+
+    expect(await isMemberDevice(BRISBANE, casey)).toBe(false);
+    expectCard(await readInvite(casey, CODE_B), T + THIRTY_DAYS + WEEK, Y);
   });
 });
 
@@ -314,7 +404,7 @@ describe('SYNC-162.1 once a device is gone', () => {
       })
     ).get(SNAPSHOT_NEEDED_BY_HEADER);
 
-  test('[SHARING-250.1] [SHARING-254.1] a device that waited for a snapshot is named on no page once it was removed, or has left', async () => {
+  test('[SHARING-250.2] [SHARING-254.1] a device that waited for a snapshot is named on no page once it was removed, or has left', async () => {
     const [taylor, casey, dana] = await threeInBrisbane();
     await store(taylor, 5);
     await cleanUpAt(T + THIRTY_DAYS + 1);
@@ -686,6 +776,7 @@ describe('SHARING-256.1', () => {
     const dana = await registered(DANA);
     await addMember(BRISBANE, dana);
     expectLeft(await leave(dana, BRISBANE), dana);
+    await asksUnderANewInvite(taylor, casey, P);
 
     const answer = await leavingGroupsAsTheyWere(() =>
       approve(taylor, BRISBANE, casey, approvalOf(P, S)),
@@ -792,22 +883,6 @@ describe('SHARING-257.1', () => {
     const sent = [event()];
 
     expectUploaded(await upload(dana, TOKYO, sent), sent, [1]);
-  });
-
-  test('[SHARING-257.1] no longer tells a device that was approved and then removed that it was approved', async () => {
-    const { taylor, casey, P, S } = await caseyAsked();
-    const approval = approvalOf(P, S);
-    expectApproved(
-      await approve(taylor, BRISBANE, casey, approval),
-      casey,
-      approval,
-      [1],
-    );
-    const rotation = rotationOf([taylor], { remove: [casey.deviceId] });
-    expectRotated(await rotate(taylor, BRISBANE, rotation), rotation, [2]);
-
-    expect(await askResult(casey, CODE_A)).toEqual(NONE);
-    expect(await timesStored(bytesOf(approval.box))).toBe(0);
   });
 
   test('[SHARING-257.1] lets a removed device ask again and be approved, with none of its old boxes', async () => {
@@ -1487,7 +1562,8 @@ describe('SHARING-265.1', () => {
         expect(approved).toEqual({ status: 403, body: NOT_A_MEMBER });
         expect(await isMemberDevice(groupId, taylor)).toBe(false);
         expect(await isMemberDevice(groupId, applicant)).toBe(false);
-        expect(await timesStored(P)).toBe(1);
+        // The removal revoked the invite, and the request went with it (SHARING-500.1).
+        expect(await timesStored(P)).toBe(0);
         expect(await stateOf(member, groupId)).toEqual(wrongEpoch(2));
       }
       aMinuteLater();
@@ -1531,6 +1607,7 @@ describe('SHARING-182.2', () => {
     const dana = await registered(DANA);
     await addMember(BRISBANE, dana);
     expectLeft(await leave(dana, BRISBANE), dana);
+    await asksUnderANewInvite(taylor, casey, P);
 
     const behind = await leavingGroupsAsTheyWere(() =>
       approve(

@@ -14,6 +14,7 @@ import {
 } from './sharing-api';
 import {
   CODE_A,
+  CODE_B,
   card,
   expectRequestAnswered,
   joinRequest,
@@ -392,6 +393,15 @@ export async function someoneAsks(code = CODE_A) {
   const content = joinRequest();
   expectRequestAnswered(await sendRequest(phone, code, content), code);
   return { phone, content };
+}
+
+/**
+ * The same once a member device was removed or has left. That revoked the invite the group
+ * had (SHARING-500.1), so Taylor's phone first makes another, with code B.
+ */
+export async function someoneAsksUnderANewInvite(taylor: Phone) {
+  expect((await putInvite(taylor, BRISBANE, CODE_B, card())).status).toBe(200);
+  return someoneAsks(CODE_B);
 }
 
 /**

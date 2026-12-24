@@ -561,7 +561,7 @@ describe('SYNC-85.3', () => {
   });
 });
 
-describe('SYNC-86.2', () => {
+describe('SYNC-86.3', () => {
   /**
    * Taylor's phone runs 4 minutes ahead of the API. Dinner is stamped 4 minutes ahead of
    * that, the first sync checks it (240,000 ms ahead) and its upload is not confirmed;
@@ -582,7 +582,7 @@ describe('SYNC-86.2', () => {
     return { ...setup, dinner };
   }
 
-  test('[SYNC-86.2] sends a checked event again unchanged after an answer was lost, though its stamp is now more than 5 minutes ahead', async () => {
+  test('[SYNC-86.3] sends a checked event again unchanged after an answer was lost, though its stamp is now more than 5 minutes ahead', async () => {
     const { a, b, brisbane, key, dinner } = await checkedThenSetRight(() =>
       loseAnswerTo('POST'),
     );
@@ -603,7 +603,7 @@ describe('SYNC-86.2', () => {
     expect(await refusals(b)).toEqual([]);
   });
 
-  test('[SYNC-86.2] sends a checked event unchanged when its first upload never reached the API', async () => {
+  test('[SYNC-86.3] sends a checked event unchanged when its first upload never reached the API', async () => {
     const { a, brisbane, key, dinner } = await checkedThenSetRight(() =>
       noAnswerTo('POST'),
     );
@@ -614,7 +614,7 @@ describe('SYNC-86.2', () => {
     expect(await storedContents(brisbane, key)).toEqual([dinner.content]);
   });
 
-  test('[SYNC-86.2] keeps a checked stamp across a restart', async () => {
+  test('[SYNC-86.3] keeps a checked stamp across a restart', async () => {
     const { a, brisbane, key, dinner } = await checkedThenSetRight(() =>
       noAnswerTo('POST'),
     );

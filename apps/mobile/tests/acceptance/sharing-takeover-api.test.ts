@@ -198,7 +198,7 @@ async function invitesAgain({ invite, taylor, brisbane }: Joined) {
 
 /**
  * Taylor's phone sends its invite's card again, as the app does when a ledger's members
- * change (SHARING-109.2): the app's shell watches for that, and no shell runs here.
+ * change (SHARING-109.3): the app's shell watches for that, and no shell runs here.
  * Resolves once the API has taken the card.
  */
 async function sendsCardAgain({

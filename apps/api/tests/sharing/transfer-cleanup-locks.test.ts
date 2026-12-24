@@ -114,7 +114,13 @@ test.each([
       await tx`
         SELECT FROM group_members WHERE group_id = ${BRISBANE} FOR UPDATE`;
       left = outcome(
-        leaveGroup(leaving.sql, BRISBANE, last.deviceId, new RoomNews()),
+        leaveGroup(
+          leaving.sql,
+          BRISBANE,
+          last.deviceId,
+          () => T + 500 + HOUR,
+          new RoomNews(),
+        ),
       );
       await waitsFor(tx, leaving.pid, pid);
       swept = outcome(cleanUp(sweeping.sql, T + 500 + HOUR));

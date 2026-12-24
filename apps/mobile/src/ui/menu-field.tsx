@@ -42,8 +42,15 @@ export interface MenuFieldProps {
   openOnMount?: boolean;
   onSelect: (id: string) => void;
   /**
+   * Called as the list of a standard row opens: the sheet on Android, and on iOS at the touch
+   * that opens the menu, which the menu itself never reports. A touch may also end without
+   * opening it, and a screen reader opens it without a touch.
+   */
+  onOpen?: () => void;
+  /**
    * Called once the list of a standard row closes: the sheet on Android, and on iOS a menu that
-   * stays open as options are pressed (`multiple`), as its options disappear.
+   * stays open as options are pressed (`multiple`), if iOS says that its options disappear. iOS
+   * says nothing of the closing of any other menu.
    */
   onClose?: () => void;
 }
