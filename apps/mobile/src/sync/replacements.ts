@@ -1,5 +1,5 @@
 import type { Database } from '../storage';
-import { untilInFront } from '../ui/in-front';
+import { untilInFront } from '../ui/back-in-app';
 
 // How many times the local data has been replaced, by an import or a transfer, since the
 // app opened it: a sync round that began before a replacement ends without writing the

@@ -10,6 +10,7 @@ export const untilInFront = (signal?: AbortSignal) =>
       return resolve();
     const goOn = () => {
       listener.remove();
+      signal?.removeEventListener('abort', goOn);
       resolve();
     };
     const listener = AppState.addEventListener('change', (state) => {
