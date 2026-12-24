@@ -56,12 +56,14 @@ private struct Hint: Tip {
 /// and closes what was presented from the tip together with it.
 private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate {
   private let button: UIView
+  private let app: UIWindow
   private let tell: (String) -> Void
   /// Where the button is, in this window: a popover stands at a view of its own window.
   private let place = UIView()
   /// The frame it was given last, which a view can give back rounded.
   private var spot = CGRect.null
-  private let finger = FingerDown()
+  /// On the button while the tip shows, then on the app's window until this one is hidden.
+  private var finger = FingerDown()
   private var closing: Task<Void, Never>?
   private var frames: CADisplayLink?
 
@@ -69,6 +71,7 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
   init?(over button: UIView, tell: @escaping (String) -> Void) {
     guard let app = button.window, let scene = app.windowScene else { return nil }
     self.button = button
+    self.app = app
     self.tell = tell
     super.init(windowScene: scene)
     windowLevel = .normal + 1
@@ -116,18 +119,41 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
       .setNeedsLayout()
   }
 
-  /// Needs nothing of the popover, which may still be opening.
+  /// Needs nothing of the popover, which may still be opening. The window goes later than the tip: a
+  /// window that is hidden while a menu opens closes that menu (seen on iOS 26.5), and the finger
+  /// that ends a hint may be opening one. So it waits, empty, until no finger has come down in the
+  /// app for a while: a menu can be at any button by then, such as the one with the next hint.
   func takeAway() {
+    // Asked again by the app, which hears of a button that left its screen.
+    guard isUserInteractionEnabled else { return }
+    isUserInteractionEnabled = false
     closing?.cancel()
     frames?.invalidate()
     button.removeGestureRecognizer(finger)
-    isUserInteractionEnabled = false
+    finger = FingerDown()
+    finger.down = { [weak self] in self?.hideLater() }
+    app.addGestureRecognizer(finger)
+    hideLater()
     UIView.animate(withDuration: 0.2) {
       self.alpha = 0
     } completion: { _ in
       self.rootViewController?.dismiss(animated: false)
-      self.isHidden = true
     }
+  }
+
+  /// Starts the wait, again if it has begun. Until its end the run loop keeps this window, and
+  /// nothing does after it.
+  private func hideLater() {
+    let hide = #selector(hideEmptyWindow)
+    NSObject.cancelPreviousPerformRequests(withTarget: self, selector: hide, object: nil)
+    perform(hide, with: nil, afterDelay: 2)
+  }
+
+  @objc private func hideEmptyWindow() {
+    app.removeGestureRecognizer(finger)
+    // For a tip that was still opening when it was dismissed, which UIKit can refuse.
+    rootViewController?.dismiss(animated: false)
+    isHidden = true
   }
 
   /// The app's window stays the one that its alerts, pickers and keyboard ask for.
