@@ -562,6 +562,8 @@ function SplitSection({
               )}
               {way === 'item' && (
                 <ItemFields
+                  // As new with each scan's items: what was pressed in the ones before is gone.
+                  key={form.itemScans}
                   editor={editor}
                   sharers={sharers.map(({ id, name }) => ({ id, name }))}
                   disabled={saving || financialLocked}

@@ -378,6 +378,8 @@ export function useExpenseForm({
       // What the receipt whose items a scan put on the form adds to them, such as tax or a tip
       // (LEDGER-617.1).
       charges: [] as number[],
+      // How many times a scan has put its items on the form (LEDGER-616.1).
+      itemScans: 0,
       // The Left over setting, which By amount and By item share (LEDGER-293.3).
       leftOver: kept?.leftOver ?? ('equally' as LeftOverWay),
       leftOverSkips: sharers.filter(
@@ -1242,8 +1244,11 @@ export function useExpenseForm({
     }));
   }
 
-  /** Changes what the form holds of a split By amount or By item, unless it is saving or its money is locked. */
-  function changeByAmount(next: (previous: Draft) => Partial<Draft>) {
+  /**
+   * Changes what the form holds of a split By amount or By item, unless it is saving or its money
+   * is locked, or `next` gives nothing to change.
+   */
+  function changeByAmount(next: (previous: Draft) => Partial<Draft> | false) {
     if (savingRef.current || financialLocked) return;
     update((previous) => ({ ...previous, ...next(previous) }));
   }
@@ -1253,12 +1258,19 @@ export function useExpenseForm({
       amounts: new Map(amounts).set(id, text),
     }));
 
-  /** Changes the items or their discount for the user, whose they are from then on (LEDGER-616.1). */
+  /**
+   * Changes the items or their discount for the user, whose they are from then on (LEDGER-616.1).
+   * What was typed or pressed before a scan replaced them, and arrives after, changes nothing:
+   * it comes from fields that were drawn for the items before (ItemFields' key).
+   */
   const editItems = (next: (previous: Draft) => Partial<Draft>) =>
-    changeByAmount((previous) => ({
-      givenBy: { ...previous.givenBy, items: 'user' },
-      ...next(previous),
-    }));
+    changeByAmount(
+      (previous) =>
+        previous.itemScans === form.itemScans && {
+          givenBy: { ...previous.givenBy, items: 'user' },
+          ...next(previous),
+        },
+    );
 
   /** The key of the next item added to `items`. */
   const nextKey = (items: ItemDraft[]) =>
@@ -1302,13 +1314,10 @@ export function useExpenseForm({
   }) =>
     changeByAmount((previous) => ({
       ...rest,
-      // As new items: no field or list that is open goes over to another one.
-      items: items.map((item, index) => ({
-        ...item,
-        key: nextKey(previous.items) + index,
-        people: [],
-      })),
+      items: items.map((item, index) => ({ ...item, key: index, people: [] })),
       focusedItem: undefined,
+      // Draws ItemFields as new: no field or list that is open goes over to another item.
+      itemScans: previous.itemScans + 1,
       givenBy: { ...previous.givenBy, items: 'scan' },
     }));
 

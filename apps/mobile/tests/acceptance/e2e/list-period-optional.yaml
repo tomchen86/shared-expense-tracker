@@ -42,10 +42,12 @@ tags:
 - tapOn: This Quarter
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.current}
+# The swipes are slow: a quick one can fall into one stall of a slow runner and is then lost.
 - swipe:
     from:
       text: Choose period\..*
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.previous}
 - assertNotVisible: Tea, .*
@@ -53,6 +55,7 @@ tags:
     from:
       text: Choose period\..*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Choose period\. ${output.current}
 - assertVisible:
@@ -70,12 +73,14 @@ tags:
     from:
       text: Total spent.*
     direction: RIGHT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: No Expenses in These Dates
 - swipe:
     from:
       text: Choose period\..*
     direction: LEFT
+    duration: 1500
 - waitForAnimationToEnd
 - assertVisible: Total spent .*3\.00.*
 - assertVisible:
