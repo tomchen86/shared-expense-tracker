@@ -5038,6 +5038,16 @@ WHEN this phone stores a request under an invite after its data was replaced by 
 - **WHEN** the new phone has asked to join Tokyo, which Dana's phone is not in, as a new member; the answer to the request that sends that request, or to one that cancels it, is still on its way when the new phone's data is replaced with Dana's; the move is done; Tokyo's link is opened again, and "Send Request" is tapped, but that request does not reach the API; then the answer to the earlier one arrives
 - **THEN** in each of the two cases, the local data has the later request, still unsent
 
+#### Scenario: the earlier request turns out to be waiting, once the user has asked again
+
+- **WHEN** the new phone has asked to join Tokyo, which Dana's phone is not in, as a new member, and asks for the result; the API answers that the request still waits, but that answer is still on its way when the new phone's data is replaced with Dana's; the move is done; Tokyo's link is opened again, and "Send Request" is tapped, but that request does not reach the API; then the answer arrives
+- **THEN** the local data has the later request, still unsent
+
+#### Scenario: the earlier request turns out to be refused, once the user has asked again
+
+- **WHEN** 20 other phones have requests under Tokyo's invite when the new phone sends its own to join Tokyo, which Dana's phone is not in, as a new member, so the API refuses it, with the reason requests full (SHARING-116.1); that answer is still on its way when the new phone's data is replaced with Dana's, and the move is done; the other requests are cancelled; Tokyo's link is opened again, and "Send Request" is tapped, with the same name, and the API takes that request; then the answer to the earlier one arrives
+- **THEN** the local data has the later request, waiting for approval, and so does the API
+
 #### Scenario: the later request is approved while the earlier one's snapshot is on its way
 
 - **WHEN** the phone, which has never had a device identity, exports its data, and then asks to join Brisbane, which a member approves; while the phone downloads the snapshot, that export file is imported, Brisbane's link is opened again, and "Send Request" is tapped; a member approves that request too, and it is opened on the Groups root screen; only then does the snapshot of the earlier request arrive
@@ -5050,12 +5060,17 @@ WHEN this phone stores a request under an invite after its data was replaced by 
 
 ### Requirement: SHARING-522.1 After an import that has nothing of the group, this phone joins as before
 
-WHEN only imports have replaced the data since this phone asked for the result of a request (SHARING-519.1), and, when the transaction that imports the snapshot begins, the data has the same device identity as then, no request under that invite, and no group under the group ID, the mobile app SHALL import the snapshot as if the data had that request. There is no copy to lose, and the API counts this phone as a member phone: if it did not join, the user would be in the group on no phone. After a move it never does so, also when the data moved in has the user ID this phone had: the finish takes it out of that group (SHARING-515.1).
+WHEN only imports have replaced the data since this phone asked for the result of a request (SHARING-519.1), and, when the transaction that imports the snapshot begins, the data has the same device identity as then, no request under that invite, and no group under the group ID, the mobile app SHALL import the snapshot as if the data had that request, whatever user ID the data has. There is no copy to lose, and the API counts this phone as a member phone: if it did not join, the user would be in the group on no phone. After a move it never does so, also when the data moved in has the user ID this phone had: the finish takes it out of that group (SHARING-515.1).
 
 #### Scenario: an export file from after the phone got its device identity
 
 - **WHEN** Dana's phone, which is in Osaka, exports its data, which has nothing of Tokyo; it asks to take over Casey in Tokyo, and Taylor's phone approves the request; while Dana's phone downloads the snapshot, that export file is imported
 - **THEN** the phone has fully joined: Tokyo is a shared ledger, whose Members has "Casey (You)", and Lunch, added there, reaches Taylor's phone
+
+#### Scenario: an export file of this phone with another user ID
+
+- **WHEN** the new phone, which has a device identity, exports its data; its data is replaced with Dana's by a move, so its user ID is Dana's from then on; it leaves the one shared ledger that Dana's data has, Osaka; it asks to join Brisbane, and Taylor's phone approves the request as "Dana K."; while the new phone downloads the snapshot, that export file is imported, which brings back the user ID from before the move
+- **THEN** the phone has fully joined: Brisbane is a shared ledger, whose Members has "Dana K. (You)", and Lunch, added there, reaches Taylor's phone
 
 #### Scenario: an export file from before the phone had a device identity
 
@@ -8554,7 +8569,7 @@ IF one of the requests to cancel before the data is replaced (SHARING-516.1) is 
 
 ### Requirement: SHARING-525.1 A request that is on its way is waited for before the move goes on
 
-WHILE a request that is to be cancelled before the data is replaced (SHARING-516.1) is being sent, or is being cancelled because the user cancelled it on Join Group (SHARING-142.1), the mobile app SHALL send no request that cancels it, and wait for that result, which comes after SHARING-145.1's 60 seconds at the latest. If the request that cancels it went out first, it could reach the API before the one that sends it, and the takeover could still be approved after the data is replaced. Once the sending has a result, the mobile app goes on by what the local data then has: a refused request is gone (SHARING-140.2), and any other that is to be cancelled is, also when the sending got no response, as the API may have it. The result of the user's cancellation counts as that of the move's own (SHARING-517.1, SHARING-518.1), and no second one is sent. While the move cancels a request, "Try Again" on Join Group sends nothing for it, as while the user cancels it (SHARING-142.1).
+WHILE a request that is to be cancelled before the data is replaced (SHARING-516.1) is being sent, or is being cancelled because the user cancelled it on Join Group (SHARING-142.1), the mobile app SHALL send no request that cancels it, and wait until that sending or that cancellation has a result, however long the time that the API asks the phone to wait before it sends again (SHARING-28.1) and the limit that each request sent has of its own (SHARING-145.1) make that. If the request that cancels it went out first, it could reach the API before the one that sends it, and the takeover could still be approved after the data is replaced. Once the sending has a result, the mobile app goes on by what the local data then has: a refused request is gone (SHARING-140.2), and any other that is to be cancelled is, also when the sending got no response, as the API may have it. The result of the user's cancellation counts as that of the move's own (SHARING-517.1, SHARING-518.1), and no second one is sent. While the move cancels a request, "Try Again" on Join Group sends nothing for it, as while the user cancels it (SHARING-142.1).
 
 #### Scenario: Replace while the takeover is being sent
 
@@ -8566,10 +8581,20 @@ WHILE a request that is to be cancelled before the data is replaced (SHARING-516
 - **WHEN** the same, but the API's answer to the request that sends it never arrives; 50 seconds pass; another 15 seconds pass
 - **THEN** at 50 seconds, the screen shows "Finishing…", and the API has received no request that cancels a request; after another 15 seconds, it has received one, and the move is done
 
+#### Scenario: the API asks the phone to send it again later
+
+- **WHEN** the same, but the API first refuses the request that sends it, with the reason too many requests, saying to wait 30,000 milliseconds; the phone sends it again after that, and the answer to that one never arrives; 75 seconds pass; another 20 seconds pass
+- **THEN** at 75 seconds, the screen shows "Finishing…", and the API has received no request that cancels a request; after another 20 seconds, it has received one, and the move is done
+
 #### Scenario: the user has cancelled it already
 
 - **WHEN** the new phone has asked to take over Dana in Brisbane; "Cancel Request" is tapped, and then "Cancel Request" in the alert, and the API has not answered yet when "Replace" is tapped; the API then answers that the request is cancelled, or the answer never reaches the phone
 - **THEN** in the first case, the move is done, and in the second, "Unable to Move Data" shows, with the message "Connect to the internet and try again."; in each of the two cases, the API has received one request that cancels a request
+
+#### Scenario: the user's cancellation finds the request approved
+
+- **WHEN** the new phone, which has the personal expense Tea, has asked to take over Dana in Brisbane, and Taylor's phone approves that request; before the new phone learns of it, "Cancel Request" is tapped, and then "Cancel Request" in the alert, and the API has not answered yet when "Replace" is tapped; the API then refuses to cancel the request, with the reason already a member
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and moving the data here would remove that group from it. Leave the group first, then try again." (SHARING-517.1); the local data has Tea, and no Osaka; the API has received one request that cancels a request; the new phone then finishes joining Brisbane
 
 #### Scenario: Try Again while the move cancels the request
 

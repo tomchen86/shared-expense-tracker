@@ -68,6 +68,7 @@ import {
   addSecureStoreEntry,
   apiAnswersNext,
   apiLosesNextAnswer,
+  apiRefusesNext,
   emptySecureStore,
   failSecureStoreDeletes,
   failSecureStoreWrites,
@@ -3503,6 +3504,31 @@ describe('SHARING-517.1, 518.1 and 525.1', () => {
     expect(alertsShown()).toHaveLength(before);
   });
 
+  test('[SHARING-525.1] waits on, past 60 seconds, for a takeover that the API has asked to send again 30 seconds later, and cancels it once that one is given up', async () => {
+    let asked = 0;
+    const { phone, before } = await replacesAfter(async () => {
+      apiRefusesNext(isSending, {
+        error: 'too-many-requests',
+        retryAfterMs: 30_000,
+      });
+      // The refusal arrives, and the answer to the second sending never does.
+      keepAnswersBack((request) => isSending(request) && (asked += 1) > 1);
+      await pressInJoin('Send Request');
+    });
+
+    await secondsPass(75);
+    expect(sendings()).toHaveLength(2);
+    expect(cancellations()).toEqual([]);
+    expect(finishes()).toEqual([]);
+    expect(moveLines()).toContain(FINISHING);
+    await secondsPass(20);
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+    expect(sendings()).toHaveLength(2);
+    expect(cancellations()).toHaveLength(1);
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Osaka']));
+    expect(alertsShown()).toHaveLength(before);
+  });
+
   test('[SHARING-525.1] sends nothing for Try Again on Join Group while the move cancels that request', async () => {
     let online!: () => void;
     let cancelled!: () => Promise<void>;
@@ -3562,6 +3588,23 @@ describe('SHARING-520.1', () => {
     };
   }
 
+  /** The alerts shown after the first `before`, but for the question that Replace answers. */
+  const toldSince = (before: number) =>
+    alertsShown()
+      .slice(before)
+      .filter(([title]) => title !== REPLACE);
+
+  /** Those alerts are `alerts`, each shown once, whichever came first. */
+  async function expectTold(before: number, alerts: string[][]) {
+    await waitFor(() =>
+      expect(toldSince(before).length).toBeGreaterThanOrEqual(alerts.length),
+    );
+    await settle();
+    const told = toldSince(before);
+    expect(told).toHaveLength(alerts.length);
+    expect(told).toEqual(expect.arrayContaining(alerts));
+  }
+
   /** Neither the group nor a request for it is on the Groups root screen. */
   async function expectNothingOfBrisbane(phone: Phone) {
     expect(heldOn(phone).groups).not.toContain('Brisbane');
@@ -3618,12 +3661,12 @@ describe('SHARING-520.1', () => {
       expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
       const answerComes = await startsToJoin(held);
       await replace();
-      expect(alertsShown()).toHaveLength(before + 1);
+      // Until that answer comes, the phone does not know that it was approved.
+      if (held === asksForResult) expect(toldSince(before)).toEqual([]);
 
       await answerComes(arrives);
 
-      expect(await alertNumber(before + 2)).toEqual(ASK_FOR_A_LINK);
-      expect(alertsShown()).toHaveLength(before + 2);
+      await expectTold(before, [ASK_FOR_A_LINK]);
       await expectNothingOfBrisbane(phone);
     },
   );
@@ -3653,11 +3696,7 @@ describe('SHARING-520.1', () => {
 
       await snapshotComes();
 
-      await alertNumber(before + 2 + others.length);
-      expect(alertsShown().slice(before + 1)).toEqual([
-        ...others,
-        OPEN_THE_LINK,
-      ]);
+      await expectTold(before, [...others, OPEN_THE_LINK]);
       await expectNothingOfBrisbane(phone);
     },
   );
@@ -3695,12 +3734,12 @@ describe('SHARING-520.1', () => {
       const { phone, exported } = await exportsThenAsks();
       const snapshotComes = await startsToJoin();
       await tapTab('Settings');
-      await importFile(exported.copy);
       const before = alertsShown().length;
+      await importFile(exported.copy);
 
       await snapshotComes(arrives);
 
-      expect(await alertNumber(before + 1)).toEqual(OPEN_THE_LINK);
+      await expectTold(before, [OPEN_THE_LINK]);
       await expectNothingOfBrisbane(phone);
     },
   );
@@ -3725,13 +3764,13 @@ describe('SHARING-520.1', () => {
       'the question',
     );
     await tapTab('Settings');
-    await importFile(exported.copy);
     const before = alertsShown().length;
+    await importFile(exported.copy);
 
     await secondsPass(61);
     await settle();
 
-    expect(await alertNumber(before + 1)).toEqual(OPEN_THE_LINK);
+    await expectTold(before, [OPEN_THE_LINK]);
     await expectNothingOfBrisbane(phone);
   });
 
@@ -3816,13 +3855,13 @@ describe('SHARING-520.1', () => {
     await tapTab('Settings');
     const exported = await exportData();
     const snapshotComes = await startsToJoin();
-    await importFile(exported.copy);
     const before = alertsShown().length;
+    await importFile(exported.copy);
 
     await snapshotComes();
 
     await waitFor(() => expect(heldOn(phone).groups).toEqual(['Brisbane']));
-    expect(alertsShown()).toHaveLength(before);
+    expect(toldSince(before)).toEqual([]);
     expect(await copyOn(phone, INVITED_ID)).toBeUndefined();
   });
 
@@ -3846,12 +3885,12 @@ describe('SHARING-520.1', () => {
     await syncs();
     const snapshotComes = await startsToJoin(downloadsSnapshot, paris.id);
     await tapTab('Settings');
-    await importFile(withParis.copy);
     const before = alertsShown().length;
+    await importFile(withParis.copy);
 
     await snapshotComes();
 
-    expect(alertsShown()).toHaveLength(before);
+    expect(toldSince(before)).toEqual([]);
     expect(await onPhone(phone, listGroups, true)).toEqual([paris]);
     expect(keyEntry(paris.id)).toBeUndefined();
     await tapTab('Groups');

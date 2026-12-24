@@ -5,6 +5,7 @@ import {
   membersOn,
   on,
   phoneOf,
+  taylorInvites,
   type Inviting,
 } from './sharing-approval-app';
 import {
@@ -36,6 +37,7 @@ import {
   secureStoreEntries,
   secureStoreEntry,
   sentBy,
+  setApiTime,
   setClock,
   sync,
   titles,
@@ -212,6 +214,21 @@ const requestsAtTheApi = async (device: string) =>
     await apiSql()<{ code: string }[]>`
       SELECT code FROM invite_join_requests WHERE device_id = ${device}`
   ).map(({ code }) => code);
+
+/** Other phones take the 20 places for requests of the invite, until the function this resolves with is called. */
+async function othersAskForEveryPlace({ code }: Inviting) {
+  await apiSql()`
+    WITH others AS (
+      INSERT INTO devices (id, public_key)
+      SELECT gen_random_uuid(), sha256(place::text::bytea)
+      FROM generate_series(1, 20) AS place
+      RETURNING id
+    )
+    INSERT INTO invite_join_requests (code, device_id, received_at_ms, content)
+    SELECT ${code}, id, ${LATER}, 'x' FROM others`;
+  return () => apiSql()`
+    DELETE FROM invite_join_requests WHERE code = ${code} AND content = 'x'`;
+}
 
 /** Tokyo, which Taylor and Casey have on their phones and Dana's phone is not in. */
 async function tokyoWithCasey(taylor: Phone) {
@@ -761,6 +778,44 @@ describe('requests that a takeover could answer', () => {
     },
   );
 
+  test('[SHARING-525.1] [SHARING-517.1] replaces nothing, and joins, when the cancellation the user has started by Replace is answered with already a member', async () => {
+    const { invite, taylor, dana, brisbane, osaka, fresh, N } =
+      await danaAskedFor();
+    const onItsWay = shown<void>();
+    let cancelling: Promise<unknown> = Promise.resolve();
+    whenAnswered(
+      'DELETE',
+      async () => {
+        onItsWay.show();
+        await sleep(STILL_ON_ITS_WAY);
+      },
+      `/invites/${invite.code}/request`,
+    );
+
+    const { received, sent } = await transfers(dana, fresh, {
+      beforeReplace: async () => {
+        await approves(taylor, brisbane, N);
+        setClock(fresh, LATER);
+        cancelling = cancels(fresh, invite);
+        await onItsWay.seen;
+      },
+    });
+
+    expect(await cancelling).toEqual({ kind: 'member' });
+    expect(received).toMatchObject({ outcome: 'member', groups: ['Brisbane'] });
+    expect(sent).toEqual(STOPPED);
+    expect(await personalTitles(fresh)).toEqual(['Tea']);
+    expect(await hasGroup(fresh, osaka)).toBe(false);
+    expect(secureStoreEntry(fresh, keyEntry(osaka, 1))).toBeUndefined();
+    expect(
+      (await pathsOf(fresh, 'DELETE')).filter((path) =>
+        path.startsWith('/invites/'),
+      ),
+    ).toHaveLength(1);
+    await comesTrue(() => isLedger(fresh, brisbane));
+    expect((await membersAndYou(fresh, brisbane)).you).toEqual(['Dana']);
+  });
+
   test('[SHARING-516.1] cancels no request to join as a new member, and none that a member has declined', async () => {
     const { taylor, dana, fresh, N } = await danaKAsked();
     const { tokyo, Casey } = await tokyoWithCasey(taylor);
@@ -1029,16 +1084,17 @@ describe('data replaced while the phone joins', () => {
   );
 
   test.each([
-    ['sending', 'PUT'],
-    ['cancelling', 'DELETE'],
+    ['to sending the earlier one', 'PUT'],
+    ['to cancelling the earlier one', 'DELETE'],
+    ['that the earlier one still waits', 'GET'],
   ] as const)(
-    '[SHARING-521.1] keeps the request that the user has made again with the same link, unsent as it is, when the answer to %s the earlier one arrives',
+    '[SHARING-521.1] keeps the request that the user has made again with the same link, unsent as it is, when the answer %s arrives',
     async (_, method) => {
       const { taylor, dana } = await danaIn();
       const tokyo = await sharesGroup(taylor, 'Tokyo');
       const fresh = await phoneOf('Dana K.', tokyo);
       setClock(fresh, LATER);
-      if (method === 'DELETE') await asks(fresh, tokyo);
+      if (method !== 'PUT') await asks(fresh, tokyo);
       const path = `/invites/${tokyo.code}/request`;
       const onItsWay = shown<void>();
       const arrived = shown<void>();
@@ -1050,8 +1106,9 @@ describe('data replaced while the phone joins', () => {
         },
         path,
       );
-      const earlier =
-        method === 'PUT' ? sends(fresh, tokyo) : cancels(fresh, tokyo);
+      const earlier = { PUT: sends, DELETE: cancels, GET: asksForResult }[
+        method
+      ](fresh, tokyo);
       await onItsWay.seen;
       const { received, newer } = await transfers(dana, fresh);
       expect(received).toEqual(MOVED);
@@ -1069,6 +1126,48 @@ describe('data replaced while the phone joins', () => {
       ).toMatchObject([{ code: tokyo.code, sent: 0 }]);
     },
   );
+
+  test('[SHARING-521.1] keeps the request that the user has sent again with the same link, which the API has, when the refusal of the earlier one arrives', async () => {
+    const { taylor, dana } = await danaIn();
+    const tokyo = await sharesGroup(taylor, 'Tokyo');
+    const fresh = await phoneOf('Dana K.', tokyo);
+    setClock(fresh, LATER);
+    const othersLeave = await othersAskForEveryPlace(tokyo);
+    const path = `/invites/${tokyo.code}/request`;
+    const onItsWay = shown<void>();
+    const arrived = shown<void>();
+    whenAnswered(
+      'PUT',
+      async () => {
+        onItsWay.show();
+        await arrived.seen;
+      },
+      path,
+    );
+    const earlier = sends(fresh, tokyo);
+    await onItsWay.seen;
+    const { received, newer } = await transfers(dana, fresh);
+    expect(received).toEqual(MOVED);
+    await othersLeave();
+    expect(await sends(newer, tokyo)).toMatchObject({
+      kind: 'request',
+      request: { sent: 1 },
+    });
+
+    arrived.show();
+    await earlier;
+
+    // The first of the two was refused, and only that one.
+    expect(
+      (await sentBy(newer))
+        .filter((each) => each.method === 'PUT' && each.path === path)
+        .map(({ status }) => status),
+    ).toEqual([409, 200]);
+    expect(await newer.sharing.listJoinRequests(newer.database)).toMatchObject([
+      { code: tokyo.code, sent: 1, outcome: null },
+    ]);
+    expect(await requestsAtTheApi(await deviceId(newer))).toEqual([tokyo.code]);
+  });
 
   test('[SHARING-521.1] [SHARING-523.1] joins by the later request, with its group key, when the snapshot of the earlier one arrives meanwhile', async () => {
     const { taylor, dana } = await danaIn();
@@ -1152,6 +1251,42 @@ describe('data replaced while the phone joins', () => {
       secureStoreEntry(fresh, keyEntry(tokyo.brisbane, 1)),
     ).toBeUndefined();
     expect(await copyOn(fresh, brisbane)).toBeDefined();
+  });
+
+  test('[SHARING-522.1] goes on to join after an import of its own file from before a move, whose user ID is another one, as the member it was approved for', async () => {
+    const invite = await taylorInvites();
+    const { taylor, brisbane } = invite;
+    setApiTime(LATER);
+    setClock(taylor, LATER);
+    const old = await phoneOf('Dana', invite);
+    setClock(old, LATER);
+    const osaka = (await sharesGroup(old, 'Osaka')).brisbane;
+    const fresh = await phoneOf('Dana K.', invite);
+    setClock(fresh, LATER);
+    // The phone gets its device identity before it exports.
+    const N = await asks(fresh, invite);
+    expect(await cancels(fresh, invite)).toEqual({ kind: 'cancelled' });
+    const exported = await copyOfData(fresh);
+    const { received, newer } = await transfers(old, fresh);
+    expect(received).toEqual(MOVED);
+    expect(await deviceId(newer)).toBe(N);
+    expect(newer.identity.userId).not.toBe(fresh.identity.userId);
+    // An import is refused while the phone is in a shared ledger (BACKUP-28.1).
+    await on(newer, () =>
+      newer.sharing.leaveSharedGroup(newer.database, osaka),
+    );
+    expect(await copyOn(newer, osaka)).toMatchObject({ reason: 'left' });
+    await asks(newer, invite, { name: 'Dana K.' });
+    const { arrives } = await startsToJoin(newer, invite);
+
+    await imports(newer, exported);
+    expect(await arrives()).toMatchObject({ outcome: 'joined' });
+
+    // The user ID is the file's again.
+    expect(await isLedger(fresh, brisbane)).toBe(true);
+    expect((await membersAndYou(fresh, brisbane)).you).toEqual(['Dana K.']);
+    await expectLunchReaches(fresh, taylor, brisbane);
+    expect((await membersAndYou(taylor, brisbane)).you).toEqual(['Taylor']);
   });
 
   test('[SHARING-522.1] [SHARING-519.1] joins nothing after a move, though the data moved in has the user ID that the phone had', async () => {
