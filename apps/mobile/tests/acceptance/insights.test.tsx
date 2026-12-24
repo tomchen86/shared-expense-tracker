@@ -5,6 +5,7 @@ import {
   periodChoices,
   defaultPeriods,
   pressTotal,
+  pickPeriod,
 } from './ledger-list-period-app';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -764,7 +765,7 @@ test('[INSIGHTS-28.3] shows an operable period bar with only one month', async (
   expect(nextButton()).not.toBeNull();
 });
 
-test('[INSIGHTS-40.2] selects the latest month of the same year when the selected month has no expenses left', async () => {
+test('[INSIGHTS-40.3] selects the latest month of the same year when the selected month has no expenses left', async () => {
   await startWithGroups(BRISBANE);
   await spend('2024-11-10', '1.00');
   await spend('2025-01-20', '2.00');
@@ -779,7 +780,7 @@ test('[INSIGHTS-40.2] selects the latest month of the same year when the selecte
   expect(totals()).toEqual(['$2.00']);
 });
 
-test('[INSIGHTS-40.2] selects the latest month when the year of the selected month has no expenses left', async () => {
+test('[INSIGHTS-40.3] selects the latest month when the year of the selected month has no expenses left', async () => {
   await startWithGroups(BRISBANE);
   await spend('2024-11-10', '1.00');
   await addDinner('60.00', '2025-03-10');
@@ -792,7 +793,25 @@ test('[INSIGHTS-40.2] selects the latest month when the year of the selected mon
   await expectPeriod('November 2024');
 });
 
-test('[INSIGHTS-40.2] shows No expenses yet when no period is left', async () => {
+test('[INSIGHTS-40.3] selects the latest year, not a month, when the selected year has no expenses left', async () => {
+  await startWithGroups(BRISBANE);
+  await spend('2024-11-10', '1.00');
+  await spend('2025-01-20', '2.00', 'Food & Dining', 'Lunch');
+  await openInsights();
+  await pickPeriod(insightsScreen(), 'This Year');
+  await expectPeriod('2026');
+  await pressPrevious();
+  await expectPeriod('2025');
+  expect(totals()).toEqual(['$2.00']);
+
+  await editExpense(await expenseId('Lunch'), { date: '2024-08-15' });
+  await tapTab('Expenses');
+
+  await expectPeriod('2024');
+  expect(totals()).toEqual(['$3.00']);
+});
+
+test('[INSIGHTS-40.3] shows No expenses yet when no period is left', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await openInsights();
@@ -1355,7 +1374,7 @@ test('[SHELL-34.1] colors the empty Insights with colors that follow the appeara
   expect([...light.uncolored, ...dark.uncolored]).toEqual([]);
 });
 
-test('[INSIGHTS-40.2] [INSIGHTS-69.1] retains a visit from the amount if editing removes the last counted share', async () => {
+test('[INSIGHTS-40.3] [INSIGHTS-69.1] retains a visit from the amount if editing removes the last counted share', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await pressTotal(expensesRoot());
@@ -1374,7 +1393,7 @@ test('[INSIGHTS-40.2] [INSIGHTS-69.1] retains a visit from the amount if editing
   expect(chartMenu()).toBeUndefined();
 });
 
-test('[INSIGHTS-40.2] moving the last match picks the latest remaining filtered month even with other spending in October', async () => {
+test('[INSIGHTS-40.3] moving the last match picks the latest remaining filtered month even with other spending in October', async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ title: 'Tea', amount: '11' });
   await addExpense({ title: 'Bag', amount: '2', category: 'Shopping' });

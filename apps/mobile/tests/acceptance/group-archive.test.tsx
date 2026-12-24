@@ -582,7 +582,7 @@ test("[GROUPS-54.1] keeps Members' name field, Rename Member and Rename Group on
 
 // An archived group's screen
 
-test('[GROUPS-55.3] [GROUPS-177.1] says an archived group with no expense is read-only, above Restore Group, right under the large title of its screen', async () => {
+test('[GROUPS-55.3] [GROUPS-177.2] says an archived group with no expense is read-only, above Restore Group, right under the large title of its screen', async () => {
   await startWithGroups(['Brisbane']);
 
   await openArchived('Brisbane');
@@ -686,7 +686,7 @@ test("[GROUPS-22.4] lists Members, Categories and Deleted Expenses in an archive
 
 // An archived group's Members
 
-test("[GROUPS-56.2] lists an archived group's members in Members, none of them a button, and no Add Member", async () => {
+test("[GROUPS-56.3] lists an archived group's members in Members, none of them a button, and no Add Member", async () => {
   await startWithGroups(['Brisbane']);
   // Not in alphabetical order, so a list sorted by name fails.
   await addMembers('Brisbane', ['Casey', 'Blake']);
@@ -700,7 +700,25 @@ test("[GROUPS-56.2] lists an archived group's members in Members, none of them a
   expect(contentButtons('Members')).toEqual([]);
 });
 
-test('[GROUPS-56.2] opens no menu when a member of an archived group is tapped', async () => {
+test("[GROUPS-56.3] lists a member who was removed and added back last in an archived group's Members", async () => {
+  await startWithGroups(['Brisbane']);
+  await openWithMembers('Brisbane', ['Casey', 'Blake']);
+  await removeMember('Casey');
+  await waitFor(() => expect(membersShown()).not.toContain('Casey'));
+  await addMember('Casey');
+  await pressOnBar('Members', 'Close');
+  await expectClosed('Members');
+  await goBackFrom('Brisbane');
+  await openArchived('Brisbane');
+
+  await openMembers('Brisbane');
+
+  await waitFor(() =>
+    expect(textsOn('Members')).toEqual(['Taylor (You)', 'Blake', 'Casey']),
+  );
+});
+
+test('[GROUPS-56.3] opens no menu when a member of an archived group is tapped', async () => {
   await startWithGroups(['Brisbane']);
   await addMembers('Brisbane', ['Blake']);
   await openArchived('Brisbane');
@@ -717,7 +735,7 @@ test('[GROUPS-56.2] opens no menu when a member of an archived group is tapped',
   expect(isOpen('Members')).toBe(true);
 });
 
-test('[GROUPS-56.2] makes the members buttons again, with Add Member, once the group is restored', async () => {
+test('[GROUPS-56.3] makes the members buttons again, with Add Member, once the group is restored', async () => {
   await startWithGroups(['Brisbane']);
   await addMembers('Brisbane', ['Blake']);
   await openArchived('Brisbane');

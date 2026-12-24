@@ -286,7 +286,7 @@ describe('GROUPS-215.1', () => {
     await expectNoSection(from);
   });
 
-  test('[GROUPS-215.1] [GROUPS-56.2] [SHARING-462.1] a shared ledger that was archived has the section below its members, which are no buttons, and a switch saves its setting', async () => {
+  test('[GROUPS-215.1] [GROUPS-56.3] [SHARING-462.1] a shared ledger that was archived has the section below its members, which are no buttons, and a switch saves its setting', async () => {
     const brisbane = await inMembers();
     await leaveMembers('Brisbane');
     await archiveGroup('Brisbane');

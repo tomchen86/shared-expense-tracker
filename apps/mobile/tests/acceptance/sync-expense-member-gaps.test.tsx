@@ -325,7 +325,7 @@ test('[LEDGER-411.1] names that ID on Edit Expense and locks the amount, the pay
   expect(titleField()).not.toBeDisabled();
 });
 
-test('[LEDGER-411.1] [SYNC-23.5] saves a changed title of such an expense, keeps its payments and shares, and writes an event with the title alone', async () => {
+test('[LEDGER-411.1] [SYNC-23.6] saves a changed title of such an expense, keeps its payments and shares, and writes an event with the title alone', async () => {
   await startWithLunch();
   const before = await expenseTitled('Lunch');
   await openEditExpense(LUNCH);
@@ -362,7 +362,7 @@ test('[LEDGER-411.1] no longer locks Edit Expense once that ID is a member of th
   expect(lockShown()).toBe(false);
 });
 
-test('[LEDGER-411.1] [SYNC-23.5] saves the amount typed on an Edit Expense that opened unlocked, though an event brought that ID into the split while the form was open', async () => {
+test('[LEDGER-411.1] [SYNC-23.6] saves the amount typed on an Edit Expense that opened unlocked, though an event brought that ID into the split while the form was open', async () => {
   const brisbane = await startWithDinner();
   const ids = await members('Brisbane');
   const dinner = await expenseTitled('Dinner');
@@ -412,7 +412,7 @@ test('[LEDGER-411.1] [SYNC-23.5] saves the amount typed on an Edit Expense that 
   expect(baseOf(events[0], 'money')).toEqual(stamped(0));
 });
 
-test('[LEDGER-411.1] [SYNC-23.5] saves only the title typed on an Edit Expense that opened unlocked, though an event brought that ID into the split while the form was open: the payments and shares stay as the event left them', async () => {
+test('[LEDGER-411.1] [SYNC-23.6] saves only the title typed on an Edit Expense that opened unlocked, though an event brought that ID into the split while the form was open: the payments and shares stay as the event left them', async () => {
   const brisbane = await startWithDinner();
   const ids = await members('Brisbane');
   const dinner = await expenseTitled('Dinner');
@@ -457,7 +457,7 @@ test('[LEDGER-411.1] [SYNC-23.5] saves only the title typed on an Edit Expense t
   ).toEqual([{ title: { value: 'Supper', base: stamped(0) } }]);
 });
 
-test('[LEDGER-411.1] [SYNC-23.5] keeps an Edit Expense that opened locked locked, though that ID became a member while the form was open: a changed title is saved, the payments and shares stay, and the event has the title alone', async () => {
+test('[LEDGER-411.1] [SYNC-23.6] keeps an Edit Expense that opened locked locked, though that ID became a member while the form was open: a changed title is saved, the payments and shares stay, and the event has the title alone', async () => {
   const brisbane = await startWithLunch();
   const before = await expenseTitled('Lunch');
   await openEditExpense(LUNCH);

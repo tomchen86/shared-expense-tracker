@@ -359,7 +359,7 @@ test('[SYNC-391.2] shows the split it received beside the shares it received, th
   ]);
 });
 
-test('[LEDGER-284.6] [SYNC-391.2] [SYNC-23.5] Edit Expense shows the shares it received while no amount or split field is changed, though its percentages do not give them, and a save of the title writes only the title', async () => {
+test('[LEDGER-284.6] [SYNC-391.2] [SYNC-23.6] Edit Expense shows the shares it received while no amount or split field is changed, though its percentages do not give them, and a save of the title writes only the title', async () => {
   await startShared();
   const ids = await members('Brisbane');
   const split = byPercentage(ids, [50, 50], ['Taylor', 'Casey']);
@@ -424,7 +424,7 @@ test('[LEDGER-284.6] [SYNC-391.2] Edit Expense works the shares out from the for
   });
 });
 
-test('[LEDGER-284.6] [SYNC-23.5] a save that changes who paid keeps the shares it received beside their split, and one that changes the amount works the shares out from the form', async () => {
+test('[LEDGER-284.6] [SYNC-23.6] a save that changes who paid keeps the shares it received beside their split, and one that changes the amount works the shares out from the form', async () => {
   await startShared();
   const ids = await members('Brisbane');
   const split = byPercentage(ids, [50, 50], ['Taylor', 'Casey']);
@@ -1030,13 +1030,13 @@ test('[LEDGER-637.1] [SYNC-22.4] [SYNC-435.2] a personal expense’s items and d
   });
 });
 
-// SYNC-23.5: a save of an expense whose money carries no split, or one this app does not write
+// SYNC-23.6: a save of an expense whose money carries no split, or one this app does not write
 
 test.each([
   ['are no even split', [1000, 2000] as [number, number], 'not selected'],
   ['are an even split', [1500, 1500] as [number, number], 'Equally'],
 ])(
-  '[SYNC-23.5] [LEDGER-56.8] a save that changes only the title of an expense with no split, whose shares %s, writes only the title: it gives the money no split and leaves its stamp',
+  '[SYNC-23.6] [LEDGER-56.8] a save that changes only the title of an expense with no split, whose shares %s, writes only the title: it gives the money no split and leaves its stamp',
   async (_, shares, way) => {
     await startShared();
     await haveLunchWith(shares);
@@ -1060,7 +1060,7 @@ test.each([
   ['are no even split', [1000, 2000] as [number, number]],
   ['are an even split', [1500, 1500] as [number, number]],
 ])(
-  '[SYNC-23.5] [SYNC-435.2] a save that changes only who paid for an expense with no split, whose shares %s, writes the money with the same shares and no split',
+  '[SYNC-23.6] [SYNC-435.2] a save that changes only who paid for an expense with no split, whose shares %s, writes the money with the same shares and no split',
   async (_, shares) => {
     await startShared();
     const { ids, money } = await haveLunchWith(shares);
@@ -1081,7 +1081,7 @@ test.each([
   },
 );
 
-test('[SYNC-23.5] [SYNC-435.2] a save leaves a split this app does not write in the record while it changes only the title, and writes the money without it once it changes who paid', async () => {
+test('[SYNC-23.6] [SYNC-435.2] a save leaves a split this app does not write in the record while it changes only the title, and writes the money without it once it changes who paid', async () => {
   const { brisbane, dinner } = await withDinner();
   const ids = await members('Brisbane');
   const explicit = {
@@ -1118,7 +1118,7 @@ test('[SYNC-23.5] [SYNC-435.2] a save leaves a split this app does not write in 
   });
 });
 
-test('[SYNC-23.5] [SYNC-14.2] a save that changes the way while another phone’s split arrived with the form open writes the form’s money and way, based on the stamp the money had when the form opened', async () => {
+test('[SYNC-23.6] [SYNC-14.2] a save that changes the way while another phone’s split arrived with the form open writes the form’s money and way, based on the stamp the money had when the form opened', async () => {
   const { brisbane, dinner } = await withDinner();
   const ids = await members('Brisbane');
   await openEditExpense(dinner.id);
@@ -1238,7 +1238,7 @@ test('[SYNC-436.1] records the way of an expense in the trash too', async () => 
   );
 });
 
-test('[SYNC-436.1] [SYNC-23.5] a save that changes only the title afterwards writes only the title', async () => {
+test('[SYNC-436.1] [SYNC-23.6] a save that changes only the title afterwards writes only the title', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -1391,7 +1391,7 @@ test.each([
       ...items,
       rows: [row(4001, [], 'Pasta'), row(6000, [], 'Drinks')],
     };
-    // The note the refused save typed is not sent with it (SYNC-23.5).
+    // The note the refused save typed is not sent with it (SYNC-23.6).
     expect(Object.keys(unitsOfOnly(events))).toEqual(['money']);
     expect(unitsOfOnly(events).money.value.split).toEqual(renamed);
     expect(await keptSplit(dinner.id)).toEqual(renamed);

@@ -99,6 +99,7 @@ import {
 } from './ledger-trash-app';
 import {
   type RepaymentInput,
+  deleteRepayment,
   orderOf,
   recordRepayment,
   repaymentRowIcons,
@@ -1181,7 +1182,7 @@ test('[GROUPS-75.3] counts the repayments of a group whose expenses are all in t
 
 // An archived group's notice
 
-test('[GROUPS-177.1] [GROUPS-69.7] puts Restore Group under your net balance on an archived group left with repayments only', async () => {
+test('[GROUPS-177.2] [GROUPS-69.7] puts Restore Group under your net balance on an archived group left with repayments only', async () => {
   await startWithDinner('Casey');
   await repay({ to: 'Casey', amount: '20' });
   await deleteFromGroup('Brisbane', 'Dinner');
@@ -1203,6 +1204,26 @@ test('[GROUPS-177.1] [GROUPS-69.7] puts Restore Group under your net balance on 
   ];
   await waitFor(() =>
     expect(shownInOrder(groupLines('Brisbane'), expected)).toEqual(expected),
+  );
+});
+
+test('[GROUPS-177.2] [GROUPS-69.7] puts Restore Group right under the large title of an archived group whose only expense and only repayment are both in the Trash', async () => {
+  await startWithDinner('Casey');
+  await repay({ to: 'Casey', amount: '20' });
+  await deleteRepayment('Brisbane', 'You paid Casey');
+  await deleteFromGroup('Brisbane', 'Dinner');
+  await goBackFrom('Brisbane');
+  await archiveGroup('Brisbane');
+  await openArchivedGroups();
+
+  await openArchivedGroup('Brisbane');
+
+  await waitFor(() =>
+    expect(groupLines('Brisbane')).toEqual([
+      'Archived group. Expenses and allocations are read-only.',
+      'Restore Group',
+      NO_EXPENSES,
+    ]),
   );
 });
 

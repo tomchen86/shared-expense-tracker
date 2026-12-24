@@ -678,9 +678,9 @@ WHEN the user swipes horizontally on the period bar or the content below it outs
 - **WHEN** the content is swiped up
 - **THEN** the selected period does not change
 
-### Requirement: INSIGHTS-40.2 The selected period no longer has expenses
+### Requirement: INSIGHTS-40.3 The selected period no longer has expenses
 
-IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. For a list visit, only counted expenses matching the current filters determine whether the selected period lost its last expense and which periods remain. Selecting an empty interval or changing filters alone does not trigger this fallback. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.2).
+IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. For a list visit, only counted expenses matching the current filters determine whether the selected period lost its last expense and which periods remain. Selecting an empty interval or changing filters alone does not trigger this fallback. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.2).
 
 #### Scenario: changing Category alone leaves October empty
 
@@ -701,6 +701,11 @@ IF the period selected in month or year mode is no longer a period because expen
 
 - **WHEN** there are a personal expense in November 2024 and Dinner in March 2025, and Dinner's date is changed to `2024-08-15` while March 2025 is selected
 - **THEN** the selected period is "November 2024"
+
+#### Scenario: a year with no expenses left
+
+- **WHEN** there are personal expenses of $1.00 in November 2024 and $2.00 in January 2025, 2025 is selected in year mode, and the date of the one in January 2025 is changed to `2024-08-15`
+- **THEN** the selected period is "2024", with a total of $3.00
 
 #### Scenario: none left
 
@@ -786,7 +791,7 @@ WHEN given start and end dates, the domain package SHALL take the counted expens
 
 ### Requirement: INSIGHTS-45.2 A period specified by the URL
 
-WHEN the directly opened URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `period=<YYYY-MM>`, the mobile app SHALL open in month mode with that month selected; when it has `period=<YYYY>`, it SHALL open in year mode with that year selected. When the specified month or year is not a period, it SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none (as in INSIGHTS-40.2). When it has `from=<YYYY-MM-DD>` and `to=<YYYY-MM-DD>`, it SHALL open in custom mode with From and To set to these two dates, a date later than today changed to today, and `period` is then ignored. IF `from` and `to` are not both given, or one of them is not a valid expense date (LEDGER-9.1), THEN the mobile app SHALL treat the URL as having no `from` and `to` and open by `period`; IF `period` is neither a valid month or year nor `all` (INSIGHTS-70.1), THEN the mobile app SHALL treat the URL as having no `period`. When it has neither of the two kinds, the URL specifies no period (INSIGHTS-21.2).
+WHEN the directly opened URL of personal or group Insights (INSIGHTS-13.1, INSIGHTS-14.1) has `period=<YYYY-MM>`, the mobile app SHALL open in month mode with that month selected; when it has `period=<YYYY>`, it SHALL open in year mode with that year selected. When the specified month or year is not a period, it SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none (as in INSIGHTS-40.3). When it has `from=<YYYY-MM-DD>` and `to=<YYYY-MM-DD>`, it SHALL open in custom mode with From and To set to these two dates, a date later than today changed to today, and `period` is then ignored. IF `from` and `to` are not both given, or one of them is not a valid expense date (LEDGER-9.1), THEN the mobile app SHALL treat the URL as having no `from` and `to` and open by `period`; IF `period` is neither a valid month or year nor `all` (INSIGHTS-70.1), THEN the mobile app SHALL treat the URL as having no `period`. When it has neither of the two kinds, the URL specifies no period (INSIGHTS-21.2).
 
 #### Scenario: month
 
@@ -840,7 +845,7 @@ WHEN the directly opened URL of personal or group Insights (INSIGHTS-13.1, INSIG
 
 ### Requirement: INSIGHTS-46.2 Custom mode
 
-WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch to custom mode, with From the first day of the selected period and To its last day, or today when that is later than today. From All Time, the initial dates are the first of this month and today. WHILE Insights is in custom mode, the mobile app SHALL show a row below the period bar: two date fields named "From" and "To", with "–" between them, showing dates in the phone region's date format (LEDGER-30.3), on both of which today is the latest date that can be chosen; the total card and the breakdown or expenses are all worked out for the range from From to To by INSIGHTS-44.1, from To to From when From is later than To, and the total card has no comparison; choosing a date immediately shows the new range, and swiping on the content does not change the period. When expenses change because they are edited, moved to the trash, or changed by an applied received event, custom mode does not select another period by INSIGHTS-40.2: it stays in custom mode, From and To do not change, and it shows the changed expenses. When INSIGHTS-69.1 applies, it SHALL show below the period controls and any capsules only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no "Chart visualization" menu in the header; when INSIGHTS-18.2 applies, only its message shows, with no period bar and no From and To; when the domain refuses to calculate this range (INSIGHTS-44.1), it SHALL show below the period controls and any capsules only the heading and the sentence of INSIGHTS-20.1, and the header has no such menu either; when the domain refuses to calculate the month and year periods (INSIGHTS-12.1), custom mode too shows only those two lines by INSIGHTS-20.1, with no period bar and no From and To, even when the totals in the range do not exceed the limit.
+WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch to custom mode, with From the first day of the selected period and To its last day, or today when that is later than today. From All Time, the initial dates are the first of this month and today. WHILE Insights is in custom mode, the mobile app SHALL show a row below the period bar: two date fields named "From" and "To", with "–" between them, showing dates in the phone region's date format (LEDGER-30.3), on both of which today is the latest date that can be chosen; the total card and the breakdown or expenses are all worked out for the range from From to To by INSIGHTS-44.1, from To to From when From is later than To, and the total card has no comparison; choosing a date immediately shows the new range, and swiping on the content does not change the period. When expenses change because they are edited, moved to the trash, or changed by an applied received event, custom mode does not select another period by INSIGHTS-40.3: it stays in custom mode, From and To do not change, and it shows the changed expenses. When INSIGHTS-69.1 applies, it SHALL show below the period controls and any capsules only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no "Chart visualization" menu in the header; when INSIGHTS-18.2 applies, only its message shows, with no period bar and no From and To; when the domain refuses to calculate this range (INSIGHTS-44.1), it SHALL show below the period controls and any capsules only the heading and the sentence of INSIGHTS-20.1, and the header has no such menu either; when the domain refuses to calculate the month and year periods (INSIGHTS-12.1), custom mode too shows only those two lines by INSIGHTS-20.1, with no period bar and no From and To, even when the totals in the range do not exceed the limit.
 
 #### Scenario: from month to custom
 
@@ -899,7 +904,7 @@ WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch
 
 ### Requirement: INSIGHTS-47.1 Tapping a category's row opens the category expenses screen
 
-WHEN the user taps a category's row on personal, group or archived group Insights, the mobile app SHALL push this category's category expenses screen in the tab Insights is in, on top of Insights, titled with the row's category name, with the same tab still selected in the tab bar; tapping two times in a row pushes only one. Going back or pressing Android's back button returns to Insights, with its mode, selected period, From and To all the same as before the tap; when expenses changed in between, Insights shows the changed expenses: a period selected in month or year mode that is no longer a period is replaced by INSIGHTS-40.2, and custom mode's From and To do not change (INSIGHTS-46.2).
+WHEN the user taps a category's row on personal, group or archived group Insights, the mobile app SHALL push this category's category expenses screen in the tab Insights is in, on top of Insights, titled with the row's category name, with the same tab still selected in the tab bar; tapping two times in a row pushes only one. Going back or pressing Android's back button returns to Insights, with its mode, selected period, From and To all the same as before the tap; when expenses changed in between, Insights shows the changed expenses: a period selected in month or year mode that is no longer a period is replaced by INSIGHTS-40.3, and custom mode's From and To do not change (INSIGHTS-46.2).
 
 #### Scenario: personal Insights
 
@@ -1332,7 +1337,7 @@ WHILE no breakdown remains and the period has counted expenses, the mobile app S
 
 ### Requirement: INSIGHTS-69.1 Empty selection
 
-WHILE a chosen period or filter leaves no counted expenses on Insights, the mobile app SHALL keep the period controls and applicable capsules and show "No Expenses in These Dates" and "Choose other dates to see spending insights." without totals, breakdown, chart, chart menu or cards. This includes opening a zero share from the list. INSIGHTS-18.2 governs a direct visit with no counted data. INSIGHTS-40.2 governs a populated calendar period lost to a data change, with this empty selection retained if the list selection has no remaining counted expenses. INSIGHTS-20.1 governs a refusal to calculate.
+WHILE a chosen period or filter leaves no counted expenses on Insights, the mobile app SHALL keep the period controls and applicable capsules and show "No Expenses in These Dates" and "Choose other dates to see spending insights." without totals, breakdown, chart, chart menu or cards. This includes opening a zero share from the list. INSIGHTS-18.2 governs a direct visit with no counted data. INSIGHTS-40.3 governs a populated calendar period lost to a data change, with this empty selection retained if the list selection has no remaining counted expenses. INSIGHTS-20.1 governs a refusal to calculate.
 
 #### Scenario: a month between purchases
 

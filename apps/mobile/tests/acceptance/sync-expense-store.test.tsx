@@ -262,9 +262,9 @@ test("[SYNC-22.4] writes the store a personal expense has into its first event w
   expect(unitsIn(events[0]).store).toEqual({ value: STARBUCKS });
 });
 
-// SYNC-23.5: a save that changes the store
+// SYNC-23.6: a save that changes the store
 
-test('[SYNC-23.5] [LEDGER-265.2] writes only the store, with no base, when a store is chosen for a shared expense that had none, and "no store" based on that event when it is taken off', async () => {
+test('[SYNC-23.6] [LEDGER-265.2] writes only the store, with no base, when a store is chosen for a shared expense that had none, and "no store" based on that event when it is taken off', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -295,7 +295,7 @@ test('[SYNC-23.5] [LEDGER-265.2] writes only the store, with no base, when a sto
   expect(detailStore()).toBeNull();
 });
 
-test('[SYNC-23.5] writes the title and the store, each based on the stamp it had, when both change in one save', async () => {
+test('[SYNC-23.6] writes the title and the store, each based on the stamp it had, when both change in one save', async () => {
   await startShared();
   await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');
@@ -316,7 +316,7 @@ test('[SYNC-23.5] writes the title and the store, each based on the stamp it had
   expect(baseOf(events[0], 'title')).toEqual(stamped(0));
 });
 
-test('[SYNC-23.5] writes no store when a save leaves the store as it was, also when it was taken off and chosen again on the form', async () => {
+test('[SYNC-23.6] writes no store when a save leaves the store as it was, also when it was taken off and chosen again on the form', async () => {
   await startShared();
   await addDinnerAt(STARBUCKS_101);
   const dinner = await expenseTitled('Dinner');
@@ -338,7 +338,7 @@ test('[SYNC-23.5] writes no store when a save leaves the store as it was, also w
   });
 });
 
-test('[SYNC-23.5] [SYNC-390.4] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
+test('[SYNC-23.6] [SYNC-390.4] leaves the store another phone chose while the form was open when the save changes only the title', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -358,7 +358,7 @@ test('[SYNC-23.5] [SYNC-390.4] leaves the store another phone chose while the fo
   expect(await storedStoreOf(dinner.id)).toEqual(STARBUCKS);
 });
 
-test('[SYNC-23.5] bases a store changed on the form on the stamp the store had when the form opened, though another phone changed it meanwhile, and the later save wins', async () => {
+test('[SYNC-23.6] bases a store changed on the form on the stamp the store had when the form opened, though another phone changed it meanwhile, and the later save wins', async () => {
   await startShared();
   await addDinnerAt('Night market stall');
   const dinner = await expenseTitled('Dinner');
@@ -394,7 +394,7 @@ test('[SYNC-23.5] bases a store changed on the form on the stamp the store had w
   expect((await keptUnits(dinner.id)).store).toEqual({ value: null, stamp });
 });
 
-test('[SYNC-23.5] writes the store when a save changes only its address and location, or only its location, the name staying', async () => {
+test('[SYNC-23.6] writes the store when a save changes only its address and location, or only its location, the name staying', async () => {
   await startShared();
   await addDinnerAt(STARBUCKS_XINYI);
   const dinner = await expenseTitled('Dinner');
@@ -419,7 +419,7 @@ test('[SYNC-23.5] writes the store when a save changes only its address and loca
   expect(await storedStoreOf(dinner.id)).toEqual(moved);
 });
 
-// SYNC-23.5 and SYNC-411.4: a save of an expense that keeps a stamp for its store
+// SYNC-23.6 and SYNC-411.4: a save of an expense that keeps a stamp for its store
 
 /**
  * The expense's row holds `store` and keeps the stamp `kept` for it, while its record stays
@@ -453,7 +453,7 @@ async function keptStampOf(id: string) {
   return row.storeStamp;
 }
 
-test('[SYNC-23.5] [SYNC-411.4] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
+test('[SYNC-23.6] [SYNC-411.4] judges whether a save changed the store of an expense that keeps a stamp by the store the form opened with, not by the store unit of its record', async () => {
   await startShared();
   await addDinnerAt(undefined);
   const dinner = await expenseTitled('Dinner');
@@ -588,7 +588,7 @@ test('[SYNC-543.1] gives the record the short address of the store an expense ha
   expect(lunch.store?.value).toEqual(STALL);
 });
 
-test("[LEDGER-486.1] [SYNC-23.5] writes no store when a save changes the title and the form's store only in the short address", async () => {
+test("[LEDGER-486.1] [SYNC-23.6] writes no store when a save changes the title and the form's store only in the short address", async () => {
   await startShared();
   await addDinnerAt(STARBUCKS_101);
   await addDinnerAt(WITH_SHORT, 'Lunch');
