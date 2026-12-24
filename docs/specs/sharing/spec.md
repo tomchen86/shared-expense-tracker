@@ -8569,7 +8569,7 @@ IF one of the requests to cancel before the data is replaced (SHARING-516.1) is 
 
 ### Requirement: SHARING-525.1 A request that is on its way is waited for before the move goes on
 
-WHILE a request that is to be cancelled before the data is replaced (SHARING-516.1) is being sent, or is being cancelled because the user cancelled it on Join Group (SHARING-142.1), the mobile app SHALL send no request that cancels it, and wait until that sending or that cancellation has a result, however long the time that the API asks the phone to wait before it sends again (SHARING-28.1) and the limit that each request sent has of its own (SHARING-145.1) make that. If the request that cancels it went out first, it could reach the API before the one that sends it, and the takeover could still be approved after the data is replaced. Once the sending has a result, the mobile app goes on by what the local data then has: a refused request is gone (SHARING-140.2), and any other that is to be cancelled is, also when the sending got no response, as the API may have it. The result of the user's cancellation counts as that of the move's own (SHARING-517.1, SHARING-518.1), and no second one is sent. While the move cancels a request, "Try Again" on Join Group sends nothing for it, as while the user cancels it (SHARING-142.1).
+WHILE a request that is to be cancelled before the data is replaced (SHARING-516.1) is being sent, or is being cancelled because the user cancelled it on Join Group (SHARING-142.1), the mobile app SHALL send no request that cancels it, and wait until that sending or that cancellation has a result, however long the time that the API asks the phone to wait before it sends again (SHARING-28.1) and the limit that each request sent has of its own (SHARING-145.1) make that. If the request that cancels it went out first, it could reach the API before the one that sends it, and the takeover could still be approved after the data is replaced. Once the sending has a result, the mobile app goes on by what the local data then has: a refused request is gone (SHARING-140.2), and any other that is to be cancelled is, also when the sending got no response, as the API may have it. The result of the user's cancellation counts as that of the move's own (SHARING-517.1, SHARING-518.1), and no second one is sent. While the move cancels a request, "Try Again" on Join Group sends nothing for it, as while the user cancels it (SHARING-142.1). Once the move has cancelled it, "Try Again" on a Join Group that is still open sends nothing for it either, as a member could approve the takeover with no request left on this phone: an alert shows, titled "Unable to Send Request" with the message "Something went wrong. Try again later.", as in SHARING-141.2, and Join Group does not change.
 
 #### Scenario: Replace while the takeover is being sent
 
@@ -8600,6 +8600,11 @@ WHILE a request that is to be cancelled before the data is replaced (SHARING-516
 
 - **WHEN** the new phone's request to take over Casey in Brisbane is unsent, as it did not reach the API; "Replace" is tapped, and before the API answers the request that cancels it, that request is opened on Join Group, and "Try Again" is tapped
 - **THEN** the API receives no further request that sends a request; once it has answered, the move is done
+
+#### Scenario: Try Again once the move has cancelled the request
+
+- **WHEN** the new phone's request to take over Casey in Brisbane is unsent, as it did not reach the API; while "Replace All Data?" shows, Brisbane's link is opened, so Join Group shows that request; "Replace" is tapped, the API answers that the request is cancelled, and before it answers the finish request, "Try Again" is tapped
+- **THEN** "Unable to Send Request" shows, with the message "Something went wrong. Try again later."; Join Group still shows "Your request hasn't been sent.", "Try Again" and "Cancel Request"; the API receives no request that sends a request; once it has answered the finish request, the move is done
 
 ### Requirement: SHARING-353.1 The events the finish request carries make this phone represent the original member in the roster
 

@@ -109,6 +109,7 @@ import {
   BRISBANE_ID as INVITED_ID,
   BRISBANE_LINK,
   CODE_A,
+  NOT_SENT,
   S,
   WAITING as WAITING_FOR_APPROVAL,
   brisbaneInvites,
@@ -3464,8 +3465,12 @@ describe('SHARING-517.1, 518.1 and 525.1', () => {
   /**
    * The new phone shows its QR code, and its user has filled in Join Group to take over
    * Casey in Brisbane; Dana's data comes once `sends` has run, and "Replace" is tapped.
+   * `whileAsked` runs before that tap, while the app asks whether to replace the data.
    */
-  async function replacesAfter(sends: () => Promise<unknown>) {
+  async function replacesAfter(
+    sends: () => Promise<unknown>,
+    whileAsked?: () => Promise<unknown>,
+  ) {
     roomsAre('open');
     const { dana, phone } = await ready(
       { shared: { Osaka: ['Taylor', 'Casey', 'Blake'] } },
@@ -3482,6 +3487,7 @@ describe('SHARING-517.1, 518.1 and 525.1', () => {
     const before = alertsShown().length;
     await danaSendsData(dana);
     expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+    await whileAsked?.();
     await pressAlertButton('Replace');
     return { phone, before: before + 1 };
   }
@@ -3546,6 +3552,42 @@ describe('SHARING-517.1, 518.1 and 525.1', () => {
     expect(sendings()).toEqual([]);
     await cancelled();
     await waitFor(() => expect(finishes()).toHaveLength(1));
+    await waitFor(() => expect(heldOn(phone).groups).toEqual(['Osaka']));
+    expect(sendings()).toEqual([]);
+  });
+
+  test('[SHARING-525.1] sends nothing for Try Again on a Join Group that is still open once the move has cancelled that request, and says that it could not be sent', async () => {
+    let online!: () => void;
+    let finished!: () => Promise<void>;
+    const { phone, before } = await replacesAfter(
+      async () => {
+        online = noNetworkFor(isSending);
+        await sendRequest();
+      },
+      async () => {
+        online();
+        finished = keepAnswersBack(isFinish);
+        await openLink(BRISBANE_LINK);
+        await waitFor(() => expect(joinLines()).toContain('Try Again'));
+      },
+    );
+    // The move asks to finish only once the takeover is cancelled and gone.
+    await until(() => finishes().length > 0, 'the finish request');
+    expect(cancellations()).toHaveLength(1);
+    const shown = joinLines();
+    expect(shown).toEqual(
+      expect.arrayContaining([NOT_SENT, 'Try Again', 'Cancel Request']),
+    );
+
+    await pressInJoin('Try Again');
+
+    expect(sendings()).toEqual([]);
+    expect(await alertNumber(before + 1)).toEqual([
+      'Unable to Send Request',
+      TRY_LATER,
+    ]);
+    expect(joinLines()).toEqual(shown);
+    await finished();
     await waitFor(() => expect(heldOn(phone).groups).toEqual(['Osaka']));
     expect(sendings()).toEqual([]);
   });
