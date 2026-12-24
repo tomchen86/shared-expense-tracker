@@ -497,6 +497,7 @@ test.each([
   async (_, __, choose, text) => {
     await openFormAfter(QUAY_ST);
     await doScan([DELI]);
+    expect(storeShown()).toEqual(DELI_ON_QUAY_ST);
 
     await choose();
     expect(storeShown()).toEqual(DELI_ON_QUAY_ST);
@@ -625,19 +626,14 @@ test('[LEDGER-666.1] keeps the store that the user chose after the first receipt
 });
 
 test.each([
-  ['takes', 'marked in the menu', chooseMarkedOption, 'off', NONE],
-  [
-    'keeps',
-    'in the list of the sheet',
-    chooseDeliOnSheet,
-    'on',
-    DELI_ON_QUAY_ST,
-  ],
+  ['takes off', 'marked in the menu', chooseMarkedOption, NONE],
+  ['keeps', 'in the list of the sheet', chooseDeliOnSheet, DELI_ON_QUAY_ST],
 ])(
-  '[LEDGER-666.1] %s the first receipt’s store, which the user chose again %s, %s the form',
-  async (_, __, choose, ___, shown) => {
+  '[LEDGER-666.1] %s the first receipt’s store when the user chose it again %s',
+  async (_, __, choose, shown) => {
     await openFormAfter(QUAY_ST);
     await doScan([DELI]);
+    expect(storeShown()).toEqual(DELI_ON_QUAY_ST);
     await choose();
     expect(storeShown()).toEqual(DELI_ON_QUAY_ST);
 
