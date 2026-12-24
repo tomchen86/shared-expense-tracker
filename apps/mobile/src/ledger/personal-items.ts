@@ -37,7 +37,7 @@ export function storedPersonalItems(row: PersonalItemColumns): PersonalItems {
   };
 }
 
-/** Stores `kept` as what the expense `id` keeps of its receipt, in place of what it kept before. */
+/** Stores what the expense `id` keeps of its receipt, in place of what it kept before. */
 export async function writePersonalItems(
   transaction: SqlExecutor,
   id: string,
