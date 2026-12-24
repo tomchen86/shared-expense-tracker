@@ -4,6 +4,7 @@ export * from './ledger/percentage';
 export * from './ledger/proportion';
 export * from './ledger/parts';
 export * from './ledger/receipt';
+export { compareReceiptAddress } from './ledger/receipt-address';
 export * from './ledger/invoice';
 export * from './ledger/format-currency';
 export * from './insights/insights';

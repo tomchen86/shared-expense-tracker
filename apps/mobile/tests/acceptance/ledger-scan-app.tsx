@@ -78,6 +78,7 @@ export const page = (...rows: Row[]): StandInPage => ({
 /** The rows of a receipt that says what is given, and nothing of what is not. */
 export function receipt({
   store,
+  address = '12 Quay St, Northcote VIC 3070',
   date,
   items = [
     ['Soup', '6.50'],
@@ -86,6 +87,8 @@ export function receipt({
   total,
 }: {
   store?: string;
+  /** What is printed below the store's name, or null for nothing. */
+  address?: string | null;
   /** As printed, the day first. */
   date?: string;
   items?: Row[];
@@ -93,7 +96,7 @@ export function receipt({
 }) {
   return page(
     ...(store === undefined ? [] : [[store] as const]),
-    ['12 Quay St, Northcote VIC 3070'],
+    ...(address === null ? [] : [[address] as const]),
     ...(date === undefined ? [] : [[`${date} 12:31`] as const]),
     ...items,
     ...(total === undefined ? [] : [['Total', total] as const]),
@@ -102,7 +105,7 @@ export function receipt({
   );
 }
 
-/** The deli's receipt of LEDGER-580.1. */
+/** The deli's receipt of LEDGER-580.2. */
 export const DELI = receipt({
   store: 'Harbour Deli',
   date: '14/10/2026',
@@ -112,7 +115,7 @@ export const GROCER_ITEMS: Row[] = [
   ['Olive Oil', '17.00'],
   ['Pears', '6.00'],
 ];
-/** The grocer's receipt of LEDGER-580.1. */
+/** The grocer's receipt of LEDGER-580.2. */
 export const GROCER = receipt({
   store: 'Elm Grocer',
   date: '20/10/2026',
@@ -411,6 +414,8 @@ export const opened = () =>
 export async function scanEnds() {
   await waitFor(() => expect(scanButton().disabled).toBe(false));
   await settle();
+  // The category of the store may be looked up only now (LEDGER-664.1).
+  await settle();
 }
 
 /** Taps the scan button and scans a receipt with these pages, until the scan has ended. */
@@ -420,7 +425,7 @@ export async function doScan(pages: StandInPage[]) {
   await scanEnds();
 }
 
-/** How often the screen reader was asked to say that the reading has ended (LEDGER-580.1). */
+/** How often the screen reader was asked to say that the reading has ended (LEDGER-580.2). */
 export const saidFinished = () =>
   announcements().filter((text) => /^(Finished Reading|讀取完成)$/.test(text))
     .length;

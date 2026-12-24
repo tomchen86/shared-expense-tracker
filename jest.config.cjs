@@ -31,6 +31,7 @@ module.exports = {
     // What is read of a receipt's text (LEDGER-500.1 to LEDGER-519.1 and LEDGER-540.1). Left are
     // guards, and forms that no acceptance test has, such as `- 10.50 -` and `5.00 - 20% off`; the
     // reader's own tests have most of them.
+    './packages/domain/src/ledger/receipt-address.ts': { branches: 100 },
     './packages/domain/src/ledger/receipt-dates.ts': { branches: 99.01 },
     './packages/domain/src/ledger/receipt-items.ts': { branches: 100 },
     './packages/domain/src/ledger/receipt-labels.ts': { branches: 100 },

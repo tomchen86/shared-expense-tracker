@@ -571,6 +571,16 @@ export async function listRecentStores(database: SqlExecutor) {
 
 export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
 
+/** `decide`, worked out once for each different name. */
+function oncePerName(decide: (name: string) => boolean) {
+  const decided = new Map<string, boolean>();
+  return (name: string) => {
+    let answer = decided.get(name);
+    if (answer === undefined) decided.set(name, (answer = decide(name)));
+    return answer;
+  };
+}
+
 /**
  * The ID of the category of the space `spaceId` that the expenses on this phone, or else the
  * merchant list, give a store's name as a receipt or a bank prints it; undefined when neither
@@ -616,13 +626,15 @@ export async function categoryForStore(
     categories.find(
       (category) => categoryNameKey(category.name) === categoryNameKey(name),
     );
+  // Most expenses repeat a title and a store, and no other work comes in between.
+  const isTitle = oncePerName((title) => titles.includes(storeNameKey(title)));
+  const isStore = oncePerName(
+    (store) =>
+      storeNameKey(store) === key ||
+      (merchant !== undefined && storeMerchant(store) === merchant),
+  );
   for (const { title, store, ...expense } of expenses) {
-    const atStore =
-      titles.includes(storeNameKey(title)) ||
-      (store !== null &&
-        (storeNameKey(store) === key ||
-          (merchant && storeMerchant(store) === merchant)));
-    if (!atStore) continue;
+    if (!isTitle(title) && (store === null || !isStore(store))) continue;
     const category =
       expense.spaceId === spaceId
         ? categories.find(({ id }) => id === expense.categoryId)

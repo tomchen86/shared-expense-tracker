@@ -1,4 +1,5 @@
 // The store of a receipt: a name that it prints twice (LEDGER-511.1).
+import { AUSTRALIAN_STATES, streetIn } from './receipt-address';
 import { datesIn } from './receipt-dates';
 import { isLabel, labelOf, phrases, plain, says } from './receipt-labels';
 import type { Sum } from './receipt-sum';
@@ -14,20 +15,21 @@ const LABELS = phrases(
   'sales|delivery|balance|you saved|debit|credit|phone|tel|gst summary',
 );
 
-/** `12 Quay St` and all behind it, from the number of the house on. */
-const STREET =
-  /\b\d+[a-z]?(?:[-/]\d+[a-z]?)?,? (?:[a-z][a-z'\u2019-]* ){1,4}(?:st|street|rd|road|ave?|avenue|dr|drive|ln|lane|hwy|highway|blvd|boulevard|pde|parade|tce|terrace|pl|place|ct|court|cres|crescent|cct|circuit|sq|square|way)\b.*/i;
 /** A town with its state and its postcode, such as `Northcote VIC 3070`. */
-const TOWN =
-  /^(.*)\b(?:(?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT) \d{4}|[A-Z]{2} \d{5})\b/i;
+const TOWN = new RegExp(
+  `^(.*)\\b(?:(?:${AUSTRALIAN_STATES}) \\d{4}|[A-Z]{2} \\d{5})\\b`,
+  'i',
+);
 /** A web address, or the part of an email address behind its `@`. */
 const HOST = /(?:^|[\s@/])((?:[a-z\d-]+\.)+[a-z]{2,})(?![a-z\d.])/gi;
 
-/** The places that an address in `text` names. */
-const placesIn = (text: string) =>
-  [STREET.exec(text)?.[0], TOWN.exec(text)?.[1]].flatMap((place) =>
-    place === undefined ? [] : [plain(place)],
+/** The places that an address in `text` names: `12 Quay St` and all behind it, and a town. */
+function placesIn(text: string) {
+  const street = streetIn(text);
+  return [street?.input.slice(street.index), TOWN.exec(text)?.[1]].flatMap(
+    (place) => (place === undefined ? [] : [plain(place)]),
   );
+}
 
 /** The names in the web and email addresses in `text`, without their dots and hyphens. */
 const hostsIn = (text: string) =>

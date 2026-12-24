@@ -637,7 +637,7 @@ test('[LEDGER-274.6] keeps the store when Back reaches the Store sheet on Androi
 
 // The Store sheet
 
-test('[LEDGER-254.1] [LEDGER-275.1] chooses a store used recently in the Store sheet with its address and its location on Android', async () => {
+test('[LEDGER-254.2] [LEDGER-275.1] chooses a store used recently in the Store sheet with its address and its location on Android', async () => {
   await startWithLunchAndSnack();
   await openNewExpense();
   await fillForm({ title: 'Dinner', amount: '20.00' });
@@ -661,7 +661,7 @@ test('[LEDGER-254.1] [LEDGER-275.1] chooses a store used recently in the Store s
   });
 });
 
-test('[LEDGER-254.1] [LEDGER-275.1] chooses only the name on Done when the text typed is the name of a store used recently, with no address or location, on Android', async () => {
+test('[LEDGER-254.2] [LEDGER-275.1] chooses only the name on Done when the text typed is the name of a store used recently, with no address or location, on Android', async () => {
   await startWithLunchAndSnack();
   await openNewExpense();
   await fillForm({ title: 'Dinner', amount: '20.00' });

@@ -146,7 +146,7 @@ afterEach(async () => {
 
 type Row = readonly [string, string?];
 
-/** The deli's receipt (LEDGER-580.1) with these rows in place of its items and its total. */
+/** The deli's receipt (LEDGER-580.2) with these rows in place of its items and its total. */
 const deli = (total: string | undefined, ...items: Row[]) =>
   receipt({
     store: 'Harbour Deli',

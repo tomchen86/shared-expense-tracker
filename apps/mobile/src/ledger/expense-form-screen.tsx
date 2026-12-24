@@ -117,7 +117,9 @@ function ExpenseEditor(props: ExpenseFormProps) {
   const { form, saving, currency, financialLocked, change } = editor;
   const scan = useReceiptScan(editor);
   const [addingCategory, setAddingCategory] = useState(false);
-  const [searchingStore, setSearchingStore] = useState(false);
+  // The text that the open Store sheet began with: that of the form as Search Stores… was chosen,
+  // whatever a scan that ends since then brings (LEDGER-552.3, LEDGER-663.1).
+  const [storeSearch, setStoreSearch] = useState<string>();
   const [dateOpen, setDateOpen] = useState(false);
   const inputStyle = [styles.input, { color: colors.text }];
   return (
@@ -190,7 +192,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
           )}
           <StoreField
             editor={editor}
-            onSearch={() => setSearchingStore(true)}
+            onSearch={() => setStoreSearch(form.storeSearch)}
           />
         </GroupedSection>
         <GroupedSection style={styles.section}>
@@ -285,14 +287,15 @@ function ExpenseEditor(props: ExpenseFormProps) {
           }}
         />
       )}
-      {searchingStore && (
+      {storeSearch !== undefined && (
         <StoreSheet
+          text={storeSearch}
           recent={editor.recentStores}
           onPick={(store) => {
             editor.chooseStore(store);
-            setSearchingStore(false);
+            setStoreSearch(undefined);
           }}
-          onCancel={() => setSearchingStore(false)}
+          onCancel={() => setStoreSearch(undefined)}
         />
       )}
     </>

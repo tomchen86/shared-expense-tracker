@@ -30,7 +30,7 @@ import type { StandInPage } from './receipt-scanner-stand-in';
 /** A row of a receipt: a name, and beside it an amount or nothing. */
 export type Row = readonly [string, string?];
 
-/** The deli's receipt (LEDGER-580.1) with these rows in place of its items and its total. */
+/** The deli's receipt (LEDGER-580.2) with these rows in place of its items and its total. */
 export const deli = (total: string | undefined, ...items: Row[]) =>
   receipt({
     store: 'Harbour Deli',
@@ -89,7 +89,7 @@ export const TWELVE: Row[] = [
   'Plum',
   'Beef',
 ].map((name, index) => [name, `${index + 1}.00`]);
-/** The grocer's receipt (LEDGER-580.1) with them. */
+/** The grocer's receipt (LEDGER-580.2) with them. */
 export const TWELVE_ITEMS = receipt({
   store: 'Elm Grocer',
   date: '20/10/2026',

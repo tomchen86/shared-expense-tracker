@@ -172,7 +172,7 @@ test('[LEDGER-575.1] [SHELL-110.1] has neither the switch nor the button on Andr
   expect(screen.queryByText('Scan Receipts')).toBeNull();
 });
 
-test('[LEDGER-576.1] [LEDGER-579.1] [LEDGER-580.1] scans with the camera on a tap, shows that it reads, and fills in the form', async () => {
+test('[LEDGER-576.1] [LEDGER-579.1] [LEDGER-580.2] scans with the camera on a tap, shows that it reads, and fills in the form', async () => {
   await openForm();
   userChooses([DELI]);
   const reading = hold('recognize 0');
