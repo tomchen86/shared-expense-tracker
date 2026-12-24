@@ -2036,7 +2036,7 @@ The mobile app SHALL show amounts on the Groups root screen, a group's screen an
 
 ### Requirement: GROUPS-78.1 (e2e) Dragging diagonally right or scrolling the list closes a revealed Archive
 
-WHILE a group's card reveals "Archive", WHEN the user drags right from this card or from the revealed "Archive" past half the revealed width, or swipes right quickly, or scrolls the Groups root screen, the mobile app SHALL close this card and disable "Archive", without tapping "Archive" or opening the group's screen; when the finger starts moving with a horizontal offset greater than the vertical offset, it is a drag right, and the list does not scroll until the finger lifts; when it starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, and once the direction is decided, it does not change until the finger lifts.
+WHILE a group's card reveals "Archive", WHEN the user drags right from this card or from the revealed "Archive" past half the revealed width, or swipes right quickly, or scrolls the Groups root screen, the mobile app SHALL close this card and disable "Archive", without tapping "Archive" or opening the group's screen; when the finger starts moving with a horizontal offset greater than the vertical offset, it is a drag right, and the list does not scroll until the finger lifts; when it starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, and once the direction is decided, it does not change until the finger lifts. Its counterpart for an expense card: ledger's LEDGER-88.1.
 
 #### Scenario: dragging diagonally right and down
 
@@ -2070,7 +2070,7 @@ WHILE a group's card reveals "Archive", WHEN the user drags right from this card
 
 ### Requirement: GROUPS-79.2 (e2e) The list does not scroll while a group's card is dragged left
 
-WHEN the user starts a drag from a group's card that does not reveal "Archive", and the finger starts moving with a horizontal offset greater than the vertical offset, the mobile app SHALL allow vertical drift of the finger, not scroll the list until the finger lifts, reveal "Archive" by GROUPS-47.1 when dragged left, and trigger it by SHELL-69.1 when dragged past the position there; when the finger starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, which does not reveal "Archive", and once the direction is decided, it does not change until the finger lifts.
+WHEN the user starts a drag from a group's card that does not reveal "Archive", and the finger starts moving with a horizontal offset greater than the vertical offset, the mobile app SHALL allow vertical drift of the finger, not scroll the list until the finger lifts, reveal "Archive" by GROUPS-47.1 when dragged left, and trigger it by SHELL-69.1 when dragged past the position there; when the finger starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, which does not reveal "Archive", and once the direction is decided, it does not change until the finger lifts. Its counterpart for an expense card: ledger's LEDGER-89.2.
 
 #### Scenario: dragging diagonally left
 
