@@ -22,7 +22,7 @@ import { today } from './list-period';
 import type { ReceiptSource } from './receipt-scanner';
 import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
 import { ITEM_LIMIT } from './split';
-import type { ExpenseFormEditor } from './use-expense-form';
+import { hasDiscount, type ExpenseFormEditor } from './use-expense-form';
 
 /**
  * Whether a receipt can be scanned for an expense in `currency`: once the phone has said that it
@@ -214,7 +214,7 @@ function fillIn(
   }
   const { givenBy, items: held, discount } = latestForm.current;
   const isEmpty = [
-    discount,
+    hasDiscount(latestForm.current) ? discount : '',
     ...held.flatMap(({ name, amount }) => [name, amount]),
   ].every((text) => !text.trim());
   if (givenBy.items !== 'scan' && !(hasItems && isEmpty)) return;

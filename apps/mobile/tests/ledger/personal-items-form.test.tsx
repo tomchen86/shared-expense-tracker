@@ -1,0 +1,250 @@
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import { act } from '@testing-library/react-native';
+import {
+  formScreen,
+  phoneDatabase,
+  press,
+  resetPhone,
+  watchAlerts,
+} from '../acceptance/ledger-expense-app';
+import {
+  addItem,
+  chooseGroup,
+  chooseWay,
+  discountField,
+  discountText,
+  fillDiscount,
+  itemAmountField,
+  itemCount,
+  itemNameField,
+  itemTexts,
+  removeItem,
+  setSplit,
+} from '../acceptance/ledger-group-expense-app';
+import {
+  SOUP_WITH_VOUCHER,
+  VOUCHER_ITEMS,
+  VOUCHER_RECEIPT,
+  openPersonalForm,
+  showsItems,
+} from '../acceptance/ledger-personal-items-app';
+import { DELI, GROCER, doScan, formShows } from '../acceptance/ledger-scan-app';
+import { letAllGo, resetScanner } from '../acceptance/receipt-scanner-stand-in';
+import {
+  allowWrites,
+  holdWrites,
+  settle,
+} from '../acceptance/shell-appearance-app';
+import { componentsIn } from '../acceptance/shell-tabs-app';
+import type { Database } from '../../src/storage';
+
+// The items on a personal expense's form: cases that the acceptance tests leave open. The
+// receipts are made up.
+
+let mockOpen: () => Promise<Database>;
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: () => mockOpen(),
+}));
+
+jest.mock('../../src/ledger/receipt-scanner', () =>
+  jest.requireActual('../acceptance/receipt-scanner-stand-in'),
+);
+
+// Not virtual, as in the expense form's acceptance tests.
+jest.mock('expo-localization', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('../acceptance/ledger-expense-app')>(
+      '../acceptance/ledger-expense-app',
+    );
+  return {
+    ...jest.requireActual<object>('expo-localization'),
+    getLocales: () => phone().phoneLocales(),
+    getCalendars: () => phone().phoneCalendars(),
+    useLocales: () => phone().phoneLocales(),
+    useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+let directory: string;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  directory = fs.mkdtempSync(path.join(os.tmpdir(), 'personal-items-form-'));
+  mockOpen = async () => phoneDatabase(path.join(directory, 'app.db'));
+  allowWrites();
+  resetPhone();
+  resetScanner();
+  watchAlerts();
+});
+
+afterEach(async () => {
+  letAllGo();
+  await settle();
+  jest.restoreAllMocks();
+  fs.rmSync(directory, { recursive: true, force: true });
+});
+
+const DELI_ITEMS = [
+  ['Soup', '6.50'],
+  ['Rye Bread', '4.00'],
+];
+const GROCER_ITEMS = [
+  ['Olive Oil', '17.00'],
+  ['Pears', '6.00'],
+];
+
+// A key or a press can reach the app late, once it has gone on: it comes from the field or the
+// button as it was drawn before, so the tests keep what that one was given to do and use it later.
+
+/**
+ * What the app gave the button `name` to do, as it is drawn now. Pressing the button itself later
+ * would prove nothing: React Native drops a press on one that is gone or disabled by then.
+ */
+const pressOf = (name: string): (() => void) =>
+  componentsIn(
+    formScreen(),
+    (type) => typeof type === 'function' && type.name === 'Pressable',
+  ).find(({ props }) => props.accessibilityLabel === name)!.props.onPress;
+
+/**
+ * Keeps the fields and buttons of the items as they are drawn now. What it gives back uses each of
+ * them later, and says which ones changed the items or the discount then.
+ */
+function drawnNow() {
+  const keyIn =
+    ({ props: { onChangeText } }: ReturnType<typeof itemNameField>) =>
+    () =>
+      onChangeText('12');
+  const late: [string, () => void][] = [
+    ['Item 1 name', keyIn(itemNameField(1))],
+    ['Item 1 amount', keyIn(itemAmountField(1))],
+    ['Discount', keyIn(discountField()!)],
+    ['Add Item', pressOf('Add Item')],
+    ['Remove item 1', pressOf('Remove item 1')],
+  ];
+  const shown = () => JSON.stringify([itemTexts(), discountText()]);
+  return async () => {
+    const changed: string[] = [];
+    for (const [name, use] of late) {
+      const before = shown();
+      await act(async () => use());
+      await settle();
+      if (shown() !== before) changed.push(name);
+    }
+    return changed;
+  };
+}
+
+test("takes nothing typed or pressed for a receipt's items for the next one's", async () => {
+  await openPersonalForm();
+  await doScan([VOUCHER_RECEIPT]);
+  const field = itemNameField(1);
+  const typeAndPress = drawnNow();
+
+  await doScan([GROCER]);
+  // Compared here: Jest cannot write a field into its report.
+  expect(itemNameField(1) === field).toBe(false);
+
+  expect(await typeAndPress()).toEqual([]);
+  expect(itemTexts()).toEqual(GROCER_ITEMS);
+  expect(discountText()).toBe('');
+  // Nor are they the user's now: another receipt's still take their place.
+  await doScan([DELI]);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+});
+
+test('takes nothing typed or pressed once Add was tapped', async () => {
+  await openPersonalForm();
+  await doScan([VOUCHER_RECEIPT]);
+  const typeAndPress = drawnNow();
+  const writes = holdWrites();
+  await press('Add');
+
+  expect(await typeAndPress()).toEqual([]);
+  await writes.fail();
+  await settle();
+  expect(itemTexts()).toEqual(VOUCHER_ITEMS);
+  expect(discountText()).toBe('2.00');
+});
+
+test('keeps nothing typed in Discount as the last item was removed', async () => {
+  await openPersonalForm();
+  await doScan([SOUP_WITH_VOUCHER]);
+  const { onChangeText } = discountField()!.props;
+  await removeItem(1);
+  expect(showsItems()).toBe(false);
+
+  await act(async () => onChangeText('2.005'));
+  await settle();
+
+  await chooseGroup('Brisbane');
+  await chooseWay('By item');
+  expect(itemCount()).toBe(0);
+  expect(discountField() === null).toBe(true);
+});
+
+// A discount that is left under By item, with no item there
+
+async function openByItem() {
+  await openPersonalForm();
+  await chooseGroup('Brisbane');
+  await chooseWay('By item');
+  await addItem();
+}
+
+async function leaveADiscount() {
+  await openByItem();
+  await fillDiscount('5');
+  await removeItem(1);
+  expect(discountText()).toBe('5');
+}
+
+test("puts a receipt's items in the place of a discount left under By item, for By item as well", async () => {
+  await leaveADiscount();
+  await setSplit(false);
+
+  await doScan([DELI]);
+  await chooseGroup('Brisbane');
+  await chooseWay('By item');
+
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+  expect(discountText()).toBe('');
+});
+
+test("puts the next receipt's items in the place of those that replaced a discount left under By item", async () => {
+  await leaveADiscount();
+  await setSplit(false);
+  await doScan([DELI]);
+  expect(itemTexts()).toEqual(DELI_ITEMS);
+
+  await doScan([GROCER]);
+
+  expect(itemTexts()).toEqual(GROCER_ITEMS);
+});
+
+test("keeps a receipt's items out for a discount left under By item while the group's split is another one", async () => {
+  await leaveADiscount();
+  await chooseWay('Equally');
+
+  await doScan([DELI]);
+  expect(formShows().amount).toBe('10.50');
+  await chooseWay('By item');
+
+  expect(itemCount()).toBe(0);
+  expect(discountText()).toBe('5');
+});
+
+test("keeps a receipt's items out for a discount below an item that is not filled in", async () => {
+  await openByItem();
+  await fillDiscount('1');
+  await setSplit(false);
+
+  await doScan([DELI]);
+
+  expect(formShows().amount).toBe('10.50');
+  expect(itemTexts()).toEqual([['', '']]);
+  expect(discountText()).toBe('1');
+});
