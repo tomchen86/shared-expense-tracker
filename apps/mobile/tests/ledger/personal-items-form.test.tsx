@@ -3,6 +3,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { act } from '@testing-library/react-native';
 import {
+  expectFormClosed,
+  formButton,
   formScreen,
   phoneDatabase,
   press,
@@ -29,6 +31,7 @@ import {
   VOUCHER_RECEIPT,
   openPersonalForm,
   showsItems,
+  storedItems,
 } from '../acceptance/ledger-personal-items-app';
 import { DELI, GROCER, doScan, formShows } from '../acceptance/ledger-scan-app';
 import { letAllGo, resetScanner } from '../acceptance/receipt-scanner-stand-in';
@@ -69,11 +72,13 @@ jest.mock('expo-localization', () => {
 });
 
 let directory: string;
+let file: string;
 
 beforeEach(() => {
   jest.clearAllMocks();
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'personal-items-form-'));
-  mockOpen = async () => phoneDatabase(path.join(directory, 'app.db'));
+  file = path.join(directory, 'app.db');
+  mockOpen = async () => phoneDatabase(file);
   allowWrites();
   resetPhone();
   resetScanner();
@@ -154,6 +159,29 @@ test("takes nothing typed or pressed for a receipt's items for the next one's", 
   // Nor are they the user's now: another receipt's still take their place.
   await doScan([DELI]);
   expect(itemTexts()).toEqual(DELI_ITEMS);
+});
+
+test('saves what was typed just before Add, though React has not drawn it yet', async () => {
+  await openPersonalForm();
+  await doScan([VOUCHER_RECEIPT]);
+  const add = formButton('Add');
+
+  // One act(): on a busy phone the keys and the press can reach React in one batch.
+  await act(async () => {
+    itemNameField(1).props.onChangeText('Broth');
+    discountField()!.props.onChangeText('1');
+    await add.press();
+  });
+  await settle();
+
+  await expectFormClosed();
+  expect(await storedItems(file)).toEqual({
+    items: [
+      ['Broth', 650],
+      ['Rye Bread', 300],
+    ],
+    discounts: [100],
+  });
 });
 
 test('takes nothing typed or pressed once Add was tapped', async () => {
