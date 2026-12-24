@@ -37,8 +37,10 @@ import {
   removeSecureStoreEntry,
   removeWorld,
   resetWorld,
+  secureStoreEntries,
   secureStoreWorks,
   settled,
+  writeSecureStoreEntry,
 } from './sharing-app';
 import {
   fakePhoneAppearance,
@@ -47,7 +49,7 @@ import {
 import { tapTab } from './shell-tabs-app';
 
 // Runs on iOS. An export file that holds shared ledgers, imported on a phone that has
-// the seed of the file's device identity and on one that has not (BACKUP-29.1,
+// the seed of the file's device identity and on one that has not (BACKUP-29.2,
 // ADR-0042). The whole app starts on a phone of its own (backup-app), with the secure
 // store and the random source of sharing-app, as in sharing-device-app.test.tsx. A phone
 // gets its device identity as a feature of the app would give it one, by sending a
@@ -192,7 +194,7 @@ const copyOn = (phone: Phone, groupId: string) =>
 
 const unsentOn = (phone: Phone) => onPhone(phone, listUnsentSyncEvents, true);
 
-test("[BACKUP-29.1] [SYNC-301.1] makes the shared ledgers of another phone's export file read-only copies as the import completes, with their unsent changes kept and no request sent", async () => {
+test("[BACKUP-29.2] [SYNC-301.1] makes the shared ledgers of another phone's export file read-only copies as the import completes, with their unsent changes kept and no request sent", async () => {
   const taylors = await taylorsPhone();
   const { file } = await exportFrom(taylors.phone);
   // Another phone: a secure store of its own.
@@ -219,7 +221,25 @@ test("[BACKUP-29.1] [SYNC-301.1] makes the shared ledgers of another phone's exp
   await close(app);
 });
 
-test('[BACKUP-29.1] leaves the shared ledgers of its own export file as they are on a phone that still has its seed', async () => {
+test('[BACKUP-29.2] makes the shared ledgers of its own export file read-only copies on a phone whose secure store holds something that is no seed for its device', async () => {
+  const taylors = await taylorsPhone();
+  const device = await onPhone(taylors.phone, deviceOf, true);
+  const { file } = await exportFrom(taylors.phone);
+  const seed = secureStoreEntries().find(({ key }) => key.includes(device))!;
+  writeSecureStoreEntry(seed.key, 'not a seed');
+  // The app was installed again: the local data is new, the secure store is as it was.
+  const phone = newPhone();
+  const app = await startOn(phone);
+
+  await importFile(file);
+
+  expect(await copyOn(phone, taylors.brisbane)).toMatchObject({
+    reason: 'lapsed',
+  });
+  await close(app);
+});
+
+test('[BACKUP-29.2] leaves the shared ledgers of its own export file as they are on a phone that still has its seed', async () => {
   const taylors = await taylorsPhone();
   const { file } = await exportFrom(taylors.phone);
   // The app was installed again: the local data is new, the secure store is as it was.
@@ -264,7 +284,7 @@ test('[BACKUP-13.4] gives a phone that installed the app again, and still has it
   });
 });
 
-test('[BACKUP-29.1] keeps the reason of a ledger the file holds as a read-only copy, and makes its other shared ledgers copies for the lapsed authorization', async () => {
+test('[BACKUP-29.2] keeps the reason of a ledger the file holds as a read-only copy, and makes its other shared ledgers copies for the lapsed authorization', async () => {
   const taylors = await taylorsPhone();
   await onPhone(taylors.phone, async (database) => {
     await shareGroup(database, {
@@ -289,7 +309,7 @@ test('[BACKUP-29.1] keeps the reason of a ledger the file holds as a read-only c
   });
 });
 
-test('[BACKUP-29.1] imports, and makes no ledger a copy, while the secure store cannot be read', async () => {
+test('[BACKUP-29.2] imports, and makes no ledger a copy, while the secure store cannot be read', async () => {
   const taylors = await taylorsPhone();
   const { file } = await exportFrom(taylors.phone);
   emptySecureStore();

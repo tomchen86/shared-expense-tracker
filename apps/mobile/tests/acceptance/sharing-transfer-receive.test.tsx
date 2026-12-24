@@ -3005,7 +3005,7 @@ describe('SYNC-370.2', () => {
 
     await importFile(exported.copy);
 
-    // Brisbane is a shared ledger of the file, and of this phone as before (BACKUP-29.1).
+    // Brisbane is a shared ledger of the file, and of this phone as before (BACKUP-29.2).
     expect(connection.state).toBe('closed by the app');
     await msPass(HOUR);
     expect(attemptsOn(brisbane, mine)).toHaveLength(attempts);
