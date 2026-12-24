@@ -50,6 +50,13 @@ test('reveals above the home indicator', async () => {
   expect(scrollTo).toHaveBeenCalledWith({ y: 200 + (900 - (766 - 62)) });
 });
 
+test('takes the status bar off the window’s height alone, not off the end of the sheet', async () => {
+  // Where a sheet at full height ends, measured from its own top.
+  const { scroll, scrollTo } = setup(800 - 62);
+  await revealed(scroll, at(600, 50), at(900, 0));
+  expect(scrollTo).toHaveBeenCalledWith({ y: 200 + (900 - (766 - 62)) });
+});
+
 test('does not move when what appeared ends right above the home indicator', async () => {
   const { scroll, scrollTo } = setup();
   await revealed(scroll, at(300, 50), at(766 - 62, 0));

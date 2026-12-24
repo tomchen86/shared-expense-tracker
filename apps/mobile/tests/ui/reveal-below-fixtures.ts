@@ -21,13 +21,13 @@ export const at = (y: number, height: number) => ({
   } as unknown as ComponentRef<typeof View>,
 });
 
-// A scroll view from y = 100 to 800. Measured from the top of an 800-point window, its visible part
-// ends above the 34-point home indicator, at 766.
-export function setup() {
+// A scroll view from y = 100 to `bottom`, the window's by default. Measured from the top of an
+// 800-point window, its visible part ends above the 34-point home indicator, at 766.
+export function setup(bottom = 800) {
   const scrollTo = jest.fn();
   const scroll = {
     current: {
-      ...at(100, 700).current,
+      ...at(100, bottom - 100).current,
       scrollTo,
     } as unknown as ComponentRef<typeof ScrollView>,
   };
