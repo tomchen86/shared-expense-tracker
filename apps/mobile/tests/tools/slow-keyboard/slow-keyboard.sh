@@ -11,10 +11,11 @@
 # apps/mobile/ios/build/Build/Products/Release-iphonesimulator and `xcrun simctl install` puts there.
 #
 # Then type on the on-screen keyboard without waiting for the field to catch up. "The keyboard
-# stands still" appears here each time; a try without it shows nothing.
+# stands still" appears here each time; a try without it shows nothing. Neither does Maestro's
+# inputText: it lost nothing without modules/typed-keys either.
 #
 # - New Expense: 12.34 into the empty amount. All of it must be there once the keyboard moves again,
-#   and be what Add saves. Without modules/typed-keys only a part is left, such as 134.
+#   and be what Add saves. Without modules/typed-keys only a part is left, such as 1 or 134.
 # - The same with 34 and a delete, with a title, with a name in a group's Members, and with a title
 #   from a Chinese or Japanese keyboard.
 #

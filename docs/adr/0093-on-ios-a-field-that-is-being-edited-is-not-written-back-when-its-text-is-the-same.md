@@ -29,7 +29,7 @@ Other ways considered:
 
 ## Consequences
 
-- In a build with the module, the same typing lost nothing: amounts, titles, an item's amount, names in Members, and what was saved. A title typed with the Zhuyin or the Pinyin keyboard stays whole while it is composed. A tapped suggestion and undo work.
+- In a build with the module, the same typing lost nothing: amounts, titles, an item's amount, names in Members, and what was saved. A title typed with the Zhuyin or the Pinyin keyboard stays whole while it is composed. Autocorrection, a tapped suggestion and undo work.
 - Every `TextInput` of React Native in the app is covered, 18 of them now, and no screen changes. A new one needs nothing. The text fields that iOS itself draws do not go through this code and were not measured: Min and Max of the Amount capsule, the search field in the header, and the name asked for when a filter is saved.
 - An upgrade of React Native checks three things: whether pull request 59197 or another fix is in it, whether the flow `typed-text` passes, and the hand check. Once a release has the fix, the module, its file in `ui/`, the seed's field and the test of the version go. SHELL-115.1, SHELL-116.1 and the tool stay, and the tool shows that the release keeps the keys by itself.
 - Where the app itself changes the text of a field that is being edited, the texts differ, so the field is written, and a key typed at that moment can still be lost. That is so when a pasted control character is removed (SHELL-76.1), and when the name field of Members is emptied for the next name after Return. Pull request 59198 of `react/react-native` is about that.
