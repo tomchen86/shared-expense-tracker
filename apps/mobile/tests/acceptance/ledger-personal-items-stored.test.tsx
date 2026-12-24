@@ -293,7 +293,7 @@ test('[LEDGER-635.1] [LEDGER-638.1] adds an expense with 0 in Discount, with its
   expect(await itemsOnDetails()).toEqual(VOUCHER_LINES.slice(0, 4));
 });
 
-test('[LEDGER-635.1] [LEDGER-636.1] [LEDGER-638.1] keeps the items of two receipts apart, each in its own order, when one of them is changed', async () => {
+test('[LEDGER-635.1] [LEDGER-636.1] [LEDGER-638.1] keeps the items of two receipts apart, each in its own order, when one of them is changed, and gives none to an expense typed by hand', async () => {
   const deliId = await addPersonal(VOUCHER_RECEIPT);
   await openNewExpenseAtRest();
   await doScan([TWELVE_ITEMS]);
@@ -317,6 +317,12 @@ test('[LEDGER-635.1] [LEDGER-636.1] [LEDGER-638.1] keeps the items of two receip
   await openEditExpense(deliId);
   expect(itemTexts()).toEqual(VOUCHER_ITEMS);
   expect(discountText()).toBe('2.00');
+  await press('Cancel');
+  await expectFormClosed();
+  await addExpense({ title: 'Bus', amount: '3' });
+  const bus = (await storedExpenses()).find(({ title }) => title === 'Bus')!;
+  await openEditExpense(bus.id);
+  expect(showsItems()).toBe(false);
 });
 
 test('[LEDGER-635.1] puts the items and the discount of the form in the place of those stored before, and none when there are none', async () => {

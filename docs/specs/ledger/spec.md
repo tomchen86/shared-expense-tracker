@@ -2215,8 +2215,8 @@ WHEN a personal expense is saved (LEDGER-21.2, LEDGER-22.2), the mobile app SHAL
 
 #### Scenario: two receipts
 
-- **WHEN** the voucher receipt is scanned, and Add is tapped; the grocer's with `Salt` 1.00, `Rice` 2.00, `Tofu` 3.00, `Milk` 4.00, `Eggs` 5.00, `Corn` 6.00, `Figs` 7.00, `Soap` 8.00, `Kale` 9.00, `Oats` 10.00, `Plum` 11.00, `Beef` 12.00 and `Total` 78.00 is scanned, and Add is tapped; and on Elm Grocer's Edit Expense, "Item 1 name" is changed to "Sea Salt", and Save is tapped
-- **THEN** Elm Grocer's Edit Expense had these twelve items in this order, and "Discount" was empty, and its details screen has them with "Sea Salt" first; Harbour Deli still has "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00" on its details screen, and only these two items on its Edit Expense
+- **WHEN** the voucher receipt is scanned, and Add is tapped; the grocer's with `Salt` 1.00, `Rice` 2.00, `Tofu` 3.00, `Milk` 4.00, `Eggs` 5.00, `Corn` 6.00, `Figs` 7.00, `Soap` 8.00, `Kale` 9.00, `Oats` 10.00, `Plum` 11.00, `Beef` 12.00 and `Total` 78.00 is scanned, and Add is tapped; and on Elm Grocer's Edit Expense, "Item 1 name" is changed to "Sea Salt", and Save is tapped; then Bus is typed by hand and saved
+- **THEN** Elm Grocer's Edit Expense had these twelve items in this order, and "Discount" was empty, and its details screen has them with "Sea Salt" first; Harbour Deli still has "Soup", "$6.50", "Rye Bread", "$3.00", "Discount" and "-$2.00" on its details screen, and only these two items on its Edit Expense; Bus's Edit Expense has no "ITEMS"
 
 #### Scenario: changed on Edit Expense
 
