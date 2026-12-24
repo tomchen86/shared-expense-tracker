@@ -997,7 +997,7 @@ describe('SYNC-411.4', () => {
     expect(await storeOn(b, 'Dinner')).toEqual(STARBUCKS);
   });
 
-  test('[SYNC-23.5] [SYNC-411.4] a save in Edit Expense that changes the store of an expense that keeps a stamp writes the store into its event and keeps the stamp no more, so the next sync writes no other store event', async () => {
+  test('[SYNC-23.6] [SYNC-411.4] a save in Edit Expense that changes the store of an expense that keeps a stamp writes the store into its event and keeps the stamp no more, so the next sync writes no other store event', async () => {
     const setup = await twoPhones({ expenses: ['Dinner'] });
     const { a, b } = setup;
     // Kept on another phone, whose clock was ahead of this one's: later than the save's

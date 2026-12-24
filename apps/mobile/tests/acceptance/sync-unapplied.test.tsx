@@ -797,7 +797,7 @@ test('[SYNC-352.1] [GROUPS-171.1] dismisses one change and leaves the others: th
 
 // The button in a group's notices
 
-test("[GROUPS-170.3] [GROUPS-177.1] counts the changes that were not applied in a button under your net balance, with the mark's icon and a chevron", async () => {
+test("[GROUPS-170.3] [GROUPS-177.2] counts the changes that were not applied in a button under your net balance, with the mark's icon and a chevron", async () => {
   // Lunch stays in the group, so that its screen shows the period row and a card.
   const { brisbane } = await startWithLunch();
   await addDinner();
@@ -1388,7 +1388,7 @@ test('[LEDGER-230.5] says No note for a note that was cleared', async () => {
 
 // A store an event holds: Changes Not Applied lists its name, or No store (LEDGER-230.5).
 // The events are ones this phone uploaded and every phone refuses for their clock, as
-// its saves that change a store are written (SYNC-23.5).
+// its saves that change a store are written (SYNC-23.6).
 const STARBUCKS = {
   name: 'Starbucks Taipei 101',
   address:

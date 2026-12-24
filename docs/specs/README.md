@@ -76,6 +76,14 @@ For LEDGER-2.1 above:
 - "The remainder is what is left after each share is rounded down to the currency's smallest unit." spells out the response, so it may follow the first sentence.
 - "IF the payer does not share the expense, THEN the API SHALL give the remainder to the first member." has a condition and a response of its own, so it is another requirement.
 
+When requirements share a text or a rule:
+
+- A text that several requirements need, such as an alert's title and message, a list or a limit, is stated in one of them, and the others cite it: "show LEDGER-3.1's alert". Cite it only where all of it holds, its conditions and exceptions included; otherwise also say what differs.
+- A rule that holds whole in two places, on two platforms or for two kinds of data stays two requirements. Each has one line that names the other: "Its counterpart for repayments: LEDGER-4.1." The line only points, so it may stand beside the sentences that spell out the response.
+- Whoever changes one of them checks the other. A citation names a version, so a bump also updates the citation in every requirement that has one.
+
+A scenario still states its results in full, a cited text included.
+
 Name the component ("the API", "the mobile app") instead of "the system" whenever there is more than one. A rule enforced only in the client still lets bad data into the server.
 
 Give every requirement at least one scenario with concrete values: every value the result depends on is given, and the THEN states the result itself (`$85.00`), never a description of it ("the sum of the two expenses"). Scenarios are the first draft of the tests.

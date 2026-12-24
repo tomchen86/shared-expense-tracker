@@ -1117,7 +1117,7 @@ test('[SYNC-479.1] [SYNC-70.1] the final page and the replacement of a checked e
   }
 });
 
-test('[SYNC-479.1] [SYNC-23.5] moves a save from an older form, keeping the version it saw and the already later save based on it', async () => {
+test('[SYNC-479.1] [SYNC-23.6] moves a save from an older form, keeping the version it saw and the already later save based on it', async () => {
   const { a, b, A, brisbane, key, held, replaced } = await windowSeat();
   setClock(a, BETWEEN);
   const [{ id }] = (await ledgerOf(a)).expenses;

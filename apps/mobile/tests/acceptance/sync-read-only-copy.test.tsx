@@ -515,8 +515,8 @@ describe('GROUPS-153.1', () => {
   });
 });
 
-describe('GROUPS-155.5', () => {
-  test('[GROUPS-155.5] says under the title why the group is a read-only copy, with no Restore Group', async () => {
+describe('GROUPS-155.6', () => {
+  test('[GROUPS-155.6] says under the title why the group is a read-only copy, with no Restore Group', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await tapTab('Groups');
@@ -533,7 +533,7 @@ describe('GROUPS-155.5', () => {
     expect(textsOn('Brisbane')).not.toContain(READ_ONLY);
   });
 
-  test('[GROUPS-155.5] [GROUPS-177.1] says why a copy with an expense is read-only under your net balance, above its cards', async () => {
+  test('[GROUPS-155.6] [GROUPS-177.2] says why a copy with an expense is read-only under your net balance, above its cards', async () => {
     await startSynced(GROUPS);
     await withLunch();
 
@@ -553,7 +553,7 @@ describe('GROUPS-155.5', () => {
     ).toBe(true);
   });
 
-  test('[GROUPS-155.5] [SYNC-330.2] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {
+  test('[GROUPS-155.6] [SYNC-330.2] says that another phone took the place of this one, when the API said so as it refused the phone', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsTakenOver();
     await tapTab('Groups');
@@ -570,7 +570,7 @@ describe('GROUPS-155.5', () => {
     expect(textsOn('Brisbane')).not.toContain(NO_MEMBER_BANNER);
   });
 
-  test('[GROUPS-155.5] [SYNC-330.2] says that you moved the group to another phone, above the change that was never sent, when the API said so as it refused the phone', async () => {
+  test('[GROUPS-155.6] [SYNC-330.2] says that you moved the group to another phone, above the change that was never sent, when the API said so as it refused the phone', async () => {
     await startSynced(GROUPS);
     goOffline();
     await showMembers('Brisbane');
@@ -597,7 +597,7 @@ describe('GROUPS-155.5', () => {
     expect((await copyOf('Brisbane'))?.takenOver ?? false).toBe(false);
   });
 
-  test('[GROUPS-155.5] [SYNC-330.2] keeps the banner of a removed phone when the header says anything else, and still says after a restart which phone was taken over and which was moved', async () => {
+  test('[GROUPS-155.6] [SYNC-330.2] keeps the banner of a removed phone when the header says anything else, and still says after a restart which phone was taken over and which was moved', async () => {
     const groups = { ...GROUPS, Osaka: [] };
     let app = await startSynced(groups, ['Brisbane', 'Tokyo', 'Osaka']);
     await thisPhoneIsTakenOver('Brisbane', 'other');
@@ -624,7 +624,7 @@ describe('GROUPS-155.5', () => {
     expect(textsOn('Osaka')).not.toContain(TAKEN_OVER_BANNER);
   });
 
-  test('[GROUPS-155.5] shows no button for the changes that were not applied, which the copy keeps', async () => {
+  test('[GROUPS-155.6] shows no button for the changes that were not applied, which the copy keeps', async () => {
     await startSynced(GROUPS);
     await aChangeWasNotApplied(await groupId('Brisbane'));
     await tapTab('Groups');
@@ -649,7 +649,7 @@ describe('GROUPS-155.5', () => {
     [1, ['Dana']],
     [3, ['Dana', 'Evan', 'Finn']],
   ])(
-    '[GROUPS-155.5] says how many changes were never sent: %s',
+    '[GROUPS-155.6] says how many changes were never sent: %s',
     async (count, added) => {
       await startSynced(GROUPS);
       goOffline();
@@ -673,7 +673,7 @@ describe('GROUPS-155.5', () => {
     },
   );
 
-  test('[GROUPS-155.5] [SYNC-437.3] counts an expense whose way was never sent among the changes never sent', async () => {
+  test('[GROUPS-155.6] [SYNC-437.3] counts an expense whose way was never sent among the changes never sent', async () => {
     await startSynced(GROUPS);
     await withLunch();
     await lunchWayOnlyHere();
@@ -681,7 +681,7 @@ describe('GROUPS-155.5', () => {
 
     await copyIsOpen();
 
-    // The banner comes under your net balance when the copy has an expense (GROUPS-177.1).
+    // The banner comes under your net balance when the copy has an expense (GROUPS-177.2).
     await waitFor(() =>
       expect(textsOn('Brisbane')).toContain(NO_MEMBER_BANNER),
     );
@@ -694,7 +694,7 @@ describe('GROUPS-155.5', () => {
     ]);
   });
 
-  test('[GROUPS-155.5] [SYNC-437.3] adds the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
+  test('[GROUPS-155.6] [SYNC-437.3] adds the pending events and the expenses whose way was never sent, those in the trash too, and leaves out a way already sent', async () => {
     await twoUnsentAndOneSent();
 
     await copyIsOpen();
@@ -711,7 +711,38 @@ describe('GROUPS-155.5', () => {
     ]);
   });
 
-  test('[GROUPS-155.5] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
+  test('[GROUPS-155.6] [SYNC-437.3] does not count an expense split Equally that was sent, whose money carries no split', async () => {
+    await startSynced(GROUPS);
+    await addGroupExpense({
+      group: 'Brisbane',
+      title: 'Dinner',
+      payer: YOU,
+      sharers: [YOU, 'Casey'],
+    });
+    await syncs();
+    const { id } = await expenseTitled('Dinner');
+    expect(
+      await appDatabase().all(
+        'SELECT way FROM expense_splits WHERE expenseId = ?',
+        [id],
+      ),
+    ).toEqual([{ way: 'equally' }]);
+    expect(await unsent()).toEqual([]);
+
+    await copyIsOpen();
+
+    await waitFor(() =>
+      expect(textsOn('Brisbane')).toContain(NO_MEMBER_BANNER),
+    );
+    const texts = textsOn('Brisbane');
+    const banner = texts.indexOf(NO_MEMBER_BANNER);
+    expect(texts.slice(banner, banner + 2)).toEqual([
+      NO_MEMBER_BANNER,
+      DELETE_COPY,
+    ]);
+  });
+
+  test('[GROUPS-155.6] shows the banner of the copy, not the notice of an archived group, on an archived read-only copy', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');

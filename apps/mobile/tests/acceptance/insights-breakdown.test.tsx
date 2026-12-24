@@ -279,7 +279,7 @@ test('[INSIGHTS-61.1] [INSIGHTS-62.1] [INSIGHTS-63.1] multiple selections with o
   expectMenu(['Category', 'Store'], 'Store');
 });
 
-test('[INSIGHTS-40.2] [INSIGHTS-69.1] removing Food & Dining in the capsule leaves October empty until the user steps to September', async () => {
+test('[INSIGHTS-40.3] [INSIGHTS-69.1] removing Food & Dining in the capsule leaves October empty until the user steps to September', async () => {
   await startExpenses();
   await addExpense({
     title: 'Shoes',

@@ -636,7 +636,7 @@ describe('SYNC-75.2', () => {
     expect(textsOn('Brisbane')).toContain('Lunch');
   });
 
-  test('[SYNC-75.2] [GROUPS-177.1] says so under your net balance on a group with an expense, in one place with the notice of an archived group', async () => {
+  test('[SYNC-75.2] [GROUPS-177.2] says so under your net balance on a group with an expense, in one place with the notice of an archived group', async () => {
     await startSynced();
     const brisbane = await groupId('Brisbane');
     otherPhoneUploads(brisbane, await lunchCreated());

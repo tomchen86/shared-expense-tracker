@@ -1078,9 +1078,9 @@ test('[SYNC-391.2] [SYNC-8.3] does not apply a split whose rows add up to more t
   expect(await keptUnits(dinner.id)).toEqual(units);
 });
 
-// SYNC-23.5: a save on this phone of an expense whose money carries another phone's split
+// SYNC-23.6: a save on this phone of an expense whose money carries another phone's split
 
-test('[SYNC-23.5] [SYNC-435.2] a save that changes only who paid writes the money with the items another phone wrote, every row as it was', async () => {
+test('[SYNC-23.6] [SYNC-435.2] a save that changes only who paid writes the money with the items another phone wrote, every row as it was', async () => {
   const { dinner } = await withDinnerItems();
 
   const events = await eventsOf(() =>
@@ -1095,7 +1095,7 @@ test('[SYNC-23.5] [SYNC-435.2] a save that changes only who paid writes the mone
   ]);
 });
 
-test('[SYNC-23.5] a save that changes only the title writes no money, and the record still holds the split', async () => {
+test('[SYNC-23.6] a save that changes only the title writes no money, and the record still holds the split', async () => {
   const { dinner } = await withDinnerItems();
 
   const events = await eventsOf(() =>
@@ -1132,7 +1132,7 @@ async function saveAround(
   });
 }
 
-test("[SYNC-23.5] [SYNC-435.2] a save that changes only who paid writes the form's money, split Equally and so with no split, though a split arrived while the form was open: based on the stamp the money had when it opened", async () => {
+test("[SYNC-23.6] [SYNC-435.2] a save that changes only who paid writes the form's money, split Equally and so with no split, though a split arrived while the form was open: based on the stamp the money had when it opened", async () => {
   const setup = await withDinner();
 
   const events = await saveAround(
@@ -1149,7 +1149,7 @@ test("[SYNC-23.5] [SYNC-435.2] a save that changes only who paid writes the form
   ]);
 });
 
-test('[SYNC-23.5] a save that changes only the title, after a split arrived while the form was open, writes no money and leaves the split in the record', async () => {
+test('[SYNC-23.6] a save that changes only the title, after a split arrived while the form was open, writes no money and leaves the split in the record', async () => {
   const setup = await withDinner();
 
   const events = await saveAround(
@@ -1173,7 +1173,7 @@ test('[SYNC-23.5] a save that changes only the title, after a split arrived whil
   });
 });
 
-test("[SYNC-23.5] a save whose amount and shares differ from the money another phone set while the form was open writes the form's money with no split, though that money has one", async () => {
+test("[SYNC-23.6] a save whose amount and shares differ from the money another phone set while the form was open writes the form's money with no split, though that money has one", async () => {
   const setup = await withDinner();
   const theirs = { ...(await moneyOf(9000)), split: (await splits()).equal };
 

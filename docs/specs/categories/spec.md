@@ -36,7 +36,7 @@ The domain package SHALL provide nine default categories, in this order: Food & 
 
 ### Requirement: CATEGORIES-3.1 A name has 1 to 50 characters
 
-IF a category name, once trimmed, is empty or has more than 50 characters, THEN the domain package SHALL rule the name out, with the reason that the name is empty or that the name is too long respectively.
+IF a category name, once trimmed, is empty or has more than 50 characters, THEN the domain package SHALL rule the name out, with the reason that the name is empty or that the name is too long respectively. Its counterpart in the category form: CATEGORIES-10.1.
 
 #### Scenario: an empty name
 
@@ -224,7 +224,7 @@ The mobile app SHALL give the category form a "Cancel" button, a button that is 
 
 ### Requirement: CATEGORIES-10.1 The name field takes at most 50 characters and cannot be saved blank
 
-The mobile app SHALL let the name field accept at most 50 characters, and disable Add or Save while the name is empty once trimmed.
+The mobile app SHALL let the name field accept at most 50 characters, and disable Add or Save while the name is empty once trimmed. Its counterpart in the domain package: CATEGORIES-3.1.
 
 #### Scenario: no name typed yet
 
