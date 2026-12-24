@@ -13,6 +13,7 @@ import {
 } from 'react-native-screens';
 import { formScrollInsetAdjustment, liquidGlass } from './form-presentation';
 import type { HeaderAction } from './header-actions';
+import { useCoversScreens } from './in-front';
 import type { SheetProps } from './sheet';
 import { SheetLookProvider, useKeyboardFillsSheet } from './sheet-look';
 import { SwipeScrollView } from './swipe-action';
@@ -156,6 +157,7 @@ export function Sheet({
   children,
 }: SheetProps) {
   const id = useId();
+  useCoversScreens(visible);
   const [presented, setPresented] = useState(visible);
   useLayoutEffect(() => {
     if (visible) setPresented(true);

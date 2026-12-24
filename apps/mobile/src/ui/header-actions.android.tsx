@@ -10,7 +10,12 @@ import {
 import { Stack } from 'expo-router';
 import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
-import { screenReaderActions, type HeldAction } from './held-actions';
+import { HintTooltip } from './button-hint.android';
+import {
+  screenReaderActions,
+  type ButtonHint,
+  type HeldAction,
+} from './held-actions';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
@@ -25,6 +30,7 @@ export function ActionButton({
   badge = false,
   held = [],
   onHold,
+  hint,
 }: HeaderAction & {
   icon: AndroidSymbol;
   color: ColorValue;
@@ -33,6 +39,7 @@ export function ActionButton({
   /** What `onHold` offers, which a screen reader has as actions of the button. */
   held?: HeldAction[];
   onHold?: () => void;
+  hint?: ButtonHint;
 }) {
   const colors = useThemeColors();
   const { accessibilityActions, onAccessibilityAction } =
@@ -67,6 +74,7 @@ export function ActionButton({
           <View style={[styles.badge, { backgroundColor: colors.error }]} />
         )}
       </View>
+      {hint && <HintTooltip hint={hint} />}
     </Pressable>
   );
 }

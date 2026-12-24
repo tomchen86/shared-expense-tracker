@@ -16,6 +16,7 @@ import { useTheme } from 'expo-router';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { ActionButton } from './header-actions.android';
 import { formPresentation } from './form-presentation';
+import { useCoversScreens } from './in-front';
 import { nativeStatusBarStyle } from './appearance';
 import { useThemeColors } from './theme';
 import type { ScreenWithSheetProps } from './screen-with-sheet';
@@ -30,6 +31,7 @@ export function ScreenWithSheet({
   const t = useMessages();
 
   const visible = sheet !== null;
+  useCoversScreens(visible);
   const colors = useThemeColors();
   const theme = useTheme();
   const statusBarStyle = nativeStatusBarStyle(useColorScheme());

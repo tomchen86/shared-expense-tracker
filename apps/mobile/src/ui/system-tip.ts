@@ -1,4 +1,6 @@
-import type { View } from 'react-native';
+import type { ComponentRef } from 'react';
+import { requireOptionalNativeModule, type NativeModule } from 'expo';
+import { findNodeHandle, type View } from 'react-native';
 
 /**
  * iOS's own tip (TipKit): one sentence and the system's close button, in a small window whose point
@@ -18,8 +20,23 @@ export interface TipListener {
   closed(): void;
 }
 
+type TipEvent = (event: { tip: number }) => void;
+
+/** The app's own module. It knows each tip by the number that it is shown with. */
+const builtIn = requireOptionalNativeModule<
+  InstanceType<typeof NativeModule<{ touched: TipEvent; closed: TipEvent }>> & {
+    hasTips(): boolean;
+    /** `button` is a view's tag. Rejects when the tip cannot show. */
+    show(tip: number, button: number | null, text: string): Promise<void>;
+    /** Does nothing for a tip that is not there. */
+    hide(tip: number): Promise<void>;
+  }
+>('SystemTip');
+
 /** Whether this phone has tips: they begin with iOS 17. */
-export const hasTips = (): boolean => false;
+export const hasTips = (): boolean => builtIn?.hasTips() ?? false;
+
+let lastTip = 0;
 
 /**
  * Shows `text` in a tip at `button`, the view that holds all that a finger on the button can touch,
@@ -28,11 +45,33 @@ export const hasTips = (): boolean => false;
  * comes down on the button, and when the button is no longer in front.
  */
 export function showTip(
-  button: View,
+  button: ComponentRef<typeof View>,
   text: string,
   listener: TipListener,
 ): () => void {
-  throw new Error(
-    `No module shows "${text}" at ${button} yet, nor tells ${listener}`,
-  );
+  if (!builtIn) throw new Error('This phone has no tips');
+  const module = builtIn;
+  const tip = (lastTip += 1);
+  let isThere = true;
+  const takeAway = () => {
+    if (!isThere) return;
+    isThere = false;
+    for (const each of heard) each.remove();
+    void module.hide(tip);
+  };
+  const close = () => {
+    if (!isThere) return;
+    takeAway();
+    listener.closed();
+  };
+  const heard = [
+    module.addListener('touched', (event) => {
+      if (event.tip === tip) listener.touched();
+    }),
+    module.addListener('closed', (event) => {
+      if (event.tip === tip) close();
+    }),
+  ];
+  module.show(tip, findNodeHandle(button) ?? null, text).catch(close);
+  return takeAway;
 }
