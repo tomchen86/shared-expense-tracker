@@ -61,20 +61,29 @@ export function listed(names: string[]) {
   });
 }
 
-const confirmReplace = (message: string) =>
+/**
+ * Asks whether to replace all the data, for an import or a move. On Android an alert that
+ * shows by itself closes this question, which then counts as "Cancel".
+ */
+export const confirmReplace = (message: string) =>
   new Promise<boolean>((resolve) =>
-    Alert.alert(currentMessage('backup.replaceTitle'), message, [
-      {
-        text: currentMessage('common.cancel'),
-        style: 'cancel',
-        onPress: () => resolve(false),
-      },
-      {
-        text: currentMessage('backup.replace'),
-        style: 'destructive',
-        onPress: () => resolve(true),
-      },
-    ]),
+    Alert.alert(
+      currentMessage('backup.replaceTitle'),
+      message,
+      [
+        {
+          text: currentMessage('common.cancel'),
+          style: 'cancel',
+          onPress: () => resolve(false),
+        },
+        {
+          text: currentMessage('backup.replace'),
+          style: 'destructive',
+          onPress: () => resolve(true),
+        },
+      ],
+      { onDismiss: () => resolve(false) },
+    ),
   );
 
 /** Export Data and Import Data of the Settings root; `busy` while either is in progress. */

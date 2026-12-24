@@ -1,4 +1,5 @@
 import type { Database } from '../storage';
+import { untilInFront } from '../ui/in-front';
 
 // How many times the local data has been replaced, by an import or a transfer, since the
 // app opened it: a sync round that began before a replacement ends without writing the
@@ -48,13 +49,16 @@ export function holdUntilLoaded(database: Database): () => void {
   waiting.set(database, shows);
   return () => {
     waiting.delete(database);
-    for (const show of shows) show();
+    for (const show of shows) onceLoaded(database, show);
   };
 }
 
-/** Runs `show` once the app is as it is after loading: now, unless its data is being replaced. */
+/**
+ * Runs `show`, which shows an alert, once the app is as it is after loading and the user is
+ * in it: at once, unless its data is being replaced or it is in the background.
+ */
 export function onceLoaded(database: Database, show: () => void) {
   const shows = waiting.get(database);
   if (shows) shows.push(show);
-  else show();
+  else void untilInFront().then(show);
 }

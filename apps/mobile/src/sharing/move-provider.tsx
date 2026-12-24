@@ -13,7 +13,7 @@ import {
   isTransferVerificationCode,
   readTransferPairingCode,
 } from '@shared-expense/domain/crypto';
-import { exportedWhen, listed } from '../backup/use-backup';
+import { confirmReplace, exportedWhen, listed } from '../backup/use-backup';
 import { useLocalDatabase, useReloadLocalData } from '../shell';
 import { holdUntilLoaded } from '../sync/replacements';
 import type { LabelKey } from '../ui/i18n';
@@ -123,22 +123,6 @@ export function useMove(): MoveContextValue {
   if (!value) throw new Error('Only inside MoveProvider');
   return value;
 }
-
-const confirmReplace = (message: string) =>
-  new Promise<boolean>((resolve) =>
-    Alert.alert(currentMessage('backup.replaceTitle'), message, [
-      {
-        text: currentMessage('common.cancel'),
-        style: 'cancel',
-        onPress: () => resolve(false),
-      },
-      {
-        text: currentMessage('backup.replace'),
-        style: 'destructive',
-        onPress: () => resolve(true),
-      },
-    ]),
-  );
 
 export function MoveProvider({ children }: { children: ReactNode }) {
   const database = useLocalDatabase();

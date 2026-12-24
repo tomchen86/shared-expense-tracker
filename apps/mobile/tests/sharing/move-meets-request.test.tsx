@@ -1,7 +1,8 @@
-import { ActionSheetIOS, Alert } from 'react-native';
+import { ActionSheetIOS, Alert, type AlertOptions } from 'react-native';
 import { fireEvent, waitFor } from '@testing-library/react-native';
 import {
   alertsShown,
+  chooseFile,
   dataIn,
   exportData,
   importFile,
@@ -56,6 +57,10 @@ import {
   memberApproves,
   memberRemovesThePhone,
 } from '../acceptance/sharing-outcome-app';
+import {
+  comesToForeground,
+  goesToBackground,
+} from '../acceptance/sharing-refresh-app';
 import { apiTakesPushTokens, resetPush } from '../acceptance/sharing-push-app';
 import { startRemovalApi } from '../acceptance/sharing-removal-app';
 import {
@@ -63,6 +68,7 @@ import {
   REPLACE,
   SHOW,
   alertNumber,
+  canPress,
   danaSendsData,
   danasBundle,
   finishes,
@@ -89,7 +95,7 @@ import { startEventApi } from '../acceptance/sync-screens-app';
 // How the screens of the new phone meet a request to join that is under way when all its
 // data is replaced, beyond the acceptance tests of docs/specs/sharing/spec.md: how long a
 // move waits, what Join Group may still do while the move goes on, and what it shows of a
-// join that an import did not end. The phone and the API are those of
+// join that an import did not end; also when the alert about a join shows on Android. The phone and the API are those of
 // sharing-transfer-receive.test.tsx.
 
 /** What an import's last statement, which takes the file off the app's connection, waits for. */
@@ -480,4 +486,126 @@ test('a request that an answer ends shows as declined, with no alert, though an 
   // The import's own question is the one alert since.
   expect(shown).toBe(before + 1);
   expect(alertsShown()).toHaveLength(shown);
+});
+
+/**
+ * Alerts as Android shows them: the next one closes the one that is open, and only that
+ * one's `onDismiss` hears of it.
+ */
+function alertsAsOnAndroid() {
+  let open: AlertOptions | undefined;
+  jest
+    .mocked(Alert.alert)
+    .mockImplementation((_title, _text, _buttons, own) => {
+      const before = open;
+      open = own;
+      before?.onDismiss?.();
+    });
+}
+
+/**
+ * A phone, on Settings, that has asked to join Brisbane. The export file is from before it
+ * had a device identity, so a join that goes on after its import comes to nothing, and the
+ * phone says so.
+ */
+async function asksToJoin() {
+  roomsAre('open');
+  const { phone } = await startNewPhone({ name: 'Sam' });
+  const exported = await exportData();
+  startInviteApi();
+  brisbaneInvites();
+  await openLink(BRISBANE_LINK);
+  await send();
+  await waitFor(() => expect(joinLines()[0]).toBe(WAITING));
+  await closeJoin();
+  await tapTab('Settings');
+  return { phone, exported };
+}
+
+/** A member approves, and the phone waits for the snapshot, which comes with what this resolves with. */
+async function startsToJoin() {
+  memberApproves();
+  const snapshotComes = keepAnswersBack(isSnapshot);
+  await roomTells(CODE_A, REQUESTS);
+  await until(() => received().some(isSnapshot), 'the snapshot');
+  return snapshotComes;
+}
+
+const NOT_JOINED = 'Unable to Join Group';
+
+test('on Android, the alert about a join that closes the question of a second import leaves the data as it is, and Import Data can be pressed again', async () => {
+  alertsAsOnAndroid();
+  const { exported } = await asksToJoin();
+  const snapshotComes = await startsToJoin();
+  await importFile(exported.copy);
+  await tapTab('Settings');
+  const before = alertsShown().length;
+  await chooseFile(exported.copy);
+  expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+
+  await snapshotComes();
+
+  expect((await alertNumber(before + 2))[0]).toBe(NOT_JOINED);
+  await pressAlertButton('OK');
+  await chooseFile(exported.copy);
+  expect((await alertNumber(before + 3))[0]).toBe(REPLACE);
+});
+
+test('on Android, the alert about a join that closes the question of a move ends the move as Cancel does', async () => {
+  alertsAsOnAndroid();
+  const dana = await danasBundle({ shared: { Osaka: ['Taylor', 'Casey'] } });
+  const { phone, exported } = await asksToJoin();
+  const snapshotComes = await startsToJoin();
+  await importFile(exported.copy);
+  await tapTab('Settings');
+  await openMove();
+  await pressInMove(SHOW);
+  await waitFor(() => expect(qrCodes()).toHaveLength(1));
+  const before = alertsShown().length;
+  await danaSendsData(dana);
+  expect((await alertNumber(before + 1))[0]).toBe(REPLACE);
+  expect(canPress(SHOW)).toBe(false);
+
+  await snapshotComes();
+
+  expect((await alertNumber(before + 2))[0]).toBe(NOT_JOINED);
+  await waitFor(() => expect(canPress(SHOW)).toBe(true));
+  expect(finishes()).toEqual([]);
+  expect(groupsOn(phone)).toEqual([]);
+});
+
+test('a phone whose join ends in the background says so once the user is back, and not before', async () => {
+  const { exported } = await asksToJoin();
+  const snapshotComes = await startsToJoin();
+  await importFile(exported.copy);
+  const before = alertsShown().length;
+  await goesToBackground();
+
+  await snapshotComes();
+  await settle();
+
+  expect(alertsShown()).toHaveLength(before);
+  await comesToForeground();
+  expect((await alertNumber(before + 1))[0]).toBe(NOT_JOINED);
+  await goesToBackground();
+  await comesToForeground();
+  expect(alertsShown()).toHaveLength(before + 1);
+});
+
+test('a phone whose move is refused in the background says so once the user is back, and not before', async () => {
+  const { before } = await asksWhetherToReplace(async () => undefined);
+  apiAnswersNext(isFinish, 409, JSON.stringify({ error: 'transfer-stale' }));
+  const refused = keepAnswersBack(isFinish);
+  await pressAlertButton('Replace');
+  await until(() => finishes().length > 0, 'the request that finishes');
+  await goesToBackground();
+
+  await refused();
+  await settle();
+
+  expect(alertsShown()).toHaveLength(before);
+  await comesToForeground();
+  expect((await alertNumber(before + 1))[0]).toBe(
+    "Shared Groups Weren't Moved",
+  );
 });
