@@ -412,7 +412,8 @@ const NO_FILTER = `'{"categories":[],"ledgers":[],"payers":[],"paidByMe":false,"
  * a file edited by hand: Dinner has the note Oat milk, a store, with a short address where the
  * file's expenses have a column for one (LEDGER-485.1), and a split By item whose
  * item Wine is for one of its people, with the left over shared by that one; Brunch is split
- * By percentage; Brisbane's list has an order and no filter; Brisbane has an invite and
+ * By percentage; the personal expense Snack, in the trash, has the item Pie and a discount
+ * (LEDGER-635.1); Brisbane's list has an order and no filter; Brisbane has an invite and
  * another whose card is not uploaded yet; the phone has a device identity and two join
  * requests, one waiting for an answer for a group its invite's card named Tokyo, and one for
  * Osaka for which a choice has to be made again; a category has a chosen icon; and the API
@@ -469,6 +470,20 @@ export function withARowInEachTable(file: string) {
      INSERT INTO expense_split_percentages (expenseId, participant, percentage)
        SELECT expenseId, participant, iif(position = 0, 100, 0) FROM expense_shares
          WHERE expenseId = (SELECT id FROM expenses WHERE title = 'Brunch');
+     INSERT INTO expenses (id, title, amountMinor, currency, date, categoryId, categoryName,
+         categoryColor, spaceId, trashOrder)
+       SELECT 'f4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d', 'Snack', 300, 'USD', '2026-11-16', id, name,
+         color, spaceId, 1 FROM categories
+         WHERE isUncategorized = 1 AND spaceId = (SELECT personalSpaceId FROM local_identity);
+     INSERT INTO expense_payments (expenseId, participant, amountMinor, position)
+       SELECT expenses.id, personalParticipantId, 300, 0 FROM expenses, local_identity WHERE title = 'Snack';
+     INSERT INTO expense_shares (expenseId, participant, amountMinor, position)
+       SELECT expenseId, participant, amountMinor, position FROM expense_payments
+         WHERE expenseId = (SELECT id FROM expenses WHERE title = 'Snack');
+     INSERT INTO personal_expense_items (expenseId, position, name, amountMinor)
+       SELECT id, 1, 'Pie', 350 FROM expenses WHERE title = 'Snack';
+     INSERT INTO personal_expense_discounts (expenseId, discountMinor)
+       SELECT id, 50 FROM expenses WHERE title = 'Snack';
      INSERT INTO sync_uploaded_events (eventId)
        SELECT id FROM sync_outbox WHERE content LIKE '%"type":"repayment"%'`,
   );

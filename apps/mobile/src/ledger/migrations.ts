@@ -222,6 +222,25 @@ export const expenseItemSplitMigration = `
 `;
 
 /**
+ * The items of a personal expense (LEDGER-635.1), which has no split for them to go with
+ * (ADR-0091): in the form's order from 1, each with a name or none and an amount; and the
+ * discount on all of them, with no row when there is none. Without rowids, as the tables before.
+ */
+export const personalExpenseItemsMigration = `
+  CREATE TABLE personal_expense_items (
+    expenseId TEXT NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    name TEXT,
+    amountMinor INTEGER NOT NULL,
+    PRIMARY KEY (expenseId, position)
+  ) WITHOUT ROWID;
+  CREATE TABLE personal_expense_discounts (
+    expenseId TEXT PRIMARY KEY NOT NULL REFERENCES expenses(id) ON DELETE CASCADE,
+    discountMinor INTEGER NOT NULL
+  ) WITHOUT ROWID;
+`;
+
+/**
  * What a phone keeps of a shared ledger's repayment beside its record (SYNC-424.2,
  * GROUPS-175.3), on the repayment itself, so that it goes with it. `ownMoney` is the money of
  * the last event this phone wrote itself that held the repayment's money unit, `ownMoneyStamp`

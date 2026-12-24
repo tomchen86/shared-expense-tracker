@@ -912,7 +912,7 @@ test('[LEDGER-55.5] opens an expense split evenly with Equally', async () => {
   expect(percentageFields()).toEqual([]);
 });
 
-test('[LEDGER-55.5] [LEDGER-59.5] fills 0 in the field of a person whose stored percentage is 0, and takes the field emptied for no change', async () => {
+test('[LEDGER-55.5] [LEDGER-59.6] fills 0 in the field of a person whose stored percentage is 0, and takes the field emptied for no change', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addPercentDinner(['100', '']);
 
@@ -1087,7 +1087,7 @@ test('[LEDGER-287.5] stores only the way chosen: percentages typed before going 
 
 // The way and the percentages are form fields
 
-test('[LEDGER-59.5] enables Save, and asks before discarding, when only the way changes, and not once it is changed back', async () => {
+test('[LEDGER-59.6] enables Save, and asks before discarding, when only the way changes, and not once it is changed back', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -1112,7 +1112,7 @@ test('[LEDGER-59.5] enables Save, and asks before discarding, when only the way 
   expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
-test('[LEDGER-59.5] enables Save when only a percentage changes, and disables it when it is changed back', async () => {
+test('[LEDGER-59.6] enables Save when only a percentage changes, and disables it when it is changed back', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addPercentDinner();
   await openEditExpense(dinner.id);
@@ -1124,7 +1124,7 @@ test('[LEDGER-59.5] enables Save when only a percentage changes, and disables it
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-59.5] counts text that is no percentage as a change, with Save disabled', async () => {
+test('[LEDGER-59.6] counts text that is no percentage as a change, with Save disabled', async () => {
   await startWithGroups(BRISBANE);
   const dinner = await addPercentDinner();
   await openEditExpense(dinner.id);
@@ -1136,7 +1136,7 @@ test('[LEDGER-59.5] counts text that is no percentage as a change, with Save dis
   expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
-test('[LEDGER-59.5] locks Split and the percentage fields while the expense is saved', async () => {
+test('[LEDGER-59.6] locks Split and the percentage fields while the expense is saved', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
