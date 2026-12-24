@@ -86,8 +86,7 @@ export function StoreField({
   const t = useMessages();
 
   const colors = useThemeColors();
-  // The recent stores the open menu lists, whatever a sync brings meanwhile. iOS does not say
-  // that a press outside the menu closed it: there they stay until the next touch on the row.
+  // The recent stores the open menu lists, whatever a sync brings meanwhile.
   const [held, setHeld] = useState<Store[]>();
   const release = () => setHeld(undefined);
   const recent = (held ?? stores).slice(0, 8);

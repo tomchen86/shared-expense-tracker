@@ -7,15 +7,17 @@ import {
   setup,
 } from './reveal-below-fixtures';
 
-// Android tells of the keyboard only once it has moved.
+// Android tells of the keyboard only once it has moved. A form that counts as a sheet is a full
+// screen there, and is measured from the window's top.
 
 jest.mock('expo-router/react-navigation', () => ({
   useHeaderHeight: () => 56,
 }));
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
+  useSafeAreaInsets: () => ({ top: 62, right: 0, bottom: 34, left: 0 }),
 }));
 jest.mock('../../src/ui/form-presentation', () => ({ liquidGlass: false }));
+jest.mock('../../src/ui/in-sheet', () => ({ useInSheet: () => true }));
 
 eachTest();
 

@@ -1291,9 +1291,11 @@ export function useExpenseForm({
   /**
    * Adds a member at the end of the payers, or takes a payer out with what was typed for
    * them; what was typed for the payer left alone goes too (LEDGER-48.3, LEDGER-249.1).
+   * Returns how many payers that leaves, which the next render shows.
    */
   function togglePayer(id: string) {
-    if (savingRef.current || financialLocked) return;
+    if (savingRef.current || financialLocked)
+      return latestForm.current.payers.length;
     update((previous) => {
       const others = previous.payers.filter((payer) => payer.id !== id);
       const payers =
@@ -1305,6 +1307,7 @@ export function useExpenseForm({
         payers: payers.length === 1 ? [{ id: payers[0].id, paid: '' }] : payers,
       };
     });
+    return latestForm.current.payers.length;
   }
 
   function changePaid(id: string, paid: string) {
