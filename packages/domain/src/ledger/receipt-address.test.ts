@@ -19,7 +19,7 @@ const QUAY = '12 Quay St, Northcote VIC 3070, Australia';
 
 test.each([
   ['a range that shares its last number', ['12-14 Quay St'], '10-14 Quay St'],
-  ['a range with a longer dash', ['12\u201314 Quay St'], '14 Quay St'],
+  ['a range with a longer dash', ['12\u201314 Quay St'], '12 Quay St'],
   ['a unit before a range', ['Shop 5/12-14 Quay St'], '3/12 Quay St'],
   ['marks within a name', ["12, O'Neil St. "], '12 O\u2019NEIL STREET'],
   ['letters with accents', ['12 Rosé Ave'], '12 ROSÉ AV'],
@@ -43,6 +43,9 @@ test('reads the first house of all the pages, and of the rows below it only the 
   expect(
     compareReceiptAddress(pages(['12 Quay St'], ['Fernhill Nsw 2999']), QUAY),
   ).toBe('another');
+  expect(
+    compareReceiptAddress(pages(['12 Quay St'], ['1 Harbour Rd']), QUAY),
+  ).toBe('same');
 });
 
 test.each([['call in 62701'], ['Room 5 or 97201'], ['Order AB 12345']])(
