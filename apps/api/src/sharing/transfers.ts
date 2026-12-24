@@ -12,7 +12,7 @@ import type { TransactionSql } from 'postgres';
 import type { Sql } from '../database/connect';
 import { storeLockedGroupEvents, type LockedGroup } from '../sync/groups';
 import { RoomNews } from '../sync/room-news';
-import { forgetDevices, stillJoining } from './removal';
+import { forgetDevices, stillJoining, takeOutAsLeft } from './removal';
 
 // A transfer (ADR-0051): a new device opens it, an old device approves it, naming its
 // groups, and the new device takes the old one's place in every one of them with one
@@ -27,7 +27,7 @@ export type TransferApiRefusal =
 
 // A device's opening of a transfer, its approval of one, and the finish of a transfer it
 // approved take turns on a lock of that device: a device has one transfer open and one
-// approved, and a finish sees the approval it read (SHARING-337.4).
+// approved, and a finish sees the approval it read (SHARING-337.5).
 const TRANSFER_LOCKS = 3;
 /** A lock's number for an ID written in hexadecimal: a device's, or a transfer's. */
 const lockKey = (id: string) => Number.parseInt(id.slice(0, 8), 16) | 0;
@@ -296,9 +296,11 @@ type FinishResult = FinishTransferResponse | TransferApiRefusal;
  * groups it stores the request's events, replaces the device that approved it with the
  * one that opened it and sends this, and marks the group as needing a rotation; it keeps
  * what a repeat of the request is answered with. An approval to join that the device has
- * not finished joining by gives way to the transfer (SHARING-501.1). It deletes the
- * requests to join that the device has in those groups, and has the connections kept for
- * them closed (SHARING-420.1, SHARING-422.1).
+ * not finished joining by gives way to the transfer in those groups (SHARING-501.1), and
+ * in any other group the device is out as if it had left (SHARING-515.1): it has replaced
+ * its data, so it would never finish joining. It deletes the device's requests to join,
+ * in every group, and has the connections kept for them closed (SHARING-420.2,
+ * SHARING-422.2).
  */
 export async function finishTransfer(
   sql: Sql,
@@ -306,7 +308,7 @@ export async function finishTransfer(
   deviceId: string,
   finish: FinishTransferRequest,
   now: () => number,
-  /** Gets the notices of each group it finishes, and what it closes there (SYNC-361.1, SYNC-362.1, SHARING-422.1). */
+  /** Gets the notices of each group it changes, and what it closes there (SYNC-361.1, SYNC-362.1, SYNC-363.1, SHARING-422.2). */
   news: RoomNews,
 ): Promise<FinishResult> {
   // Kept apart until the transaction is done: a refusal that undoes it tells nobody.
@@ -341,12 +343,23 @@ export async function finishTransfer(
 
         const named = await approvedGroups(tx, transferId);
         const cursors = new Map(named.map((g) => [g.group_id, g.cursor]));
-        // Every group of the transfer, locked in one order, so that two finishes and
-        // any other request of one group take turns without waiting on each other.
+        // Every group of the transfer, and every other one where the device has a request
+        // or an approval it may not have finished joining by, locked in one statement and
+        // one order, so that two finishes and any other request of one group take turns
+        // without waiting on each other. What the device has in the others is read again
+        // below: the requests this waited for may have changed it.
+        // ponytail: reads both tables whole, as their keys start with the code; index them
+        // by device if there are ever enough rows for a finish to notice.
         const groups = await tx<(LockedGroup & { id: string })[]>`
           SELECT id, epoch, last_sequence, stored_bytes, rotation_needed FROM groups
-          WHERE id IN (SELECT jsonb_array_elements_text(
-            ${JSON.stringify([...cursors.keys()])}::text::jsonb)::uuid)
+          WHERE id IN (
+            SELECT jsonb_array_elements_text(
+              ${JSON.stringify([...cursors.keys()])}::text::jsonb)::uuid
+            UNION ALL
+            SELECT group_id FROM group_invites WHERE code IN (
+              SELECT code FROM invite_join_requests WHERE device_id = ${deviceId}
+              UNION ALL
+              SELECT code FROM invite_handovers WHERE device_id = ${deviceId}))
           ORDER BY id FOR UPDATE`;
         const [state] = await tx<{ stale: boolean; member: boolean }[]>`
           SELECT ${stale(tx)} AS stale,
@@ -366,16 +379,16 @@ export async function finishTransfer(
         // The device's own request to join one of these groups holds its invite's row
         // from its first statement to its commit. The finish takes that row too, after
         // its groups as an approval to join does: the request is stored before the
-        // delete below reads, or it waits and finds the device a member device
-        // (SHARING-337.4).
-        const entered = tx`SELECT jsonb_array_elements_text(
-          ${JSON.stringify([...cursors.keys()])}::text::jsonb)::uuid`;
+        // delete below reads, or it waits and, in a group of the transfer, finds the
+        // device a member device (SHARING-337.5).
+        const locked = new Map(groups.map((group) => [group.id, group]));
+        const held = tx`SELECT jsonb_array_elements_text(
+          ${JSON.stringify([...locked.keys()])}::text::jsonb)::uuid`;
         await tx`
           SELECT FROM group_invites
-          WHERE group_id = ANY (ARRAY(${entered})) AND card IS NOT NULL
+          WHERE group_id = ANY (ARRAY(${held})) AND card IS NOT NULL
           ORDER BY code FOR UPDATE`;
 
-        const locked = new Map(groups.map((group) => [group.id, group]));
         const answer: FinishTransferResponse = { groups: [] };
         for (const { groupId, events } of finish.groups) {
           const group = locked.get(groupId)!;
@@ -410,13 +423,13 @@ export async function finishTransfer(
           finished.outOfGroup(groupId, transfer.approved_by);
           await finished.ledgerIfNew(tx, groupId, group, stored, deviceId);
         }
-        // The device has no request left in the groups it enters (SHARING-420.1). The
-        // connection it kept for one is closed once this has committed, and nobody is
-        // told of a request (SHARING-422.1).
+        // The device has no request left in any group (SHARING-420.2). The connection it
+        // kept for one is closed once this has committed, and nobody is told of a request
+        // (SHARING-422.2).
         const asked = await tx<{ group_id: string }[]>`
           WITH gone AS (
             DELETE FROM invite_join_requests r USING group_invites i
-            WHERE r.code = i.code AND i.group_id = ANY (ARRAY(${entered}))
+            WHERE r.code = i.code AND i.group_id = ANY (ARRAY(${held}))
               AND r.device_id = ${deviceId}
             RETURNING i.group_id
           )
@@ -424,6 +437,18 @@ export async function finishTransfer(
         for (const { group_id } of asked) {
           finished.closeApplicants(group_id, { deviceId });
         }
+        // The loop above has ended every approval in the groups of the transfer, so what
+        // the device still joins by is in the others (SHARING-515.1).
+        const unjoined = await tx<{ group_id: string }[]>`
+          SELECT m.group_id FROM group_members m
+          WHERE m.device_id = ${deviceId} AND m.group_id = ANY (ARRAY(${held}))
+            AND ${stillJoining(tx)}`;
+        await takeOutAsLeft(
+          tx,
+          unjoined.map(({ group_id }) => group_id),
+          deviceId,
+          finished,
+        );
         await tx`
           WITH removed AS (
             DELETE FROM push_tokens WHERE device_id = ${transfer.approved_by}

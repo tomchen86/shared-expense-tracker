@@ -146,6 +146,34 @@ export async function leaveGroups(
   return emptied.map(({ id }) => id);
 }
 
+/**
+ * Takes the device out of these groups, which the transaction has locked, as its own leave
+ * does, and collects what their rooms are told of it (SYNC-362.1, SYNC-363.1).
+ */
+export async function takeOutAsLeft(
+  tx: TransactionSql,
+  groupIds: readonly string[],
+  deviceId: string,
+  news: RoomNews,
+): Promise<void> {
+  const deleted = await leaveGroups(
+    tx,
+    tx`SELECT id::uuid AS group_id, ${deviceId}::uuid AS device_id
+      FROM jsonb_array_elements_text(${JSON.stringify(groupIds)}::text::jsonb) AS ids (id)`,
+  );
+  for (const groupId of groupIds) {
+    news.closeMember(groupId, deviceId);
+    if (deleted.includes(groupId)) {
+      // The devices that asked learn that the invite is no longer valid.
+      news.toApplicants(groupId, {});
+      news.closeApplicants(groupId, {});
+    } else {
+      // The others sync, and learn that the group needs a new key.
+      await news.toMembers(tx, groupId, 'ledger', deviceId);
+    }
+  }
+}
+
 /** Both rotations and takeovers must name exactly the current devices and the next epoch. */
 export async function checkRotation(
   tx: TransactionSql,
@@ -277,20 +305,9 @@ export function leaveGroup(
       if (!(await lockMemberGroup(tx, groupId, deviceId))) {
         return { error: 'not-a-member' };
       }
-      const deleted = await leaveGroups(
-        tx,
-        tx`SELECT ${groupId}::uuid AS group_id, ${deviceId}::uuid AS device_id`,
-      );
-      news.closeMember(groupId, deviceId);
-      if (deleted.length === 0) {
-        // The others sync, and learn that the group needs a new key.
-        await news.toMembers(tx, groupId, 'ledger', deviceId);
-        await revokeValidInvite(tx, groupId, now(), news);
-      } else {
-        // The devices that asked learn that the invite is no longer valid.
-        news.toApplicants(groupId, {});
-        news.closeApplicants(groupId, {});
-      }
+      await takeOutAsLeft(tx, [groupId], deviceId, news);
+      // A group that was deleted has no invite left to revoke.
+      await revokeValidInvite(tx, groupId, now(), news);
       return { deviceId };
     },
   ) as Promise<LeaveGroupResponse | RemovalRefusal>;
