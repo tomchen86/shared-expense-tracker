@@ -13,6 +13,7 @@ import {
 } from '@testing-library/react-native';
 import {
   componentsIn,
+  isInHint,
   nativeViews,
   navigationBars,
   push,
@@ -443,7 +444,12 @@ export function formBarSides() {
   for (const subview of nativeViews(/^RNSScreenStackHeaderSubview$/, bar)) {
     const side: unknown = subview.props.type;
     if (side === 'left' || side === 'right')
-      sides[side].push(...within(subview).queryAllByRole('button').map(nameOf));
+      sides[side].push(
+        ...within(subview)
+          .queryAllByRole('button')
+          .filter((button) => !isInHint(button))
+          .map(nameOf),
+      );
   }
   return sides;
 }

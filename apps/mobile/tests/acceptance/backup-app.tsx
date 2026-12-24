@@ -954,6 +954,17 @@ export function fromBeforeCategoryIcons(file: string): Promise<string> {
 }
 
 /**
+ * `file` as the version of the app that had the scan setting (SHELL-111.1) and no hints yet
+ * (LEDGER-672.1) would have exported it: the migrations up to the one that adds the setting,
+ * whatever comes after it.
+ */
+export const fromBeforeScanHints = (file: string): Promise<string> =>
+  fromBefore(
+    file,
+    appMigrations.findIndex((sql) => sql.includes('scansReceipts')) + 1,
+  );
+
+/**
  * `file` as the version of the app before a group's members had an order would have
  * exported it: the migrations before the one that makes the members' table again and drops
  * the one that version had, and with it whatever belongs to that table. Each member in

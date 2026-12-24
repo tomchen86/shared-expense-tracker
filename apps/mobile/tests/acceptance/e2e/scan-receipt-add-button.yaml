@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-645.1] Holds + for the three ways to scan, opens New Expense with a tap, and starts the camera’s scan on it from +'
+name: '[LEDGER-645.1] [LEDGER-674.1] Sees the hint of + once, holds + for the three ways to scan, opens New Expense with a tap, and starts the camera’s scan on it from +'
 tags:
   - android
 ---
@@ -26,6 +26,8 @@ tags:
 - tapOn: Scan Receipts
 - tapOn: Expenses
 - waitForAnimationToEnd
+# + says once that it can be held, and the first long press beside the hint already counts.
+- assertVisible: Touch and hold to scan a receipt.
 # Held, + offers the three ways, and opens nothing.
 - longPressOn: Add expense
 - waitForAnimationToEnd
@@ -44,12 +46,29 @@ tags:
     file: common/press-outside.yaml
 - assertVisible: Add expense
 - assertNotVisible: Choose Photo
+- assertNotVisible: Touch and hold to scan a receipt.
 - assertNotVisible: Expense title
 # Tapped, it opens the form at once, with none of the three over it.
 - tapOn: Add expense
 - waitForAnimationToEnd
 - assertVisible: Expense title
 - assertNotVisible: Choose Photo
+# The form's scan button has a hint of its own. It is closed first, so that the press on Cancel is
+# not the one that closes it.
+- assertVisible: Touch and hold to choose a photo or a file.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: OK
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: 3%,50%
+- waitForAnimationToEnd
+- assertNotVisible: Touch and hold to choose a photo or a file.
 - tapOn: Cancel
 - waitForAnimationToEnd
 - assertNotVisible: Expense title

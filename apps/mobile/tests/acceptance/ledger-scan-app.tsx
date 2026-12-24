@@ -24,7 +24,12 @@ import {
 } from './receipt-scanner-stand-in';
 import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
-import { nativeViews, navigationBars, tapTab } from './shell-tabs-app';
+import {
+  isInHint,
+  nativeViews,
+  navigationBars,
+  tapTab,
+} from './shell-tabs-app';
 import { announcements } from './ledger-trash-app';
 import {
   swiftButtons,
@@ -263,7 +268,9 @@ interface Drawn {
 export function rightOfHeader(): Drawn[] {
   const drawn = rightViews().map((subview): Drawn => {
     const [menu] = swiftMenus(subview);
-    const [image] = swiftViews('systemName', subview);
+    const [image] = swiftViews('systemName', subview).filter(
+      (view) => !isInHint(view),
+    );
     return {
       name: menu && swiftLabel(menu),
       icon: menu?.props.systemImage ?? image?.props.systemName,
