@@ -82,7 +82,7 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('[LEDGER-552.2] sends nothing, and leaves the phone with the data and the files it had', async () => {
+test('[LEDGER-552.3] sends nothing, and leaves the phone with the data and the files it had', async () => {
   await writeTaylorsData(phone);
   await startOn(phone);
   const requests = goOffline();
@@ -130,7 +130,7 @@ test('[LEDGER-553.2] opens as usual when what a scan left cannot be deleted', as
   await waitFor(() => expect(scanner.calls).toContain('give back'));
   expect(selectedTab()).toBe('Expenses');
   expect(alertsShown()).toEqual([]);
-  // Nor does it say in the log what it could not delete (LEDGER-552.2).
+  // Nor does it say in the log what it could not delete (LEDGER-552.3).
   const logged = log.flatMap((level) => level.mock.calls).map(String);
   expect(logged.filter((line) => line.includes('Soup'))).toEqual([]);
 });

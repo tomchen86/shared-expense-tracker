@@ -157,7 +157,7 @@ async function untilItEnds(
   currency?: string,
 ): Promise<ReceiptScan> {
   const result = await Promise.race([
-    // The error of a step that failed may quote the receipt, so nobody gets it (LEDGER-552.2).
+    // The error of a step that failed may quote the receipt, so nobody gets it (LEDGER-552.3).
     read(scan, source, onReading, currency).catch(() => notRead('unreadable')),
     new Promise<ReceiptScan>((resolve) => {
       scan.stop = () => resolve(CANCELLED);

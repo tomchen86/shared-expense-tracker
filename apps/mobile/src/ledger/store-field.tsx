@@ -196,17 +196,20 @@ function listedPlace(place: MapPlace, searched: string): Store {
 }
 
 /**
- * The Store sheet (LEDGER-254.1 to LEDGER-257.1): the stores used recently, and for a text
- * typed, those it names, what Apple Maps finds for it on iOS (LEDGER-275.1), and the text
- * itself as a store. On iOS it has one height, the full available one, whatever it lists
- * (LEDGER-420.1). It keeps the recent stores it opened with: only the center of the next
- * search follows a sync (LEDGER-590.1).
+ * The Store sheet (LEDGER-254.2 to LEDGER-257.1): the stores used recently, and for a text
+ * typed, or the one it opens with (LEDGER-663.1), those it names, what Apple Maps finds for it
+ * on iOS (LEDGER-275.1), and the text itself as a store. On iOS it has one height, the full
+ * available one, whatever it lists (LEDGER-420.1). It keeps the recent stores it opened with:
+ * only the center of the next search follows a sync (LEDGER-590.1).
  */
 export function StoreSheet({
+  text,
   recent,
   onPick,
   onCancel,
 }: {
+  /** What its field has at first. */
+  text: string;
   recent: RecentStores;
   onPick: (store: Store) => void;
   onCancel: () => void;
@@ -214,7 +217,7 @@ export function StoreSheet({
   const t = useMessages();
 
   const colors = useThemeColors();
-  const [typed, setTyped] = useState('');
+  const [typed, setTyped] = useState(text);
   const [places, setPlaces] = useState<Store[]>([]);
   const query = typed.trim();
   const [stores] = useState(recent.stores);

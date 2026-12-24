@@ -28,6 +28,7 @@ export function MemberAndStoreRows() {
     <>
       <MembersScreen />
       <StoreSheet
+        text=""
         recent={{
           stores: [
             {

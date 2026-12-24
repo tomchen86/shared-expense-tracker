@@ -55,7 +55,7 @@ import {
 import { allowWrites, settle } from './shell-appearance-app';
 import { invoiceCodes } from './taiwan-invoice-codes';
 
-// What a scan fills in on New Expense (LEDGER-580.1, LEDGER-581.2), and what stays
+// What a scan fills in on New Expense (LEDGER-580.2, LEDGER-581.2), and what stays
 // when the reading is stopped (LEDGER-587.1): the text of made-up receipts
 // goes through the app's own scan and the domain package's readReceipt. So do the codes of made-up
 // Taiwan e-invoices (LEDGER-602.1), through its readInvoice.
@@ -116,7 +116,7 @@ async function openForm() {
   await openNewExpenseAtRest();
 }
 
-test('[LEDGER-580.1] fills in the total, the store and the date, says nothing and saves nothing until Add is tapped', async () => {
+test('[LEDGER-580.2] fills in the total, the store and the date, says nothing and saves nothing until Add is tapped', async () => {
   await openForm();
   expect(formShows()).toEqual(EMPTY);
 
@@ -163,7 +163,7 @@ test.each(
     ['only spaces', { title: '   ', amount: '  ' }, DELI_FILLED],
   ] as const),
 )(
-  '[LEDGER-580.1] keeps what was typed %s: %s',
+  '[LEDGER-580.2] keeps what was typed %s: %s',
   async (when, _, typed, shown) => {
     await openForm();
 
@@ -180,7 +180,7 @@ test.each(
     // Today again is a choice too.
     [['2026-10-28', '2026-10-30']],
   ] as const),
-)('[LEDGER-580.1] keeps the date chosen last %s: %j', async (when, dates) => {
+)('[LEDGER-580.2] keeps the date chosen last %s: %j', async (when, dates) => {
   await openForm();
 
   await scanAround(when, async () => {
@@ -190,7 +190,7 @@ test.each(
   expect(formShows()).toEqual({ ...DELI_FILLED, date: dates.at(-1) });
 });
 
-test('[LEDGER-580.1] keeps the note and the category that the user gave while the receipt is read', async () => {
+test('[LEDGER-580.2] keeps the note and the category that the user gave while the receipt is read', async () => {
   await openForm();
 
   await scanAround('while the receipt is read', () =>
@@ -207,7 +207,7 @@ test('[LEDGER-580.1] keeps the note and the category that the user gave while th
 });
 
 test.each([['31/10/2026'], ['30/10/2026']])(
-  '[LEDGER-580.1] leaves the date at today for a receipt of %s',
+  '[LEDGER-580.2] leaves the date at today for a receipt of %s',
   async (date) => {
     await openForm();
 
@@ -217,7 +217,7 @@ test.each([['31/10/2026'], ['30/10/2026']])(
   },
 );
 
-test('[LEDGER-580.1] fills in as if typed: the category follows the title, and closing asks first', async () => {
+test('[LEDGER-580.2] fills in as if typed: the category follows the title, and closing asks first', async () => {
   await openForm();
   expect(formCategory()).toBe('Food & Dining');
 
@@ -232,7 +232,7 @@ test('[LEDGER-580.1] fills in as if typed: the category follows the title, and c
   expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
 });
 
-test('[LEDGER-580.1] splits the total it fills in between the group’s members', async () => {
+test('[LEDGER-580.2] splits the total it fills in between the group’s members', async () => {
   await startWithGroups({ Brisbane: ['Casey'] });
   await setScanning(true);
   await openNewExpenseIn('Brisbane');
@@ -254,7 +254,7 @@ test('[LEDGER-580.1] splits the total it fills in between the group’s members'
   expect(expense.shares).toHaveLength(2);
 });
 
-test('[LEDGER-580.1] says in Traditional Chinese that the reading has ended', async () => {
+test('[LEDGER-580.2] says in Traditional Chinese that the reading has ended', async () => {
   await openForm();
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
   userChooses([DELI]);

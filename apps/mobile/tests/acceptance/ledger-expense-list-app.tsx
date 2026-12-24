@@ -127,6 +127,33 @@ export function holdReadsInTurn() {
   };
 }
 
+/**
+ * Holds every read that starts from now on and looks for a store by its name alone, as the
+ * category of a scanned store is found (LEDGER-664.1). The reads of the recent stores and of the
+ * expenses, which have a store's address too, run as usual. `held()` counts those still held, and
+ * `release` lets them go on in the order they started, and all later ones run as usual.
+ *
+ * It knows the look-up by the columns in its SQL: one that reads `storeAddress` too is not held,
+ * and the pattern here then has to change with it.
+ */
+export function holdStoreLookups() {
+  const held: (() => void)[] = [];
+  beforeRead = (sql) =>
+    /\bstoreName\b/.test(sql) && !/\bstoreAddress\b/.test(sql)
+      ? new Promise<void>((resolve) => {
+          held.push(resolve);
+        })
+      : Promise.resolve();
+  return {
+    held: () => held.length,
+    release: () =>
+      act(async () => {
+        beforeRead = () => Promise.resolve();
+        for (const go of held.splice(0)) go();
+      }),
+  };
+}
+
 /** Starts the app at `url`, in Taipei on 2026-10-30, as startExpenses does at `/`. */
 export async function startExpensesAt(url: string) {
   jest.useFakeTimers();

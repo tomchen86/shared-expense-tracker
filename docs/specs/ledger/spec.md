@@ -1339,7 +1339,7 @@ WHEN a receipt is to be scanned with the camera and the system's document camera
 
 ### Requirement: LEDGER-551.1 One scan at a time
 
-WHEN another scan is started before the last one has ended, the mobile app SHALL go on with only one of them and say that the other was cancelled, as in LEDGER-547.1. Before something was chosen for the last one, it goes on with that one and opens nothing for the new one. After that it goes on with the new one, whose camera or picker opens once the copies of the last one are gone (LEDGER-552.2), without waiting for its text.
+WHEN another scan is started before the last one has ended, the mobile app SHALL go on with only one of them and say that the other was cancelled, as in LEDGER-547.1. Before something was chosen for the last one, it goes on with that one and opens nothing for the new one. After that it goes on with the new one, whose camera or picker opens once the copies of the last one are gone (LEDGER-552.3), without waiting for its text.
 
 #### Scenario: tapping twice
 
@@ -1351,14 +1351,19 @@ WHEN another scan is started before the last one has ended, the mobile app SHALL
 - **WHEN** a receipt with the pages `Soup 6.50` and `Bread 4.00` is being read, and the user starts another scan and chooses a PDF with the pages `Mug 12.00` and `Total 12.00`
 - **THEN** the first scan was cancelled before the user chooses the PDF, and the second gives `Mug 12.00` and `Total 12.00`
 
-### Requirement: LEDGER-552.2 Nothing of a receipt is sent, kept or logged
+### Requirement: LEDGER-552.3 Nothing of a receipt is sent, kept or logged
 
-The mobile app SHALL read a receipt on the phone and send nothing of it anywhere, write nothing of it to the local data, to a file that stays or to a log, and delete every copy of the pages, the photos and the file it was given before it says how the scan ended, however it ended. The photo or the file itself, which the copy was made of, stays where the user has it. When a copy cannot be deleted, the scan ends in the same way. On Android, the libraries of Google's that scan and recognize report their own use to Google and may ask it for updates of their own, which the app cannot turn off. They report the phone's make, model, hardware, system and language; the app's name and version; an identifier of the installation and, for the document camera, one of the phone; what a library did, in which version and with which settings, how long it took, and error codes; and the number, size and format of the pictures and the size of what was read; but no picture and no text of a receipt.
+The mobile app SHALL read a receipt on the phone and send nothing of it anywhere but the scanned store name, to the search of the map and only when the user has chosen "Search Stores…" after the scan gave that name (LEDGER-663.1), write nothing of it to the local data, to a file that stays or to a log, and delete every copy of the pages, the photos and the file it was given before it says how the scan ended, however it ended. The photo or the file itself, which the copy was made of, stays where the user has it. When a copy cannot be deleted, the scan ends in the same way. On Android, the libraries of Google's that scan and recognize report their own use to Google and may ask it for updates of their own, which the app cannot turn off. They report the phone's make, model, hardware, system and language; the app's name and version; an identifier of the installation and, for the document camera, one of the phone; what a library did, in which version and with which settings, how long it took, and error codes; and the number, size and format of the pictures and the size of what was read; but no picture and no text of a receipt.
 
 #### Scenario: after a scan
 
 - **WHEN** Taylor's phone, with its expenses and groups, scans a photo of `Soup 6.50`
 - **THEN** the scan gives `Soup 6.50`; the app has sent no request, other than what Google's libraries send on Android; the local data and the temporary files are as before, and no copy of the photo is left
+
+#### Scenario: the search of the map
+
+- **WHEN** on iOS, the deli's receipt (LEDGER-580.2) is scanned on New Expense, on a phone without expenses, or with one at the deli on Quay St (LEDGER-661.1); a minute passes, the Store row is tapped, and another minute passes; and then "Search Stores…" is chosen, and a minute passes
+- **THEN** nothing is searched for before "Search Stores…" is chosen; and then only "Harbour Deli" is, once
 
 #### Scenario: a scan that was not read
 
@@ -1581,7 +1586,7 @@ WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mob
 
 #### Scenario: another app
 
-- **WHEN** while the deli's receipt (LEDGER-580.1) is being read, the user goes to another app and comes back, and then its text is read
+- **WHEN** while the deli's receipt (LEDGER-580.2) is being read, the user goes to another app and comes back, and then its text is read
 - **THEN** the row is there after coming back, and then the form is filled in from the receipt
 
 ### Requirement: LEDGER-587.1 Ending a scan from the form
@@ -1595,7 +1600,7 @@ WHEN the user taps "Stop Reading", taps Add and the expense begins to be saved, 
 
 #### Scenario: Stop Reading on a form that is filled in
 
-- **WHEN** the deli's receipt (LEDGER-580.1) has filled in the form, and "Stop Reading" is tapped while the grocer's is being read
+- **WHEN** the deli's receipt (LEDGER-580.2) has filled in the form, and "Stop Reading" is tapped while the grocer's is being read
 - **THEN** the title is still "Harbour Deli", the amount "10.50" and the date `2026-10-14`
 
 #### Scenario: another receipt instead
@@ -1620,7 +1625,7 @@ WHEN the user taps "Stop Reading", taps Add and the expense begins to be saved, 
 
 ### Requirement: LEDGER-588.1 A scan that its screen ends
 
-WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize nothing after the page, or the part of a page (LEDGER-545.1), that it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that step. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed and what was chosen there has been handed over, or cannot be. Until then, also when the picker was closed before the scan was ended, another scan opens nothing and is cancelled, as before something is chosen (LEDGER-551.1). The copies are deleted as LEDGER-552.2 says.
+WHEN the screen that started a scan ends it, the mobile app SHALL open nothing more for it, load and recognize nothing after the page, or the part of a page (LEDGER-545.1), that it is at, and say that the scan was cancelled, as in LEDGER-547.1, without waiting for that step. A question, a camera or a picker of the system's that is open then stays the user's to close: what is chosen there is not read, the screen is not told that it is (LEDGER-542.1), and the scan has ended once it is closed and what was chosen there has been handed over, or cannot be. Until then, also when the picker was closed before the scan was ended, another scan opens nothing and is cancelled, as before something is chosen (LEDGER-551.1). The copies are deleted as LEDGER-552.3 says.
 
 #### Scenario: the first of ten pages
 
@@ -1652,9 +1657,9 @@ WHEN the screen that started a scan ends it, the mobile app SHALL open nothing m
 - **WHEN** a scan is ended while its first page is being read, and another is started right away, for which a photo of `Soup 6.50` is chosen
 - **THEN** the first was cancelled, and the other gives `Soup 6.50`
 
-### Requirement: LEDGER-580.1 What a scan fills in
+### Requirement: LEDGER-580.2 What a scan fills in
 
-WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the store as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when it is not after today (LEDGER-18.1) and the user has not changed the date on this form, not even to another day and back to today. Whether a field is empty is decided once the text was read. What the receipt does not say stays as LEDGER-581.2 leaves it. Then, when no alert shows (LEDGER-582.1), the app asks the screen reader to read "Finished Reading" ("讀取完成") once. It shows no message, and never says that what it read was checked.
+WHEN the text of a receipt was read, the mobile app SHALL read the receipt by LEDGER-500.1 in the form's currency and fill in, as if the user had typed or chosen it, the total as the amount, written as LEDGER-5.2 does, the scanned store name (LEDGER-660.1) as the title, and the date. It fills the amount and the title only when the field is empty after trimming, and the date only when it is not after today (LEDGER-18.1) and the user has not changed the date on this form, not even to another day and back to today. Whether a field is empty is decided when it is filled in. What the receipt does not say stays as LEDGER-581.2 leaves it. Then, when no alert shows (LEDGER-582.1), the app asks the screen reader to read "Finished Reading" ("讀取完成") once. It shows no message, and never says that what it read was checked.
 
 The scenarios from here to LEDGER-583.2 are in USD where they name no other currency, today is `2026-10-30`, and "the deli's receipt" has the store `Harbour Deli`, the date 2026-10-14 and the total 10.50; "the grocer's" has the store `Elm Grocer`, the date 2026-10-20 and the total 23.00.
 
@@ -1686,7 +1691,7 @@ The scenarios from here to LEDGER-583.2 are in USD where they name no other curr
 #### Scenario: as if typed
 
 - **WHEN** after the first launch, a receipt with the store `Netflix` and the total 15.99 is scanned on New Expense, and then Cancel is tapped
-- **THEN** the category button is "Category, Entertainment" (LEDGER-245.1), and "Discard Changes?" shows (LEDGER-24.1)
+- **THEN** the category button is "Category, Entertainment" (LEDGER-245.2), and "Discard Changes?" shows (LEDGER-24.1)
 
 #### Scenario: a group's expense
 
@@ -1695,7 +1700,7 @@ The scenarios from here to LEDGER-583.2 are in USD where they name no other curr
 
 ### Requirement: LEDGER-581.2 Scanning another receipt
 
-WHEN a total, a store, an item, or a date that is not after today was read on a receipt, the mobile app SHALL, before it fills anything in (LEDGER-580.1), put the title, the amount and the date that an earlier scan filled in on this form, and that the user has not typed in or chosen since, back to what they were when the form opened.
+WHEN a total, a store, an item, or a date that is not after today was read on a receipt, the mobile app SHALL, before it fills anything in (LEDGER-580.2), put the title, the amount and the date that an earlier scan filled in on this form, and that the user has not typed in or chosen since, back to what they were when the form opened.
 
 #### Scenario: a receipt without a store
 
@@ -1705,7 +1710,7 @@ WHEN a total, a store, an item, or a date that is not after today was read on a 
 #### Scenario: the category goes with the store
 
 - **WHEN** a receipt with the store `Netflix` is scanned, and then one without a store
-- **THEN** the category is Entertainment, and then again the one from before the first scan (LEDGER-245.1)
+- **THEN** the category is Entertainment, and then again the one from before the first scan (LEDGER-245.2)
 
 #### Scenario: what the user changed in between
 
@@ -1743,9 +1748,9 @@ IF the text of a receipt was read and no total in it (LEDGER-501.1, LEDGER-500.1
 
 ### Requirement: LEDGER-602.1 What an invoice fills in
 
-WHEN a scan ended with an invoice (LEDGER-599.1), the mobile app SHALL do with what it gives as LEDGER-580.1 to LEDGER-582.1 say of what was read in the text of a receipt. An invoice names no store, so the title is as LEDGER-581.2 leaves it.
+WHEN a scan ended with an invoice (LEDGER-599.1), the mobile app SHALL do with what it gives as LEDGER-580.2 to LEDGER-582.1 say of what was read in the text of a receipt. An invoice names no store, so the title is as LEDGER-581.2 leaves it.
 
-In these scenarios the phone region's currency, and so the form's, is TWD unless they say otherwise, and "the invoice" is that of LEDGER-595.1 with the date `1151016`, in a photo that also prints the deli's receipt (LEDGER-580.1).
+In these scenarios the phone region's currency, and so the form's, is TWD unless they say otherwise, and "the invoice" is that of LEDGER-595.1 with the date `1151016`, in a photo that also prints the deli's receipt (LEDGER-580.2).
 
 #### Scenario: an invoice
 
@@ -1772,11 +1777,289 @@ In these scenarios the phone region's currency, and so the form's, is TWD unless
 - **WHEN** the phone region's currency is USD, and the invoice is scanned
 - **THEN** the title is "Harbour Deli", the amount "10.50" and the date `2026-10-14`
 
+### Requirement: LEDGER-660.1 The scanned store name
+
+WHEN a total, a store, an item, or a date that is not after today was read on a receipt or an invoice (LEDGER-581.2, LEDGER-602.1), the mobile app SHALL take the name to show for the store that was read (CATEGORIES-85.1) as this form's scanned store name, in place of the one before, and have none when no store was read. The title that LEDGER-580.2 fills in, the store of LEDGER-661.1 and the text of LEDGER-663.1 go by it, the last two whatever the title is.
+
+In the scenarios from here to LEDGER-666.1, "the deli's receipt" and "the grocer's" (LEDGER-580.2) print `12 Quay St, Northcote VIC 3070` below their store's name, and "a receipt of" another store is the deli's with that store's name in place of `Harbour Deli`. "The deli on Quay St" is the store Harbour Deli with the address "12 Quay St, Northcote VIC 3070, Australia", the short address "12 Quay St, Northcote" and the location latitude -37.770112, longitude 144.998271; "the deli on Mill Rd" is Harbour Deli with the address "8 Mill Rd, Northcote VIC 3070, Australia" and the location latitude -37.765431, longitude 145.001234. "An expense at" a store has that store on its Store row and the title "Lunch".
+
+#### Scenario: a merchant on the list
+
+- **WHEN** on iOS, a receipt of `STARBUCKS NORTHCOTE` is scanned on New Expense, "Search Stores…" is chosen, and 0.35 seconds pass; and Cancel is tapped on the Store sheet, and then Add
+- **THEN** the title is "Starbucks", and so are the text in the Store sheet's field and the only one searched for (LEDGER-663.1); and the expense saved is "Starbucks"
+
+#### Scenario: a store that is not on the list
+
+- **WHEN** a receipt of `HARBOUR DELI` is scanned
+- **THEN** the title is "HARBOUR DELI", and so is the text with which the Store sheet opens (LEDGER-663.1)
+
+### Requirement: LEDGER-661.1 A scan fills in the store used before
+
+WHEN a scan gave a scanned store name (LEDGER-660.1), and the user has chosen neither a store nor "No Store" on this form, the mobile app SHALL, along with what LEDGER-580.2 fills in, put the recent store (LEDGER-253.7) that can be the receipt's on the form when there is exactly one, with its address, short address and location, as if the user had chosen it in the Store menu. A recent store can be the receipt's when its address is the receipt's (LEDGER-662.1), and its store name names the same merchant as the store that was read, or is the same name (LEDGER-521.1) as the scanned store name or as the store's name as the receipt prints it. One of the same name can be it too when it has no address, or when LEDGER-662.1 gives no answer about its address and the store that was read is not of a merchant on the list. Once the address of one is the receipt's, only those whose address is can be. Those of the same name count as one when their addresses are the same letter for letter, or both have none: the first of them in LEDGER-253.7's order. All the recent stores count, not only those that the menu lists. When none or several can be the receipt's, the form has no store, and there is no message about it.
+
+Here and in LEDGER-663.1 and LEDGER-666.1, the user chooses a store in the Store menu or on the Store sheet. The option marked as selected in the menu is no choice, as it leaves the form unchanged (LEDGER-253.7); a store chosen on the Store sheet (LEDGER-254.2) is one, also when it is the store on the form.
+
+#### Scenario: the only one
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned on New Expense, and Add is tapped
+- **THEN** before Add is tapped, the Store row is "Store, Harbour Deli", with "12 Quay St, Northcote VIC 3070, Australia" below it, and there is no message; the store saved has the short address and the location of the deli on Quay St too
+
+#### Scenario: another branch
+
+- **WHEN** the only expense at Harbour Deli is at the deli on Mill Rd, and the deli's receipt is scanned
+- **THEN** the Store row is "Store, None", the title "Harbour Deli", the amount "10.50" and the date `2026-10-14`, and there is no message
+
+#### Scenario: several branches
+
+- **WHEN** there are expenses at the deli on Quay St and, after it, at the deli on Mill Rd, and the deli's receipt is scanned; and the same with one that prints no address
+- **THEN** "12 Quay St, Northcote VIC 3070, Australia" is below the Store row; and the Store row is "Store, None"
+
+#### Scenario: a receipt without an address
+
+- **WHEN** the only expense at Harbour Deli is at the deli on Mill Rd, and the deli's receipt is scanned, but prints no address
+- **THEN** "8 Mill Rd, Northcote VIC 3070, Australia" is below the Store row
+
+#### Scenario: a store with only a store name
+
+- **WHEN** on iOS or Android, there are expenses at a store with only the store name "Harbour Deli" and at the deli on Mill Rd, and the deli's receipt is scanned
+- **THEN** the Store row is "Store, Harbour Deli", with no address below it
+
+#### Scenario: the store at the printed address, and one with only a store name
+
+- **WHEN** there are expenses at the deli on Quay St and, after it, at a store with only the store name "Harbour Deli", and the deli's receipt is scanned
+- **THEN** "12 Quay St, Northcote VIC 3070, Australia" is below the Store row
+
+#### Scenario: the name
+
+- **WHEN** the only expense with a store is at one with only the store name "HARBOUR DELI", or "Harbour Deli Airport", and the deli's receipt is scanned
+- **THEN** the Store row is "Store, HARBOUR DELI", or "Store, None"
+
+#### Scenario: a merchant
+
+- **WHEN** a receipt of `STARBUCKS NORTHCOTE` is scanned, and the only expense with a store is at one with only the store name "Starbucks", or "Starbucks Northcote"; or at Starbucks Quayside, with the address "12 Quay St, Northcote VIC 3070, Australia", with the address "8 Mill Rd, Northcote VIC 3070, Australia", or with only that store name
+- **THEN** the Store row is "Store, Starbucks", or "Store, Starbucks Northcote"; or it is "Store, Starbucks Quayside" with the first address, and "Store, None" with the second and with only the name
+
+#### Scenario: a merchant's receipt without an address
+
+- **WHEN** the only expense with a store is at Starbucks, with the address "8 Mill Rd, Northcote VIC 3070, Australia", and a receipt of `STARBUCKS NORTHCOTE` is scanned, but prints no address
+- **THEN** the Store row is "Store, None"
+
+#### Scenario: one store in two places of the list
+
+- **WHEN** there are expenses at the deli on Quay St and, after it, at one that differs from it only in the location, latitude -37.7702, longitude 144.9984, and the deli's receipt is scanned, and Add is tapped; or at a store with only the store name "Harbour Deli" and, after it, at one with only "HARBOUR DELI", and the deli's receipt is scanned
+- **THEN** the store saved has the location latitude -37.7702, longitude 144.9984; or the Store row is "Store, HARBOUR DELI"
+
+#### Scenario: a store that the menu does not list
+
+- **WHEN** there is an expense at the deli on Quay St, and after it 8 at the stores Shop 1 to Shop 8, and the deli's receipt is scanned
+- **THEN** the Store row is "Store, Harbour Deli"
+
+#### Scenario: what the user chose
+
+- **WHEN** there is an expense at the deli on Quay St, and before the deli's receipt is scanned or while it is being read, "Night market stall" is chosen on the Store sheet, and then nothing, or "No Store"
+- **THEN** the Store row is "Store, Night market stall", or "Store, None"
+
+### Requirement: LEDGER-662.1 Whether an address is the one that a receipt prints
+
+WHEN it is given a receipt's lines of text, page by page (LEDGER-500.1), and a store's address, the domain package SHALL answer that the address is another when the receipt and it have different house numbers, streets or postcodes, and otherwise that it is the receipt's when they have the same house number and street, and nothing in every other case. A house number and its street are a number, with a letter behind it or not, one to four words, and the first of `St`, `Street`, `Rd`, `Road`, `Ave`, `Av`, `Avenue`, `Dr`, `Drive`, `Ln`, `Lane`, `Hwy`, `Highway`, `Blvd`, `Boulevard`, `Pde`, `Parade`, `Tce`, `Terrace`, `Pl`, `Place`, `Ct`, `Court`, `Cres`, `Crescent`, `Cct`, `Circuit`, `Sq`, `Square` and `Way` behind them; an ordinal with its number (`34th`) is a word too. A postcode is the four digits behind an Australian state (`VIC 3070`) or the five behind the two capital letters of one of the United States (`IL 62701`). The receipt has the first house number with a street from its top down, and the postcode on that row or the next one; when it prints no such number, it has the first postcode. An address has the first of each in it. Capitals, punctuation, and whether that last word is written in full make no difference. A unit in front of the house number does not count (`5/12 Quay St`), and a range (`12-14 Quay St`) is the same number as each of its two ends, and as a range that shares one. A number behind `Section`, `Sec`, `Lane` or `Alley` is no house number, and what prints it (`No. 68, Section 5, Xinyi Road`) has no street.
+
+#### Scenario: the receipt's
+
+- **WHEN** a receipt prints, on one row or on two, what is in the first column, and the address is what is in the second
+- **THEN** the answer is that it is the receipt's
+
+| The receipt | The address |
+| --- | --- |
+| `12 Quay St, Northcote VIC 3070` | "12 Quay St, Northcote VIC 3070, Australia" |
+| `12 QUAY STREET`, `NORTHCOTE VIC 3070` | "12 Quay St, Northcote VIC 3070, Australia" |
+| `12 Quay St.` | "12 Quay Street, Northcote VIC 3070, Australia" |
+| `45 QUAY ST MARKET SQUARE NORTHCOTE VIC 3070` | "45 Quay St, Northcote VIC 3070, Australia" |
+| `Shop 5, 12 Quay St, Northcote VIC 3070` | "5/12 Quay St, Northcote VIC 3070, Australia" |
+| `12-14 Quay St, Northcote VIC 3070` | "12 Quay St, Northcote VIC 3070, Australia", "14 Quay St, Northcote VIC 3070, Australia", and "12-16 Quay St, Northcote VIC 3070, Australia" |
+| `123 MAIN ST`, `SPRINGFIELD, IL 62701` | "123 Main St, Springfield, IL 62701, United States" |
+| `123 MAIN ST`, `STORE NO 12345` | "123 Main St, Springfield, IL 62701, United States" |
+| `No. 11, Songshou Road, Xinyi District` | "No. 11, Songshou Road, Xinyi District, Taipei City, Taiwan 110" |
+
+#### Scenario: another
+
+- **WHEN** a receipt prints, on one row or on two, what is in the first column, and the address is what is in the second
+- **THEN** the answer is that it is another
+
+| The receipt | The address |
+| --- | --- |
+| `12 Quay St, Northcote VIC 3070` | "14 Quay St, Northcote VIC 3070, Australia" |
+| `12 Quay St, Northcote VIC 3070` | "12A Quay St, Northcote VIC 3070, Australia" |
+| `12 Quay St, Northcote VIC 3070` | "12 Mill St, Northcote VIC 3070, Australia" |
+| `12 Quay St, Northcote VIC 3070` | "12 Quay Rd, Northcote VIC 3070, Australia" |
+| `12 ST KILDA RD`, `NORTHCOTE VIC 3070` | "12 St Georges Rd, Northcote VIC 3070, Australia" |
+| `300 W 34TH ST`, `NEW YORK, NY 10001` | "200 W 34th St, New York, NY 10001, United States" |
+| `12 Quay St, Northcote VIC 3070` | "12 Quay St, Fernhill NSW 2999, Australia" |
+| `12 Quay St`, `Northcote VIC 3070` | "12 Quay St, Fernhill NSW 2999, Australia" |
+| `Cnr Quay St & Mill Rd, Northcote VIC 3070` | "12 Quay St, Fernhill NSW 2999, Australia" |
+
+#### Scenario: no answer
+
+- **WHEN** a receipt prints `Cnr Quay St & Mill Rd, Northcote VIC 3070`, or no address, and the address is "12 Quay St, Northcote VIC 3070, Australia"; or it prints `12 Quay St, Northcote VIC 3070`, and the address is "Quayside Centre, Northcote"; or it prints `No. 68, Section 5, Xinyi Road, Xinyi District`, and the address is "No. 133, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"; or `No. 3, Lane 12, Songshan Road`, and it is "No. 8, Lane 12, Songshan Road, Xinyi District, Taipei City, Taiwan 110"
+- **THEN** there is no answer each time
+
+#### Scenario: a head office's address at the foot
+
+- **WHEN** a receipt prints `12 Quay St, Northcote` below its store's name, and `Head office: 1 Harbour Rd, Fernhill NSW 2999` at its foot, and the address is "12 Quay St, Northcote VIC 3070, Australia", or "1 Harbour Rd, Fernhill NSW 2999, Australia"
+- **THEN** it is the receipt's, or another
+
+### Requirement: LEDGER-663.1 Search Stores opens with the scanned store name
+
+WHEN the user chooses "Search Stores…" in the Store menu, the form has a scanned store name (LEDGER-660.1), and the user has chosen neither a store nor "No Store" (LEDGER-661.1) since the scan gave it, the mobile app SHALL open the Store sheet with that name in its field, as if the user had typed it there: what is listed, Done, the return key and the search of the map are as for a text typed (LEDGER-254.2 to LEDGER-257.1, LEDGER-275.1). It does so also when the scan filled in a store (LEDGER-661.1). When Store is closed without choosing a store, what was typed over the name is not kept, and the name is there again the next time. What the user chose before the scan gave the name, while it was reading too, does not count. A Store sheet that is open when a scan ends stays as it is, with its field, what it lists and its search.
+
+#### Scenario: a store not used before
+
+- **WHEN** on iOS there are no expenses, the deli's receipt is scanned, and "Search Stores…" is chosen; 0.35 seconds pass, and the map finds nothing; and Done is tapped, or the return key pressed
+- **THEN** the field has "Harbour Deli" and focus, Done can be tapped, "Harbour Deli" was searched for once, and only "Use “Harbour Deli”" is listed; and then the Store row is "Store, Harbour Deli", with no address below it
+
+#### Scenario: on Android
+
+- **WHEN** on Android there are no expenses, the deli's receipt is scanned, "Search Stores…" is chosen, and 1 second passes
+- **THEN** the field has "Harbour Deli", only "Use “Harbour Deli”" is listed, and no network request is sent
+
+#### Scenario: another branch than the one filled in
+
+- **WHEN** there is an expense at the deli on Quay St, "Coffee" is typed as the title, the deli's receipt is scanned, and "Search Stores…" is chosen
+- **THEN** the field has "Harbour Deli", and the first row is "Harbour Deli, 12 Quay St, Northcote VIC 3070, Australia"
+
+#### Scenario: canceled
+
+- **WHEN** the deli's receipt is scanned, "Search Stores…" is chosen, "Elm" is typed over the name, and Cancel is tapped; and "Search Stores…" is chosen again
+- **THEN** the Store row is "Store, None"; and the field has "Harbour Deli"
+
+#### Scenario: after a choice
+
+- **WHEN** there is an expense at the deli on Quay St, and the deli's receipt is scanned; then "No Store" is chosen, or "Night market stall" is typed on the Store sheet and Done tapped; and "Search Stores…" is chosen, and canceled; and then the grocer's receipt is scanned, and "Search Stores…" is chosen
+- **THEN** the field is empty; and then it has "Elm Grocer"
+
+#### Scenario: a choice before the scan gave the name
+
+- **WHEN** there is an expense at the deli on Quay St, and while the deli's receipt is being read, "Night market stall" is chosen on the Store sheet, and then nothing, or "No Store"; and once it was read, "Search Stores…" is chosen
+- **THEN** the field has "Harbour Deli" both times
+
+#### Scenario: choosing the store that is on the form
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, and the deli on Quay St is chosen in the Store menu, where it is marked as selected, or in the list of the Store sheet; and "Search Stores…" is chosen
+- **THEN** the field has "Harbour Deli" after the menu, and is empty after the list
+
+#### Scenario: a Store sheet that is open when the scan ends
+
+- **WHEN** on iOS, there are expenses at the deli on Quay St and, after it, at a store with only the store name "Elm Grocer"; "Search Stores…" is chosen while the deli's receipt is being read, the reading ends, and a minute passes; and Cancel is tapped, and "Search Stores…" chosen again; and the same with the grocer's receipt, after the deli's was scanned
+- **THEN** the field is empty, both stores are listed, and nothing is searched for; and then the field has "Harbour Deli"; and with the grocer's receipt the field has "Harbour Deli", the only text searched for, and then "Elm Grocer"
+
+#### Scenario: another receipt without a store
+
+- **WHEN** the deli's receipt is scanned, then one with the date and the total but no store, or an invoice (LEDGER-602.1), and "Search Stores…" is chosen
+- **THEN** the field is empty
+
+### Requirement: LEDGER-664.1 The category of the scanned store
+
+WHILE New Expense's category still follows the title (LEDGER-245.2, LEDGER-246.1) and the form has a scanned store name (LEDGER-660.1), the mobile app SHALL give the form the category that LEDGER-520.1 to LEDGER-525.1 answer for the store that was read, by its name as the receipt prints it, in the form's space, whatever the title is or becomes. When they answer none, or the stored expenses cannot be read, the title decides it (LEDGER-245.2), and there is no message. After a scan the category comes along with what LEDGER-580.2 fills in; when the form's space changes, they are asked again. The scan has not ended before the answer is there, and what the user does until then comes before what the scan fills in: a title or an amount typed meanwhile stays (LEDGER-580.2), and so does a category chosen meanwhile (LEDGER-246.1); and once "Stop Reading" is tapped, the form is closed or the expense begins to be saved, nothing is filled in (LEDGER-587.1).
+
+In the scenarios here and in LEDGER-665.1, the form opens with Food & Dining.
+
+#### Scenario: the category of the last expense there
+
+- **WHEN** there is a personal expense at a store with only the store name "Harbour Deli", in Shopping, and the deli's receipt is scanned; and then the title is changed to "Netflix"
+- **THEN** the category button is "Category, Shopping" both times
+
+#### Scenario: before the merchant list
+
+- **WHEN** there is a personal expense "Netflix" in Shopping, and a receipt of `Netflix` is scanned
+- **THEN** the category button is "Category, Shopping"
+
+#### Scenario: a merchant's name as the receipt prints it
+
+- **WHEN** there is a personal expense "Starbucks Northcote" in Shopping, without a store, and a receipt of `STARBUCKS NORTHCOTE` is scanned
+- **THEN** the title is "Starbucks", and the category button is "Category, Shopping"
+
+#### Scenario: a title that the user typed
+
+- **WHEN** there are no expenses, "Netflix" is typed as the title, and the deli's receipt is scanned, and then a receipt of `Zara Northcote`
+- **THEN** the category button is "Category, Entertainment", and then "Category, Shopping", with the title "Netflix" both times
+
+#### Scenario: a category that the user chose
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, and Travel is chosen before the deli's receipt is scanned, or while the category of its store is being looked up
+- **THEN** the category button is "Category, Travel", the title "Harbour Deli" and the amount "10.50"
+
+#### Scenario: a title and an amount typed meanwhile
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, and the title "Lunch" and the amount "12" are typed while the category for the deli's receipt is being looked up
+- **THEN** both stay, with the date `2026-10-14` and "Category, Shopping"
+
+#### Scenario: the space changes
+
+- **WHEN** there is an expense at Harbour Deli in the personal space in Shopping, and one in Brisbane in Travel; the deli's receipt is scanned, the switch is turned on and Brisbane is selected, and then the switch is turned off
+- **THEN** the category button is "Category, Shopping", then "Category, Travel", then "Category, Shopping"
+
+#### Scenario: the space changes while the category is being looked up
+
+- **WHEN** there are expenses at Harbour Deli, a personal one in Shopping and one of Brisbane's in Travel, and Brisbane is selected while the category for the deli's receipt is being looked up in the personal space; or the only one is one of Brisbane's in "Flights", which no other space has, the deli's receipt is scanned, Brisbane is selected, and then Tokyo, before the answer for Brisbane is there
+- **THEN** the category button is "Category, Travel", Brisbane's; or it is "Category, Food & Dining", Tokyo's
+
+#### Scenario: another receipt
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, the deli's receipt is scanned, and then the grocer's, an invoice, or a text of which nothing is read
+- **THEN** the category button is "Category, Food & Dining" after the grocer's and after the invoice, and still "Category, Shopping" after the last
+
+#### Scenario: expenses that cannot be read
+
+- **WHEN** there is a personal expense at Harbour Deli in Shopping, and the deli's receipt is scanned while the stored expenses cannot be read
+- **THEN** the category button is "Category, Food & Dining", the title "Harbour Deli", the amount "10.50" and the date `2026-10-14`, and there is no message
+
+#### Scenario: saved or closed meanwhile
+
+- **WHEN** while the category for the deli's receipt is being looked up, Add is tapped on a form with "Coffee run" and "8.75", or the form is closed with Cancel and New Expense is opened again; or "Stop Reading" is tapped
+- **THEN** the expense saved is "Coffee run", 875 USD, `2026-10-30`, in Food & Dining; or the new form is empty with today's date; or the form is as it was; and there is no message
+
+### Requirement: LEDGER-665.1 Tells the screen reader which category a scan gave
+
+WHEN a scan changes the category on the form to another one (LEDGER-664.1, LEDGER-245.2), the mobile app SHALL ask the screen reader to read LEDGER-247.1's sentence once, for the category the form then has, before "Finished Reading" (LEDGER-580.2). When the category is the one from before the scan, it is not read; nor is it when the form's space changes.
+
+#### Scenario: another category
+
+- **WHEN** there is a personal expense "Netflix" in Shopping, and a receipt of `Netflix` is scanned; and then the deli's
+- **THEN** the screen reader reads "Category set to Shopping" and then "Finished Reading", and nothing about Entertainment; and then "Category set to Food & Dining" and "Finished Reading"
+
+#### Scenario: the same category, and another space
+
+- **WHEN** there are expenses at Harbour Deli, a personal one in Food & Dining and one of Brisbane's in Travel, the deli's receipt is scanned, and Brisbane is selected
+- **THEN** the category button is "Category, Food & Dining" and then "Category, Travel", and the screen reader reads nothing that starts with "Category set to"
+
+### Requirement: LEDGER-666.1 The store of an earlier receipt makes way for another's
+
+WHEN a scan gave something as LEDGER-660.1 says, the mobile app SHALL, before LEDGER-661.1, take off the form the store that an earlier scan put on it, unless the user has chosen a store or "No Store" (LEDGER-661.1) since it was put on.
+
+#### Scenario: another receipt
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, and then the grocer's, a receipt without a store, or an invoice (LEDGER-602.1); or there is one at a store with only the store name "Elm Grocer" too, and then the grocer's is scanned
+- **THEN** the Store row is "Store, None", with no address below it; or it is "Store, Elm Grocer"
+
+#### Scenario: a store the user chose since
+
+- **WHEN** there are expenses at the deli on Mill Rd and, after it, at the deli on Quay St, the deli's receipt is scanned, the deli on Mill Rd is chosen in the Store menu, and the grocer's receipt is scanned
+- **THEN** "8 Mill Rd, Northcote VIC 3070, Australia" is still below the Store row, and the title is "Elm Grocer"
+
+#### Scenario: the store on the form chosen again
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, the deli on Quay St is chosen in the Store menu, where it is marked as selected, or in the list of the Store sheet, and the grocer's receipt is scanned
+- **THEN** the Store row is "Store, None" after the menu; and after the list, "12 Quay St, Northcote VIC 3070, Australia" is still below it
+
+#### Scenario: nothing read
+
+- **WHEN** there is an expense at the deli on Quay St, the deli's receipt is scanned, and then a second scan is canceled, or gives a text of which nothing is read
+- **THEN** the Store row is still "Store, Harbour Deli"
+
 ### Requirement: LEDGER-615.1 A scan puts the receipt's items on the form
 
-WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.2), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.1 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.2), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none; the items show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
+WHEN a scan gave items, those of a receipt (LEDGER-500.1) or of an invoice (LEDGER-597.2), and the form has none of the user's, the mobile app SHALL, along with what LEDGER-580.2 fills in, put them on the form in their order, in place of the items it has, as if the user had typed them: each with its name, and its amount written as LEDGER-5.2 does, for every person sharing, and with an empty field for what was not read. The discount field gets the sum of the adjustments below 0 (LEDGER-515.1, LEDGER-598.2), without the minus sign and written in the same way, and is empty when there is none; an adjustment above 0, such as tax or a tip, has no row, so it is in the Left over. The form has items of the user's when, after trimming, a name field, an amount field or the discount field is not empty: then the items and the discount all stay as they are. Of more than 100 items, the first 100 come in (LEDGER-303.1). The split stays what it is, also when there is none; the items show once By item is selected (LEDGER-282.3), and the app says nothing of them before that. No field gets focus.
 
-In the scenarios from here to LEDGER-618.1, the deli's receipt and the grocer's (LEDGER-580.1) print the items `Soup` 6.50 and `Rye Bread` 4.00, and `Olive Oil` 17.00 and `Pears` 6.00, "the deli's with" other rows prints those in place of its items and its total, Brisbane has Taylor, Casey and Blake, and "in Brisbane, By item" is to turn on "Split with others", select Brisbane and set the split to By item.
+In the scenarios from here to LEDGER-618.1, the deli's receipt and the grocer's (LEDGER-580.2) print the items `Soup` 6.50 and `Rye Bread` 4.00, and `Olive Oil` 17.00 and `Pears` 6.00, "the deli's with" other rows prints those in place of its items and its total, Brisbane has Taylor, Casey and Blake, and "in Brisbane, By item" is to turn on "Split with others", select Brisbane and set the split to By item.
 
 #### Scenario: the group chosen after the scan
 
@@ -2136,7 +2419,7 @@ WHEN the user chooses one of the three on a + button, the mobile app SHALL open 
 
 #### Scenario: a group
 
-- **WHEN** today is `2026-10-30`, the phone region's currency is USD, and "Choose File" is chosen on Brisbane's screen, and then the deli's receipt (LEDGER-580.1)
+- **WHEN** today is `2026-10-30`, the phone region's currency is USD, and "Choose File" is chosen on Brisbane's screen, and then the deli's receipt (LEDGER-580.2)
 - **THEN** New Expense has "Group, Brisbane", "Harbour Deli", "10.50" and `2026-10-14`
 
 #### Scenario: a phone without a document camera
@@ -4790,7 +5073,7 @@ WHEN the user selects in Select Group a group other than the one on the form, in
 
 ### Requirement: LEDGER-51.2 Changing the category when the form's space changes
 
-WHEN the form's space changes, the mobile app SHALL change the category on the form to the unarchived category in the new space with the same name as it (CATEGORIES-4.1), or to the new space's Uncategorized when the new space has no such category; while the category still follows the title (LEDGER-245.1), what is changed this way is the category for when the title matches no merchant, and the category on the form is then decided again in the new space by LEDGER-245.1.
+WHEN the form's space changes, the mobile app SHALL change the category on the form to the unarchived category in the new space with the same name as it (CATEGORIES-4.1), or to the new space's Uncategorized when the new space has no such category; while the category still follows the title (LEDGER-245.2), what is changed this way is the category for when the title matches no merchant, and the category on the form is then decided again in the new space by LEDGER-245.2.
 
 #### Scenario: the category came from the title, and the new space does not have it
 
@@ -12090,9 +12373,9 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 - **WHEN** the name is "Taylor", today is `2026-10-30`, and Brisbane is a shared ledger; Dinner, dated today and shared by Taylor, is added in Brisbane with no network, and the app is relaunched
 - **THEN** on the expense list and on Brisbane's screen, Dinner's card still has the clock
 
-### Requirement: LEDGER-245.1 New Expense's category follows the title
+### Requirement: LEDGER-245.2 New Expense's category follows the title
 
-WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
+WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL, unless a scanned store gives the category (LEDGER-664.1), decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
 
 #### Scenario: matching a merchant
 
@@ -12205,7 +12488,7 @@ WHEN the user chooses a category on New Expense's category list other than the o
 
 ### Requirement: LEDGER-247.1 Tells the screen reader when the category changes with the title
 
-WHEN the category on the form changes to another category because the title changed (LEDGER-245.1), the mobile app SHALL ask the screen reader to read "Category set to <category name>", the same when it changes back to the category for when the title matches no merchant; when the title changes and the category does not, nothing is read.
+WHEN the category on the form changes to another category because the title changed (LEDGER-245.2), the mobile app SHALL ask the screen reader to read "Category set to <category name>", the same when it changes back to the category for when the title matches no merchant; when the title changes and the category does not, nothing is read.
 
 #### Scenario: a category comes from the title
 
@@ -12623,7 +12906,7 @@ IF options of the Store menu with the same store name, letter for letter, would 
 
 ### Requirement: LEDGER-482.1 A short address shows only in the Store menu
 
-The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.2, LEDGER-273.1), in the Store sheet's rows (LEDGER-254.1, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
+The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.2, LEDGER-273.1), in the Store sheet's rows (LEDGER-254.2, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
 
 #### Scenario: the form and the Store sheet
 
@@ -12635,9 +12918,9 @@ The mobile app SHALL show a store's short address nowhere but in the Store menu 
 - **WHEN** the details screen of "Coffee", whose store is Starbucks on Xinyi Road, with the address "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", the short address "No. 68 Xinyi Rd Sec 5, Xinyi District" and the location latitude 25.032726, longitude 121.568524, is opened, on iOS and on Android
 - **THEN** the store card shows "Starbucks" and "No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", and "No. 68 Xinyi Rd Sec 5, Xinyi District" does not show; on iOS, the store map is read as "Map of Starbucks, No. 68, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110"
 
-### Requirement: LEDGER-254.1 Finding a store with Search Stores
+### Requirement: LEDGER-254.2 Finding a store with Search Stores
 
-WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.7) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
+WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL open a sheet titled "Store" over the expense form, with "Cancel" on the left of the header and "Done" on the right; below it is a text field whose accessibility label and placeholder are both "Search stores", which is empty when it opens, unless LEDGER-663.1 says otherwise, and has focus, with the keyboard showing. When the field's text is empty once trimmed, Done is disabled, and below the field, from top to bottom, the first 12 of the recent stores (LEDGER-253.7) are listed, one row each, each a button showing the store name, with the address in gray below it when there is an address, and with the accessibility label "<store name>" or "<store name>, <address>". Tapping a row chooses that store, with its address and location, as the store on the form, closes Store and goes back to the form. Tapping Done or pressing the return key on the keyboard chooses as the store on the form a store whose store name is the field's text trimmed, with no address and no location, and closes Store; pressing the return key when the text is empty is the same as tapping Cancel. Tapping Cancel or, on iOS, swiping down closes Store and goes back to the form, with the store on the form unchanged.
 
 #### Scenario: opening Store
 
@@ -12681,7 +12964,7 @@ WHEN the user chooses "Search Stores…" in the Store menu, the mobile app SHALL
 
 ### Requirement: LEDGER-255.2 While text is typed, lists the matching recent stores, the map search results and the text typed
 
-WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.7 among all the recent stores, not only among those LEDGER-254.1 lists (for the ones a sync changes while Store is open, see LEDGER-590.1); the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.1); tapping a matching recent store works as LEDGER-254.1 says. After any of these is chosen, Store closes and goes back to the form.
+WHILE the Store field's text is not empty once trimmed, the mobile app SHALL list these buttons below the field, from top to bottom: the recent stores whose store name contains this text (ignoring case), the first 3 taken in the order of LEDGER-253.7 among all the recent stores, not only among those LEDGER-254.2 lists (for the ones a sync changes while Store is open, see LEDGER-590.1); the map search results (LEDGER-256.2), in the order the map gives, at most 6, one row each, showing its name, with the address in gray below it when there is an address, and with the accessibility label "<name>" or "<name>, <address>"; and last a row with the accessibility label "Use “<text>”", the text being the trimmed text, except that there is no such row when this text is the same (ignoring case) as a store name or a map result's name listed above it. The names and addresses of the map results, both as listed and as chosen, are the text with the characters sync's SYNC-468.1 does not accept removed, newlines and tabs removed too, and the other characters and their order unchanged, the same as text the user pastes (shell's SHELL-76.1): when the address is empty after the removal, the result is treated as having no address; when the name is empty once trimmed after the removal, it is the same as when the map's place has no name, and the name is the text searched for. Tapping one of the map results chooses as the store on the form a store whose store name, address and location are all that result's, and when the result has no address, the store has only a store name and a location; tapping "Use “<text>”" is the same as tapping Done (LEDGER-254.2); tapping a matching recent store works as LEDGER-254.2 says. After any of these is chosen, Store closes and goes back to the form.
 
 #### Scenario: typing text
 
@@ -12741,7 +13024,7 @@ WHILE the Store field's text is not empty once trimmed, the mobile app SHALL lis
 #### Scenario: clearing the text
 
 - **WHEN** there is an expense at Starbucks; after "star" is typed and the map finds Starbucks Taipei 101, the field is cleared, or only spaces are left
-- **THEN** it goes back to LEDGER-254.1's recent stores, here only Starbucks, with no "Use “”", and Done is disabled
+- **THEN** it goes back to LEDGER-254.2's recent stores, here only Starbucks, with no "Use “”", and Done is disabled
 
 ### Requirement: LEDGER-483.1 A map result's short address
 
@@ -12871,7 +13154,7 @@ IF the map search fails, no network included, THEN the mobile app SHALL show no 
 
 ### Requirement: LEDGER-420.1 (manual) On iOS, the Store sheet opens at the full available height and keeps it
 
-WHERE iOS, WHEN the Store sheet (LEDGER-254.1) opens, the mobile app SHALL open it at the full available height, without first being shorter, as the Location search of iOS Calendar does, and keep it at that height until it closes: the sheet's height does not change when recent stores, map results and "Use “<text>”" are listed or removed (LEDGER-255.2, LEDGER-256.2, LEDGER-257.1), when the text is cleared, or whether or not the keyboard shows. The rows that do not fit above the keyboard are reached by scrolling the list, and the header, with "Cancel" and "Done", does not scroll away.
+WHERE iOS, WHEN the Store sheet (LEDGER-254.2) opens, the mobile app SHALL open it at the full available height, without first being shorter, as the Location search of iOS Calendar does, and keep it at that height until it closes: the sheet's height does not change when recent stores, map results and "Use “<text>”" are listed or removed (LEDGER-255.2, LEDGER-256.2, LEDGER-257.1), when the text is cleared, or whether or not the keyboard shows. The rows that do not fit above the keyboard are reached by scrolling the list, and the header, with "Cancel" and "Done", does not scroll away.
 
 #### Scenario: opening with nothing to list
 
@@ -12918,7 +13201,7 @@ WHEN the user chooses "No Store" in the Store menu, the mobile app SHALL remove 
 
 ### Requirement: LEDGER-260.1 Choosing a store does not change the title or the category
 
-WHEN the user chooses a store or removes the store, the mobile app SHALL leave the title and the category on the form unchanged; the store and the title are two separate fields, and New Expense's category still follows the title (LEDGER-245.1), not the store name, after a store is chosen too.
+WHEN the user chooses a store or removes the store, the mobile app SHALL leave the title and the category on the form unchanged; the store and the title are two separate fields, and New Expense's category still follows the title (LEDGER-245.2), not the store name, after a store is chosen too.
 
 #### Scenario: an empty title
 
@@ -12933,7 +13216,7 @@ WHEN the user chooses a store or removes the store, the mobile app SHALL leave t
 #### Scenario: choosing a store before typing the title
 
 - **WHEN** "Night market stall", with only a store name, is chosen first on New Expense, and then the title "Netflix" is typed
-- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.1): "Category, Entertainment"
+- **THEN** the category follows the title and changes to the category Netflix matches (LEDGER-245.2): "Category, Entertainment"
 
 ### Requirement: LEDGER-261.1 The store is a field of the form too
 
@@ -12995,7 +13278,7 @@ The mobile app SHALL count two stores that differ only in the short address, one
 
 ### Requirement: LEDGER-590.1 The stores an open Store menu or Store sheet lists stay as they are
 
-WHILE the Store menu (LEDGER-253.7, LEDGER-274.6) or the Store sheet (LEDGER-254.1) is open, the mobile app SHALL leave it open, with the stores it listed when it opened, whatever a sync changes in the stored expenses meanwhile (sync's SYNC-390.4): none is added or taken out, each stays in its place, and its row shows the same. Choosing a row chooses the store it was for when the menu or the sheet opened, with the address, short address and location it had then, also when no stored expense has that store any more; the row marked as selected leaves the store on the form as it is (LEDGER-486.1). On the Store sheet, the recent stores that match a text typed (LEDGER-255.2) are found among all the recent stores as they were when it opened; only the center of a search of the map follows the sync: it is the one LEDGER-256.2 gives at the moment the search is sent. This lasts only until the user closes it: the next time either opens, however it was closed, it lists the recent stores as they are then.
+WHILE the Store menu (LEDGER-253.7, LEDGER-274.6) or the Store sheet (LEDGER-254.2) is open, the mobile app SHALL leave it open, with the stores it listed when it opened, whatever a sync changes in the stored expenses meanwhile (sync's SYNC-390.4): none is added or taken out, each stays in its place, and its row shows the same. Choosing a row chooses the store it was for when the menu or the sheet opened, with the address, short address and location it had then, also when no stored expense has that store any more; the row marked as selected leaves the store on the form as it is (LEDGER-486.1). On the Store sheet, the recent stores that match a text typed (LEDGER-255.2) are found among all the recent stores as they were when it opened; only the center of a search of the map follows the sync: it is the one LEDGER-256.2 gives at the moment the search is sent. This lasts only until the user closes it: the next time either opens, however it was closed, it lists the recent stores as they are then.
 
 In the scenarios here and in LEDGER-591.1, the name is "Taylor", the form's currency is USD, and the shared ledger Brisbane has Taylor, Casey and Blake, "Dinner" with the store Starbucks Taipei 101 (with the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110" and the location latitude 25.033964, longitude 121.564468), and "Snack", edited after it, with the store Night market stall (only a store name). Another phone's events, each stamped after the ones named before it, are: Lunch's, which adds "Lunch" with the store Din Tai Fung (with the address "No. 194, Section 2, Xinyi Road, Da'an District, Taipei City, Taiwan 106" and the location latitude 25.033493, longitude 121.529961); Taxi's, which adds "Taxi" with the store Corner Deli (only a store name); and the address event, which changes only Dinner's store, to Starbucks Taipei 101 with the address "No. 45, City Hall Road, Xinyi District, Taipei City, Taiwan 110" and the same location.
 
@@ -13059,7 +13342,7 @@ WHEN the user taps Add or Save, the mobile app SHALL save the store on the form 
 
 ### Requirement: LEDGER-485.1 A store's short address is kept with it
 
-WHEN a store is chosen on the form, or saved with an expense, the mobile app SHALL keep its short address with it, on iOS and Android alike: a recent store chosen in the Store menu or the Store sheet (LEDGER-253.7, LEDGER-254.1) comes with the one it is listed with; the expense stores it, still there after the app relaunches, and a save that does not change the store leaves it unchanged (LEDGER-262.2). Nothing is left of the short address of a store that is replaced or removed: a store that has none is chosen and saved with none. LEDGER-486.1 makes two exceptions: choosing the option marked as selected in the Store menu leaves the short address on the form as it is; and when the store chosen on Edit Expense is the same store as the one the expense had, also when that one was taken off first, a save leaves the short address the expense had.
+WHEN a store is chosen on the form, or saved with an expense, the mobile app SHALL keep its short address with it, on iOS and Android alike: a recent store chosen in the Store menu or the Store sheet (LEDGER-253.7, LEDGER-254.2) comes with the one it is listed with; the expense stores it, still there after the app relaunches, and a save that does not change the store leaves it unchanged (LEDGER-262.2). Nothing is left of the short address of a store that is replaced or removed: a store that has none is chosen and saved with none. LEDGER-486.1 makes two exceptions: choosing the option marked as selected in the Store menu leaves the short address on the form as it is; and when the store chosen on Edit Expense is the same store as the one the expense had, also when that one was taken off first, a save leaves the short address the expense had.
 
 #### Scenario: after a relaunch
 
@@ -13510,7 +13793,7 @@ WHERE Android, the mobile app SHALL put a row below the expense form's amount fi
 
 ### Requirement: LEDGER-274.6 On Android, the Store menu is a sheet
 
-WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.7; a store's row shows the store name in the normal text color, as the rows of the form's other sheets show a name, and, when LEDGER-253.7 says that the option shows a text under the name, that text in gray below the name, not beside it, on at most two lines, cut at its end with "…" when it does not fit in two; the row has the accessibility label "<store name>" when it shows the store name alone and "<store name>, <text>" when it shows a text, so that it is read as it shows, as a row of the Store sheet is (LEDGER-254.1); tapping a store or "No Store" changes the store on the form as LEDGER-253.7 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.1). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (as when the Store sheet opens, LEDGER-254.1), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
+WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a sheet that rises from the bottom and covers the form, titled "Store", with "Cancel" in the header and no "Done": the stores, "No Store" and "Search Stores…" in it from top to bottom, and the option marked as selected, are all as in LEDGER-253.7; a store's row shows the store name in the normal text color, as the rows of the form's other sheets show a name, and, when LEDGER-253.7 says that the option shows a text under the name, that text in gray below the name, not beside it, on at most two lines, cut at its end with "…" when it does not fit in two; the row has the accessibility label "<store name>" when it shows the store name alone and "<store name>, <text>" when it shows a text, so that it is read as it shows, as a row of the Store sheet is (LEDGER-254.2); tapping a store or "No Store" changes the store on the form as LEDGER-253.7 and LEDGER-259.1 say, and closes the sheet; tapping "Search Stores…" closes this sheet and opens the Store sheet (LEDGER-254.2). Tapping "Cancel" or pressing the back button closes the sheet, and the store on the form does not change. On the Store sheet, pressing the back button is the same as tapping "Cancel", but while the keyboard is shown (as when the Store sheet opens, LEDGER-254.2), the first press of the back button only dismisses the keyboard, and the sheet does not close; only after the keyboard is dismissed is pressing the back button again the same as tapping "Cancel".
 
 #### Scenario: opening
 
@@ -13564,7 +13847,7 @@ WHERE Android, WHEN the user taps the Store row, the mobile app SHALL open a she
 
 ### Requirement: LEDGER-275.1 Does not search the map on Android
 
-WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-254.1) has no map search results, and when the field's text, trimmed, is not empty, it lists only the matching recent stores and "Use “<text>”", by LEDGER-255.2's rules and order, and choosing one is also as in LEDGER-254.1 and LEDGER-255.2; so a store chosen on Android has only a store name, with no address or location, unless the one chosen is a recent store with an address or a location. The text typed does not leave this phone: the mobile app SHALL NOT send any network request for it.
+WHERE Android, the mobile app SHALL NOT search the map: the Store sheet (LEDGER-254.2) has no map search results, and when the field's text, trimmed, is not empty, it lists only the matching recent stores and "Use “<text>”", by LEDGER-255.2's rules and order, and choosing one is also as in LEDGER-254.2 and LEDGER-255.2; so a store chosen on Android has only a store name, with no address or location, unless the one chosen is a recent store with an address or a location. The text typed does not leave this phone: the mobile app SHALL NOT send any network request for it.
 
 #### Scenario: typing text
 
