@@ -105,7 +105,7 @@ test.each([['300 W 34TH ST'], ['12 St. Georges Rd, Upper Level']])(
   },
 );
 
-// An address names only the places from its house number on, not what is printed in front of it.
+// Without a state and a postcode, an address names only the places from its house number on.
 test('gives the store whose name is also printed in front of its address', () => {
   const { store } = readReceipt(
     pages([
