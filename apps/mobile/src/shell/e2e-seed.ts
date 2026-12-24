@@ -19,6 +19,7 @@ import { moveExpenseToTrash } from '../ledger/trash';
 import { defaultCurrency } from '../ledger/use-expense-form';
 import type { Database } from '../storage';
 import { readLaunchSeed } from '../ui/launch-seed';
+import { typedKeysAreKept } from '../ui/typed-keys';
 import { saveLocalName, type LocalIdentity } from './identity';
 
 /**
@@ -56,11 +57,16 @@ export interface Seed {
     /** Moved to Trash once every expense is saved, in this order. */
     trashed?: boolean;
   }[];
+  /**
+   * Not data: with it, the flow fails at its first step in an app that does not keep the keys
+   * typed while React Native writes a field's text back (ADR-0093).
+   */
+  needsTypedKeysKept?: true;
 }
 
 /** The fields of each part, so that a misspelled one fails the flow instead of doing nothing. */
 const FIELDS = {
-  seed: ['name', 'groups', 'categories', 'expenses'],
+  seed: ['name', 'groups', 'categories', 'expenses', 'needsTypedKeysKept'],
   groups: ['name', 'members', 'archived'],
   categories: ['name', 'group', 'color', 'archived'],
   expenses: [
@@ -95,6 +101,8 @@ export async function applySeed(
   seed: Seed,
 ): Promise<LocalIdentity> {
   checkFields(seed);
+  if (seed.needsTypedKeysKept && !typedKeysAreKept)
+    throw new Error('The app does not keep typed keys (ADR-0093)');
   const you = { ...identity, name: seed.name ?? identity.name };
   if (seed.name !== undefined) await saveLocalName(database, seed.name);
   for (const group of seed.groups ?? []) {

@@ -1,0 +1,38 @@
+# An app that does not keep the keys typed while React Native writes a field's text back stops at
+# the seed (ADR-0093). The keyboard is rarely slow enough to lose a key, so the typing alone would
+# not show it.
+appId: com.tomchen.sharedexpensetracker
+name: '[SHELL-115.1] Shows each field as it was typed from the first key on, and saves that'
+---
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"name":"Taylor","needsTypedKeysKept":true}'
+- tapOn: Add expense
+- waitForAnimationToEnd
+- tapOn: Amount in .*
+- inputText: '12.34'
+- assertVisible:
+    text: '12.34'
+- tapOn: Expense title
+- inputText: Lunch
+- assertVisible:
+    text: Lunch
+# The keyboard's top crosses the middle of the note, where a press lands: a press on the form's
+# margin closes it first. The empty note's name ends with its placeholder.
+- tapOn:
+    point: 3%,50%
+- waitForAnimationToEnd
+- tapOn: Expense note.*
+- inputText: Table 5
+- assertVisible:
+    text: Table 5
+- tapOn:
+    text: Add
+    enabled: true
+- waitForAnimationToEnd
+- assertNotVisible: New Expense
+- assertVisible: .*Lunch.*12\.34.*
+- tapOn: .*Lunch.*12\.34.*
+- waitForAnimationToEnd
+- assertVisible: .*Table 5.*
