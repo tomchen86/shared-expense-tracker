@@ -51,23 +51,11 @@ public class ReceiptScannerModule: Module {
       try await self.chosen().codes(number, in: part.place)
     }
 
-    // Each character by itself, as Windows has it, which knows some more than Apple's Big5 does, `碁` and
-    // `粧` among them. Hong Kong's has kana too, but reads some signs otherwise, `·` among them. Behind some
-    // characters Apple puts a private one, U+F870 to U+F87F, that only says which of two pairs of bytes it was.
+    // Hong Kong's, which has kana: for them iOS's Windows code page gives private characters, which show as
+    // no text. A Mac reads both otherwise, so only an iPhone or a simulator tells what this gives.
     Function("textOfBig5") { (bytes: Data) -> String? in
-      var text = ""
-      var rest = bytes
-      while let first = rest.first {
-        let character = rest.prefix(first < 0x80 ? 1 : 2)
-        let read = [CFStringEncodings.dosChineseTrad, .big5_HKSCS_1999].lazy.compactMap { known in
-          let encoding = CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(known.rawValue))
-          return String(data: character, encoding: .init(rawValue: encoding))
-        }.first
-        guard let read else { return nil }
-        text.unicodeScalars += read.unicodeScalars.filter { !(0xF870...0xF87F).contains($0.value) }
-        rest = rest.dropFirst(character.count)
-      }
-      return text
+      let hongKong = CFStringEncoding(CFStringEncodings.big5_HKSCS_1999.rawValue)
+      return String(data: bytes, encoding: .init(rawValue: CFStringConvertEncodingToNSStringEncoding(hongKong)))
     }
 
     AsyncFunction("giveBack") { () throws in
