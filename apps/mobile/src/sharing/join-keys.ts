@@ -12,7 +12,8 @@ import { deleteGroupKey } from './group-key';
 
 const entry = (code: string) => `join-keys.${code}`;
 
-async function readJoinKeys(code: string) {
+/** The group that joining through the invite `code` has saved keys of, and up to which epoch. */
+export async function readJoinKeys(code: string) {
   const value = await SecureStore.getItemAsync(entry(code), SEED_OPTIONS);
   if (value === null) return;
   const [groupId, epoch] = value.split('.');
@@ -48,13 +49,14 @@ export function forgetJoinKeys(code: string) {
  * Deletes the group keys that joining through the invite `code` saved, for a group this
  * phone has not joined after all. Only the keys of a shared ledger it is in by now stay:
  * a copy of the group that the request was sent over has no key of its own, so every key
- * under its group ID is one that joining saved.
+ * under its group ID is one that joining saved. `tx` is a transaction, so that the group
+ * does not become a ledger while its keys go.
  */
-export async function dropJoinKeys(database: SqlExecutor, code: string) {
+export async function dropJoinKeys(tx: SqlExecutor, code: string) {
   const saved = await readJoinKeys(code);
   if (!saved) return;
   const { groupId, epoch } = saved;
-  const held = await database.all(
+  const held = await tx.all(
     'SELECT 1 FROM sync_groups WHERE groupId = ? AND readOnly IS NULL',
     [groupId],
   );
@@ -65,7 +67,7 @@ export async function dropJoinKeys(database: SqlExecutor, code: string) {
 
 /**
  * The groups that this phone is joining and has not joined yet, each with the epoch up to
- * which that saved its keys. A move that replaces nothing leaves them (SHARING-352.3).
+ * which that saved its keys. A move that replaces nothing leaves them (SHARING-352.4).
  */
 export async function keysOfJoinsUnderWay(database: SqlExecutor) {
   const requests = await database.all<{ code: string }>(

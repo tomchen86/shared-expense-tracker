@@ -9,7 +9,8 @@ import { useEffect } from 'react';
 import type { Group } from '../groups';
 import type { Database } from '../storage';
 import type { InviteCredentials } from './invite-card';
-import { requestByCode, type JoinRequest } from './join-requests';
+import type { JoinRequest } from './join-requests';
+import { requestByCode } from './own-requests';
 import { onPushTap } from './push';
 import { refreshReceivedRequests } from './received-requests';
 

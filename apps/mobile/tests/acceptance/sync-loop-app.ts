@@ -101,7 +101,8 @@ type Act =
       body: string;
       headers: Record<string, string>;
     }
-  | { kind: 'then'; hook: () => Promise<void> };
+  | { kind: 'then'; hook: () => Promise<void> }
+  | { kind: 'first'; hook: () => Promise<void> };
 
 interface Rule {
   method: string;
@@ -354,6 +355,7 @@ async function fetchThroughTheTests(
         headers: act.headers,
       });
     }
+    if (act?.kind === 'first') await act.hook();
     sent.reached = true;
     const answer = await reach(sent);
     if (act?.kind === 'lose-answer') throw noNetwork();
@@ -429,9 +431,31 @@ export const loseAnswerOn = (method: Method, path: string) => {
   world().rules.push({ method, act: { kind: 'lose-answer' }, path });
 };
 
-/** Once the API has answered the next such request, `hook` runs before the phone gets the answer. */
-export const whenAnswered = (method: Method, hook: () => Promise<void>) =>
-  rule(method, { kind: 'then', hook });
+/**
+ * Once the API has answered the next such request, whose path starts with `path` if one is
+ * given, `hook` runs before the phone gets the answer.
+ */
+export const whenAnswered = (
+  method: Method,
+  hook: () => Promise<void>,
+  path?: string,
+) => {
+  world().rules.push({ method, act: { kind: 'then', hook }, path });
+};
+
+/** `hook` runs before the next such request, whose path starts with `path`, reaches the API. */
+export const beforeReaching = (
+  method: Method,
+  path: string,
+  hook: () => Promise<void>,
+) => {
+  world().rules.push({ method, act: { kind: 'first', hook }, path });
+};
+
+/** The next such request whose path starts with `path` gets no answer and never reaches the API. */
+export const noAnswerOn = (method: Method, path: string) => {
+  world().rules.push({ method, act: { kind: 'no-answer' }, path });
+};
 
 /** Every request the phones have handed to `fetch`, in order. */
 export const sent = () => world().log.slice();

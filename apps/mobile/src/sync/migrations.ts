@@ -6,7 +6,7 @@
  * which replaced the phone, when the API said so (SYNC-330.2). `maxEpoch` is the highest
  * key epoch among the events of the pages the phone has stored (SYNC-304.1).
  * `transferEvent` is the roster event that finishes a transfer and `transferId` the
- * transfer, while the ledger waits to finish it (SHARING-352.3, SHARING-353.1,
+ * transfer, while the ledger waits to finish it (SHARING-352.4, SHARING-353.1,
  * SHARING-355.2).
  *
  * Ordering evidence stays with the outbox event (ADR-0070). A jump in the ledger's

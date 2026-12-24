@@ -2174,7 +2174,7 @@ describe('SHARING-216.1', () => {
     },
   );
 
-  test('[SHARING-218.1] does not take in a snapshot whose roster names neither the approving phone nor itself', async () => {
+  test('[SHARING-218.2] does not take in a snapshot whose roster names neither the approving phone nor itself', async () => {
     const world = await danaAsked();
     const { invite, taylor, dana } = world;
     // The box is right; the snapshot is one that holds no roster entry.

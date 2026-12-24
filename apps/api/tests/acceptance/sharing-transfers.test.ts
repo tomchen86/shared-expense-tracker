@@ -86,6 +86,7 @@ import {
   approvalRequest,
   approve,
   approveWith,
+  approvedToJoin,
   asBytes,
   bothConnected,
   brisbane,
@@ -222,30 +223,6 @@ async function danaInTwoGroups(): Promise<TransferWorld> {
   const world = await transferWorld();
   expectCreated(await createGroup(world.dana, TOKYO), TOKYO);
   return world;
-}
-
-/**
- * The new phone asks to join `groupId`, which has `last` events, under an invite of its
- * own with `code`, and Taylor's phone approves it with one event. Resolves with the
- * approval and the snapshot that went with it.
- */
-async function approvedToJoin(
-  { taylor, fresh }: TransferWorld,
-  { groupId = BRISBANE, code = CODE_A, last = 0 } = {},
-) {
-  expect((await putInvite(taylor, groupId, code, card())).status).toBe(200);
-  const P = joinRequest();
-  expectRequestAnswered(await sendRequest(fresh, code, P), code);
-  const snapshot = snapshotOf(taylor, fresh, { sequence: last });
-  await uploadSnapshot(groupId, snapshot);
-  const approval = approvalOf(P, snapshot, { cursor: last });
-  expectJoinApproved(
-    await approveJoin(taylor, groupId, fresh, approval),
-    fresh,
-    approval,
-    [last + 1],
-  );
-  return { approval, snapshot };
 }
 
 /** The refusal of a request over a device's limit, as SHARING-37.1 words it. */
@@ -2156,7 +2133,7 @@ describe('SHARING-336.2', () => {
   });
 });
 
-describe('SHARING-337.4', () => {
+describe('SHARING-337.5', () => {
   /**
    * A group of `phones`, the first of which created it; a transfer `comer` opened; and the
    * approval of `old`, one of the phones, which names the group and `others` beside it.
@@ -2184,7 +2161,7 @@ describe('SHARING-337.4', () => {
   const eventIds = async (phone: Phone, groupId: string) =>
     (await everyEvent(phone, groupId)).map(({ id }) => id);
 
-  test('[SHARING-337.4] answers the same finish sent twice at the same moment the same, and moves the phone once', async () => {
+  test('[SHARING-337.5] answers the same finish sent twice at the same moment the same, and moves the phone once', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -2207,7 +2184,7 @@ describe('SHARING-337.4', () => {
     }
   });
 
-  test('[SHARING-337.4] lets a finish and a rotation of the same group end as if one followed the other', async () => {
+  test('[SHARING-337.5] lets a finish and a rotation of the same group end as if one followed the other', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -2249,7 +2226,7 @@ describe('SHARING-337.4', () => {
     }
   });
 
-  test('[SHARING-337.4] lets a finish and the old phone approving another transfer end as if one followed the other', async () => {
+  test('[SHARING-337.5] lets a finish and the old phone approving another transfer end as if one followed the other', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -2288,7 +2265,7 @@ describe('SHARING-337.4', () => {
     }
   });
 
-  test('[SHARING-337.4] moves both groups of a transfer or neither when a phone leaves one of them at the same moment, and answers both requests', async () => {
+  test('[SHARING-337.5] moves both groups of a transfer or neither when a phone leaves one of them at the same moment, and answers both requests', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 
@@ -2324,7 +2301,7 @@ describe('SHARING-337.4', () => {
     }
   });
 
-  test('[SHARING-337.4] records the approval of exactly one of two phones that approve the same transfer at the same moment', async () => {
+  test('[SHARING-337.5] records the approval of exactly one of two phones that approve the same transfer at the same moment', async () => {
     const owner = await registered();
     const servers = [await ownServer(), await ownServer()];
 

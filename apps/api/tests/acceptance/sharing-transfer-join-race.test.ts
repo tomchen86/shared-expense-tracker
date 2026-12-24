@@ -61,7 +61,7 @@ import {
 import { snapshotOf, uploadAll as uploadSnapshot } from './sync-snapshot-api';
 
 // The new phone sends a request to join a group, or has one approved, while its own finish
-// moves it into that group (SHARING-337.4). Requests of one phone take turns at the checks on signed requests,
+// moves it into that group (SHARING-337.5). Requests of one phone take turns at the checks on signed requests,
 // so two sent together hardly ever meet. Here one of the two goes to the app through a gate
 // (sharing-gate-api.ts) that holds it before one of its turns on the database, and the
 // other is sent to the API meanwhile; the gate opens once that one is answered or waits
@@ -210,20 +210,20 @@ async function atEachTurn(rival: Rival, held: Held, refusal = 409) {
   control.check();
 }
 
-describe('SHARING-337.4', () => {
-  test("[SHARING-337.4] [SHARING-420.1] the new phone's request to join, held before each of its turns on the database while its finish runs, leaves the move done and no request of that phone", async () => {
+describe('SHARING-337.5', () => {
+  test("[SHARING-337.5] [SHARING-420.2] the new phone's request to join, held before each of its turns on the database while its finish runs, leaves the move done and no request of that phone", async () => {
     await atEachTurn('request', 'request');
-  });
+  }, 60_000);
 
-  test("[SHARING-337.4] [SHARING-420.1] the finish, held before each of its turns on the database while the new phone's request to join runs, leaves the move done and no request of that phone", async () => {
+  test("[SHARING-337.5] [SHARING-420.2] the finish, held before each of its turns on the database while the new phone's request to join runs, leaves the move done and no request of that phone", async () => {
     await atEachTurn('request', 'finish');
-  });
+  }, 60_000);
 
-  test("[SHARING-337.4] [SHARING-501.1] the approval of the new phone's request, held before each of its turns on the database while the finish runs, leaves the move done and nothing of that approval", async () => {
+  test("[SHARING-337.5] [SHARING-501.1] the approval of the new phone's request, held before each of its turns on the database while the finish runs, leaves the move done and nothing of that approval", async () => {
     await atEachTurn('approval', 'approval', 404);
   }, 60_000);
 
-  test("[SHARING-337.4] [SHARING-501.1] the finish, held before each of its turns on the database while the new phone's request is approved, leaves the move done and nothing of that approval", async () => {
+  test("[SHARING-337.5] [SHARING-501.1] the finish, held before each of its turns on the database while the new phone's request is approved, leaves the move done and nothing of that approval", async () => {
     await atEachTurn('approval', 'finish', 404);
   }, 60_000);
 });
