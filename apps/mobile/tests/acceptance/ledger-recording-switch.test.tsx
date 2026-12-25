@@ -119,7 +119,7 @@ async function startWithTwoPayments() {
 }
 
 test.each(['off', 'untouched'] as const)(
-  '[LEDGER-701.1] [LEDGER-703.1] gives no payment while the switch is %s, and keeps them all',
+  '[LEDGER-701.2] [LEDGER-703.1] gives no payment while the switch is %s, and keeps them all',
   async (recording) => {
     const app = await startWithTwoPayments();
     expect(await found()).toEqual(['$12.00', '$4.50']);
@@ -132,7 +132,7 @@ test.each(['off', 'untouched'] as const)(
   },
 );
 
-test('[LEDGER-701.1] gives all payments on a phone without the action, where nobody could turn them on', async () => {
+test('[LEDGER-701.2] gives all payments on a phone without the action, where nobody could turn them on', async () => {
   const app = await startWithTwoPayments();
   await close(app);
 
@@ -141,7 +141,7 @@ test('[LEDGER-701.1] gives all payments on a phone without the action, where nob
   expect(await found()).toEqual(['$12.00', '$4.50']);
 });
 
-test('[LEDGER-701.1] gives nothing before the phone has said how the switch is, and none once it has said off', async () => {
+test('[LEDGER-701.2] gives nothing before the phone has said how the switch is, and none once it has said off', async () => {
   const app = await startWithTwoPayments();
   await close(app);
 
@@ -158,7 +158,7 @@ test('[LEDGER-701.1] gives nothing before the phone has said how the switch is, 
   expect(given).toHaveBeenCalledWith([]);
 });
 
-test('[LEDGER-702.1] [LEDGER-701.1] tells those who show the payments when the switch is turned, off and on', async () => {
+test('[LEDGER-702.1] [LEDGER-701.2] tells those who show the payments when the switch is turned, off and on', async () => {
   await startWithTwoPayments();
   await openRecording('On');
   // What a list would show: it reads again whenever it is told.

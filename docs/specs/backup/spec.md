@@ -2506,7 +2506,7 @@ WHILE an import or a move replaces the data on the phone, from the tap on "Repla
 
 ### Requirement: BACKUP-125.1 An export file is the same whatever the recording switch is
 
-WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write the same file whether the recording switch (shell's SHELL-121.1) is on or off: it holds the recorded payments also while they are hidden (ledger's LEDGER-701.1), and nothing in it says how the switch is.
+WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write the same file whether the recording switch (shell's SHELL-121.1) is on or off: it holds the recorded payments also while they are hidden (ledger's LEDGER-701.2), and nothing in it says how the switch is.
 
 #### Scenario: on and off
 

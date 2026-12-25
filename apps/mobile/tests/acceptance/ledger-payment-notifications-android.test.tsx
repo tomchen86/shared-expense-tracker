@@ -3,6 +3,7 @@ import { waitFor } from '@testing-library/react-native';
 import { listRecordedPayments } from '../../src/ledger';
 import {
   alertsShown,
+  close,
   newPhone,
   removePhones,
   resetPhones,
@@ -14,6 +15,7 @@ import { resetPhone } from './ledger-expense-app';
 import {
   appConnection,
   bodiesIn,
+  hold,
   listenerRecords,
   paymentsIn,
   recordingSwitchIs,
@@ -24,6 +26,7 @@ import {
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
+  settle,
 } from './shell-appearance-app';
 
 // Runs on Android only (apps/mobile/jest.config.cjs). Each test starts the whole app on a phone of
@@ -50,6 +53,11 @@ jest.mock(
     jest.requireActual<typeof import('./backup-app')>('./backup-app')
       .phoneFiles,
 );
+
+// As a build is until the shortcuts are made, which Android does not need.
+jest.mock('../../src/ledger/recording-shortcuts', () => ({
+  RECORDING_SHORTCUTS: null,
+}));
 
 jest.mock(
   '../../src/ledger/recorded-notifications',
@@ -226,6 +234,51 @@ test('[LEDGER-699.3] gives the payments by the moment at which they were posted,
   const payments = await listRecordedPayments(appConnection());
 
   expect(payments.map(({ body }) => body)).toEqual(['$12.00', '$4.50']);
+});
+
+describe('LEDGER-701.2', () => {
+  const found = async () =>
+    (await listRecordedPayments(appConnection())).map(({ body }) => body);
+
+  test('[LEDGER-701.2] gives no payment while the switch is off, without a shortcut in the build, and all while it is on, also without the access', async () => {
+    writeRecord({ body: '$4.50' }, { at: ARRIVED });
+    let app = await opens();
+    await expectBodies(['$4.50']);
+    expect(await found()).toEqual(['$4.50']);
+    await close(app);
+
+    for (const recording of ['untouched', 'off'] as const) {
+      recordingSwitchIs(recording);
+      app = await opens();
+      expect(await found()).toEqual([]);
+      await close(app);
+    }
+    expect(bodiesIn(phone.database)).toEqual(['$4.50']);
+  });
+
+  test('[LEDGER-701.2] gives all payments on a phone that cannot give the access, where nobody could turn them on', async () => {
+    writeRecord({ body: '$4.50' }, { at: ARRIVED });
+    recordingSwitchIs(null);
+    await opens();
+    await expectBodies(['$4.50']);
+
+    expect(await found()).toEqual(['$4.50']);
+  });
+
+  test('[LEDGER-701.2] gives nothing before the phone has said how the switch is', async () => {
+    writeRecord({ body: '$4.50' }, { at: ARRIVED });
+    recordingSwitchIs('off');
+    const answer = hold('asking for the switch');
+    await opens();
+    await expectBodies(['$4.50']);
+    const given = jest.fn();
+    void found().then(given);
+    await settle();
+    expect(given).not.toHaveBeenCalled();
+
+    await answer();
+    await waitFor(() => expect(given).toHaveBeenCalledWith([]));
+  });
 });
 
 describe('LEDGER-760.1', () => {

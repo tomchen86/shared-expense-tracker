@@ -14955,7 +14955,7 @@ IF a record that waits cannot be read, or does not have the form that this versi
 
 ### Requirement: LEDGER-699.3 Reading the recorded payments
 
-The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.1), each with all that LEDGER-694.3 keeps of it, newest first, by the moment at which they arrived and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.2), each with all that LEDGER-694.3 keeps of it, newest first, by the moment at which they arrived and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
 
 #### Scenario: three payments
 
@@ -14986,9 +14986,9 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 - **WHEN** the switch is turned on, the app is closed, the phone is locked, and the automation hands the action "$12.00"; then the switch is turned off, the phone is locked again, and it hands the action "$4.50"
 - **THEN** a file that "Export Data" makes afterwards has "$12.00" and not "$4.50"
 
-### Requirement: LEDGER-701.1 Recorded payments are hidden while the recording switch is off
+### Requirement: LEDGER-701.2 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. In a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -14997,8 +14997,13 @@ WHILE the recording switch is off, the mobile app SHALL give its other parts no 
 
 #### Scenario: a phone without the setting
 
-- **WHEN** an Android phone, an iPhone with iOS 26.5, or an iPhone with iOS 27 and a build that names no shortcuts has the recorded payments "$4.50" and "$12.00"
+- **WHEN** an Android phone that cannot give an app the access to notifications, an iPhone with iOS 26.5, or an iPhone with iOS 27 and a build that names no shortcuts has the recorded payments "$4.50" and "$12.00"
 - **THEN** a part of the app that reads them finds both
+
+#### Scenario: an Android phone
+
+- **WHEN** "$4.50" and "$12.00" came to an Android phone by a move, the switch was never turned on there and the build names no shortcuts; and then the switch is on, without the access
+- **THEN** a part of the app that reads them finds none; and then both
 
 #### Scenario: asked before the phone has answered
 
@@ -15007,7 +15012,7 @@ WHILE the recording switch is off, the mobile app SHALL give its other parts no 
 
 ### Requirement: LEDGER-702.1 Turning the recording switch is told to those who show the payments
 
-WHEN the user has turned the recording switch, the mobile app SHALL tell the parts of the app that read the recorded payments, as it does when it has stored one, and give them from then on what LEDGER-701.1 says.
+WHEN the user has turned the recording switch, the mobile app SHALL tell the parts of the app that read the recorded payments, as it does when it has stored one, and give them from then on what LEDGER-701.2 says.
 
 #### Scenario: off and on
 

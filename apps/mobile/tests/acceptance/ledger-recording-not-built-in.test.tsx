@@ -26,7 +26,7 @@ import {
 
 // Runs on iOS, in a build that names no shortcuts for recording payments (SHELL-120.1): it has no
 // setting, whatever the phone says, and hides no payment that came by an import or a move
-// (LEDGER-701.1). A file of its own, since an app may read once which shortcuts its build names.
+// (LEDGER-701.2). A file of its own, since an app may read once which shortcuts its build names.
 
 jest.mock('../../src/ledger/recording-shortcuts', () => ({
   RECORDING_SHORTCUTS: null,
@@ -78,7 +78,7 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('[LEDGER-701.1] [SHELL-120.1] a build without the shortcuts has no setting and shows its payments, as a phone without the action does', async () => {
+test('[LEDGER-701.2] [SHELL-120.1] a build without the shortcuts has no setting and shows its payments, as a phone without the action does', async () => {
   writeRecord({ body: '$4.50' });
   const app = await startOn(phone);
   await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
