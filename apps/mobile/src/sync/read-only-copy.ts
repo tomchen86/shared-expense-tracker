@@ -1,4 +1,5 @@
 import { listUnsentWays } from '../ledger/expenses';
+import { keepEnteredWithoutGroup } from '../ledger/payment-marks';
 import { keepRepaymentPlaces } from '../ledger/repayments';
 import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
 import type { Database, SqlExecutor, SqlValue } from '../storage';
@@ -130,7 +131,7 @@ export async function becomeReadOnlyCopy(
 }
 
 /**
- * Deletes a group and everything the local data holds for it (GROUPS-158.1): its members
+ * Deletes a group and everything the local data holds for it (GROUPS-158.2): its members
  * and former members, its categories, its expenses with those in the trash, its list's
  * order and filters, and what the phone kept to sync it, its invites included. It is what
  * Delete Copy does, and what joining a group again does to the copy the snapshot replaces
@@ -237,7 +238,7 @@ export async function restoreKeptStores(
 
 /**
  * Deletes a read-only copy from this phone in one transaction, as pressing Delete in the
- * confirmation does (GROUPS-158.1). It sends nothing and writes no event. Rejects when the
+ * confirmation does (GROUPS-158.2). It sends nothing and writes no event. Rejects when the
  * group is no read-only copy, or when the local data cannot be written.
  */
 export async function deleteReadOnlyCopy(
@@ -247,6 +248,9 @@ export async function deleteReadOnlyCopy(
   await database.transaction(async (tx) => {
     if (!(await readOnlyCopyOf(tx, groupId)))
       throw new Error('Not a read-only copy');
+    // Not in deleteGroupData: when a snapshot replaces the copy, the group's own expenses go on
+    // saying what they entered (LEDGER-740.1).
+    await keepEnteredWithoutGroup(tx, groupId);
     await deleteGroupData(tx, groupId);
     // A read-only copy that a snapshot replaces keeps its repayments instead (GROUPS-180.1,
     // LEDGER-354.4).

@@ -123,7 +123,7 @@ export const repaymentMigration = `
 `;
 
 /**
- * An expense's store (LEDGER-252.2): a name, which may have an address and a location; the
+ * An expense's store (LEDGER-252.3): a name, which may have an address and a location; the
  * stamp the app before stores synced kept, as JSON, for a shared ledger's store it did not
  * send (SYNC-411.4); and the short address one with an address may have (LEDGER-485.1). An
  * expense from before this has none.

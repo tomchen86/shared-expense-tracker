@@ -322,7 +322,7 @@ export function listPage(
   };
 }
 
-/** What an expense has that a payment can be told by (LEDGER-720.1, LEDGER-721.1). */
+/** What an expense has that a payment can be told by (LEDGER-720.2, LEDGER-721.1). */
 export interface EnteredExpense {
   title: string;
   store: string | null;
@@ -333,7 +333,10 @@ export interface EnteredExpense {
   yourPaid: number;
 }
 
-/** The expenses on `dates` that the expense list can list, the one added first first. */
+/**
+ * The expenses on `dates` that the expense list can list, the one added first first, without
+ * those that entered a payment: they take off no other (LEDGER-739.1).
+ */
 export function readEnteredExpenses(
   database: SqlExecutor,
   identity: ListIdentity,
@@ -346,6 +349,7 @@ export function readEnteredExpenses(
         WHERE paid.expenseId = e.id AND ${isYou(sql, identity, 'paid.participant')}) AS yourPaid
      FROM expenses AS e WHERE ${inList(sql, identity, undefined)}
        AND e.date IN (SELECT value FROM json_each(${sql.add(JSON.stringify(dates))}))
+       AND e.id NOT IN (SELECT expenseId FROM entered_payments)
      ORDER BY e.rowid`,
     sql.values,
   );

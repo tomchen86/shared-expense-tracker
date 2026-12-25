@@ -42,6 +42,7 @@ import { forgetSeenDeletion } from './deleted';
 import { revealPlacedExpense } from './list-filter-storage';
 import { RECENTLY_EDITED } from './list-order';
 import { paysInFull } from './payer-amounts';
+import { markEntered } from './payment-marks';
 import {
   PERSONAL_ITEM_COLUMNS,
   storedPersonalItems,
@@ -65,7 +66,7 @@ import {
   type SplitColumns,
 } from './split';
 
-/** Where an expense was made (LEDGER-252.2): a name, which may have an address and a location. */
+/** Where an expense was made (LEDGER-252.3): a name, which may have an address and a location. */
 export interface Store {
   name: string;
   address: string | null;
@@ -75,6 +76,14 @@ export interface Store {
   /** Left out when the store has no short address (LEDGER-483.1). */
   shortAddress?: string;
 }
+
+/** A store of which only the name is known. */
+export const namedStore = (name: string): Store => ({
+  name,
+  address: null,
+  latitude: null,
+  longitude: null,
+});
 
 /** The columns of an expense's row that hold its store, all of them null when it has none. */
 export interface StoreColumns {
@@ -715,6 +724,8 @@ type ExpenseInput = Pick<
    * and so does a group's, whose items are its split's (LEDGER-637.1).
    */
   personalItems?: PersonalItems;
+  /** The IDs of the recorded payments of the payment that a new expense enters (LEDGER-738.1). */
+  entersPayment?: readonly string[];
 };
 
 /**
@@ -1085,6 +1096,8 @@ export async function saveExpense(
       await writeStore(transaction, id, input.store, 'storeStamp = NULL');
     }
     if (!existing) await revealPlacedExpense(transaction, expense);
+    if (input.entersPayment)
+      await markEntered(transaction, input.entersPayment, id);
     return id;
   });
   notifyExpensesChanged(database, undefined, original ? undefined : id);

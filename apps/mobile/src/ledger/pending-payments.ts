@@ -1,18 +1,30 @@
 import { notifiedPayments, type NotifiedPayment } from '@shared-expense/domain';
 // Not from the index, which loads a screen: the sync loads this file (ADR-0027).
 import { listCategories, type Category } from '../categories/repository';
-import type { SqlExecutor } from '../storage';
+import type { Database, SqlExecutor } from '../storage';
 import {
   readEnteredExpenses,
   type EnteredExpense,
   type ListIdentity,
   type ListSelection,
 } from './expense-list';
-import { categoriesForStores, isAtStore } from './expenses';
+import {
+  categoriesForStores,
+  isAtStore,
+  notifyExpensesChanged,
+} from './expenses';
 import { hasFilter } from './list-filter';
-import { listRecordedPayments } from './recorded-payments';
+import {
+  markDismissed,
+  readSettledPayments,
+  unmarkDismissed,
+} from './payment-marks';
+import {
+  listRecordedPayments,
+  type RecordedPayment,
+} from './recorded-payments';
 
-/** A payment that the recorded payments tell of, with its day (LEDGER-716.1). */
+/** A payment that the recorded payments tell of, with its day (LEDGER-716.2). */
 export interface DatedPayment extends NotifiedPayment {
   /** The ID of the first of its notifications. */
   id: string;
@@ -22,9 +34,15 @@ export interface DatedPayment extends NotifiedPayment {
   arrivedOrder: number;
 }
 
-/** A payment that no expense takes off, as its row shows it (LEDGER-716.1). */
+/** A payment that is on the expense list, as its row shows it (LEDGER-716.2). */
 export interface PendingPayment extends DatedPayment {
   category: Category;
+}
+
+/** A pending payment as New Expense opens from it (LEDGER-730.1). */
+export interface PaymentToEnter extends PendingPayment {
+  /** What its notifications said, a text to a line (LEDGER-749.1). */
+  texts: string[];
 }
 
 /** The last moment whose date has a year of four digits. */
@@ -44,28 +62,30 @@ export const amountPaid = ({ amounts }: NotifiedPayment) =>
   amounts.length === 1 ? amounts[0] : undefined;
 
 /**
- * The payments that the recorded payments tell of, in the order in which they arrived.
- * `regionCurrency` is the currency of the phone's region now, for one that was recorded without
- * its own (LEDGER-708.1).
+ * The payments that `recorded` tell of, in the order in which they arrived. `regionCurrency` is
+ * the currency of the phone's region now, for one that was recorded without its own
+ * (LEDGER-708.1).
  */
-export async function readPayments(
-  database: SqlExecutor,
+const datedPayments = (
+  recorded: readonly RecordedPayment[],
   regionCurrency: string,
-): Promise<DatedPayment[]> {
-  return notifiedPayments(
-    await listRecordedPayments(database),
-    regionCurrency,
-  ).map((payment, arrivedOrder) => ({
+): DatedPayment[] =>
+  notifiedPayments(recorded, regionCurrency).map((payment, arrivedOrder) => ({
     ...payment,
     id: payment.notificationIds[0],
     date: dateOf(payment.arrivedAt + payment.utcOffsetMinutes * 60_000),
     arrivedOrder,
   }));
-}
+
+/** The payments of all recorded payments, as `datedPayments` gives them. */
+export const readPayments = async (
+  database: SqlExecutor,
+  regionCurrency: string,
+) => datedPayments(await listRecordedPayments(database), regionCurrency);
 
 /**
  * `payments`, in the order in which they arrived, without those that `expenses`, of their days and
- * in the order in which they were added, take off: each expense one (LEDGER-720.1).
+ * in the order in which they were added, take off: each expense one (LEDGER-720.2).
  */
 export function withoutEntered<Payment extends DatedPayment>(
   payments: readonly Payment[],
@@ -103,17 +123,28 @@ export function withoutEntered<Payment extends DatedPayment>(
   return [...left];
 }
 
-/** Those of `payments` that no expense takes off, each with its category (LEDGER-724.1). */
+/**
+ * Those of `payments` that are pending, each with its category (LEDGER-724.1): not one that was
+ * dismissed or entered, nor one that another expense takes off. Whatever asks whether a payment is
+ * pending asks this.
+ */
 export async function readPendingPayments(
   database: SqlExecutor,
   identity: ListIdentity,
   payments: readonly DatedPayment[],
 ): Promise<PendingPayment[]> {
   if (payments.length === 0) return [];
+  // The marks come first, so that no expense takes off a payment that is off the list already. One
+  // on any of its notifications counts, for another can have joined them since (LEDGER-741.1).
+  const settled = await readSettledPayments(database);
+  const unsettled = payments.filter(
+    ({ notificationIds }) => !notificationIds.some((id) => settled.has(id)),
+  );
+  if (unsettled.length === 0) return [];
   const pending = withoutEntered(
-    payments,
+    unsettled,
     await readEnteredExpenses(database, identity, [
-      ...new Set(payments.map(({ date }) => date)),
+      ...new Set(unsettled.map(({ date }) => date)),
     ]),
   );
   const { personalSpaceId } = identity;
@@ -131,6 +162,63 @@ export async function readPendingPayments(
     ...payment,
     category: byId.get(found.get(payment.title ?? '') ?? '') ?? uncategorized,
   }));
+}
+
+/** Whether there is something to see in a text. The phone also draws characters that Hermes does not know. */
+const saysSomething = (text: string | null): text is string =>
+  text !== null && /[^\s\p{Cc}\p{Cf}]/u.test(text);
+
+/** What the notification said, a text to a line, without the app's name (LEDGER-749.1). */
+const textsOf = ({ title, subtitle, body, longText }: RecordedPayment) =>
+  [title, subtitle, saysSomething(longText) ? longText : body].filter(
+    saysSomething,
+  );
+
+/**
+ * The pending payment that the recorded payment `id` belongs to, for New Expense to open from;
+ * undefined when there is none (LEDGER-736.1).
+ */
+export async function readPaymentToEnter(
+  database: SqlExecutor,
+  identity: ListIdentity,
+  regionCurrency: string,
+  id: string,
+): Promise<PaymentToEnter | undefined> {
+  const recorded = await listRecordedPayments(database);
+  const payment = (
+    await readPendingPayments(
+      database,
+      identity,
+      datedPayments(recorded, regionCurrency),
+    )
+  ).find(({ notificationIds }) => notificationIds.includes(id));
+  return (
+    payment && {
+      ...payment,
+      texts: payment.notificationIds.flatMap((each) =>
+        textsOf(recorded.find((one) => one.id === each)!),
+      ),
+    }
+  );
+}
+
+/** Dismisses the payment (LEDGER-741.1); false when it was dismissed already. */
+export async function dismissPayment(
+  database: Database,
+  { notificationIds }: NotifiedPayment,
+): Promise<boolean> {
+  const changed = await markDismissed(database, notificationIds);
+  notifyExpensesChanged(database);
+  return changed;
+}
+
+/** Takes the payment's dismissal back (LEDGER-745.1). */
+export async function takeDismissalBack(
+  database: Database,
+  { notificationIds }: NotifiedPayment,
+): Promise<void> {
+  await unmarkDismissed(database, notificationIds);
+  notifyExpensesChanged(database);
 }
 
 /** Those of `payments` that the expense list shows: none with a search or a filter (LEDGER-719.1). */

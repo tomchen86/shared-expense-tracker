@@ -11,6 +11,7 @@ import { NO_FILTER } from './list-filter';
 import {
   paymentsInList,
   readPayments,
+  readPaymentToEnter,
   readPendingPayments,
   withoutEntered,
 } from './pending-payments';
@@ -149,4 +150,32 @@ test('a moment that no phone gives takes no other payment away', async () => {
   expect((await readPayments(database, 'USD')).map(({ date }) => date)).toEqual(
     ['1970-01-01', '2026-11-18', '9999-12-31'],
   );
+});
+
+test('a text in which nothing can be seen is left out, and as the longer text it leaves the body', async () => {
+  const id = '5b2f3c8e-1d47-4a60-9c3b-000000000000';
+  const longer = 'You spent $4.50 at Bean Bar.\nThank you';
+  await record('Bean Bar', 0);
+  const texts = async (title: string, longText: string) => {
+    await database.run(
+      "UPDATE recorded_payments SET system = 'android', title = ?, longText = ?",
+      [title, longText],
+    );
+    return (await readPaymentToEnter(database, identity, 'USD', id))?.texts;
+  };
+
+  expect(await texts('Card purchase', longer)).toEqual([
+    'Card purchase',
+    'Bean Bar',
+    longer,
+  ]);
+  // Spaces, a line break, a control character and one without a width.
+  for (const nothing of ['', ' \u3000', '\n', '\u0007', '\u200b'])
+    expect(await texts(nothing, nothing)).toEqual(['Bean Bar', '$4.50']);
+  // Apple's logo has no place in Unicode, and yet a phone shows it.
+  expect(await texts('\uf8ff', '\uf8ff')).toEqual([
+    '\uf8ff',
+    'Bean Bar',
+    '\uf8ff',
+  ]);
 });
