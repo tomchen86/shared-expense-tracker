@@ -11,10 +11,11 @@ export function useKeyboardOnOpen(
     let left = 8;
     let timer = setTimeout(ask, 150);
     function ask() {
-      if (!Keyboard.isVisible()) {
+      // With a hardware keyboard, the user can have moved the focus since.
+      if (!Keyboard.isVisible() && field.current?.isFocused()) {
         // React Native ignores focus() on the field that it takes for the focused one.
-        field.current?.blur();
-        field.current?.focus();
+        field.current.blur();
+        field.current.focus();
       }
       left -= 1;
       if (left > 0) timer = setTimeout(ask, 400);

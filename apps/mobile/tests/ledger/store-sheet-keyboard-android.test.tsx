@@ -10,6 +10,7 @@ const ASK = ['blur', 'focus'];
 const asks = (count: number) => Array.from({ length: count }, () => ASK).flat();
 
 let calls: string[];
+let focused: boolean;
 
 const keyboard = (event: 'keyboardDidShow' | 'keyboardDidHide') =>
   act(async () => {
@@ -26,10 +27,16 @@ const wait = (milliseconds: number) =>
 beforeEach(() => {
   jest.useFakeTimers();
   calls = [];
+  // As autoFocus leaves it.
+  focused = true;
   for (const name of ['blur', 'focus'] as const)
-    jest
-      .spyOn(TextInput.prototype, name)
-      .mockImplementation(() => void calls.push(name));
+    jest.spyOn(TextInput.prototype, name).mockImplementation(() => {
+      calls.push(name);
+      focused = name === 'focus';
+    });
+  jest
+    .spyOn(TextInput.prototype, 'isFocused')
+    .mockImplementation(() => focused);
 });
 
 afterEach(async () => {
@@ -73,6 +80,21 @@ test('leaves the field alone while the keyboard of the form still shows', async 
   await keyboard('keyboardDidHide');
   await wait(400);
   expect(calls).toEqual(asks(1));
+});
+
+test('takes no focus back that the user has moved with a hardware keyboard', async () => {
+  await openSheet();
+  await wait(150);
+  expect(calls).toEqual(asks(1));
+
+  focused = false;
+  await wait(800);
+  expect(calls).toEqual(asks(1));
+
+  // Back in the field, which still has no keyboard.
+  focused = true;
+  await wait(400);
+  expect(calls).toEqual(asks(2));
 });
 
 test.each([
