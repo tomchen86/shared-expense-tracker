@@ -150,12 +150,12 @@ const NONE: readonly string[] = [];
 /**
  * What `read` reads from the local data: undefined until the first read, then read again when
  * the screen comes back into focus, when the expenses change, also while another screen covers
- * this one (after the screen in sight), and whenever `key` changes. A later read wins over one started before it. With
- * each read, `placed`: the IDs of the expenses the user added in New Expense or put back from the
- * trash on this phone since the read before (LEDGER-117.2); `read` gets them too. Every read brings
- * a new array. A read that gives the very data of the one before draws nothing. `key` is the one the
- * data was read for. While `enabled` is false nothing is read,
- * and the last read stays.
+ * this one (after the screen in sight), and whenever `key` changes. A later read wins over one
+ * started before it. With each read, `placed`: the IDs of the expenses the user added in New
+ * Expense or put back from the trash on this phone since the read before (LEDGER-117.2), in a new
+ * array; `read` gets them too. A read that gives the very data of the one before, for the same
+ * `key`, draws nothing, and so passes on no `placed`. `key` is the one the data was read for. While
+ * `enabled` is false nothing is read, and the last read stays.
  */
 export function useExpenseRead<T>(
   key: string,

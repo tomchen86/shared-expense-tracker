@@ -185,8 +185,7 @@ function ownerOfMark(
 
   // A sign, and beside it what would be a mark of its own.
   const sign = signOf(front);
-  const beside = sign ? behind : front;
-  if (!(sign ?? signOf(behind)!).includes(beside.currencies[0]))
+  if (!(sign ?? signOf(behind)!).includes(front.currencies[0]))
     return undefined;
   const hasSpace = anySpace.test(
     text.slice(
