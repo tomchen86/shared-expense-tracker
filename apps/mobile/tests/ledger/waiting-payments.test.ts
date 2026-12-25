@@ -133,6 +133,8 @@ test('leaves a file that lacks one of the texts, and stores the others', async (
 test.each([
   ['three characters that are no letters alone', { regionCurrency: 'AU$' }],
   ['a list with a code', { regionCurrency: ['AUD'] }],
+  ['a moment just after the last date', { arrivedAt: 8640000000000001 }],
+  ['a moment just before the first date', { arrivedAt: -8640000000000001 }],
 ])('leaves a damaged record with %s, and stores the others', async (_, not) => {
   const damaged = { ...writeRecord({ body: '$12.00' }), ...not };
   const file = `${damaged.id}.json`;
@@ -143,6 +145,18 @@ test.each([
 
   expect(await bodies()).toEqual(['$4.50']);
   expect(Object.keys(stillWaiting())).toEqual([file]);
+});
+
+test('stores a payment at the first and at the last moment that a date can have', async () => {
+  writeRecord({ body: '$4.50' }, { at: -8640000000000000 });
+  writeRecord({ body: '$12.00' }, { at: 8640000000000000 });
+
+  await storeWaitingPayments(database);
+
+  expect(
+    (await listRecordedPayments(database)).map(({ arrivedAt }) => arrivedAt),
+  ).toEqual([8640000000000000, -8640000000000000]);
+  expect(stillWaiting()).toEqual({});
 });
 
 test('takes the code for no currency as none', async () => {
