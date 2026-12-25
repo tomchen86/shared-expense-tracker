@@ -1541,7 +1541,7 @@ test('[LEDGER-133.3] [LEDGER-126.2] keeps the capsule row on top during a search
 
 // The count on the first date's line
 
-test('[LEDGER-137.1] [LEDGER-122.5] shows how many expenses the filter leaves, at the left of the sort button, and no count without a filter', async () => {
+test('[LEDGER-137.1] [LEDGER-122.6] shows how many expenses the filter leaves, at the left of the sort button, and no count without a filter', async () => {
   await startExpenses();
   await spend('Shoes', { category: 'Shopping' });
   await spend('Hat', { category: 'Shopping' });
@@ -1656,7 +1656,7 @@ test('[LEDGER-138.1] [LEDGER-35.7] says the expenses are still there when the fi
   expect(periodName(expensesRoot())).toBe('October 2026');
 });
 
-test("[LEDGER-138.1] [LEDGER-116.3] shows the filter's notice, not the empty period's, while a filter is on, with a button to the latest earlier month that holds an expense the filter passes", async () => {
+test("[LEDGER-138.1] [LEDGER-116.4] shows the filter's notice, not the empty period's, while a filter is on, with a button to the latest earlier month that holds an expense the filter passes", async () => {
   await startExpenses();
   await spend('Lunch', { date: '2026-08-15' });
   await choosePeriod('Expenses', 'This Month');
@@ -1697,7 +1697,7 @@ test('[LEDGER-138.1] offers the latest earlier month that holds an expense the f
   expect(cardTitles()).toEqual(['Shoes']);
 });
 
-test('[LEDGER-138.1] [LEDGER-116.3] offers no earlier period while no earlier expense passes the filter, and the empty period offers one once the filter is cleared', async () => {
+test('[LEDGER-138.1] [LEDGER-116.4] offers no earlier period while no earlier expense passes the filter, and the empty period offers one once the filter is cleared', async () => {
   await startExpenses();
   await spend('Lunch', { date: '2026-08-15' });
   await choosePeriod('Expenses', 'This Month');

@@ -16,6 +16,7 @@ import { openNodeDatabase } from '../storage/node';
 import { applySyncEvents, shareGroup } from '../sync';
 import {
   ArchivedExpenseError,
+  categoriesForStores,
   categoryForStore,
   listExpenses,
   saveExpense,
@@ -309,4 +310,48 @@ test("reads for a store's category at one moment, before a write that comes afte
   expect(
     await categoryForStore(database, 'DINNER', split.groupId),
   ).toBeUndefined();
+});
+
+test('gives many names the category that each of them gets alone', async () => {
+  const [other, third] = (await listCategories(database, split.groupId)).filter(
+    ({ id, isUncategorized }) => !isUncategorized && id !== input.categoryId,
+  );
+  for (const [title, store, categoryId] of [
+    ['Dinner', 'Bean Bar', input.categoryId],
+    ['Bean Bar', null, other.id],
+    ['Coffee', 'Starbucks Reserve', third.id],
+    ['Lunch', 'Green Grocer', third.id],
+    ['Uber Eats', 'Green Grocer', other.id],
+  ] as const)
+    await saveExpense(
+      database,
+      identity,
+      {
+        ...input,
+        title,
+        categoryId,
+        store: store && {
+          name: store,
+          address: null,
+          latitude: null,
+          longitude: null,
+        },
+      },
+      undefined,
+      split,
+    );
+  const names = [
+    ...['DINNER', 'bean bar', 'BEAN BAR', 'STARBUCKS 123', '星巴克', 'Lunch'],
+    ...['Green Grocer', 'UBER EATS SYDNEY', 'ZARA TAIPEI', 'Nowhere', ' '],
+  ];
+  const alone = new Map<string, string>();
+  for (const name of names) {
+    const category = await categoryForStore(database, name, split.groupId);
+    if (category) alone.set(name, category);
+  }
+
+  expect(new Set(alone.values()).size).toBeGreaterThan(2);
+  expect(await categoriesForStores(database, names, split.groupId)).toEqual(
+    alone,
+  );
 });

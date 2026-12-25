@@ -4,6 +4,7 @@ import {
   sameSyncUnitValue,
   storeMerchant,
   storeNameKey,
+  type Merchant,
   type Share,
   type SyncMoney,
   type SyncRecord,
@@ -571,14 +572,43 @@ export async function listRecentStores(database: SqlExecutor) {
 
 export type RecentStores = Awaited<ReturnType<typeof listRecentStores>>;
 
-/** `decide`, worked out once for each different name. */
-function oncePerName(decide: (name: string) => boolean) {
-  const decided = new Map<string, boolean>();
-  return (name: string) => {
-    let answer = decided.get(name);
-    if (answer === undefined) decided.set(name, (answer = decide(name)));
-    return answer;
+/** `work`, done once for each different name. */
+function oncePerName<T>(work: (name: string) => T) {
+  const done = new Map<string, T>();
+  return (name: string): T => {
+    if (!done.has(name)) done.set(name, work(name));
+    return done.get(name)!;
   };
+}
+
+/** What tells that an expense is at the store of this name: its title or its store (LEDGER-521.1). */
+function namesAt(storeName: string): {
+  merchant: Merchant | undefined;
+  titles: string[];
+  stores: (string | Merchant)[];
+} {
+  const key = storeNameKey(storeName);
+  const merchant = storeMerchant(storeName);
+  return {
+    merchant,
+    titles: merchant
+      ? [key, ...[merchant.name, ...merchant.aliases].map(storeNameKey)]
+      : [key],
+    stores: merchant ? [key, merchant] : [key],
+  };
+}
+
+/** Whether an expense is at the store of this name (LEDGER-521.1). */
+export function isAtStore(
+  { title, store }: { title: string; store: string | null },
+  storeName: string,
+) {
+  const { titles, stores } = namesAt(storeName);
+  return (
+    titles.includes(storeNameKey(title)) ||
+    (store !== null &&
+      namesAt(store).stores.some((key) => stores.includes(key)))
+  );
 }
 
 /**
@@ -586,18 +616,24 @@ function oncePerName(decide: (name: string) => boolean) {
  * merchant list, give a store's name as a receipt or a bank prints it; undefined when neither
  * gives one (LEDGER-520.1 to LEDGER-525.1, LEDGER-532.1, CATEGORIES-86.1).
  */
-export async function categoryForStore(
+export const categoryForStore = async (
   database: SqlExecutor,
   storeName: string,
   spaceId: string,
-): Promise<string | undefined> {
-  const key = storeNameKey(storeName);
-  if (key === '') return undefined;
-  const merchant = storeMerchant(storeName);
-  // What the title of an expense at the store can be.
-  const titles = merchant
-    ? [key, ...[merchant.name, ...merchant.aliases].map(storeNameKey)]
-    : [key];
+): Promise<string | undefined> =>
+  (await categoriesForStores(database, [storeName], spaceId)).get(storeName);
+
+/** The same for many names, from one read of the expenses: each name that gets a category, with its ID. */
+export async function categoriesForStores(
+  database: SqlExecutor,
+  storeNames: readonly string[],
+  spaceId: string,
+): Promise<Map<string, string>> {
+  const answers = new Map<string, string>();
+  const asked = [...new Set(storeNames)]
+    .filter((name) => storeNameKey(name) !== '')
+    .map((name) => ({ name, ...namesAt(name) }));
+  if (asked.length === 0) return answers;
   // ponytail: reads every expense, and the code compares the names; keep each one's key in a
   // column if that shows up in a profile.
   // Both reads are queued together, so no write comes between them.
@@ -622,26 +658,46 @@ export async function categoryForStore(
       [spaceId],
     ),
   ]);
-  const named = (name: string) =>
+  const named = oncePerName((name) =>
     categories.find(
       (category) => categoryNameKey(category.name) === categoryNameKey(name),
-    );
+    ),
+  );
+  // The names by what an expense there can have, so that each expense is looked at once.
+  const byTitle = new Map<string, string[]>();
+  const byStore = new Map<string | Merchant, string[]>();
+  for (const { name, titles, stores } of asked) {
+    for (const key of titles)
+      byTitle.set(key, [...(byTitle.get(key) ?? []), name]);
+    for (const key of stores)
+      byStore.set(key, [...(byStore.get(key) ?? []), name]);
+  }
   // Most expenses repeat a title and a store, and no other work comes in between.
-  const isTitle = oncePerName((title) => titles.includes(storeNameKey(title)));
-  const isStore = oncePerName(
-    (store) =>
-      storeNameKey(store) === key ||
-      (merchant !== undefined && storeMerchant(store) === merchant),
+  const atTitle = oncePerName(
+    (title) => byTitle.get(storeNameKey(title)) ?? [],
+  );
+  const atStore = oncePerName((store) =>
+    namesAt(store).stores.flatMap((key) => byStore.get(key) ?? []),
   );
   for (const { title, store, ...expense } of expenses) {
-    if (!isTitle(title) && (store === null || !isStore(store))) continue;
+    if (answers.size === asked.length) break;
+    const names = [
+      ...atTitle(title),
+      ...(store === null ? [] : atStore(store)),
+    ].filter((name) => !answers.has(name));
+    if (names.length === 0) continue;
     const category =
       expense.spaceId === spaceId
         ? categories.find(({ id }) => id === expense.categoryId)
         : named(expense.categoryName);
-    if (category) return category.id;
+    if (category) for (const name of names) answers.set(name, category.id);
   }
-  return merchant && named(merchant.category)?.id;
+  for (const { name, merchant } of asked) {
+    const category =
+      merchant && !answers.has(name) ? named(merchant.category) : undefined;
+    if (category) answers.set(name, category.id);
+  }
+  return answers;
 }
 
 type ExpenseInput = Pick<

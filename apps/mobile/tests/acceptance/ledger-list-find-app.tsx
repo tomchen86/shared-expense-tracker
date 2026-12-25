@@ -32,7 +32,7 @@ type HostView = ReturnType<typeof nativeViews>[number];
 const onAndroid = () =>
   /-android\.test\./.test(expect.getState().testPath ?? '');
 
-/** The orders a list offers, in the order of the Sort By list (LEDGER-122.5). */
+/** The orders a list offers, in the order of the Sort By list (LEDGER-122.6). */
 export const SORT_ORDERS = [
   'Newest First',
   'Oldest First',
@@ -82,7 +82,7 @@ export function sortName(root: HostView): string | undefined {
 
 /**
  * Whether the sort button of the list in `root` stands on the line of the date heading `date`, at
- * its right (LEDGER-122.5): the closest view that holds both lays them out in a row, the date
+ * its right (LEDGER-122.6): the closest view that holds both lays them out in a row, the date
  * first in a `row` and last in a `row-reverse`.
  */
 export function sortOnDateLine(root: HostView, date: string) {

@@ -76,10 +76,17 @@ import {
   useListCards,
   useListOptions,
   useListSummary,
+  usePendingPayments,
 } from './use-expense-list';
 import { NO_FILTER, hasFilter } from './list-filter';
-import { RepaymentCard } from './expense-card';
-import { isRepayment, withRepayments, type RepaymentRow } from './repayments';
+import { PendingPaymentCard, RepaymentCard } from './expense-card';
+import { isPendingPayment, paymentsInList } from './pending-payments';
+import {
+  isRepayment,
+  withRows,
+  type RowAmongCards,
+  type RepaymentRow,
+} from './repayments';
 import { FilterCapsules, FilterRows, SavedFilterRows } from './list-filter-ui';
 import {
   useListFilter,
@@ -158,6 +165,8 @@ export function useListPeriod(
   const limit = paging.pages === pages ? paging.limit : PAGE;
   const read = useListCards(selection, order, query, limit);
   const summary = useListSummary(selection);
+  const pending = usePendingPayments(!inGroup && read.data !== undefined);
+  const hasPayments = paymentsInList(pending, selection, query).length > 0;
   const options = useListOptions(
     groupId,
     filtersOpen || hasFilter(remembered.filter) || amountPopoverOpen,
@@ -200,8 +209,9 @@ export function useListPeriod(
     if (last) setPeriod(monthOf(shown.placedDates.get(last)!));
   }
 
-  // The list has expenses, but none pass both its dates and its conditions (LEDGER-116.3, LEDGER-138.1).
-  const empty = summary?.count === 0 && summary.any;
+  // The list has expenses, but none pass both its dates and its conditions, and no payment waits
+  // among them (LEDGER-116.4, LEDGER-138.1).
+  const empty = summary?.count === 0 && summary.any && !hasPayments;
   const earlier =
     empty && dates
       ? earlierPeriod(
@@ -212,19 +222,23 @@ export function useListPeriod(
       : undefined;
   // What the cards are: a search's, once its cards are read, or else the period's.
   const searching = shown !== undefined && shown.query !== '';
-  // The cards with the repayment rows among them (LEDGER-350.3); none while a search is typed
-  // (LEDGER-351.1).
+  // The cards with the repayments among them on a group's screen (LEDGER-350.3), and the pending
+  // payments on the expense list (LEDGER-716.1); none while a search is typed (LEDGER-351.1).
   const count = summary?.count;
   const rows = useMemo(
     () =>
       shown &&
-      withRepayments(
+      withRows(
         shown.cards,
-        shown.repayments,
+        [
+          ...shown.repayments,
+          ...paymentsInList(pending, shown.selection, shown.query),
+        ],
         shown.order,
         shown.complete || (count !== undefined && shown.cards.length >= count),
+        inGroup ? undefined : ({ yourShare }) => yourShare,
       ),
-    [shown, count],
+    [shown, count, pending, inGroup],
   );
 
   const openFilters = () => setFiltersOpen(true);
@@ -234,7 +248,7 @@ export function useListPeriod(
      * of the period, or the ones a search matches. Undefined until they are read.
      */
     cards: shown?.cards,
-    /** The cards and, on a group's screen, the repayment rows among them, as the list draws them. */
+    /** The cards with the repayments or the pending payments among them, as the list draws them. */
     rows: query === '' ? rows : shown?.cards,
     /** Whether the cards are those a search matches, and the search. */
     searching,
@@ -266,6 +280,8 @@ export function useListPeriod(
      * until they are read for this period and filter.
      */
     summary,
+    /** Whether the list has a pending payment in its period, to show with its cards or alone. */
+    hasPayments,
     filter,
     /** Whether the filter narrows what the list shows: not in the search a screen opens with. */
     filtered: filter.active && !unfiltered,
@@ -402,8 +418,8 @@ function ListHeader() {
   return useContext(ListParts)!.header;
 }
 
-/** What a list draws under a date: an expense's card or, on a group's screen, a repayment's row. */
-type ListItem = ExpenseView | RepaymentRow;
+/** What a list draws under a date: an expense's card, or a row among the cards. */
+type ListItem = ExpenseView | RowAmongCards;
 
 function ListRow({ item, index }: ListRenderItemInfo<ListItem>) {
   return useContext(ListParts)!.row(item, index);
@@ -566,7 +582,7 @@ function PeriodListBody({
     transform: [{ translateY: shift.value }],
   }));
 
-  // At the right of the first date's line, so it scrolls with the cards (LEDGER-122.5).
+  // At the right of the first date's line, so it scrolls with the cards (LEDGER-122.6).
   const listLine = (
     <View style={styles.listLine}>
       {(searching || filtered) && periods.count !== undefined && (
@@ -737,7 +753,7 @@ function PeriodListBody({
             <DateHeading
               expense={item}
               previous={shown[index - 1]}
-              // Only while the list has a card to sort (LEDGER-122.5).
+              // Only while the list has a card to sort (LEDGER-122.6).
               trailing={
                 index === 0 && periods.cards?.length ? listLine : undefined
               }
@@ -747,6 +763,8 @@ function PeriodListBody({
                 repayment={item}
                 onPress={() => onRepaymentPress?.(item)}
               />
+            ) : isPendingPayment(item) ? (
+              <PendingPaymentCard payment={item} />
             ) : (
               card(item)
             )}

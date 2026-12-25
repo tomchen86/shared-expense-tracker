@@ -649,7 +649,7 @@ test('[LEDGER-126.2] [LEDGER-112.2] hides the dates of a custom range while sear
   });
 });
 
-test('[LEDGER-116.3] [LEDGER-126.2] shows no empty period text while searching', async () => {
+test('[LEDGER-116.4] [LEDGER-126.2] shows no empty period text while searching', async () => {
   await startExpenses();
   await spend('Lunch', '2026-08-15');
   await choosePeriod('Expenses', 'This Month');
@@ -789,7 +789,7 @@ function groupHit(name: string) {
   return hits[0];
 }
 
-test('[LEDGER-32.3] [LEDGER-440.1] [LEDGER-127.3] shows the group even on an otherwise empty list, once for repeated hits, and drops it as the text changes', async () => {
+test('[LEDGER-32.4] [LEDGER-440.1] [LEDGER-127.3] shows the group even on an otherwise empty list, once for repeated hits, and drops it as the text changes', async () => {
   await startWithGroups(BRISBANE);
   await othersSpend('Taxi', '2023-01-01');
   await othersSpend('Taxi');

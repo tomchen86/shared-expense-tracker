@@ -201,7 +201,7 @@ export interface ListSummary {
   totals: { currency: string; total: bigint }[];
   /**
    * When the period shows none of the list's expenses: the latest date before the period of an
-   * expense that passes the filter, if there is one (LEDGER-116.3).
+   * expense that passes the filter, if there is one (LEDGER-116.4).
    */
   latestBefore?: string;
 }
@@ -320,6 +320,35 @@ export function listPage(
     orderBy,
     parameters: sql.values,
   };
+}
+
+/** What an expense has that a payment can be told by (LEDGER-720.1, LEDGER-721.1). */
+export interface EnteredExpense {
+  title: string;
+  store: string | null;
+  date: string;
+  currency: string;
+  amountMinor: number;
+  /** What you paid of it. */
+  yourPaid: number;
+}
+
+/** The expenses on `dates` that the expense list can list, the one added first first. */
+export function readEnteredExpenses(
+  database: SqlExecutor,
+  identity: ListIdentity,
+  dates: readonly string[],
+) {
+  const sql = new Parameters();
+  return database.all<EnteredExpense>(
+    `SELECT e.title, e.storeName AS store, e.date, e.currency, e.amountMinor,
+       (SELECT COALESCE(SUM(paid.amountMinor), 0) FROM expense_payments AS paid
+        WHERE paid.expenseId = e.id AND ${isYou(sql, identity, 'paid.participant')}) AS yourPaid
+     FROM expenses AS e WHERE ${inList(sql, identity, undefined)}
+       AND e.date IN (SELECT value FROM json_each(${sql.add(JSON.stringify(dates))}))
+     ORDER BY e.rowid`,
+    sql.values,
+  );
 }
 
 /** The words a search looks in for each expense (LEDGER-125.3). */
