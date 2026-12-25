@@ -15035,7 +15035,7 @@ The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 
 ### Requirement: LEDGER-707.1 An amount that no expense can hold
 
-IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as when `百`, `佰`, `千`, `仟`, `万`, `萬`, `만`, `億`, `亿` or `兆` (but not `兆豐`, a bank) stands beside it with at most one space between, or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), or it has `¢` or `￠` as a mark on either side, except in `GH¢`, THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
+IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as when `百`, `佰`, `千`, `仟`, `万`, `萬`, `만`, `億`, `亿` or `兆` touches it, or stands beside it with one space between and has right behind it a mark that can stand behind a number (LEDGER-690.1: `1.5 億元`, `3 千萬元`), or right before it a digit (`1만 2,500원`), or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), or it has `¢` or `￠` as a mark on either side, except in `GH¢`, THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
 
 #### Scenario: too large or too small
 
@@ -15044,8 +15044,13 @@ IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as wh
 
 #### Scenario: a number that cannot be told
 
-- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4`, `$1,234'567`, `12/21 000 kr`, `1万2,000円`, `1만 2,500원`, `¥3万`, `3萬元`, `NT$1.5億`, `3千元`, `5百元`, `3亿元` and `1.5兆元`
+- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4`, `$1,234'567`, `12/21 000 kr`, `1万2,000円`, `1만 2,500원`, `¥3万`, `3萬元`, `NT$1.5億`, `3千元`, `5百元`, `3亿元`, `1.5兆元`, `1.5 億元`, `3 千萬元` and `¥3 万円`
 - **THEN** each is an amount that no expense can hold
+
+#### Scenario: a shop behind or before a space
+
+- **WHEN** the texts are `NT$500 百貨公司`, `NT$500 千葉火鍋` and `遠百 500元`
+- **THEN** each is 500.00 TWD
 
 #### Scenario: a mark of no currency
 

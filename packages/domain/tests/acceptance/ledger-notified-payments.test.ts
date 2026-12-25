@@ -290,7 +290,14 @@ describe('an amount that no expense can hold', () => {
       '5佰元': [NO_EXPENSE],
       '3亿元': [NO_EXPENSE],
       '1.5兆元': [NO_EXPENSE],
-      'NT$500 兆豐銀行': ['500.00 TWD'],
+      '1.5 億元': [NO_EXPENSE],
+      '1.5 億美元': [NO_EXPENSE],
+      '3 千萬元': [NO_EXPENSE],
+      '¥3 万円': [NO_EXPENSE],
+      // a shop, and no number
+      'NT$500 百貨公司': ['500.00 TWD'],
+      'NT$500 千葉火鍋': ['500.00 TWD'],
+      '遠百 500元': ['500.00 TWD'],
     });
   });
 
