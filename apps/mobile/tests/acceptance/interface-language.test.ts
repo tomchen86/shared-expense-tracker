@@ -129,9 +129,11 @@ const LATIN_NAMES = [
   'App Store',
   'Apple Pay',
 ];
-// The name of one country's card network belongs only in the message that explains it.
+// These names belong only in the message that explains them: one country's card network, and the
+// maker's name in Google Wallet, whose "Wallet" Chinese translates.
 const LATIN_NAMES_IN: Readonly<Record<string, readonly string[]>> = {
   'recording.addBankNote': ['eftpos'],
+  'recording.noteOnAndroid': ['Google'],
 };
 
 function expectTraditional(key: string, text: string) {
