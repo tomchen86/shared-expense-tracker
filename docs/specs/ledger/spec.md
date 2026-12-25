@@ -16230,8 +16230,8 @@ WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744
 
 #### Scenario: a payment that an expense entered
 
-- **WHEN** payments of 4.50 USD arrived today at "Bean Bar" and then at "Green Grocer"; the expense that entered Green Grocer's is in the trash, Green Grocer's payment is dismissed, the expense is restored on Trash while the message is still there, and "Undo" is tapped
-- **THEN** there is Bean Bar's row, and none of Green Grocer
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar" and then at "Green Grocer"; Green Grocer's row is tapped, the title is changed to "Snack", "No Store" is chosen, and Add is tapped; Snack is moved to the trash, Green Grocer's payment is dismissed, Snack is restored on Trash while the message is still there, and "Undo" is tapped
+- **THEN** there are Snack's card and Bean Bar's row, and no row of Green Grocer
 
 #### Scenario: another period
 

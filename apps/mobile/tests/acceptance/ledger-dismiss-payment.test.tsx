@@ -17,7 +17,6 @@ import {
   UPDATE_FAILED,
   beanBar,
   dismissByAction,
-  enter,
   greenGrocer,
   openFrom,
   pressUndoDismissal,
@@ -29,6 +28,7 @@ import {
   addExpense,
   doAction,
   expectFormClosed,
+  fillForm,
   nameOf,
   press,
   resetPhone,
@@ -65,6 +65,7 @@ import {
   wallet,
   type Notification,
 } from './ledger-pending-payments-app';
+import { removeStore } from './ledger-store-app';
 import {
   DISMISSED,
   MOVED,
@@ -431,21 +432,26 @@ describe('Undo', () => {
 
   test('[LEDGER-745.1] [LEDGER-739.1] leaves a payment off the list that an expense has entered', async () => {
     await startWith(phone, BOTH, [beanBar(), equal()]);
-    await enter('Green Grocer');
+    await openFrom('Green Grocer');
+    // By its amount alone, it would take off the earlier one, Bean Bar's.
+    await fillForm({ title: 'Snack' });
+    await removeStore();
+    await press('Add');
+    await expectFormClosed();
     await expectRows(['Bean Bar']);
-    await deleteByAction('Green Grocer');
+    await deleteByAction('Snack');
     await expectRows(BOTH);
     await dismissByAction('Green Grocer');
     await expectRows(['Bean Bar']);
 
     await openTrash();
-    await openTrashed('Green Grocer');
+    await openTrashed('Snack');
     await pressRestore();
     await tapTab('Expenses');
-    await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Green Grocer']);
+    await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Snack']);
     await pressUndoDismissal('Green Grocer');
 
-    await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Green Grocer']);
+    await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Snack']);
     expect(noticeShown()).toBe(false);
   });
 
