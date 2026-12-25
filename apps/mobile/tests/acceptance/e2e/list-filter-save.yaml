@@ -22,7 +22,7 @@ onFlowComplete:
 # A lowest amount turns a filter on; Filters opens again without the keyboard, so Save Current
 # Filter… is not under it.
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - runFlow: common/done-after-typing.yaml
@@ -34,7 +34,7 @@ onFlowComplete:
       FROM: Paid by Me
 - assertVisible: Amount, 1 or more
 - tapOn: Filters.*
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Save Current Filter…
 - waitForAnimationToEnd
 - assertVisible: Save Filter

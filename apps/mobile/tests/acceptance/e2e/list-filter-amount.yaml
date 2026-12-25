@@ -13,7 +13,7 @@ tags:
       SEED: '{"name":"Taylor","groups":[{"name":"Brisbane","members":["Casey"]}],"expenses":[{"title":"Small","amount":"3.00"},{"title":"Large","amount":"9.00"},{"title":"Dinner","amount":"60.00","group":"Brisbane"},{"title":"Taxi","amount":"25.00","group":"Brisbane"}]}'
 # A lowest amount that every expense passes turns a filter on, so the capsule row shows.
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - runFlow: common/done-after-typing.yaml
@@ -124,7 +124,7 @@ tags:
       platform: Android
     commands:
       - tapOn: Filters.*
-      - waitForAnimationToEnd
+      - runFlow: common/filters-open.yaml
       - scrollUntilVisible:
           element: Remove Filters
       - tapOn: Remove Filters
@@ -149,7 +149,7 @@ tags:
 # A popover or a sheet that closes with its fields empty and no other condition on takes the row
 # with it.
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - runFlow: common/done-after-typing.yaml
@@ -174,7 +174,7 @@ tags:
 - tapOn: Open Brisbane.*
 - waitForAnimationToEnd
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - runFlow: common/done-after-typing.yaml
