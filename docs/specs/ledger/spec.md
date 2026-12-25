@@ -3601,9 +3601,9 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 - **WHEN** with "Coffee run" and "Lunch" there, Lunch is moved to the trash, then the app is relaunched
 - **THEN** the only card is Coffee run
 
-### Requirement: LEDGER-32.3 Shows a message when there are no expenses
+### Requirement: LEDGER-32.4 Shows a message when there are no expenses
 
-WHILE the local data has no expenses the expense list can list and there are no group search results (LEDGER-440.1), the mobile app SHALL show "No expenses to display. Add a personal expense or get involved in a group expense." on the expense list, with no cards; it is the same whatever the period is.
+WHILE the local data has no expenses the expense list can list, the list shows no pending payment (LEDGER-716.1) and there are no group search results (LEDGER-440.1), the mobile app SHALL show "No expenses to display. Add a personal expense or get involved in a group expense." on the expense list, with no cards; the message is the same whatever the period is.
 
 #### Scenario: first launch
 
@@ -3629,6 +3629,11 @@ WHILE the local data has no expenses the expense list can list and there are no 
 
 - **WHEN** today is `2026-10-30`, there are only expenses dated `2026-09-30`, and the period is October 2026
 - **THEN** there is no "No expenses to display. Add a personal expense or get involved in a group expense."; the title "No Expenses in October 2026" shows, with the button "Show September 2026" below it (LEDGER-116.3)
+
+#### Scenario: only a pending payment
+
+- **WHEN** today is `2026-11-18`, there are no expenses, and a payment at "Bean Bar" arrived today; then the period is changed to October 2026
+- **THEN** in November 2026 there is Bean Bar's row and no "No expenses to display. Add a personal expense or get involved in a group expense."; in October 2026 this message shows
 
 ### Requirement: LEDGER-33.6 A card's content
 
@@ -4026,7 +4031,7 @@ WHERE an iPhone or an Android phone, WHEN the expense list is scrolled to the bo
 
 ### Requirement: LEDGER-43.3 Does not look as if there are no expenses before the expenses have been read
 
-WHILE the expense list has not finished reading the stored expenses, the mobile app SHALL not show LEDGER-32.3's message, LEDGER-116.3's message or the total above the list "—".
+WHILE the expense list has not finished reading the stored expenses, the mobile app SHALL not show LEDGER-32.4's message, LEDGER-116.3's message or the total above the list "—".
 
 #### Scenario: opening the app
 
@@ -6922,7 +6927,7 @@ WHEN the user swipes left the card of a personal expense or of an unarchived gro
 
 ### Requirement: LEDGER-71.3 Deleting an expense moves it to the trash
 
-WHEN the user taps the "Delete" that a personal expense's or an unarchived group's expense's card reveals when swiped left, uses the accessibility action named "Delete expense" on these cards, or chooses "Delete" in Expense actions on their details screen (LEDGER-72.2), the mobile app SHALL move this expense to the trash without asking for another confirmation, and only once it is saved take its card off the expense list and the group's screen and stop counting it in the total above the list and in the group's amounts (GROUPS-75.3), showing LEDGER-32.3's message when the expense list has no other expenses it can list and GROUPS-20.2's message when the group has no other expenses that are not in the trash, the same after the app is relaunched; tapping again or using it again before saving finishes still moves it only once; after the app is relaunched it is still in the trash, and when its details screen is opened by URL, or it is moved to the trash on another screen while its details screen is open, the details screen shows only "Expense not found.", as in LEDGER-39.1, with no "Edit" and no "Expense actions" on the header.
+WHEN the user taps the "Delete" that a personal expense's or an unarchived group's expense's card reveals when swiped left, uses the accessibility action named "Delete expense" on these cards, or chooses "Delete" in Expense actions on their details screen (LEDGER-72.2), the mobile app SHALL move this expense to the trash without asking for another confirmation, and only once it is saved take its card off the expense list and the group's screen and stop counting it in the total above the list and in the group's amounts (GROUPS-75.3), showing LEDGER-32.4's message when the expense list has no other expenses it can list and GROUPS-20.2's message when the group has no other expenses that are not in the trash, the same after the app is relaunched; tapping again or using it again before saving finishes still moves it only once; after the app is relaunched it is still in the trash, and when its details screen is opened by URL, or it is moved to the trash on another screen while its details screen is open, the details screen shows only "Expense not found.", as in LEDGER-39.1, with no "Edit" and no "Expense actions" on the header.
 
 #### Scenario: the card's accessibility action
 
@@ -9934,7 +9939,7 @@ WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has 
 #### Scenario: no expenses at all
 
 - **WHEN** the app is launched for the first time
-- **THEN** there is no "No Expenses in", and "No expenses to display. Add a personal expense or get involved in a group expense." shows (LEDGER-32.3)
+- **THEN** there is no "No Expenses in", and "No expenses to display. Add a personal expense or get involved in a group expense." shows (LEDGER-32.4)
 
 #### Scenario: a group's screen
 
@@ -10032,7 +10037,7 @@ WHEN, for an expense the expense list or a group's screen can list whose date is
 
 ### Requirement: LEDGER-118.2 The list draws only the cards in view and nearby
 
-WHILE the expense list or a group's screen lists more expenses than fit on the screen and near it above and below, the mobile app SHALL draw only the cards of the expenses on the screen and nearby, and draw the others when they are scrolled near; the expenses listed are those in the period that pass the filter (LEDGER-129.2), and, while searching, those that match the search and also pass the filter (LEDGER-125.3). Expenses not drawn are still on the list: the order of the cards from top to bottom does not change (LEDGER-31.5, LEDGER-64.5, GROUPS-61.7), and the list can be scrolled all the way to the last card; the total above the list and the count of cards (LEDGER-35.7, GROUPS-68.10), your net (GROUPS-69.7), and whether the period has expenses (LEDGER-32.3, LEDGER-116.3) are each worked out from every expense they are to count, and the count while searching (LEDGER-126.2) from all the expenses listed, not only from the cards drawn.
+WHILE the expense list or a group's screen lists more expenses than fit on the screen and near it above and below, the mobile app SHALL draw only the cards of the expenses on the screen and nearby, and draw the others when they are scrolled near; the expenses listed are those in the period that pass the filter (LEDGER-129.2), and, while searching, those that match the search and also pass the filter (LEDGER-125.3). Expenses not drawn are still on the list: the order of the cards from top to bottom does not change (LEDGER-31.5, LEDGER-64.5, GROUPS-61.7), and the list can be scrolled all the way to the last card; the total above the list and the count of cards (LEDGER-35.7, GROUPS-68.10), your net (GROUPS-69.7), and whether the period has expenses (LEDGER-32.4, LEDGER-116.3) are each worked out from every expense they are to count, and the count while searching (LEDGER-126.2) from all the expenses listed, not only from the cards drawn.
 
 #### Scenario: 300 expenses in a month
 
@@ -10605,7 +10610,7 @@ WHILE the expense list or a group's screen is searching (LEDGER-125.3), the mobi
 
 ### Requirement: LEDGER-127.3 Explains when a search has no results
 
-WHILE the expense list or a group's screen is searching, and this screen has expenses it can list but not one of them is listed (LEDGER-125.3), the mobile app SHALL show, in the cards' place, the title "No Results for “<search text>”", where <search text> is the text in the search field, trimmed, in the case the user typed. Except for the group matches in LEDGER-440.1, without a filter, below the title is "Check the spelling or try a new search."; with a filter, below the title is "Filters are on too. Check the spelling, or clear the filters to search every expense.", and below that a button with the accessibility label "Clear Filters", which, when tapped, removes this screen's filter (LEDGER-139.2), leaving the search unchanged. Then there are no cards and no first date line (LEDGER-122.5); with a filter, the capsule row is still there. When this screen has no expenses it can list at all and no group matches, what shows while searching is still LEDGER-32.3's message or GROUPS-20.2's message, not this message.
+WHILE the expense list or a group's screen is searching, and this screen has expenses it can list but not one of them is listed (LEDGER-125.3), the mobile app SHALL show, in the cards' place, the title "No Results for “<search text>”", where <search text> is the text in the search field, trimmed, in the case the user typed. Except for the group matches in LEDGER-440.1, without a filter, below the title is "Check the spelling or try a new search."; with a filter, below the title is "Filters are on too. Check the spelling, or clear the filters to search every expense.", and below that a button with the accessibility label "Clear Filters", which, when tapped, removes this screen's filter (LEDGER-139.2), leaving the search unchanged. Then there are no cards and no first date line (LEDGER-122.5); with a filter, the capsule row is still there. When this screen has no expenses it can list at all and no group matches, what shows while searching is still LEDGER-32.4's message or GROUPS-20.2's message, not this message.
 
 #### Scenario: no results
 
@@ -11182,7 +11187,7 @@ WHILE the expense list or a group's screen has a filter, is not searching and ha
 
 ### Requirement: LEDGER-138.1 Explains when no expenses are left after filtering
 
-WHILE the expense list or a group's screen has a filter, is not searching and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in the cards' place, that is, below the capsule row, the title "No Matching Expenses", below the title "Your expenses are still here. No expense matches the filters that are on.", and below that a button with the accessibility label "Clear Filters", which removes this screen's filter when tapped (LEDGER-139.2). When the period is not the whole period, and the expenses this screen can list include some that pass the filter and whose date is earlier than the period's first day, the mobile app SHALL also put a button with the accessibility label "Show <name>" below "Clear Filters", like LEDGER-116.3's button but looking only at the expenses that pass the filter: when the period is a year, <name> is the year of the one among them with the latest date, and otherwise the name of its month (LEDGER-108.4); tapping it changes the period to that year or month, with the filter unchanged, and there are cards that pass the filter there. When there are no earlier expenses that pass the filter, there is no such button. There is then no first date line (LEDGER-122.5), and no LEDGER-116.3 title "No Expenses in <period>", the same when the period had no expenses to begin with. Swiping left or right on this message changes the period as on LEDGER-116.3's message (LEDGER-114.3). When this screen has no expenses it can list at all, what shows is still LEDGER-32.3's message or GROUPS-20.2's message, not this message. For no results while searching, see LEDGER-127.3.
+WHILE the expense list or a group's screen has a filter, is not searching and has no cards, and this screen has expenses it can list, the mobile app SHALL show, in the cards' place, that is, below the capsule row, the title "No Matching Expenses", below the title "Your expenses are still here. No expense matches the filters that are on.", and below that a button with the accessibility label "Clear Filters", which removes this screen's filter when tapped (LEDGER-139.2). When the period is not the whole period, and the expenses this screen can list include some that pass the filter and whose date is earlier than the period's first day, the mobile app SHALL also put a button with the accessibility label "Show <name>" below "Clear Filters", like LEDGER-116.3's button but looking only at the expenses that pass the filter: when the period is a year, <name> is the year of the one among them with the latest date, and otherwise the name of its month (LEDGER-108.4); tapping it changes the period to that year or month, with the filter unchanged, and there are cards that pass the filter there. When there are no earlier expenses that pass the filter, there is no such button. There is then no first date line (LEDGER-122.5), and no LEDGER-116.3 title "No Expenses in <period>", the same when the period had no expenses to begin with. Swiping left or right on this message changes the period as on LEDGER-116.3's message (LEDGER-114.3). When this screen has no expenses it can list at all, what shows is still LEDGER-32.4's message or GROUPS-20.2's message, not this message. For no results while searching, see LEDGER-127.3.
 
 #### Scenario: nothing matching
 
@@ -15317,7 +15322,7 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 #### Scenario: only payments
 
 - **WHEN** the app has no expenses, and a payment arrived today
-- **THEN** below the total are today's date and the payment's row, with no sort button (LEDGER-122.5) and no message (LEDGER-32.3, LEDGER-116.3)
+- **THEN** below the total are today's date and the payment's row, with no sort button (LEDGER-122.5) and no message (LEDGER-32.4, LEDGER-116.3)
 
 ### Requirement: LEDGER-717.1 Where a pending payment stands in each sort order
 

@@ -818,6 +818,25 @@ describe('what does not count a payment', () => {
   });
 });
 
+test('[LEDGER-32.4] says that there are no expenses only while the list shows no payment either', async () => {
+  await write(phone);
+  record(phone, wallet('Bean Bar'));
+  await open(phone);
+  const shown = () => ({
+    message: linesIn(expensesRoot()).includes(EMPTY_LIST),
+    listed: listed(),
+  });
+
+  await waitFor(() =>
+    expect(shown()).toEqual({
+      message: false,
+      listed: ['Nov 18, 2026', pending('Bean Bar')],
+    }),
+  );
+  await chooseLastMonth('Expenses');
+  await waitFor(() => expect(shown()).toEqual({ message: true, listed: [] }));
+});
+
 describe('a list that shows', () => {
   test('[LEDGER-727.1] takes in a payment as it is recorded', async () => {
     await write(phone, { expenses: [expense('Lunch', { amount: '12' })] });

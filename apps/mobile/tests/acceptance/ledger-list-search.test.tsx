@@ -789,7 +789,7 @@ function groupHit(name: string) {
   return hits[0];
 }
 
-test('[LEDGER-32.3] [LEDGER-440.1] [LEDGER-127.3] shows the group even on an otherwise empty list, once for repeated hits, and drops it as the text changes', async () => {
+test('[LEDGER-32.4] [LEDGER-440.1] [LEDGER-127.3] shows the group even on an otherwise empty list, once for repeated hits, and drops it as the text changes', async () => {
   await startWithGroups(BRISBANE);
   await othersSpend('Taxi', '2023-01-01');
   await othersSpend('Taxi');

@@ -368,7 +368,7 @@ test('[LEDGER-64.5] leaves a group expense dated outside the period off the expe
   expect(cardTitles()).toEqual(['Dinner']);
 });
 
-test('[LEDGER-32.3] shows no empty list text while expenses are only in other periods', async () => {
+test('[LEDGER-32.4] shows no empty list text while expenses are only in other periods', async () => {
   await startExpenses();
   await spend('Lunch', '2026-09-30');
 
