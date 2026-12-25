@@ -489,7 +489,7 @@ describe('a request made from local data read before the identity changed', () =
     );
     addSecureStoreEntry('device-seed.phone-a', 'a1'.repeat(32));
     addSecureStoreEntry('group-key.active.1', 'aa'.repeat(32));
-    // As an import of another phone's file would, whose seed this phone holds (BACKUP-29.1).
+    // As an import of another phone's file would, whose seed this phone holds (BACKUP-29.2).
     changeAfterRead('AS identity', async () => {
       await db.run("UPDATE device_identity SET deviceId = 'phone-b'");
       addSecureStoreEntry('device-seed.phone-b', 'b2'.repeat(32));

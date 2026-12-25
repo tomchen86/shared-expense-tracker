@@ -158,14 +158,14 @@ test('[LEDGER-590.1] keeps the rows of the open Store menu as they are while sto
   expect(await storeOf('Mocha')).toEqual(STARBUCKS);
 });
 
-test('[LEDGER-590.1] lists the stores as they are each time the Store menu opens, though iOS never says that it closed', async () => {
+test('[LEDGER-590.1] lists the stores as they are each time the Store menu opens, also when the app hears nothing of its closing', async () => {
   const { brisbane, dinner } = await startWithStores();
   await openNewExpense();
   await openStoreSystemMenu();
   await lunchArrives(brisbane);
   expect(storeSystemMenuRows()).toEqual([row(STALL), row(STARBUCKS), SEARCH]);
 
-  // Each time, a press outside the menu has closed it, and the app has heard nothing of that.
+  // Each time, a press outside the menu has closed it, of which this test tells the app nothing.
   await openStoreSystemMenu();
   const again = [row(DIN_TAI_FUNG), row(STALL), row(STARBUCKS), SEARCH];
   expect(storeSystemMenuRows()).toEqual(again);

@@ -575,7 +575,7 @@ export async function showDeletedExpenses(group: string) {
 export const deletedCards = () =>
   contentButtons(DELETED_EXPENSES).filter((button) => nameOf(button) !== OLDER);
 
-/** The Older row of Deleted Expenses (LEDGER-244.3), if it shows one. */
+/** The Older row of Deleted Expenses (LEDGER-244.4), if it shows one. */
 export const olderRow = () =>
   contentButtons(DELETED_EXPENSES).find((button) => nameOf(button) === OLDER);
 

@@ -6,17 +6,17 @@ import {
   type ExpenseView,
 } from './use-expenses';
 
-/** How long an expense or a repayment stays above Older after its last write (LEDGER-244.3). */
+/** How long an expense or a repayment stays above Older after its last write (LEDGER-244.4). */
 const OLDER_AFTER_MS = 2_592_000_000;
 
-/** Whether Deleted Expenses lists `item` under Older at the time `now` (LEDGER-244.3). */
+/** Whether Deleted Expenses lists `item` under Older at the time `now` (LEDGER-244.4). */
 export const isOlder = (item: { changedAt: number | null }, now: number) =>
   item.changedAt === null || now - item.changedAt > OLDER_AFTER_MS;
 
 /**
  * The group's expenses and repayments in the trash, the last one moved there first
  * (LEDGER-241.2, LEDGER-379.1), and the phone's clock when they were read, which Older is
- * judged by (LEDGER-244.3): undefined until read, then read again as useExpenseRead does.
+ * judged by (LEDGER-244.4): undefined until read, then read again as useExpenseRead does.
  */
 export function useDeletedExpenses(groupId: string) {
   return useExpenseRead(`deleted:${groupId}`, async (database, identity) => {

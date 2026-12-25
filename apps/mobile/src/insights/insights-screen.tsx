@@ -345,7 +345,7 @@ function InsightsOverview({
 
   // The month or year of a URL that has no expenses gives way to one that has as the screen opens
   // (INSIGHTS-45.2). After that only expenses changing does it: a period that had some and has
-  // none left, with the same filter (INSIGHTS-40.2).
+  // none left, with the same filter (INSIGHTS-40.3).
   const [seen, setSeen] = useState<{
     list: ListPeriod;
     filter: ListFilter;

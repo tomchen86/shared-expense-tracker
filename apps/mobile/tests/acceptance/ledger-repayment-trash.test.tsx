@@ -507,7 +507,7 @@ test("[LEDGER-379.1] lists only the group's own repayments on its Deleted Expens
   await expectDeleted([ROW]);
 });
 
-test('[LEDGER-379.1] [LEDGER-244.3] folds a repayment deleted over 30 days ago under Older, and shows it once Older is pressed', async () => {
+test('[LEDGER-379.1] [LEDGER-244.4] folds a repayment deleted over 30 days ago under Older, and shows it once Older is pressed', async () => {
   await startWithDeleted();
   await wait(5000);
 
@@ -521,7 +521,7 @@ test('[LEDGER-379.1] [LEDGER-244.3] folds a repayment deleted over 30 days ago u
   expect(deletedTitles()).toEqual([ROW]);
 });
 
-test('[LEDGER-379.1] [LEDGER-244.3] [LEDGER-377.1] lists a repayment deleted long after it was recorded above Older, by when it was deleted', async () => {
+test('[LEDGER-379.1] [LEDGER-244.4] [LEDGER-377.1] lists a repayment deleted long after it was recorded above Older, by when it was deleted', async () => {
   await startWithCaseysRepayment();
   setPhoneClock('Asia/Taipei', '2026-11-30T04:01:00Z');
   expect(repaymentRowTitles('Brisbane')).toEqual([ROW]);

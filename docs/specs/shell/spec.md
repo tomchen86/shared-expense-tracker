@@ -1413,7 +1413,7 @@ WHEN the user types or pastes text in a text field that is saved as a name, titl
 
 ### Requirement: SHELL-115.1 (e2e) What is typed in a field is what it shows and what is saved
 
-WHEN the user types in a text field on iOS, the mobile app SHALL keep every character in the order it was typed, from the first one into an empty field on. What the field shows, what the form uses to decide and what is saved are all that same text. Each field's own rules still apply, such as what SHELL-76.1 removes, the 50 characters of categories' CATEGORIES-10.1, what is typed while a name is being saved (groups' GROUPS-44.2), and the spaces trimmed when a text is saved (ledger's LEDGER-21.2). The text fields that iOS itself draws are not under this requirement: Min and Max of the Amount capsule (ledger's LEDGER-135.1), the search field in the header (SHELL-73.2), and the name asked for when a filter is saved (ledger's LEDGER-429.1).
+WHEN the user types in a text field on iOS, the mobile app SHALL keep every character in the order it was typed, from the first one into an empty field on. What the field shows, what the form uses to decide and what is saved are all that same text. Each field's own rules still apply, such as what SHELL-76.1 removes, the 50 characters of categories' CATEGORIES-10.1, what is typed while a name is being saved (groups' GROUPS-44.3), and the spaces trimmed when a text is saved (ledger's LEDGER-21.2). The text fields that iOS itself draws are not under this requirement: Min and Max of the Amount capsule (ledger's LEDGER-135.1), the search field in the header (SHELL-73.2), and the name asked for when a filter is saved (ledger's LEDGER-429.1).
 
 #### Scenario: a new expense
 

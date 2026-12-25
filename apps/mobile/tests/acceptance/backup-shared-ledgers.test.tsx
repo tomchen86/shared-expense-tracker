@@ -697,7 +697,7 @@ test('[BACKUP-13.4] takes the shared ledgers, the unsent events and the refused 
 
 // A phone whose local data is new, as after the app was installed again. These phones
 // have no device identity, so an import leaves none of them with a lapsed authorization
-// (BACKUP-29.1 has its own file).
+// (BACKUP-29.2 has its own file).
 test("[BACKUP-13.4] gives a phone whose local data is new the exporting phone's shared ledgers, unsent events and refused events, and the device ID it stamps with", async () => {
   const { atExport, file, data } = await exportThenChangeTheSharedLedgers();
 

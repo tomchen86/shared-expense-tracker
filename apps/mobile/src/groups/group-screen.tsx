@@ -269,7 +269,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
             />
           }
           // In one place under your net balance, or under the large title while there is none
-          // (GROUPS-177.1).
+          // (GROUPS-177.2).
           below={
             <>
               {notices.lines.map((notice) => (

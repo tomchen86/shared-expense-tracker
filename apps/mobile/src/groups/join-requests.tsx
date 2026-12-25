@@ -1,5 +1,5 @@
 import { message as currentMessage, useMessages } from '../ui/i18n/provider';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MAX_SHARED_GROUP_MEMBERS } from '@shared-expense/domain';
 import { useLocalDatabase } from '../shell';
@@ -55,12 +55,17 @@ export function JoinRequests({
   groupId,
   members,
   formerMembers,
+  busy,
+  busyRef,
   refreshOnOpen = true,
 }: {
   groupId: string;
   members: readonly GroupMember[];
   /** The most recently removed first. */
   formerMembers: readonly GroupMember[];
+  /** Whether Members is locked (GROUPS-27.3), as drawn and as of now. */
+  busy: boolean;
+  busyRef: RefObject<boolean>;
   refreshOnOpen?: boolean;
 }) {
   const t = useMessages();
@@ -85,6 +90,8 @@ export function JoinRequests({
     /** The chosen member's name as the menu showed it (SHARING-326.1). */
     memberName?: string,
   ) {
+    // The menu or the question can have been open already when Members was locked.
+    if (busyRef.current) return;
     const result = await answerJoinRequest(
       database,
       groupId,
@@ -145,6 +152,8 @@ export function JoinRequests({
    * whether it is the same person (SHARING-288.1).
    */
   function approve(request: ReceivedJoinRequest, memberName?: string) {
+    // As in answer(), and before the question: Add Back there could come after the lock.
+    if (busyRef.current) return;
     const former =
       request.memberId === null
         ? formerMembers.find(
@@ -167,7 +176,7 @@ export function JoinRequests({
   }
 
   async function openMenu(request: ReceivedJoinRequest) {
-    if (openingMenu.current) return;
+    if (busyRef.current || openingMenu.current) return;
     openingMenu.current = true;
     const decision = await joinRequestDecision(
       database,
@@ -175,7 +184,8 @@ export function JoinRequests({
       request,
     ).catch(() => undefined);
     openingMenu.current = false;
-    if (!open.current) return;
+    // Members was closed or locked during the read (GROUPS-133.2).
+    if (!open.current || busyRef.current) return;
     const blocked = !decision || !!decision.reason;
     const name = decision?.member?.name;
     showActionMenu({
@@ -234,6 +244,8 @@ export function JoinRequests({
               accessibilityLabel={
                 request.name + t('common.speechSeparator') + line
               }
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
               // One request at a time: no row answers while one is being answered.
               onPress={() => {
                 if (!processing) void openMenu(request);

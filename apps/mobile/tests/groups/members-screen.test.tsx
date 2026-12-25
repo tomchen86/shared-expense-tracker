@@ -1,8 +1,13 @@
 import { act, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Alert } from 'react-native';
 import {
+  alertsShown,
+  expectMembers,
   goBackFrom,
+  membersButton,
   membersShown,
+  menuAfterPressing,
   pressAlertButton,
   screenOf,
   tapMember,
@@ -17,8 +22,27 @@ import {
   removeWorld,
   resetWorld,
 } from '../acceptance/sharing-app';
-import { startDecisionApi } from '../acceptance/sharing-decision-app';
-import { keepAnswersBack } from '../acceptance/sharing-invite-app';
+import {
+  APPROVE,
+  APPROVING,
+  DECLINE,
+  E,
+  EVAN_USER,
+  NEW_MEMBER,
+  approvals,
+  asks,
+  holdDecisions,
+  rejections,
+  releaseDecisions,
+  startDecisionApi,
+  startWithInvite,
+  syncs,
+} from '../acceptance/sharing-decision-app';
+import {
+  inviteButton,
+  keepAnswersBack,
+  pressInvite,
+} from '../acceptance/sharing-invite-app';
 import {
   NAMES,
   OFF_NOTE,
@@ -45,8 +69,11 @@ import {
   LEAVE_GROUP,
   LEAVING,
   LEFT_BANNER,
+  UNABLE_TO_LEAVE,
+  apiAnswersRemoval,
   danaJoined,
   holdRemovals,
+  leaves,
   releaseRemovals,
   startRemovalApi,
 } from '../acceptance/sharing-removal-app';
@@ -191,6 +218,132 @@ test('a leave that is answered under another screen leaves that screen as it is,
   await goBackFrom('Tokyo');
   await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
   await waitFor(() => expect(textsOn('Brisbane')).toContain(LEFT_BANNER));
+});
+
+/** Members of Brisbane, which Dana has joined and `name` asks to join. */
+async function inMembersWithARequestOf(name: string) {
+  startRemovalApi();
+  await startWithInvite();
+  await danaJoined();
+  await asks({ name, deviceId: E, userId: EVAN_USER });
+  await syncs();
+  await showMembers('Brisbane');
+  await waitFor(() =>
+    expect(membersShown()).toContain(`${name}, ${NEW_MEMBER}`),
+  );
+}
+
+/** Presses Leave, which the API will refuse, and holds the answer: Members is locked. */
+async function leaveIsHeld() {
+  const from = mark();
+  apiAnswersRemoval('leave', 500, {});
+  holdRemovals('leave');
+  await pressAlertButton(LEAVE);
+  await waitFor(() => expect(leaves(from)).toHaveLength(1));
+}
+
+/** The API refuses the leave, and Members can be used again. */
+async function leaveIsRefused() {
+  await releaseRemovals();
+  await waitFor(() => expect(alertsShown().at(-1)![0]).toBe(UNABLE_TO_LEAVE));
+  await settle();
+}
+
+const chooseLeave = async () => (await tapMember(YOU))!.choose(LEAVE_GROUP);
+
+test('a request’s row says that it is disabled while Members is locked, and no longer after it', async () => {
+  await inMembersWithARequestOf('Evan');
+  const row = () => membersButton(`Evan, ${NEW_MEMBER}`);
+  expect(row()).toBeEnabled();
+  await chooseLeave();
+  await leaveIsHeld();
+  expect(row()).toBeDisabled();
+  await leaveIsRefused();
+  expect(row()).toBeEnabled();
+});
+
+// The question whether to leave shows once the amounts are read. A request's menu, or
+// Invite, can open meanwhile, and is then still open under the question.
+test.each([APPROVE, DECLINE])(
+  '%s in a request’s menu that was open before Members was locked sends nothing, and works again after it',
+  async (choice) => {
+    await inMembersWithARequestOf('Evan');
+    const menu = await tapMember(`Evan, ${NEW_MEMBER}`);
+    await chooseLeave();
+    await leaveIsHeld();
+    const from = mark();
+
+    await menu!.choose(choice);
+
+    const answers = () => [...approvals(from), ...rejections(from)];
+    expect(membersShown()).toContain(`Evan, ${NEW_MEMBER}`);
+    await leaveIsRefused();
+    expect(answers()).toEqual([]);
+    const again = await tapMember(`Evan, ${NEW_MEMBER}`);
+    await again!.choose(choice);
+    await waitFor(() => expect(answers()).toHaveLength(1));
+  },
+);
+
+test('Add Back in the question about a request that was open before Members was locked sends nothing', async () => {
+  await inMembersWithARequestOf('Blake');
+  await (await tapMember('Blake'))!.choose('Remove from Group');
+  await expectMembers([
+    `Blake, ${NEW_MEMBER}`,
+    YOU,
+    'Casey',
+    'Dana, Joined',
+    'Add Member',
+  ]);
+  await (await tapMember(`Blake, ${NEW_MEMBER}`))!.choose(APPROVE);
+  expect(alertsShown().at(-1)![0]).toBe('Add Blake Back?');
+  const addBack = jest
+    .mocked(Alert.alert)
+    .mock.lastCall![2]!.find(({ text }) => text === 'Add Back')!;
+  await chooseLeave();
+  await leaveIsHeld();
+  const from = mark();
+
+  await act(async () => addBack.onPress!());
+  await settle();
+
+  expect(membersShown()).toContain(`Blake, ${NEW_MEMBER}`);
+  await leaveIsRefused();
+  expect(approvals(from)).toEqual([]);
+});
+
+test('an approval already on its way goes on when Members is locked', async () => {
+  await inMembersWithARequestOf('Evan');
+  const from = mark();
+  holdDecisions('approve');
+  await (await tapMember(`Evan, ${NEW_MEMBER}`))!.choose(APPROVE);
+  await waitFor(() => expect(approvals(from)).toHaveLength(1));
+  await chooseLeave();
+  await leaveIsHeld();
+  expect(membersShown()).toContain(`Evan, ${APPROVING}`);
+
+  await releaseDecisions();
+
+  await waitFor(() =>
+    expect(membersShown()).not.toContain(`Evan, ${APPROVING}`),
+  );
+  await leaveIsRefused();
+  await waitFor(() => expect(membersShown()).toContain('Evan, Joined'));
+});
+
+test('Invite that is open when Members is locked opens no menu for a request either', async () => {
+  await inMembersWithARequestOf('Evan');
+  await chooseLeave();
+  await pressInvite();
+  const row = () => inviteButton(`Evan, ${NEW_MEMBER}`)!;
+  expect(row()).toBeEnabled();
+  await leaveIsHeld();
+
+  expect(row()).toBeDisabled();
+  expect(await menuAfterPressing(row())).toBeUndefined();
+
+  await leaveIsRefused();
+  expect(await menuAfterPressing(row())).toMatchObject({ title: 'Evan' });
 });
 
 /** Opens Rename Member over Brisbane's Members, which has shown its switches. */

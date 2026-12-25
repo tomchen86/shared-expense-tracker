@@ -519,6 +519,11 @@ WHILE removing a member is in progress, the mobile app SHALL disable Close, make
 - **WHEN** Blake is removed while the name field holds "Dana", and before it is saved, Return is pressed in the name field
 - **THEN** Dana is not added; once it is saved, Blake is gone, and the name field is still "Dana"
 
+#### Scenario: tapping a request
+
+- **WHEN** "Requests" on Members has Dana's row; "Remove from Group" is chosen in Blake's menu, and before it is saved, Dana's row is tapped
+- **THEN** no menu pops up, neither then nor once Blake is gone; tapped again after that, Dana's row pops up the menu with the title "Dana"
+
 #### Scenario: after it cannot be saved
 
 - **WHEN** after the removal cannot be saved
@@ -888,14 +893,19 @@ WHEN saving is not in progress, and the user taps Cancel in a name form, swipes 
 - **WHEN** on iOS, a name form is swiped down, or on Android, the back button is pressed
 - **THEN** the form closes, and nothing is saved
 
-### Requirement: GROUPS-44.2 Locks the name forms and the name field while saving is in progress
+### Requirement: GROUPS-44.3 Locks the name forms and the name field while saving is in progress
 
-WHILE a name form or Members' name field is saving, the mobile app SHALL not let the name be changed, and not save again or point anything out again when confirm is tapped or Return is pressed again; a name form also makes the name field not editable, disables its Cancel and confirm, and does not close because it is swiped down or Android's back button is pressed; Members' name field keeps focus and the keyboard while saving, the text typed does not change the name, Members' Close is disabled, no member row can be tapped, and Members does not close because it is swiped down or Android's back button is pressed either; all of these last until it is saved or cannot be saved.
+WHILE a name form or Members' name field is saving, the mobile app SHALL not let the name be changed, and not save again or point anything out again when confirm is tapped or Return is pressed again; a name form also makes the name field not editable, disables its Cancel and confirm, and does not close because it is swiped down or Android's back button is pressed; Members' name field keeps focus and the keyboard while saving, and Members is locked as GROUPS-27.3 says; all of these last until it is saved or cannot be saved.
 
 #### Scenario: while adding
 
 - **WHEN** "Blake" is typed in Members' name field and Return is pressed, and it has not been saved yet
 - **THEN** the name field is still "Blake", the keyboard stays open, and text typed now does not change the name; Close is disabled, and Members stays open; once it is saved, Blake has been added, the name field is cleared and the next one can be typed, and Close can be tapped again
+
+#### Scenario: a request and "Invite with Link" while adding
+
+- **WHEN** "Requests" on Members has Dana's row; "Evan" is typed in the name field and Return is pressed, and before it is saved, Dana's row and "Invite with Link" are tapped
+- **THEN** no menu pops up and Invite does not open, neither then nor once Evan has been added; tapped again after that, Dana's row pops up the menu with the title "Dana", and "Invite with Link" opens Invite
 
 #### Scenario: pressing two times in a row
 
@@ -2026,7 +2036,7 @@ The mobile app SHALL show amounts on the Groups root screen, a group's screen an
 
 ### Requirement: GROUPS-78.1 (e2e) Dragging diagonally right or scrolling the list closes a revealed Archive
 
-WHILE a group's card reveals "Archive", WHEN the user drags right from this card or from the revealed "Archive" past half the revealed width, or swipes right quickly, or scrolls the Groups root screen, the mobile app SHALL close this card and disable "Archive", without tapping "Archive" or opening the group's screen; when the finger starts moving with a horizontal offset greater than the vertical offset, it is a drag right, and the list does not scroll until the finger lifts; when it starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, and once the direction is decided, it does not change until the finger lifts.
+WHILE a group's card reveals "Archive", WHEN the user drags right from this card or from the revealed "Archive" past half the revealed width, or swipes right quickly, or scrolls the Groups root screen, the mobile app SHALL close this card and disable "Archive", without tapping "Archive" or opening the group's screen; when the finger starts moving with a horizontal offset greater than the vertical offset, it is a drag right, and the list does not scroll until the finger lifts; when it starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, and once the direction is decided, it does not change until the finger lifts. Its counterpart for an expense card: ledger's LEDGER-88.1.
 
 #### Scenario: dragging diagonally right and down
 
@@ -2060,7 +2070,7 @@ WHILE a group's card reveals "Archive", WHEN the user drags right from this card
 
 ### Requirement: GROUPS-79.2 (e2e) The list does not scroll while a group's card is dragged left
 
-WHEN the user starts a drag from a group's card that does not reveal "Archive", and the finger starts moving with a horizontal offset greater than the vertical offset, the mobile app SHALL allow vertical drift of the finger, not scroll the list until the finger lifts, reveal "Archive" by GROUPS-47.1 when dragged left, and trigger it by SHELL-69.1 when dragged past the position there; when the finger starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, which does not reveal "Archive", and once the direction is decided, it does not change until the finger lifts.
+WHEN the user starts a drag from a group's card that does not reveal "Archive", and the finger starts moving with a horizontal offset greater than the vertical offset, the mobile app SHALL allow vertical drift of the finger, not scroll the list until the finger lifts, reveal "Archive" by GROUPS-47.1 when dragged left, and trigger it by SHELL-69.1 when dragged past the position there; when the finger starts moving with a vertical offset greater than or equal to the horizontal offset, it is a scroll of the list, which does not reveal "Archive", and once the direction is decided, it does not change until the finger lifts. Its counterpart for an expense card: ledger's LEDGER-89.2.
 
 #### Scenario: dragging diagonally left
 
@@ -2447,7 +2457,7 @@ WHILE an unarchived shared ledger has received requests, the mobile app SHALL sh
 
 ### Requirement: GROUPS-132.2 Tapping a request's row pops up a menu to approve or decline
 
-WHEN the user taps a request's row on Members, the mobile app SHALL pop up a menu whose title is the request's name, an action sheet on iOS and a dialog on Android: for a request that can be approved, the message is "They'll see this group's expenses and can add and change them.", and for a takeover request, the message is instead "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away.", the member name being the current name of the member chosen, and the two both have "Approve", "Decline" and "Cancel", in that order; for a request that cannot be approved, the message is the sentence for that reason in sharing's SHARING-194.2, with "Decline" and "Cancel", in that order. On iOS, "Decline" is in the destructive style. When "Approve" is tapped, for a takeover request, the member is taken over as sharing's SHARING-322.1 says, and other requests are approved as SHARING-195.3 says; when "Decline" is tapped, it is declined as SHARING-201.1 says, the menu closing first in each case; tapping "Cancel" closes the menu and does nothing, and so does pressing the back button or tapping outside the dialog on Android.
+WHEN the user taps a request's row on Members, the mobile app SHALL pop up a menu whose title is the request's name, an action sheet on iOS and a dialog on Android: for a request that can be approved, the message is "They'll see this group's expenses and can add and change them.", and for a takeover request, the message is instead "<request's name> wants to take over <member name>. <member name>'s current phone will lose access to this group right away.", the member name being the current name of the member chosen, and the two both have "Approve", "Decline" and "Cancel", in that order; for a request that cannot be approved, the message is the sentence for that reason in sharing's SHARING-194.2, with "Decline" and "Cancel", in that order. On iOS, "Decline" is in the destructive style. When "Approve" is tapped, for a takeover request, the member is taken over as sharing's SHARING-322.1 says, and other requests are approved as SHARING-195.3 says; when "Decline" is tapped, it is declined as SHARING-201.1 says, the menu closing first in each case; tapping "Cancel" closes the menu and does nothing, and so does pressing the back button or tapping outside the dialog on Android. For a choice tapped while Members is locked: GROUPS-133.2.
 
 #### Scenario: iOS
 
@@ -2518,9 +2528,9 @@ WHILE a group is a shared ledger, archived or not, that is not a read-only copy,
 - **WHEN** Members of Brisbane is open with its three switches, and the API answers a sync that this phone is not a member phone, so Brisbane becomes a read-only copy
 - **THEN** the section is gone
 
-### Requirement: GROUPS-133.1 After a request's row is tapped, its menu pops up once, by the local data at that moment
+### Requirement: GROUPS-133.2 After a request's row is tapped, its menu pops up once, by the local data at that moment
 
-WHEN the user taps a request's row on Members, the mobile app SHALL decide by the local data at that moment whether this request can be approved (sharing's SHARING-194.2), and pop up that row's menu (GROUPS-132.2) only once the decision has a result. While the decision has no result yet, Members shows as usual, and that row's text does not change; tapping that row again, or another request's row, now pops up no menu: one tap pops up at most one menu. IF Members has already closed before the decision has a result, THEN the mobile app SHALL pop up no menu. IF the local data cannot be read for the decision, THEN the mobile app SHALL still pop up the menu, with the request's name as the title, the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order, with no "Approve": declining does not need to read the local data (sharing's SHARING-201.1).
+WHEN the user taps a request's row on Members, the mobile app SHALL decide by the local data at that moment whether this request can be approved (sharing's SHARING-194.2), and pop up that row's menu (GROUPS-132.2) only once the decision has a result. While the decision has no result yet, Members shows as usual, and that row's text does not change; tapping that row again, or another request's row, now pops up no menu: one tap pops up at most one menu. IF Members has already closed, or is locked (GROUPS-27.3), when the decision has a result, THEN the mobile app SHALL pop up no menu. WHILE Members is locked, WHEN "Approve" or "Decline" is tapped in a menu that was open before the lock, or "Add Back" in sharing's SHARING-288.1 alert, the mobile app SHALL close the menu or the alert and do nothing else: the request is neither approved nor declined, during the lock or after it, and "Approve" does not bring up SHARING-288.1's alert; the request stays, no alert says that it was not answered, and tapping its row works again once Members is unlocked. IF the local data cannot be read for the decision, THEN the mobile app SHALL still pop up the menu, with the request's name as the title, the message "Something went wrong. Try again later.", and "Decline" and "Cancel", in that order, with no "Approve": declining does not need to read the local data (sharing's SHARING-201.1).
 
 #### Scenario: tapping again while the decision has no result
 
@@ -2531,6 +2541,21 @@ WHEN the user taps a request's row on Members, the mobile app SHALL decide by th
 
 - **WHEN** while reading the local data has no result yet, Dana's row is tapped, and then Members is closed; afterwards the reading finishes
 - **THEN** no menu pops up
+
+#### Scenario: Members is locked before the menu pops up
+
+- **WHEN** "Requests" on Members has Evan's row; while reading the local data has no result yet, it is tapped, and then "Remove" is tapped in the confirmation for removing Dana, whom another phone represents; the reading finishes, and only afterwards does the API answer the key rotation request
+- **THEN** no menu for Evan pops up, neither when the reading finishes nor once the removal has a result
+
+#### Scenario: a menu was open before Members is locked
+
+- **WHEN** on iOS, "Leave Group" is chosen in your menu, and before the confirmation shows, Evan's row in "Requests" is tapped, so that Evan's menu is open under the confirmation; "Leave" is tapped, and before the API answers the leave request, "Approve" or "Decline" is tapped in Evan's menu; afterwards the API answers the leave request with 500
+- **THEN** the API receives no request that approves or declines Evan's, neither before the answer nor after it; Evan's row stays, and the only alert after "Leave" is "Unable to Leave Group"; tapped again after that, Evan's row pops up the menu with the title "Evan", and "Approve" or "Decline" there is sent
+
+#### Scenario: the same for a request with a former member's name
+
+- **WHEN** on iOS, Evan is a former member, and "Requests" has a request to join as a new member named "Evan"; "Leave Group" is chosen in your menu, and before the confirmation shows, that row is tapped, so that Evan's menu is open under the confirmation, or "Approve" is tapped in that menu too, so that "Add Evan Back?" is; "Leave" is tapped, and before the API answers the leave request, "Approve" is tapped in the menu, or "Add Back" in the alert; afterwards the API answers the leave request with 500
+- **THEN** "Approve" does not bring up "Add Evan Back?"; in both cases, the API receives no request that approves or declines Evan's, neither before the answer nor after it; Evan's row stays, and the only alert after "Leave" is "Unable to Leave Group"; tapped again after that, Evan's row pops up the menu with the title "Evan", and "Approve" there brings up "Add Evan Back?"
 
 #### Scenario: the local data cannot be read
 
@@ -2574,6 +2599,11 @@ WHILE removing a member another phone represents is in progress, that is, after 
 
 - **WHEN** the name is "Taylor", "Leave" is tapped in the confirmation for leaving, and the API has not yet answered the leave request
 - **THEN** your row is "Taylor (You)" and "Leaving…", with the accessibility label "Taylor (You), Leaving…"; Close is disabled, and tapping any row outside the notification section does nothing
+
+#### Scenario: tapping a request
+
+- **WHEN** "Requests" on Members has Evan's row, and it is tapped while the API has not yet answered the key rotation request that removes Dana, or the request to leave; afterwards the API answers 500
+- **THEN** no menu pops up, neither before the answer nor after it; once the alert shows that says it did not succeed, tapping Evan's row pops up the menu with the title "Evan"
 
 #### Scenario: not succeeding
 
@@ -3008,7 +3038,7 @@ WHEN the user chooses "Deleted Expenses" in Group actions on a group's screen (G
 
 ### Requirement: GROUPS-175.3 The dot on Group actions and the count in the menu: expenses and repayments other phones deleted that have not been seen
 
-WHILE a group's trash has expenses or repayments another phone moved to the trash that this phone has not seen yet, the mobile app SHALL add a dot to the Group actions button on the group's screen (GROUPS-22.4)—on iOS a badge on the header button, on Android a dot at the top right of the `more_vert` icon—and the button's accessibility label is "Group actions, new deleted expenses"—only the button's accessibility label changes, and the menu's name is still "Group actions", so the title of Android's list dialog is still "Group actions" (SHELL-48.3)—; and show their count on the "Deleted Expenses" item in the menu, expenses and repayments counted together: on iOS as that item's subtitle "<count>", and on Android as "<count>" on the right of that row in the list dialog, the row's accessibility label being "Deleted Expenses, <count>" (SHELL-48.3). When there are no such expenses and no such repayments, there SHALL be no dot and no count, and the button's accessibility label is "Group actions". An expense another phone moved to the trash is an expense whose "in the trash" unit now has the value "yes", and the device ID of that value's stamp is not the device ID this phone uses in this shared ledger (sync's SYNC-24.1, SYNC-29.3); a repayment another phone moved to the trash is looked at in the same way, by the "in the trash" unit of its record (sync's SYNC-423.1, SYNC-389.3): none that this phone deleted itself count, so a group that is not yet a shared ledger never has a count. Seen expenses: each time Deleted Expenses shows its list—when it is opened, or when it shows new data while open (LEDGER-241.2)—the expenses and repayments in the list then (LEDGER-379.1), those collapsed under "Older" included (LEDGER-244.3), all count as seen by this phone; when a seen expense or repayment later leaves the trash and is moved to the trash again by another phone, it counts as not seen again. The expenses and repayments already in the trash in the snapshot imported when this phone joins a shared ledger (sync's SYNC-124.2) all count as seen; the repayments in the trash by the snapshot when this phone joins again (ledger's LEDGER-354.4), and those saved as this group's repayments only when syncing starts that are already in the trash (sync's SYNC-487.1), all count as seen too. Which have been seen is recorded in the local data: it is still there after a relaunch, export files carry it, and after an import it is the same as at the export (backup's BACKUP-13.4). With the upgrade by which the local data starts recording which have been seen (a new migration), and for an export file exported by an earlier app and imported after an upgrade as backup's BACKUP-18.1 says, the expenses already in the trash at that time all count as seen: updating the app or importing an old export file does not make a count appear.
+WHILE a group's trash has expenses or repayments another phone moved to the trash that this phone has not seen yet, the mobile app SHALL add a dot to the Group actions button on the group's screen (GROUPS-22.4)—on iOS a badge on the header button, on Android a dot at the top right of the `more_vert` icon—and the button's accessibility label is "Group actions, new deleted expenses"—only the button's accessibility label changes, and the menu's name is still "Group actions", so the title of Android's list dialog is still "Group actions" (SHELL-48.3)—; and show their count on the "Deleted Expenses" item in the menu, expenses and repayments counted together: on iOS as that item's subtitle "<count>", and on Android as "<count>" on the right of that row in the list dialog, the row's accessibility label being "Deleted Expenses, <count>" (SHELL-48.3). When there are no such expenses and no such repayments, there SHALL be no dot and no count, and the button's accessibility label is "Group actions". An expense another phone moved to the trash is an expense whose "in the trash" unit now has the value "yes", and the device ID of that value's stamp is not the device ID this phone uses in this shared ledger (sync's SYNC-24.1, SYNC-29.3); a repayment another phone moved to the trash is looked at in the same way, by the "in the trash" unit of its record (sync's SYNC-423.1, SYNC-389.3): none that this phone deleted itself count, so a group that is not yet a shared ledger never has a count. Seen expenses: each time Deleted Expenses shows its list—when it is opened, or when it shows new data while open (LEDGER-241.2)—the expenses and repayments in the list then (LEDGER-379.1), those collapsed under "Older" included (LEDGER-244.4), all count as seen by this phone; when a seen expense or repayment later leaves the trash and is moved to the trash again by another phone, it counts as not seen again. The expenses and repayments already in the trash in the snapshot imported when this phone joins a shared ledger (sync's SYNC-124.2) all count as seen; the repayments in the trash by the snapshot when this phone joins again (ledger's LEDGER-354.4), and those saved as this group's repayments only when syncing starts that are already in the trash (sync's SYNC-487.1), all count as seen too. Which have been seen is recorded in the local data: it is still there after a relaunch, export files carry it, and after an import it is the same as at the export (backup's BACKUP-13.4). With the upgrade by which the local data starts recording which have been seen (a new migration), and for an export file exported by an earlier app and imported after an upgrade as backup's BACKUP-18.1 says, the expenses already in the trash at that time all count as seen: updating the app or importing an old export file does not make a count appear.
 
 #### Scenario: another phone deleted two
 
@@ -3027,7 +3057,7 @@ WHILE a group's trash has expenses or repayments another phone moved to the tras
 
 #### Scenario: collapsed under Older
 
-- **WHEN** Brisbane is a shared ledger, and another phone's event moving Dinner to the trash is applied, whose stamp is 34 days earlier than the phone's clock, so it is collapsed under "Older" on Deleted Expenses (LEDGER-244.3); there is now a dot; Deleted Expenses is opened, "Older" is not tapped, and the user goes back
+- **WHEN** Brisbane is a shared ledger, and another phone's event moving Dinner to the trash is applied, whose stamp is 34 days earlier than the phone's clock, so it is collapsed under "Older" on Deleted Expenses (LEDGER-244.4); there is now a dot; Deleted Expenses is opened, "Older" is not tapped, and the user goes back
 - **THEN** there is no dot and no count: Dinner, collapsed under "Older", counts as seen too
 
 #### Scenario: Android's list dialog

@@ -33,7 +33,7 @@ interface LocalGroup {
 }
 
 /**
- * A copy of an invite's group that this phone holds (SHARING-226.4): a read-only copy,
+ * A copy of an invite's group that this phone holds (SHARING-226.5): a read-only copy,
  * with how many changes it never sent an approval loses, or a group of its own that is no
  * shared ledger. An approval replaces it, so the user is asked before the request is sent.
  */
@@ -187,7 +187,7 @@ export async function readJoinInvite(
   );
   if (group) return { kind: 'group', group };
   // A read-only copy, or a group of this phone that is no shared ledger, with one of
-  // these members is a copy of the invite's group (SHARING-226.4).
+  // these members is a copy of the invite's group (SHARING-226.5).
   const [copy] = await db.all<{ groupId: string; own: number }>(
     `SELECT m.groupId, s.groupId IS NULL AS own
      FROM json_each(?) c JOIN group_members m ON m.id = c.value

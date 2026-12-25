@@ -123,7 +123,7 @@ export async function phoneOf(name: string, invite: Inviting): Promise<Phone> {
  * device ID. `groupName` is the name on the invite's card, Brisbane unless given.
  * `memberId` is the member it picks; a new member unless given. `copyGroupId`
  * is the phone's copy of the invite's group, which Join Group finds from the card and hands
- * over with the request (SHARING-226.4); none unless given. With `takeover` it asks to take
+ * over with the request (SHARING-226.5); none unless given. With `takeover` it asks to take
  * the member over, who has a phone (SHARING-320.1). Unless `answered`, the API takes the
  * request and its answer is lost, so the phone keeps the request as unsent (SHARING-139.2).
  */

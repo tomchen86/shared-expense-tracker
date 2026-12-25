@@ -1480,7 +1480,7 @@ describe('data replaced while the phone joins', () => {
 
   test('[SHARING-519.1] [SHARING-524.1] leaves a copy that the request in the export file does not record, and keeps the request', async () => {
     const { dana, brisbane, osaka, link } = await danaWithACopy();
-    // As when none of the copy's members is on the invite's card (SHARING-226.4).
+    // As when none of the copy's members is on the invite's card (SHARING-226.5).
     await asks(dana, link, { copyGroupId: null });
     const exported = await copyOfData(dana);
     await deletesItsCopy(dana, brisbane);

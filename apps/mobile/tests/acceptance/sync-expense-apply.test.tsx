@@ -1352,7 +1352,7 @@ test('[LEDGER-242.2] shows only Expense not found., with no Restore, on read-onl
   await waitFor(() => expect(expenseLines('Groups')).toEqual([NOT_FOUND]));
 });
 
-test('[LEDGER-244.3] takes the stamp of the event that moved an expense to the trash on another phone as when it was written, and folds it under Older once that is over 30 days ago', async () => {
+test('[LEDGER-244.4] takes the stamp of the event that moved an expense to the trash on another phone as when it was written, and folds it under Older once that is over 30 days ago', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { dinner } = await dinnerLunchAndTaxi();
@@ -1368,4 +1368,19 @@ test('[LEDGER-244.3] takes the stamp of the event that moved an expense to the t
   const lines = deletedLines();
   expect(lines.indexOf('Taxi')).toBeLessThan(lines.indexOf(OLDER));
   expect(lines.indexOf(OLDER)).toBeLessThan(lines.indexOf('Dinner'));
+});
+
+test('[LEDGER-244.4] [LEDGER-120.1] keeps an expense above Older when the event that moved it to the trash is over 30 days old, but this phone edited it since', async () => {
+  await startShared();
+  const brisbane = await groupId('Brisbane');
+  await addDinner();
+  const { id } = await expenseTitled('Dinner');
+  setClock(START + 3_000_000_000);
+  await editExpense(id, { title: 'Supper' });
+
+  await receive(brisbane, trashedByOther(id, START + 120_000));
+  await showDeletedExpenses('Brisbane');
+
+  await expectDeleted(['Supper']);
+  expect(olderRow()).toBeUndefined();
 });

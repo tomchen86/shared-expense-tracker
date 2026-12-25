@@ -18,7 +18,7 @@ import { fontSizes } from '../ui/sizes';
  * A group's Deleted Expenses (LEDGER-241.2), pushed from its screen on the tab that shows it:
  * the group's expenses and repayments in the trash (LEDGER-379.1), the last one moved there
  * first, and those not written for 30 days in an Older section, folded each time the screen
- * opens (LEDGER-244.3).
+ * opens (LEDGER-244.4).
  */
 export function DeletedExpensesScreen({
   base = '/groups',
@@ -32,7 +32,7 @@ export function DeletedExpensesScreen({
   const database = useLocalDatabase();
   const { userId } = useLocalIdentity();
   const read = useDeletedExpenses(id);
-  // Not remembered: a new screen starts folded, and new data keeps the state (LEDGER-244.3).
+  // Not remembered: a new screen starts folded, and new data keeps the state (LEDGER-244.4).
   const [olderOpen, setOlderOpen] = useState(false);
 
   // What the list shows, each time it shows it, this phone has seen, also what is folded
@@ -99,7 +99,7 @@ export function DeletedExpensesScreen({
                 tintColor={colors.accent}
               />
             </Pressable>
-            {/* The cards under it start their own dates (LEDGER-244.3). */}
+            {/* The cards under it start their own dates (LEDGER-244.4). */}
             {olderOpen && <DatedCards expenses={older} card={card} />}
           </>
         )}

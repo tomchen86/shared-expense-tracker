@@ -1,15 +1,19 @@
 import { Buffer } from 'node:buffer';
-import { act, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { ActionSheetIOS, Alert } from 'react-native';
 import { decrypt } from '@shared-expense/domain/crypto';
 import {
+  addMember,
   alertsShown,
   expectClosed,
   expectMembers,
   goBackFrom,
   isOpen,
   lastAlertButtonStyles,
+  membersButton,
   membersShown,
   pressAlertButton,
+  removeMember,
   tapMember,
   textsOn,
 } from './group-details-app';
@@ -19,6 +23,7 @@ import {
   shownLink,
 } from './sharing-invite-app';
 import { BRISBANE_LINK } from './sharing-join-app';
+import { holdTransactions } from './ledger-expense-list-app';
 import { recordRepayment } from './ledger-repayment-app';
 import {
   goOffline,
@@ -28,10 +33,18 @@ import {
   secureStoreEntries,
 } from './sharing-app';
 import {
+  APPROVE,
   CODE_A,
   D,
+  DECLINE,
+  E,
+  EVAN_USER,
+  NEW_MEMBER,
   OFFLINE,
   WENT_WRONG,
+  approvals,
+  asks,
+  rejections,
   startDecisionApi,
   startWithInvite,
   syncs,
@@ -63,6 +76,7 @@ import {
   startRemovalApi,
   type SentRotation,
 } from './sharing-removal-app';
+import { settle } from './shell-appearance-app';
 import {
   LATER,
   YOU,
@@ -180,6 +194,24 @@ async function inMembersWithDana() {
   await expectMembers(WITH_DANA);
   return { brisbane, device: await deviceId() };
 }
+
+const EVAN_ROW = `Evan, ${NEW_MEMBER}`;
+
+/** Dana has joined, Evan asks to join, and Brisbane's Members is open and shows both. */
+async function inMembersWithDanaAndARequest() {
+  await startWithInvite();
+  await danaJoined();
+  await asks({ name: 'Evan', deviceId: E, userId: EVAN_USER });
+  await syncs();
+  await showMembers('Brisbane');
+  await expectMembers([EVAN_ROW, ...WITH_DANA]);
+}
+
+/** How many menus with this title have popped up. */
+const menusOf = (title: string) =>
+  jest
+    .mocked(ActionSheetIOS.showActionSheetWithOptions)
+    .mock.calls.filter(([options]) => options.title === title).length;
 
 /** Chooses Remove from Group in Dana's menu: the confirmation is up. */
 async function askToRemoveDana() {
@@ -535,6 +567,183 @@ describe('GROUPS-151.2', () => {
     );
     await expectMembers(WITH_DANA);
     expect(await tapMember('Casey')).toBeDefined();
+  });
+
+  test('[GROUPS-151.2] [GROUPS-27.3] opens no menu for a request to join while a removal waits for its answer, and opens one again after it', async () => {
+    await inMembersWithDanaAndARequest();
+    await askToRemoveDana();
+    const from = mark();
+    // Refused, so that the invite is not revoked and Evan's request stays.
+    apiAnswersRemoval('rotation', 500, {});
+    holdRemovals('rotation');
+    await pressAlertButton(REMOVE);
+    await waitFor(() => expect(rotations(from)).toHaveLength(1));
+
+    expect(await tapMember(EVAN_ROW)).toBeUndefined();
+
+    await releaseRemovals();
+    await waitFor(() =>
+      expect(alertsShown().at(-1)).toEqual([UNABLE_TO_REMOVE, WENT_WRONG]),
+    );
+    await expectMembers([EVAN_ROW, ...WITH_DANA]);
+    expect(menusOf('Evan')).toBe(0);
+    expect(await tapMember(EVAN_ROW)).toMatchObject({ title: 'Evan' });
+  });
+
+  test('[GROUPS-151.2] [GROUPS-27.3] opens no menu for a request to join while a leave waits for its answer, and opens one again after it', async () => {
+    await inMembersWithDanaAndARequest();
+    await askToLeave();
+    const from = mark();
+    // Refused, so that the phone is still on Members afterwards.
+    apiAnswersRemoval('leave', 500, {});
+    holdRemovals('leave');
+    await pressAlertButton(LEAVE);
+    await waitFor(() => expect(leaves(from)).toHaveLength(1));
+
+    expect(await tapMember(EVAN_ROW)).toBeUndefined();
+
+    await releaseRemovals();
+    await waitFor(() =>
+      expect(alertsShown().at(-1)).toEqual([UNABLE_TO_LEAVE, WENT_WRONG]),
+    );
+    await expectMembers([EVAN_ROW, ...WITH_DANA]);
+    expect(menusOf('Evan')).toBe(0);
+    expect(await tapMember(EVAN_ROW)).toMatchObject({ title: 'Evan' });
+  });
+});
+
+describe('GROUPS-133.2', () => {
+  test('[GROUPS-133.2] opens no menu when Members is locked by the time the phone has read its data', async () => {
+    await inMembersWithDanaAndARequest();
+    const from = mark();
+    apiAnswersRemoval('rotation', 500, {});
+    holdRemovals('rotation');
+    const reads = holdTransactions();
+
+    await fireEvent.press(membersButton(EVAN_ROW));
+    await askToRemoveDana();
+    await pressAlertButton(REMOVE);
+    await expectMembers([
+      EVAN_ROW,
+      YOU,
+      'Casey',
+      'Blake',
+      `Dana, ${REMOVING}`,
+      'Add Member',
+    ]);
+    await reads.release();
+    // The removal has read what it needs too, and now waits for the API.
+    await waitFor(() => expect(rotations(from)).toHaveLength(1));
+    await settle();
+
+    expect(menusOf('Evan')).toBe(0);
+    await releaseRemovals();
+    await waitFor(() =>
+      expect(alertsShown().at(-1)).toEqual([UNABLE_TO_REMOVE, WENT_WRONG]),
+    );
+    await expectMembers([EVAN_ROW, ...WITH_DANA]);
+    expect(menusOf('Evan')).toBe(0);
+    // The control: the tap that opened nothing does not keep the next one from it.
+    expect(await tapMember(EVAN_ROW)).toMatchObject({ title: 'Evan' });
+  });
+
+  /** Leaves Brisbane, which the API will refuse, and holds its answer: Members is locked. */
+  async function leaveWaits() {
+    await askToLeave();
+    const from = mark();
+    apiAnswersRemoval('leave', 500, {});
+    holdRemovals('leave');
+    await pressAlertButton(LEAVE);
+    await waitFor(() => expect(leaves(from)).toHaveLength(1));
+    return { from, alertsBefore: alertsShown().length };
+  }
+
+  const answersTo = (from: number) => [...approvals(from), ...rejections(from)];
+
+  /** The leave fails, and nothing but that is said; the request is as it was. */
+  async function leaveFails(alertsBefore: number) {
+    await releaseRemovals();
+    await waitFor(() =>
+      expect(alertsShown().slice(alertsBefore)).toEqual([
+        [UNABLE_TO_LEAVE, WENT_WRONG],
+      ]),
+    );
+    await settle();
+    expect(membersShown()).toContain(EVAN_ROW);
+  }
+
+  // The app asks whether to leave once it has read the amounts. A request's menu can open
+  // before that, and is then still open under the question.
+  test.each([APPROVE, DECLINE])(
+    '[GROUPS-133.2] does not answer a request when %s is chosen, while Members is locked, in a menu that was open before, and answers it after the lock',
+    async (choice) => {
+      await inMembersWithDanaAndARequest();
+      const menu = await tapMember(EVAN_ROW);
+      const { from, alertsBefore } = await leaveWaits();
+
+      await menu!.choose(choice);
+      await settle();
+
+      expect(answersTo(from)).toEqual([]);
+      await leaveFails(alertsBefore);
+      expect(answersTo(from)).toEqual([]);
+      const again = await tapMember(EVAN_ROW);
+      expect(again).toMatchObject({ title: 'Evan' });
+      await again!.choose(choice);
+      await waitFor(() => expect(answersTo(from)).toHaveLength(1));
+    },
+  );
+
+  /** After the lock, a request with a former member's name asks as usual. */
+  async function approveAsksAgain() {
+    const again = await tapMember(EVAN_ROW);
+    expect(again).toMatchObject({ title: 'Evan' });
+    const before = alertsShown().length;
+    await again!.choose(APPROVE);
+    expect(
+      alertsShown()
+        .slice(before)
+        .map(([title]) => title),
+    ).toEqual(['Add Evan Back?']);
+  }
+
+  test('[GROUPS-133.2] [SHARING-288.1] does not ask whether to add a former member back when Approve is chosen, while Members is locked, in a menu that was open before', async () => {
+    await inMembersWithDanaAndARequest();
+    await addMember('Evan');
+    await removeMember('Evan');
+    await expectMembers([EVAN_ROW, ...WITH_DANA]);
+    const menu = await tapMember(EVAN_ROW);
+    const { from, alertsBefore } = await leaveWaits();
+
+    await menu!.choose(APPROVE);
+    await settle();
+
+    expect(alertsShown().slice(alertsBefore)).toEqual([]);
+    expect(answersTo(from)).toEqual([]);
+    await leaveFails(alertsBefore);
+    expect(answersTo(from)).toEqual([]);
+    await approveAsksAgain();
+  });
+
+  test('[GROUPS-133.2] [SHARING-288.1] does not approve a request when Add Back is pressed, while Members is locked, in an alert that was open before', async () => {
+    await inMembersWithDanaAndARequest();
+    await addMember('Evan');
+    await removeMember('Evan');
+    await expectMembers([EVAN_ROW, ...WITH_DANA]);
+    await (await tapMember(EVAN_ROW))!.choose(APPROVE);
+    expect(alertsShown().at(-1)![0]).toBe('Add Evan Back?');
+    const addBack = jest
+      .mocked(Alert.alert)
+      .mock.lastCall![2]!.find(({ text }) => text === 'Add Back')!;
+    const { from, alertsBefore } = await leaveWaits();
+
+    await act(async () => addBack.onPress!());
+    await settle();
+
+    expect(answersTo(from)).toEqual([]);
+    await leaveFails(alertsBefore);
+    expect(answersTo(from)).toEqual([]);
+    await approveAsksAgain();
   });
 });
 

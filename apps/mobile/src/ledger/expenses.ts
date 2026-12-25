@@ -292,7 +292,7 @@ export async function readExpense(
  * The expense as Edit Expense opens with it, the way it has (LEDGER-287.5) and, for a shared
  * ledger's expense, the units its record holds then. One statement reads them all, so no
  * event is applied between them: a save bases on these stamps and compares with this way
- * (SYNC-23.5). With them, what a personal expense keeps of its receipt (LEDGER-636.1).
+ * (SYNC-23.6). With them, what a personal expense keeps of its receipt (LEDGER-636.1).
  */
 export async function readExpenseToEdit(
   database: SqlExecutor,
@@ -795,7 +795,7 @@ export async function writeExpenseRows(
  * Save the expense and its ordered allocations together, or leave all of them unchanged.
  * An edit of a shared ledger's expense saves only the units that differ from `opened`,
  * the values and any stamps its form opened with, and leaves the others as they are
- * stored, whatever was applied meanwhile (SYNC-23.5). Its money is one of them, with the
+ * stored, whatever was applied meanwhile (SYNC-23.6). Its money is one of them, with the
  * way: it differs when the form's way is written as another split than `openedWay`, the way
  * the expense had when the form opened, if every share stays the same. Without `opened`, the
  * edit is taken as made on what the record holds now and on the way the expense has now.
@@ -838,7 +838,7 @@ export async function saveExpense(
     // The expense those units belong to: `original` is the one the form opened with.
     const before = opened ? original : existing;
     // What the form could change of them: it has no field for the store, and its money
-    // carries the split the way it opened with is written as (SYNC-23.5).
+    // carries the split the way it opened with is written as (SYNC-23.6).
     const sinceOnForm =
       since &&
       storedExpenseUnits(
@@ -994,7 +994,7 @@ export async function saveExpense(
       // had none, nor while a locked form keeps the money as it was stored.
       await writeSplit(transaction, id, way);
     await writePersonalItems(transaction, id, input.personalItems);
-    // The store is a unit of its own (SYNC-22.4, SYNC-23.5). An edit writes the form's store
+    // The store is a unit of its own (SYNC-22.4, SYNC-23.6). An edit writes the form's store
     // when it differs from the one the expense had when the form opened, based on the stamp
     // the record's unit had then; an expense new to the ledger carries the store it holds.
     // The other units are compared as the form held them, the money with the way it opened

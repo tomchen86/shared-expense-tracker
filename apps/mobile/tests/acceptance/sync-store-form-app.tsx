@@ -160,10 +160,11 @@ const openedBefore = new WeakSet<HostView>();
 let opened: HostView | undefined;
 
 /**
- * Opens the Store menu as a finger on its row does. This is all the app hears of it, as iOS
- * 27.2 does it: React Native tells the row of the finger, which comes before the menu opens,
- * and the menu's options hear that they appear, the first time this menu opens and never
- * again. Of its closing, by a press outside it or by one on an option, iOS says nothing.
+ * Opens the Store menu as a finger on its row does. This is all the app hears of its opening,
+ * as iOS 27.2 does it: React Native tells the row of the finger, which comes before the menu
+ * opens, and the menu's options hear that they appear, the first time this menu opens and
+ * never again. Of its closing, by a press outside it or by one on an option, the tests that
+ * use this tell the app nothing.
  */
 export async function openStoreSystemMenu() {
   await touch(storeSystemMenu());

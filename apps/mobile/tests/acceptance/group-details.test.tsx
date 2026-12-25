@@ -1586,7 +1586,7 @@ test('[GROUPS-43.2] lets each name form be swiped down without saving', async ()
   expect(localData(file)).toEqual(before);
 });
 
-test('[GROUPS-44.2] keeps the name in the field and locks Members while the new member is saved', async () => {
+test('[GROUPS-44.3] keeps the name in the field and locks Members while the new member is saved', async () => {
   await startInMembers();
   await openMemberField();
   await fireEvent.changeText(memberField()!, 'Blake');
@@ -1611,7 +1611,7 @@ test('[GROUPS-44.2] keeps the name in the field and locks Members while the new 
   expect(barAction('Members', 'Close').disabled).toBe(false);
 });
 
-test('[GROUPS-44.2] adds one member when Return is pressed again before the save finishes', async () => {
+test('[GROUPS-44.3] adds one member when Return is pressed again before the save finishes', async () => {
   await startInMembers();
   await openMemberField();
   await fireEvent.changeText(memberField()!, 'Blake');
@@ -1635,7 +1635,7 @@ test('[GROUPS-44.2] adds one member when Return is pressed again before the save
   ]);
 });
 
-test('[GROUPS-44.2] keeps the name in the field while a former member is added back, without asking again', async () => {
+test('[GROUPS-44.3] keeps the name in the field while a former member is added back, without asking again', async () => {
   await startInMembers(['Blake']);
   await removeMember('Blake');
   await waitFor(() => expect(membersShown()).not.toContain('Blake'));
@@ -1658,7 +1658,7 @@ test('[GROUPS-44.2] keeps the name in the field while a former member is added b
   );
 });
 
-test('[GROUPS-44.2] locks Rename Member while the new name is saved', async () => {
+test('[GROUPS-44.3] locks Rename Member while the new name is saved', async () => {
   await startInMembers(['Blak']);
   await openRenameMember('Blak');
   await fireEvent.changeText(memberNameField(), 'Blake');
@@ -1676,7 +1676,7 @@ test('[GROUPS-44.2] locks Rename Member while the new name is saved', async () =
   await expectMembers(['Taylor (You)', 'Blake', 'Add Member']);
 });
 
-test('[GROUPS-44.2] locks Rename Group while the new name is saved', async () => {
+test('[GROUPS-44.3] locks Rename Group while the new name is saved', async () => {
   await startWithName();
   await createGroup('Trip');
   await openGroup('Trip');
@@ -1698,7 +1698,7 @@ test('[GROUPS-44.2] locks Rename Group while the new name is saved', async () =>
   );
 });
 
-test('[GROUPS-44.2] unlocks the name field and Members once the save fails', async () => {
+test('[GROUPS-44.3] unlocks the name field and Members once the save fails', async () => {
   await startInMembers();
   await openMemberField();
   await fireEvent.changeText(memberField()!, 'Blake');
@@ -1718,7 +1718,7 @@ test('[GROUPS-44.2] unlocks the name field and Members once the save fails', asy
   await expectClosed('Members');
 });
 
-test('[GROUPS-44.2] unlocks Rename Member once its save fails', async () => {
+test('[GROUPS-44.3] unlocks Rename Member once its save fails', async () => {
   await startInMembers(['Blak']);
   await openRenameMember('Blak');
   await fireEvent.changeText(memberNameField(), 'Blake');
@@ -1738,7 +1738,7 @@ test('[GROUPS-44.2] unlocks Rename Member once its save fails', async () => {
   await expectClosed('Rename Member');
 });
 
-test('[GROUPS-44.2] unlocks Rename Group once its save fails', async () => {
+test('[GROUPS-44.3] unlocks Rename Group once its save fails', async () => {
   await startWithName();
   await createGroup('Trip');
   await openGroup('Trip');

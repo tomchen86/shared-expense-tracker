@@ -55,7 +55,7 @@ interface OwnEvent {
  * Whether only events that still wait to be sent ever wrote the unit that has `stamp` in the
  * record. The waiting event that gave it that stamp is then based on nothing, or on the
  * stamp another waiting event gave it, and so on back to one that is based on nothing: an
- * event bases a unit on the stamp it replaces (SYNC-23.5). A stamp no waiting event gave is
+ * event bases a unit on the stamp it replaces (SYNC-23.6). A stamp no waiting event gave is
  * one the group has: of an event that was sent or received, of a snapshot, or of the moment
  * the group became a shared ledger (SYNC-420.1).
  */
