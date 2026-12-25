@@ -353,7 +353,7 @@ WHILE the group has no expenses that are not in the trash, the mobile app SHALL 
 
 #### Scenario: the only expense moved to the trash
 
-- **WHEN** while Brisbane has only Dinner, Dinner is moved to the trash on Brisbane's screen (LEDGER-71.3)
+- **WHEN** while Brisbane has only Dinner, Dinner is moved to the trash on Brisbane's screen (LEDGER-71.4)
 - **THEN** Brisbane's screen has no cards, and shows "No expenses in this group yet."
 
 ### Requirement: GROUPS-21.1 Shows "Group not found." when the group cannot be found

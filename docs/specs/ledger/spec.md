@@ -6908,7 +6908,7 @@ WHERE iOS, WHEN Select Group, Who Paid?, Split Between or the category list is o
 
 ### Requirement: LEDGER-70.2 (e2e) Swiping a card left reveals Delete
 
-WHEN the user swipes left the card of a personal expense or of an unarchived group's expense on the expense list or a group's screen, the mobile app SHALL reveal on the right of the card a button showing "Delete", whose accessibility label is "Delete <title> expense"; tapping it moves this expense to the trash (LEDGER-71.3).
+WHEN the user swipes left the card of a personal expense or of an unarchived group's expense on the expense list or a group's screen, the mobile app SHALL reveal on the right of the card a button showing "Delete", whose accessibility label is "Delete <title> expense"; tapping it moves this expense to the trash (LEDGER-71.4).
 
 #### Scenario: swiping left
 
@@ -6925,9 +6925,9 @@ WHEN the user swipes left the card of a personal expense or of an unarchived gro
 - **WHEN** Dinner's card is swiped left on Brisbane's screen, and the revealed "Delete" is tapped
 - **THEN** the revealed button's accessibility label is "Delete Dinner expense"; after the tap, Dinner's card leaves Brisbane's screen, and "Deleted from Brisbane" shows at the bottom of the screen (LEDGER-73.3)
 
-### Requirement: LEDGER-71.3 Deleting an expense moves it to the trash
+### Requirement: LEDGER-71.4 Deleting an expense moves it to the trash
 
-WHEN the user taps the "Delete" that a personal expense's or an unarchived group's expense's card reveals when swiped left, uses the accessibility action named "Delete expense" on these cards, or chooses "Delete" in Expense actions on their details screen (LEDGER-72.2), the mobile app SHALL move this expense to the trash without asking for another confirmation, and only once it is saved take its card off the expense list and the group's screen and stop counting it in the total above the list and in the group's amounts (GROUPS-75.3), showing LEDGER-32.4's message when the expense list has no other expenses it can list and GROUPS-20.2's message when the group has no other expenses that are not in the trash, the same after the app is relaunched; tapping again or using it again before saving finishes still moves it only once; after the app is relaunched it is still in the trash, and when its details screen is opened by URL, or it is moved to the trash on another screen while its details screen is open, the details screen shows only "Expense not found.", as in LEDGER-39.1, with no "Edit" and no "Expense actions" on the header.
+WHEN the user taps the "Delete" that a personal expense's or an unarchived group's expense's card reveals when swiped left, uses the accessibility action named "Delete expense" on these cards, or chooses "Delete" in Expense actions on their details screen (LEDGER-72.2), the mobile app SHALL move this expense to the trash without asking for another confirmation, and only once it is saved take its card off the expense list and the group's screen and stop counting it in the total above the list and in the group's amounts (GROUPS-75.3), showing LEDGER-32.4's message when that requirement asks for it and GROUPS-20.2's message when the group has no other expenses that are not in the trash, the same after the app is relaunched; tapping again or using it again before saving finishes still moves it only once; after the app is relaunched it is still in the trash, and when its details screen is opened by URL, or it is moved to the trash on another screen while its details screen is open, the details screen shows only "Expense not found.", as in LEDGER-39.1, with no "Edit" and no "Expense actions" on the header.
 
 #### Scenario: the card's accessibility action
 
@@ -6943,6 +6943,11 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 - **WHEN** with Coffee run the only expense, it is moved to the trash, and then the app is relaunched
 - **THEN** after it is moved to the trash, and again after the relaunch, the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense." and the total "—", with no cards
+
+#### Scenario: the last one, which had taken a payment off
+
+- **WHEN** today's "Coffee" of 4.50 USD is the only expense and has taken today's payment at "Bean Bar" off the expense list (LEDGER-720.1), and Coffee is moved to the trash
+- **THEN** the expense list shows Bean Bar's row (LEDGER-716.1) and the total "—", with no cards and without LEDGER-32.4's message
 
 #### Scenario: before saving finishes
 
@@ -6991,7 +6996,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 ### Requirement: LEDGER-72.2 The details screen's Expense actions menu
 
-The mobile app SHALL put on the header of a personal expense's and a group expense's details screen, on the right of "Edit", a menu with the accessibility label "Expense actions" (SHELL-47.2, SHELL-48.3), holding only a destructive "Delete" (SHELL-53.1); when "Delete" is chosen, it SHALL move this expense to the trash (LEDGER-71.3) and, once it is saved, go back to the expense list or the group's screen that pushed the details screen; choosing it again before saving finishes still goes back only once.
+The mobile app SHALL put on the header of a personal expense's and a group expense's details screen, on the right of "Edit", a menu with the accessibility label "Expense actions" (SHELL-47.2, SHELL-48.3), holding only a destructive "Delete" (SHELL-53.1); when "Delete" is chosen, it SHALL move this expense to the trash (LEDGER-71.4) and, once it is saved, go back to the expense list or the group's screen that pushed the details screen; choosing it again before saving finishes still goes back only once.
 
 #### Scenario: iOS
 
@@ -10203,7 +10208,7 @@ WHEN, with its period row entirely out of view, the period of the expense list o
 
 ### Requirement: LEDGER-120.1 Each expense keeps its last modified time
 
-The mobile app SHALL keep in the local data a last modified time for each expense, that is, the moment this phone last wrote the expense: when it adds the expense (LEDGER-21.2, LEDGER-54.3), saves changes to it (LEDGER-22.2, LEDGER-56.8), moves it to the trash or restores it (LEDGER-71.3, LEDGER-75.5, LEDGER-79.6, LEDGER-243.1), moves it to another category (CATEGORIES-40.1), or stores your unit again when Use Mine is chosen (LEDGER-154.1), it is the moment on the phone's clock; when applying a received event brings the last of its units, or changes the stored expense (SYNC-29.3), it is the milliseconds of that event's stamp, and the time is not changed when those are earlier than the time already kept. What does not write the expense does not change it, for example a category's name or color changed, a member's name changed, or the same event received again (SYNC-28.4). The last modified time stays only on this phone and is not written into sync events; the export file carries it, and after an import it is the same as at the export (BACKUP-3.1, BACKUP-13.5). It was added to the local data by a new migration: expenses already stored before that have no last modified time, and neither do the expenses in an export file an earlier app exported, imported after being upgraded as BACKUP-18.1 says; they get one only at their next write. The user sees it through the Recently Edited sort order (LEDGER-121.1). Its counterpart for a repayment: LEDGER-350.3.
+The mobile app SHALL keep in the local data a last modified time for each expense, that is, the moment this phone last wrote the expense: when it adds the expense (LEDGER-21.2, LEDGER-54.3), saves changes to it (LEDGER-22.2, LEDGER-56.8), moves it to the trash or restores it (LEDGER-71.4, LEDGER-75.5, LEDGER-79.6, LEDGER-243.1), moves it to another category (CATEGORIES-40.1), or stores your unit again when Use Mine is chosen (LEDGER-154.1), it is the moment on the phone's clock; when applying a received event brings the last of its units, or changes the stored expense (SYNC-29.3), it is the milliseconds of that event's stamp, and the time is not changed when those are earlier than the time already kept. What does not write the expense does not change it, for example a category's name or color changed, a member's name changed, or the same event received again (SYNC-28.4). The last modified time stays only on this phone and is not written into sync events; the export file carries it, and after an import it is the same as at the export (BACKUP-3.1, BACKUP-13.5). It was added to the local data by a new migration: expenses already stored before that have no last modified time, and neither do the expenses in an export file an earlier app exported, imported after being upgraded as BACKUP-18.1 says; they get one only at their next write. The user sees it through the Recently Edited sort order (LEDGER-121.1). Its counterpart for a repayment: LEDGER-350.3.
 
 #### Scenario: adding
 
@@ -12631,7 +12636,7 @@ WHEN the user taps "Not a Duplicate" on the details screen of a possible duplica
 
 ### Requirement: LEDGER-160.1 Tapping Delete This Expense moves this expense to the trash
 
-WHEN the user taps "Delete This Expense" on the details screen of a possible duplicate, the mobile app SHALL do the same as choosing "Delete" in this details screen's Expense actions (LEDGER-72.2), for this details screen's expense only: move it to the trash without asking for another confirmation (LEDGER-71.3), once that is saved go back to the screen that pushed this details screen, and show the Undo message (LEDGER-73.3); the expense it may duplicate and other expenses are left as they are. Before saving finishes, tapping it again or choosing "Delete" in Expense actions still moves it only once and goes back only once; tapping "Not a Duplicate" before saving finishes records nothing (SYNC-203.1). When it cannot be saved to the local data, LEDGER-82.2's alert shows, the details screen is still open, the block is still there, this expense is not in the trash, and the local data is the same as before the tap. After it is restored with Undo, it is a possible duplicate again. WHILE the expense's group is archived, the mobile app SHALL disable "Delete This Expense" (LEDGER-67.2).
+WHEN the user taps "Delete This Expense" on the details screen of a possible duplicate, the mobile app SHALL do the same as choosing "Delete" in this details screen's Expense actions (LEDGER-72.2), for this details screen's expense only: move it to the trash without asking for another confirmation (LEDGER-71.4), once that is saved go back to the screen that pushed this details screen, and show the Undo message (LEDGER-73.3); the expense it may duplicate and other expenses are left as they are. Before saving finishes, tapping it again or choosing "Delete" in Expense actions still moves it only once and goes back only once; tapping "Not a Duplicate" before saving finishes records nothing (SYNC-203.1). When it cannot be saved to the local data, LEDGER-82.2's alert shows, the details screen is still open, the block is still there, this expense is not in the trash, and the local data is the same as before the tap. After it is restored with Undo, it is a possible duplicate again. WHILE the expense's group is archived, the mobile app SHALL disable "Delete This Expense" (LEDGER-67.2).
 
 #### Scenario: tapping it
 

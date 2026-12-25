@@ -353,7 +353,7 @@ test("[LEDGER-65.4] shows the group's new name on the card", async () => {
   expect(linesIn(card('Dinner'))).not.toContain('Brisbane');
 });
 
-test("[LEDGER-71.3] offers Delete expense on a group expense's card, as on a personal expense's", async () => {
+test("[LEDGER-71.4] offers Delete expense on a group expense's card, as on a personal expense's", async () => {
   await startWithGroups(BRISBANE);
   await addExpense();
   await addDinner();

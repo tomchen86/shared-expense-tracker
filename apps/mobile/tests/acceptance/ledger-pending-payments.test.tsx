@@ -954,6 +954,19 @@ test('[LEDGER-32.4] says that there are no expenses only while the list shows no
   await waitFor(() => expect(shown()).toEqual({ message: true, listed: [] }));
 });
 
+test('[LEDGER-71.4] shows the payment again, and not that there are no expenses, once the expense that took it off is in the trash', async () => {
+  await write(phone, { expenses: [expense('Coffee')] });
+  record(phone, wallet('Bean Bar'));
+  await open(phone);
+  await expectListed(['Nov 18, 2026', 'Coffee']);
+
+  await deleteByAction('Coffee');
+
+  await expectListed(['Nov 18, 2026', pending('Bean Bar')]);
+  expect(linesIn(expensesRoot())).not.toContain(EMPTY_LIST);
+  expect(listTotal()).toEqual(['—']);
+});
+
 test('[LEDGER-102.2] puts the date above each run of payments and cards of that day', async () => {
   await write(phone, {
     expenses: [
