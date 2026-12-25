@@ -67,6 +67,7 @@ import {
 import {
   NO_AMOUNT,
   TODAY,
+  UTC_OFFSET,
   at,
   bank,
   expectListed,
@@ -1111,7 +1112,10 @@ describe('a list that shows', () => {
     await open(phone);
     await expectListed(['Nov 18, 2026', 'Lunch']);
 
-    await actionRecords(wallet('Bean Bar'), { at: at('15:01') });
+    await actionRecords(wallet('Bean Bar'), {
+      at: at('15:01'),
+      utcOffsetMinutes: UTC_OFFSET,
+    });
 
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
