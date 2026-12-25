@@ -54,6 +54,7 @@ import {
   categoryOf,
   changed,
   created,
+  deletePermanently,
   deleted,
   eachTestGetsAPhone,
   everything,
@@ -184,6 +185,24 @@ async function enterInBrisbane(title: string, payment: string) {
   return (await expenseTitled(title)).id;
 }
 
+/** Brisbane, whose ID is `id`, becomes a read-only copy, as when Taylor is removed from it. */
+async function becomesACopy(id: string) {
+  await act(async () => {
+    await makeReadOnlyCopy(appDatabase(), id, 'not-a-member');
+  });
+  await settle();
+}
+
+/** Deletes the read-only copy of Brisbane on its screen, and goes back to Expenses. */
+async function deleteTheCopy() {
+  await tapTab('Groups');
+  await openGroup('Brisbane');
+  await fireEvent.press(contentButton('Brisbane', 'Delete Copy'));
+  await settle();
+  await pressAlertButton('Delete');
+  await tapTab('Expenses');
+}
+
 /** Hands the app these events, in one go, on the connection that it has opened itself. */
 async function receiveEvents(id: string, ...events: ReceivedSyncEvent[]) {
   await act(async () => {
@@ -240,18 +259,10 @@ describe('LEDGER-740.1', () => {
     await enterInBrisbane('Coffee', 'Bean Bar');
     await expectListed([TODAY, 'Coffee', 'Fruit']);
     await deleteByAction('Coffee');
-    await act(async () => {
-      await makeReadOnlyCopy(appDatabase(), brisbane, 'not-a-member');
-    });
-    await settle();
+    await becomesACopy(brisbane);
     await expectListed(GONE);
 
-    await tapTab('Groups');
-    await openGroup('Brisbane');
-    await fireEvent.press(contentButton('Brisbane', 'Delete Copy'));
-    await settle();
-    await pressAlertButton('Delete');
-    await tapTab('Expenses');
+    await deleteTheCopy();
 
     await expectListed([TODAY, pending('Bean Bar')]);
     // Of Fruit and Brisbane, the phone keeps only that Fruit entered the payment.
@@ -259,6 +270,26 @@ describe('LEDGER-740.1', () => {
       .flat()
       .filter((row) => row.includes(fruit) || row.includes(brisbane));
     expect(kept).toHaveLength(1);
+  });
+
+  test('[LEDGER-740.1] [GROUPS-158.2] shows the payment of a personal expense that is deleted for good after Delete Copy, and not that of the group’s', async () => {
+    await startShared();
+    const brisbane = await groupId('Brisbane');
+    await twoPayments();
+    await enterInBrisbane('Fruit', 'Green Grocer');
+    await openFrom('Bean Bar');
+    await fillForm({ title: 'Coffee' });
+    await press('Add');
+    await expectFormClosed();
+    await becomesACopy(brisbane);
+    await deleteTheCopy();
+    await expectListed([TODAY, 'Coffee']);
+
+    await deleteByAction('Coffee');
+    await deletePermanently('Coffee');
+    await tapTab('Expenses');
+
+    await expectListed([TODAY, pending('Bean Bar')]);
   });
 });
 

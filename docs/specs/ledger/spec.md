@@ -16113,10 +16113,20 @@ An expense that has left the phone with its group has not been permanently delet
 - **WHEN** Brisbane's "Fruit" has entered Green Grocer's payment, and its "Coffee", which has entered Bean Bar's, is in the trash; Brisbane becomes a read-only copy, and "Delete Copy" is tapped on its screen, and then "Delete"
 - **THEN** both before and after "Delete" is tapped, there is Bean Bar's row, and none of Green Grocer
 
+#### Scenario: Delete Copy, and then a personal expense is deleted
+
+- **WHEN** Brisbane's "Fruit" has entered Green Grocer's payment, and the personal expense "Coffee" Bean Bar's; Brisbane has become a read-only copy and is deleted with "Delete Copy"; and then Coffee is deleted on Trash
+- **THEN** there is Bean Bar's row, and none of Green Grocer
+
 #### Scenario: joined again
 
 - **WHEN** after Brisbane, whose "Fruit" has entered Green Grocer's payment and whose "Coffee" has entered Bean Bar's, has become a read-only copy, another phone permanently deletes Coffee, and this phone joins Brisbane again; and then Fruit is moved to the trash. The same when the copy was deleted with "Delete Copy" before
 - **THEN** after joining there are Fruit's card and Bean Bar's row, and no row of Green Grocer; and then both rows are there
+
+#### Scenario: one of two groups joined again
+
+- **WHEN** Brisbane's "Fruit" has entered Green Grocer's payment, and Tokyo's "Tea" Bean Bar's; both groups have become read-only copies and are deleted with "Delete Copy"; and then this phone joins Brisbane again, which still has Fruit
+- **THEN** there is Fruit's card, and no row
 
 #### Scenario: entered again
 
