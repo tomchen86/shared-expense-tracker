@@ -1,0 +1,104 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Without these Android does not give the app their names. The same as res/raw/listed_apps.txt. -->
+  <queries>
+    <package android:name="au.com.amp.bank.prod" />
+    <package android:name="au.com.bank86400" />
+    <package android:name="au.com.bankwest.mobile" />
+    <package android:name="au.com.boq.mobilebanking" />
+    <package android:name="au.com.cua.mb" />
+    <package android:name="au.com.heritage.app" />
+    <package android:name="au.com.hsbc.hsbcaustralia" />
+    <package android:name="au.com.ing.banking" />
+    <package android:name="au.com.ingdirect.android" />
+    <package android:name="au.com.macquarie.banking" />
+    <package android:name="au.com.mebank.banking" />
+    <package android:name="au.com.mebank.mobilebanking" />
+    <package android:name="au.com.nab.mobile" />
+    <package android:name="au.com.newcastlepermanent" />
+    <package android:name="au.com.peoplefirstbank" />
+    <package android:name="au.com.suncorp.marketplace" />
+    <package android:name="au.com.up.money" />
+    <package android:name="au.com.virginmoney.android_vma" />
+    <package android:name="com.americanexpress.android.acctsvcs.au" />
+    <package android:name="com.anz.android.gomoney" />
+    <package android:name="com.anz.lotus" />
+    <package android:name="com.bankofqueensland.boq" />
+    <package android:name="com.bendigobank.mobile" />
+    <package android:name="com.bot.ibank" />
+    <package android:name="com.cathaybk.mymobibank.android" />
+    <package android:name="com.cellcity.dbstw" />
+    <package android:name="com.chb.mobile.pmb" />
+    <package android:name="com.chinatrust.mobilebank" />
+    <package android:name="com.commbank.netbank" />
+    <package android:name="com.dbs.cardplus.tw" />
+    <package android:name="com.easycard.wallet" />
+    <package android:name="com.esunbank" />
+    <package android:name="com.esunbank.ESUNWALLET" />
+    <package android:name="com.firstbank.mbanklite" />
+    <package android:name="com.fubon.aibank" />
+    <package android:name="com.fusion.banking" />
+    <package android:name="com.fusion.beyondbank" />
+    <package android:name="com.gashpay.personal" />
+    <package android:name="com.google.android.apps.walletnfcrel" />
+    <package android:name="com.greater.Greater" />
+    <package android:name="com.ipass.ipassmoney" />
+    <package android:name="com.jkos.app" />
+    <package android:name="com.kgib.maib.prod" />
+    <package android:name="com.landbank.newrelease.android" />
+    <package android:name="com.linebank.tw" />
+    <package android:name="com.linepaytw.upay" />
+    <package android:name="com.mitake.android.bk.tcb" />
+    <package android:name="com.mitake.android.scb" />
+    <package android:name="com.nextbank.ncbportal" />
+    <package android:name="com.obank.tw.eb" />
+    <package android:name="com.paypal.android.p2pmobile" />
+    <package android:name="com.pxpayplus.app" />
+    <package android:name="com.revolut.revolut" />
+    <package android:name="com.ricb.ebank" />
+    <package android:name="com.samsung.android.spay" />
+    <package android:name="com.sinopac.DaCard" />
+    <package android:name="com.sinopac.dawho" />
+    <package android:name="com.sionpac.app.SinoPac" />
+    <package android:name="com.tbb.mb.prod" />
+    <package android:name="com.transferwise.android" />
+    <package android:name="com.ubot.dbank" />
+    <package android:name="com.willmobile.mobilebank.fcb" />
+    <package android:name="com.willmobile.mobilebank.skbbank" />
+    <package android:name="com.yuantabank.bankinginyour.superapp.personal" />
+    <package android:name="it.beem.app" />
+    <package android:name="org.banksa.bank" />
+    <package android:name="org.bom.bank" />
+    <package android:name="org.stgeorge.bank" />
+    <package android:name="org.westpac.bank" />
+    <package android:name="tw.com.hncb.nmbank" />
+    <package android:name="tw.com.hsbctaiwancreditcard" />
+    <package android:name="tw.com.icash.a.icashpay" />
+    <package android:name="tw.com.megabank.mobilebank.pre" />
+    <package android:name="tw.com.pchome.android.pi" />
+    <package android:name="tw.com.pluspay.oneapp" />
+    <package android:name="tw.com.scsb.android.mbank" />
+    <package android:name="tw.com.taishinbank.ccapp" />
+    <package android:name="tw.com.taishinbank.mobile" />
+    <package android:name="tw.com.taishinbank.richart" />
+    <package android:name="tw.com.tcbbank.mobilebank" />
+    <package android:name="tw.com.twmp.twhcewallet" />
+    <package android:name="tw.gov.post.mpost" />
+    <package android:name="tw.hsbc.hsbctaiwan" />
+    <package android:name="wbank.ubot.com.tw" />
+  </queries>
+
+  <application>
+    <!-- Never under another name: Android keeps the user's access by it (LEDGER-750.1). -->
+    <service
+      android:name="expo.modules.paymentnotifications.PaymentNotificationListener"
+      android:exported="false"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+      <meta-data
+        android:name="android.service.notification.disabled_filter_types"
+        android:value="conversations|ongoing" />
+    </service>
+  </application>
+</manifest>

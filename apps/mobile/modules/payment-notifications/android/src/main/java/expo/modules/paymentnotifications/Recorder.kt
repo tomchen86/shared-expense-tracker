@@ -131,7 +131,10 @@ internal class Recorder(folder: File, private val now: () -> Long) {
     }
   }
 
-  /** A version 4 UUID by its form. No other phone has the same one, because of `turnedOn`. */
+  /**
+   * A version 4 UUID by its form. No other phone has the same one, because of `turnedOn`, or where a
+   * backup has brought that along (ADR-0097), because of the moment and the key.
+   */
   private fun idOf(payment: Payment, turnedOn: Long): String {
     val hash = hash("$turnedOn", "${payment.at}", payment.amounts)
     return listOf(
