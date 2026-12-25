@@ -46,11 +46,10 @@ module.exports = {
     './packages/domain/src/ledger/receipt.ts': { branches: 100 },
     // What is read of a Taiwan e-invoice's codes (LEDGER-595.1 to LEDGER-598.2).
     './packages/domain/src/ledger/invoice.ts': { branches: 100 },
-    // What a payment's notifications say of it (LEDGER-705.1 to LEDGER-715.1). Left is the order
-    // of two that arrived at the same moment, which the reader's own tests have.
+    // What a payment's notifications say of it (LEDGER-705.1 to LEDGER-715.1).
     './packages/domain/src/ledger/notification-currency.ts': { branches: 100 },
     './packages/domain/src/ledger/notification-text.ts': { branches: 100 },
-    './packages/domain/src/ledger/notified-payments.ts': { branches: 98.64 },
+    './packages/domain/src/ledger/notified-payments.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).
@@ -95,16 +94,15 @@ module.exports = {
     // What a scan's items leave in doubt (LEDGER-617.1, LEDGER-618.1).
     './apps/mobile/src/ledger/scanned-items.ts': { branches: 100 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
-    './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
+    './apps/mobile/src/ledger/use-expenses.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
     // What a list shows, counts and totals, and the sums of each group's amounts, which the
     // phone's database works out (ADR-0053).
     './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
     './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
-    // Which pending payments the expenses take off (LEDGER-720.1, LEDGER-721.1). Left is an
-    // expense of a day without a payment, which the database's answer never has.
-    './apps/mobile/src/ledger/pending-payments.ts': { branches: 97.05 },
+    // Which pending payments the expenses take off (LEDGER-720.1, LEDGER-721.1).
+    './apps/mobile/src/ledger/pending-payments.ts': { branches: 100 },
     // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or

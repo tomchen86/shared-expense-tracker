@@ -121,23 +121,30 @@ export function useListCards(
 }
 
 /** One array, so that a list without payments is given the same one each time. */
-const NO_PAYMENTS: PendingPayment[] = [];
+const NO_PAYMENTS: readonly PendingPayment[] = [];
 
 /**
  * The payments that no expense has yet, of any date, for the expense list (LEDGER-716.1): none
  * until they have been read, and those read last when they cannot be read again (LEDGER-728.1).
- * With `enabled` once the cards are there, each read comes after theirs, since the database
- * reads one at a time (ADR-0006).
+ * With `enabled` once the cards are there, the first read comes after theirs, since the database
+ * reads one at a time (ADR-0006). A list that is never `enabled` does not hear of new payments.
  */
-export function usePendingPayments(enabled: boolean): PendingPayment[] {
+export function usePendingPayments(
+  enabled: boolean,
+): readonly PendingPayment[] {
   const database = useLocalDatabase();
   const [changes, changed] = useReducer((count: number) => count + 1, 0);
-  useEffect(() => subscribeToRecordedPayments(database, changed), [database]);
+  useEffect(
+    () =>
+      enabled ? subscribeToRecordedPayments(database, changed) : undefined,
+    [database, enabled],
+  );
   const region = defaultCurrency();
   const key = JSON.stringify(['pending', changes, region]);
   // The texts are read into payments once for each change of them, not of the ledger.
   const payments = useRef<{ key: string; read: DatedPayment[] }>(undefined);
-  const last = useRef(NO_PAYMENTS);
+  // Undefined without any, as before the first read: that one then draws nothing either.
+  const last = useRef<PendingPayment[]>(undefined);
   const { data } = useExpenseRead(
     key,
     async (database, identity) => {
@@ -147,11 +154,14 @@ export function usePendingPayments(enabled: boolean): PendingPayment[] {
             key,
             read: await readPayments(database, region),
           };
-        last.current = await readPendingPayments(
+        const read = await readPendingPayments(
           database,
           identity,
           payments.current.read,
         );
+        const next = read.length > 0 ? read : undefined;
+        if (JSON.stringify(next) !== JSON.stringify(last.current))
+          last.current = next;
       } catch {
         // The list says nothing of it, and the next read tries again.
       }

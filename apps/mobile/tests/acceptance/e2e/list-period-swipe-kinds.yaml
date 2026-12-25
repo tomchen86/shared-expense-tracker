@@ -55,7 +55,7 @@ name: "[LEDGER-114.3] Swipes the words of a month that holds no expense and a ye
 # This Year, from the Date row of Filters: right on a year's name goes back a year, and left on
 # the total comes forward again.
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Date, .*
 - tapOn: This Year
 - waitForAnimationToEnd
@@ -83,7 +83,7 @@ name: "[LEDGER-114.3] Swipes the words of a month that holds no expense and a ye
 # Last 3 Months, Custom Range and All Time have no period before or after them: a swipe on the
 # period's name changes nothing.
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Date, .*
 - tapOn: Last 3 Months
 - waitForAnimationToEnd
@@ -99,7 +99,7 @@ name: "[LEDGER-114.3] Swipes the words of a month that holds no expense and a ye
 - assertVisible: Today, .*
 - assertVisible: Last month, .*
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Date, .*
 - tapOn: Custom Range
 - waitForAnimationToEnd
@@ -115,7 +115,7 @@ name: "[LEDGER-114.3] Swipes the words of a month that holds no expense and a ye
 - assertVisible: Today, .*
 - assertNotVisible: Last month, .*
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Date, .*
 - tapOn: All Time
 - waitForAnimationToEnd

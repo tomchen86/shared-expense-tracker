@@ -38,14 +38,15 @@ const ENDS_WITH_DECIMALS = `(?:${ENDS}${DECIMAL_MARK}${ZERO}{2}|${DECIMALS})`;
 
 // Between a mark and a number: the direction of the writing does not count.
 const DIRECTION = String.raw`[\u061C\u200E\u200F]*`;
-export const GAP = `${DIRECTION}(?:${String.raw`[ \u00A0\u202F\u3000]`}${DIRECTION})?`;
+export const ANY_SPACE = String.raw`[ \u00A0\u202F\u3000]`;
+export const GAP = `${DIRECTION}(?:${ANY_SPACE}${DIRECTION})?`;
 export const GAP_AND_MINUS = `${GAP}(?:[-\\u2212]${DIRECTION})?`;
 
 // The marks (LEDGER-690.1).
 export const LETTER = String.raw`[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u024F\u0370-\u052F\u0620-\u065F\u066E-\u06D3\u06D5-\u06EF\u06FA-\u06FF\u1E00-\u1EFF]`;
 export const SIGN = String.raw`[$¢-¥֏\u060B৲৳฿៛\u20A0-\u20CF\uFDFC＄￠￡￥￦]`;
 const CODES = currencyCodes().join('|');
-const ABBREVIATIONS = [
+export const ABBREVIATIONS = [
   ...['Afl', 'Ar', 'B/', 'Br', String.raw`Bs(?:\.[DS])?`, 'CF(?:PF?)?', 'Cf'],
   ...['Cg', 'DA', 'DT', 'Db', 'Dhs', 'Dkr', 'EUROS?', 'Euros?', 'FBu', 'FC'],
   ...[`F${SPACE}?CFA`, 'FCFP', 'FG', 'Fdj', 'Fr', 'Ft', 'Gs', 'Ikr', 'Kc'],
@@ -57,7 +58,7 @@ const ABBREVIATIONS = [
   // Two Arabic letters, such as those of the dirham.
   String.raw`[\u0621-\u064A]\.[\u0621-\u064A]`,
 ].join('|');
-const WORDS = '円|원|美金|บาท';
+export const WORDS = '円|원|美金|บาท';
 /** What also stands for much else, so that only an amount with two decimals makes it a mark. */
 export const SHORT = 'KM|Le|[DEGKLPQR]';
 

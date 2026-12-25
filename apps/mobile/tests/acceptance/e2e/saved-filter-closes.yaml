@@ -56,7 +56,7 @@ tags:
 - waitForAnimationToEnd
 - assertNotVisible: Done
 - tapOn: Filters.*
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - assertVisible: Apply saved filter 1 or more.*
 - assertVisible:
     text: Apply saved filter 11 or more.*
@@ -78,7 +78,7 @@ tags:
 - waitForAnimationToEnd
 - assertNotVisible: Done
 - tapOn: Filters.*
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - assertVisible:
     text: Apply saved filter 1 or more.*
     selected: true

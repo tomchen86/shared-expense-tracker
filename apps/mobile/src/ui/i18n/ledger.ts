@@ -51,7 +51,7 @@ export const ledger = {
     'No expenses to display. Add a personal expense or get involved in a group expense.',
     '沒有可顯示的支出。請新增個人支出或參與群組支出。',
   ),
-  'ledger.pending': label('Pending', '待處理'),
+  'ledger.pending': label('Pending', '待確認'),
   'ledger.payment': label('Payment', '付款'),
   'ledger.whoShares': label('Who Shares It?', '誰分攤這個品項？'),
   'ledger.for': label('For', '分攤對象'),
