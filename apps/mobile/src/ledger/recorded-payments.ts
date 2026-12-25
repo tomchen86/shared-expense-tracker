@@ -10,6 +10,10 @@ export interface RecordedPayment {
   id: string;
   /** When its notification was recorded, in milliseconds since 1970. */
   arrivedAt: number;
+  /** How far the phone's time zone was from UTC then, in minutes, more than zero east of it. */
+  utcOffsetMinutes: number;
+  /** The ISO 4217 code of the currency of the phone's region then, not the payment's. */
+  regionCurrency: string | null;
   /** The system of the phone it came in on. After a move the new phone has the old one's too. */
   system: 'ios' | 'android';
   /** The app that showed the notification: its name on iOS, its package on Android. */
@@ -39,7 +43,8 @@ export async function listRecordedPayments(
   const recording = await readRecordingSetting();
   if (recording && recording !== 'on') return [];
   return executor.all(
-    `SELECT id, arrivedAt, system, app, title, subtitle, body, longText
+    `SELECT id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body,
+       longText
      FROM recorded_payments ORDER BY arrivedAt DESC, id`,
   );
 }

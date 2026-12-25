@@ -2424,7 +2424,7 @@ WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for 
 #### Scenario: the file on another phone
 
 - **WHEN** Sam's phone, which has a recorded payment "$30.00", imports that file
-- **THEN** its only recorded payment is "$4.50" at Bean Bar, with the same texts, moment and ID as on the first phone
+- **THEN** its only recorded payment is "$4.50" at Bean Bar, with the same texts, moment, offset from UTC, region's currency and ID as on the first phone
 
 #### Scenario: a move
 

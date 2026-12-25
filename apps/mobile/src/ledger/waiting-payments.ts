@@ -43,6 +43,11 @@ const isRecord = (
   isSyncUuid(record.id) &&
   // A whole number of milliseconds, and a moment that a date can have.
   new Date(record.arrivedAt).getTime() === record.arrivedAt &&
+  Number.isInteger(record.utcOffsetMinutes) &&
+  Math.abs(record.utcOffsetMinutes) < 24 * 60 &&
+  (record.regionCurrency === null ||
+    (typeof record.regionCurrency === 'string' &&
+      /^[A-Z]{3}$/.test(record.regionCurrency))) &&
   TEXTS.every(
     (name) => record[name] === null || typeof record[name] === 'string',
   );
@@ -70,7 +75,14 @@ export async function storeWaitingPayments(database: Database): Promise<void> {
     if (shown.some((each) => each && hasNotificationAmount(each)))
       payments.push({
         file: name,
-        row: [record.id, record.arrivedAt, app, ...shown],
+        row: [
+          record.id,
+          record.arrivedAt,
+          record.utcOffsetMinutes,
+          record.regionCurrency,
+          app,
+          ...shown,
+        ],
       });
     else await forget(name);
   }
@@ -80,10 +92,12 @@ export async function storeWaitingPayments(database: Database): Promise<void> {
       throw new Error('The local data is being replaced');
     for (const { row } of payments)
       // Only a payment that is there already is passed over. A row that is refused for any
-      // other reason fails, or its file would go without it.
+      // other reason fails, or its file would go without it. XXX is ISO 4217's code for "no
+      // currency", which iOS gives for some regions without one.
       await tx.run(
-        `INSERT INTO recorded_payments (id, arrivedAt, app, title, subtitle, body, system)
-         VALUES (?, ?, ?, ?, ?, ?, 'ios') ON CONFLICT (id) DO NOTHING`,
+        `INSERT INTO recorded_payments
+           (id, arrivedAt, utcOffsetMinutes, regionCurrency, app, title, subtitle, body, system)
+         VALUES (?, ?, ?, NULLIF(?, 'XXX'), ?, ?, ?, ?, 'ios') ON CONFLICT (id) DO NOTHING`,
         row,
       );
   });
