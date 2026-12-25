@@ -1,0 +1,361 @@
+import { Alert } from 'react-native';
+import { waitFor } from '@testing-library/react-native';
+import { subscribeToRecordedPayments } from '../../src/ledger';
+import {
+  EXPORT_FAILED,
+  IMPORT_FAILED,
+  REPLACE,
+  alertsShown,
+  chooseFile,
+  close,
+  exportData,
+  importFile,
+  newPhone,
+  nextAlert,
+  pressAlertButton,
+  pressRow,
+  removePhones,
+  resetPhones,
+  sharedFiles,
+  startOn,
+  temporaryFiles,
+  writeSamsData,
+  writeTaylorsData,
+  type Phone,
+} from './backup-app';
+import { resetPhone } from './ledger-expense-app';
+import {
+  actionRecords,
+  appConnection,
+  bodiesIn,
+  dataCanBeReplaced,
+  filesCanBeDeleted,
+  filesCanBeListed,
+  hold,
+  holdNextStatement,
+  leaveFile,
+  paymentOf,
+  paymentsCanBeStored,
+  paymentsIn,
+  resetNotifications,
+  stillWaiting,
+  writeRecord,
+} from './payment-notifications-app';
+import {
+  fakePhoneAppearance,
+  fakeReduceTransparency,
+  settle,
+} from './shell-appearance-app';
+
+// Runs on iOS. What Export Data and Import Data do with the payments that the action of
+// LEDGER-685.1 has recorded: those that the app has stored, and those that still wait
+// (payment-notifications-app). Moving to a new phone does the same: see
+// sharing-transfer-payments.test.tsx. Every notification, card and shop here is made up.
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: () =>
+    jest
+      .requireActual<typeof import('./payment-notifications-app')>(
+        './payment-notifications-app',
+      )
+      .openDatabaseWith(
+        jest.requireActual<typeof import('./backup-app')>('./backup-app')
+          .openPhoneDatabase,
+      ),
+}));
+
+jest.mock(
+  '../../src/storage/expo-files',
+  () =>
+    jest.requireActual<typeof import('./backup-app')>('./backup-app')
+      .phoneFiles,
+);
+
+jest.mock(
+  '../../src/ledger/recorded-notifications',
+  () =>
+    jest.requireActual<typeof import('./payment-notifications-app')>(
+      './payment-notifications-app',
+    ).notificationFiles,
+);
+
+// Not virtual, as in the expense form tests.
+jest.mock('expo-localization', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    ...jest.requireActual<object>('expo-localization'),
+    getLocales: () => phone().phoneLocales(),
+    getCalendars: () => phone().phoneCalendars(),
+    useLocales: () => phone().phoneLocales(),
+    useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+const ARRIVED = Date.parse('2026-11-18T06:31:00.250Z');
+
+const COFFEE = {
+  app: 'Wallet',
+  title: 'Everyday Card',
+  subtitle: 'Bean Bar, Newtown',
+  body: '$4.50',
+};
+
+let phone: Phone;
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  resetPhones();
+  resetPhone();
+  resetNotifications();
+  fakePhoneAppearance('light');
+  fakeReduceTransparency(false);
+  phone = newPhone();
+  await writeTaylorsData(phone);
+});
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await removePhones();
+});
+
+/** Sam's phone, on which the app has stored a payment of $30.00, with the app open on Settings. */
+async function samsPhone(): Promise<Phone> {
+  const sams = newPhone();
+  await writeSamsData(sams);
+  writeRecord({ body: '$30.00' }, { at: ARRIVED - 60_000 });
+  await startOn(sams);
+  await waitFor(() => expect(bodiesIn(sams.database)).toEqual(['$30.00']));
+  return sams;
+}
+
+/** An export file of Taylor's phone with one recorded payment, `COFFEE`. */
+async function exportWithCoffee() {
+  const record = writeRecord(COFFEE, { at: ARRIVED });
+  const app = await startOn(phone);
+  await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+  const { copy } = await exportData();
+  await close(app);
+  return { file: copy, record };
+}
+
+const expectNothingWaits = () =>
+  waitFor(() => expect(stillWaiting()).toEqual({}));
+
+describe('BACKUP-120.1', () => {
+  test('[BACKUP-120.1] exports a payment that the app has not stored yet, and stores it', async () => {
+    await startOn(phone);
+    // The app has not heard of it: the tap comes first.
+    const record = writeRecord(COFFEE, { at: ARRIVED });
+
+    const { copy } = await exportData();
+
+    expect(paymentsIn(copy)).toEqual([paymentOf(record)]);
+    expect(paymentsIn(phone.database)).toEqual([paymentOf(record)]);
+    await expectNothingWaits();
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test('[BACKUP-120.1] tells the app’s other parts of a payment that an export has stored', async () => {
+    await startOn(phone);
+    const told = jest.fn();
+    subscribeToRecordedPayments(appConnection(), told);
+    writeRecord(COFFEE, { at: ARRIVED });
+
+    await exportData();
+
+    expect(told).toHaveBeenCalled();
+  });
+
+  test('[BACKUP-120.1] gives another phone the payments of the file as they came in', async () => {
+    const texts = {
+      app: 'Example Bank',
+      title: '',
+      body: '  You paid $4.50\u0000 ☕️ 👩‍👩‍👧\n\nThank you! ありがとう ',
+    };
+    const app = await startOn(phone);
+    const records = [
+      writeRecord(COFFEE, { at: ARRIVED }),
+      writeRecord(texts, { at: ARRIVED + 1 }),
+    ];
+    const { copy } = await exportData();
+    await close(app);
+    const sams = await samsPhone();
+
+    await importFile(copy);
+
+    expect(paymentsIn(sams.database)).toEqual([
+      paymentOf(records[0]),
+      {
+        ...paymentOf(records[1]),
+        body: '  You paid $4.50 ☕️ 👩‍👩‍👧\n\nThank you! ありがとう ',
+      },
+    ]);
+  });
+});
+
+describe('BACKUP-121.1', () => {
+  test('[BACKUP-121.1] writes no file while a payment that waits cannot be stored', async () => {
+    const record = writeRecord(COFFEE, { at: ARRIVED });
+    paymentsCanBeStored(phone.database, false);
+    await startOn(phone);
+    const waiting = stillWaiting();
+
+    await pressRow('Export Data');
+    expect(await nextAlert(1)).toEqual(EXPORT_FAILED);
+    expect(sharedFiles()).toEqual([]);
+    expect(temporaryFiles(phone)).toEqual([]);
+    expect(stillWaiting()).toEqual(waiting);
+    expect(Object.keys(waiting)).toHaveLength(1);
+
+    paymentsCanBeStored(phone.database, true);
+    const { copy } = await exportData();
+    expect(paymentsIn(copy)).toEqual([paymentOf(record)]);
+    await expectNothingWaits();
+    expect(alertsShown()).toHaveLength(1);
+  });
+
+  test('[BACKUP-121.1] writes no file while the phone cannot say what waits', async () => {
+    await startOn(phone);
+    writeRecord(COFFEE, { at: ARRIVED });
+    filesCanBeListed(false);
+
+    await pressRow('Export Data');
+    expect(await nextAlert(1)).toEqual(EXPORT_FAILED);
+    expect(sharedFiles()).toEqual([]);
+    expect(temporaryFiles(phone)).toEqual([]);
+
+    filesCanBeListed(true);
+    const { copy } = await exportData();
+    expect(bodiesIn(copy)).toEqual(['$4.50']);
+  });
+
+  test('[BACKUP-121.1] exports what it can read beside a record that it cannot', async () => {
+    await startOn(phone);
+    const later = JSON.stringify({ version: 2 });
+    leaveFile('later version', later);
+    leaveFile('cannot be read', null);
+    writeRecord(COFFEE, { at: ARRIVED });
+
+    const { copy } = await exportData();
+
+    expect(bodiesIn(copy)).toEqual(['$4.50']);
+    await waitFor(() =>
+      expect(stillWaiting()).toEqual({
+        'later version': later,
+        'cannot be read': null,
+      }),
+    );
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test('[BACKUP-121.1] exports a payment whose record cannot be deleted', async () => {
+    await startOn(phone);
+    filesCanBeDeleted(false);
+    writeRecord(COFFEE, { at: ARRIVED });
+
+    const { copy } = await exportData();
+    expect(bodiesIn(copy)).toEqual(['$4.50']);
+    expect(Object.keys(stillWaiting())).toHaveLength(1);
+    expect(alertsShown()).toEqual([]);
+
+    // Found again the next time, and still one payment.
+    const again = await exportData();
+    expect(bodiesIn(again.copy)).toEqual(['$4.50']);
+  });
+});
+
+describe('BACKUP-122.1', () => {
+  test('[BACKUP-122.1] keeps a payment recorded between the tap on Replace and the new data', async () => {
+    const { file, record } = await exportWithCoffee();
+    const sams = await samsPhone();
+    await chooseFile(file);
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    const during = await actionRecords(
+      { title: 'Everyday Card', body: '$12.00' },
+      { at: ARRIVED + 60_000 },
+    );
+    // The import has not begun to write: the data is still Sam's, and the record waits.
+    expect(bodiesIn(sams.database)).toEqual(['$30.00']);
+    expect(Object.keys(stillWaiting())).toHaveLength(1);
+    await goOn();
+
+    await waitFor(() =>
+      expect(paymentsIn(sams.database)).toEqual(
+        [record, during].map(paymentOf),
+      ),
+    );
+    await expectNothingWaits();
+    expect(alertsShown()).toHaveLength(1);
+  });
+
+  test('[BACKUP-122.1] keeps a payment that the app was about to store at the tap', async () => {
+    const { file, record } = await exportWithCoffee();
+    const sams = await samsPhone();
+    await chooseFile(file);
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+    const answer = hold('listing');
+    const before = await actionRecords(
+      { title: 'Everyday Card', body: '$12.00' },
+      { at: ARRIVED + 60_000 },
+    );
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    // Only now the app learns that this one waits.
+    await answer();
+    await goOn();
+
+    await waitFor(() =>
+      expect(paymentsIn(sams.database)).toEqual(
+        [record, before].map(paymentOf),
+      ),
+    );
+    await expectNothingWaits();
+  });
+
+  test('[BACKUP-122.1] keeps a payment recorded during an import that fails', async () => {
+    const { file } = await exportWithCoffee();
+    const sams = await samsPhone();
+    await chooseFile(file);
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+    dataCanBeReplaced(sams.database, false);
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    await actionRecords({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+    await goOn();
+
+    expect(await nextAlert(2)).toEqual(IMPORT_FAILED);
+    await waitFor(() =>
+      expect(bodiesIn(sams.database)).toEqual(['$30.00', '$12.00']),
+    );
+    await expectNothingWaits();
+  });
+
+  test('[BACKUP-122.1] stores one recorded before the tap at once, also when the user taps Cancel', async () => {
+    const { file } = await exportWithCoffee();
+    const sams = await samsPhone();
+    await chooseFile(file);
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+
+    await actionRecords({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+    await waitFor(() =>
+      expect(bodiesIn(sams.database)).toEqual(['$30.00', '$12.00']),
+    );
+    await pressAlertButton('Cancel');
+    await actionRecords({ body: '$7.00' }, { at: ARRIVED + 120_000 });
+
+    await waitFor(() =>
+      expect(bodiesIn(sams.database)).toEqual(['$30.00', '$12.00', '$7.00']),
+    );
+    await settle();
+    expect(alertsShown()).toHaveLength(1);
+  });
+});

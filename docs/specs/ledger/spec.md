@@ -6,6 +6,8 @@ Bookkeeping: the amount rules (each currency's decimal places, how amount text i
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.4), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
+A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space, counts in no total and shows on no screen. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.1).
+
 ## Requirements
 
 ### Requirement: LEDGER-1.1 A currency's decimal places come from a fixed ISO 4217 table
@@ -14595,3 +14597,294 @@ IF a current or saved Store selection has the wrong form, THEN the mobile app SH
 
 - **WHEN** the current filter contains a repeated Store choice and a minimum of 25
 - **THEN** no condition applies and Filters shows an empty minimum
+
+### Requirement: LEDGER-685.1 The action that records a payment's notification
+
+WHERE the iPhone has iOS 27 or later, the mobile app SHALL offer Shortcuts one action, and no other, that records the notification of a payment. Its identifier is `RecordPaymentNotificationIntent`, and its parameters are `app`, `title`, `subtitle` and `body`, each a text that a shortcut may leave out. These names and types stay the same in every later version: the shortcuts that users made or imported find the action and its parameters by them, and a parameter that got another name loses its text without an error. The action runs in the background: it opens no screen, asks nothing, does not need the phone to be unlocked and gives the shortcut nothing back.
+
+#### Scenario: what Shortcuts finds
+
+- **WHEN** Shortcuts on iOS 27 looks for the app's actions
+- **THEN** it finds one, `RecordPaymentNotificationIntent`, which takes `app`, `title`, `subtitle` and `body`, each a text and none of them required
+
+#### Scenario: an iPhone before iOS 27
+
+- **WHEN** Shortcuts on iOS 26.5 looks for the app's actions
+- **THEN** it finds none
+
+### Requirement: LEDGER-686.1 The action's words
+
+The mobile app SHALL name the action "Record Payment Notification" ("記錄付款通知") in Shortcuts, and its parameters "App" ("App"), "Title" ("標題"), "Subtitle" ("副標題") and "Body" ("內文"). Which of the two languages shows is left to iOS.
+
+#### Scenario: both languages
+
+- **WHEN** Shortcuts shows the action in English, and on another iPhone in Traditional Chinese
+- **THEN** it reads "Record Payment Notification" with "App", "Title", "Subtitle" and "Body" on the first, and "記錄付款通知" with "App", "標題", "副標題" and "內文" on the second
+
+### Requirement: LEDGER-687.1 (manual) Shortcuts lists the action
+
+WHERE the iPhone has iOS 27 or later, the mobile app SHALL have its action (LEDGER-685.1) in Shortcuts, under the app's name and with the words of LEDGER-686.1, from the moment the app is installed, also before it is first opened.
+
+#### Scenario: right after it is installed
+
+- **WHEN** the app is installed on an iPhone with iOS 27 and has not been opened, and the user searches the actions in Shortcuts for the app's name
+- **THEN** "Record Payment Notification" is there with its four parameters
+
+#### Scenario: an iPhone before iOS 27
+
+- **WHEN** the app is installed on an iPhone with iOS 26, and the user searches the actions in Shortcuts for the app's name
+- **THEN** no action of the app is there
+
+### Requirement: LEDGER-688.1 (manual) The action runs with the app closed and the phone locked
+
+WHEN an automation runs the action while the app is not running, or while the phone is locked and was unlocked once since it was switched on, the mobile app SHALL record the notification as it does while the app is open. The phone stays locked and the app stays closed.
+
+#### Scenario: a payment with the phone locked
+
+- **WHEN** an iPhone with iOS 27 was switched on and unlocked once, the app is closed, the phone is locked, and an automation hands the action a notification with the body "$4.50"
+- **THEN** the phone stays locked and shows nothing of the app's, and after the app is opened, a file that "Export Data" makes holds that payment
+
+#### Scenario: two payments at the same moment
+
+- **WHEN** with the app closed, two automations run the action at the same moment, one with the body "$4.50" and one with "$12.00"
+- **THEN** after the app is opened, a file that "Export Data" makes holds both payments
+
+### Requirement: LEDGER-689.1 An amount in a notification's text
+
+The domain package SHALL find an amount in a text where a number above zero stands right beside a currency's mark (LEDGER-690.1), on either side of it. This is all that makes an amount: a number without a mark is none, whatever the words around it say.
+
+- A number starts and ends with a digit: `0` to `9`, the same in full width, or a digit of Arabic, Persian, Hindi or Bengali. Between its digits may stand `.`, `,`, `'`, `’`, `٫`, `٬`, `，` and `．`, and a space before a group of three digits (`1 000,00`). A number whose digits are all zero is not above zero.
+- Between the mark and the number may stand one space and, right before the number, a minus sign: nothing else, no second space, no line break, no colon and no bracket. A space here is an ordinary one or one that does not break the line (U+00A0, U+202F). The characters that only set the direction of the writing (U+200E, U+200F, U+061C) do not count.
+
+#### Scenario: on either side
+
+- **WHEN** the texts are `$4.50`, `$ 4.50`, `-$4.50`, `$-4.50`, `4,50 €`, `AUD 4.50`, `4.50AUD`, `1 000,00 kr`, `₹1,20,000.00`, `CHF 1’200.00`, `刷卡120元` and `You paid $4.50 at Bean Bar.`
+- **THEN** each holds an amount
+
+#### Scenario: a number without a mark
+
+- **WHEN** the texts are `Your code is 482915`, `482 915 is your code`, `G-482915`, `驗證碼 482915，10 分鐘內有效`, `Card ending 1234`, `Paid 4.50 at Bean Bar` and `10:30`
+- **THEN** none of them holds an amount
+
+#### Scenario: zero
+
+- **WHEN** the texts are `$0`, `$0.00`, `0,00 €`, `000 kr` and `$0.05`
+- **THEN** only `$0.05` holds an amount
+
+#### Scenario: not right beside it
+
+- **WHEN** the texts are `AUD: 4.50`, `4.50 (AUD)`, `$` with two spaces and then `4.50`, `$` with a line break and then `4.50`, and `Your code is 482915. ALL codes expire.`
+- **THEN** none of them holds an amount
+
+#### Scenario: a code and an amount
+
+- **WHEN** the text is `Use code 482915 to approve $50.00`
+- **THEN** it holds an amount, `$50.00`
+
+#### Scenario: other digits
+
+- **WHEN** the texts are `ＮＴ＄５００`, `١٢٫٥٠ د.إ.` with U+200F at both ends, `۱۲٬۰۰۰ ﷼`, `₹१२.५०` and `৳১২.৫০`
+- **THEN** each holds an amount
+
+### Requirement: LEDGER-690.1 The marks of a currency
+
+The domain package SHALL take the following as a currency's mark, and nothing else. A mark of letters counts only when no other letter of the Latin, Greek, Cyrillic or Arabic script touches it on its side away from the number; capitals and small letters are as written here.
+
+- a currency sign: `$`, `¢`, `£`, `¤`, `¥`, `֏`, `؋`, `৲`, `৳`, `฿`, `៛`, `﷼`, the full-width `＄`, `￠`, `￡`, `￥` and `￦`, and every character from U+20A0 to U+20CF, such as `€`, `₩` and `₹`; up to three letters from `A` to `Z` or `a` to `z` between the sign and the number belong to it (`4.50 NZ$`, `$U 250`)
+- the code of a currency in LEDGER-1.1's table, in capitals (`AUD`)
+- these abbreviations, also with a dot behind them: `Afl`, `Ar`, `B/`, `Br`, `Bs`, `Bs.D`, `Bs.S`, `CF`, `CFP`, `CFPF`, `Cf`, `Cg`, `DA`, `DT`, `Db`, `Dhs`, `Dkr`, `EURO`, `EUROS`, `Euro`, `Euros`, `F CFA`, `FBu`, `FC`, `FCFA`, `FCFP`, `FG`, `Fdj`, `Fr`, `Ft`, `Gs`, `Ikr`, `Kc`, `Kr`, `Ksh`, `Kz`, `Kč`, `LS`, `MK`, `MTn`, `NIS`, `NTD`, `Nfk`, `Nkr`, `Php`, `RF`, `RM`, `RMB`, `Rf`, `Rp`, `Rs`, `S/`, `SFr`, `SR`, `TL`, `TSh`, `Tk`, `UM`, `USh`, `VNĐ`, `VT`, `ZiG`, `euro`, `euros`, `kr`, `lei`, `zl`, `zł`, `đ`, `грн`, `ден`, `руб`, `сом`, `ЛСЛ`, `ТМТ` and `щ.д`
+- two Arabic letters with a dot behind the first, and with or without one behind the second (`د.إ.`)
+- `元` unless `大` follows it, `圓`, `圆`, and `幣` and `币` unless `安` follows them, each also with one or two Chinese characters between the number and it (`1,200日圓`, `500 新臺幣`): 元大 is a bank and 幣安 an exchange, whose names can stand right behind a sign-in code
+- `円`, `원`, `美金` and `บาท`
+- `D`, `E`, `G`, `K`, `KM`, `L`, `Le`, `P`, `Q` and `R`, also with a dot behind them, but only beside a number that ends with a decimal mark and two digits (`R120.00`)
+
+#### Scenario: signs, codes and abbreviations
+
+- **WHEN** the texts are `NT$500`, `4.50 NZ$`, `$U 250`, `TWD500`, `消費TWD500元`, `kr 120`, `99 Kč`, `Rs. 500`, `RM12.00`, `S/ 12.50`, `12,50 zł` and `د.إ 12`
+- **THEN** each holds an amount
+
+#### Scenario: capitals and other letters
+
+- **WHEN** the texts are `aud 5`, `Aud 5`, `all 482915`, `THEUSD 5`, `12 AUDIO`, `12 krona`, `USDT 12` and `482915 được`
+- **THEN** none of them holds an amount
+
+#### Scenario: Chinese, Japanese, Korean and Thai
+
+- **WHEN** the texts are `消費新臺幣1,200元`, `美金 20`, `1,200日圓`, `500.00人民币`, `1,200円`, `12,500원` and `500.00 บาท`
+- **THEN** each holds an amount
+
+#### Scenario: a name behind a sign-in code
+
+- **WHEN** the texts are `您的驗證碼為 482915 元大銀行` and `驗證碼 482915 幣安`
+- **THEN** neither holds an amount
+
+#### Scenario: one letter
+
+- **WHEN** the texts are `R120.00`, `R 1 000,00`, `Q. 50.00`, `12.50 KM`, `R120`, `R2-D2`, `R-482915`, `Le 482915` and `R 12.505`
+- **THEN** only the first four hold an amount
+
+### Requirement: LEDGER-691.1 A notification without an amount is not kept
+
+IF neither the title, nor the subtitle, nor the body that the action gets holds an amount (LEDGER-689.1), THEN the mobile app SHALL keep nothing of the notification: it is mostly that of a loyalty card, or of a sign-in code, which must not lie on the phone. The app's name is not looked at. The action looks before it writes anything, with the same rule, and ends without an error; a record without an amount that waits all the same (LEDGER-696.1) is deleted and not stored.
+
+#### Scenario: a sign-in code and a loyalty card
+
+- **WHEN** the action gets the title "Example Bank" with the body "Your code is 482915", and then the title "Bean Bar Rewards" with the body "Card used"
+- **THEN** nothing of either is on the phone: no record waits, and there is no recorded payment
+
+#### Scenario: an amount in one of the three texts
+
+- **WHEN** the action gets three notifications, each with "$4.50" in one text and "Bean Bar" in the two others: in the title, in the subtitle and in the body
+- **THEN** there are three recorded payments
+
+#### Scenario: an amount in the app's name
+
+- **WHEN** the action gets the app "$4.50" with the title "Bean Bar" and the body "Thank you"
+- **THEN** there is no recorded payment
+
+#### Scenario: one rule
+
+- **WHEN** the rule that the action holds is compared with the domain package's
+- **THEN** the two are the same text
+
+### Requirement: LEDGER-692.1 (manual) The action writes nothing without an amount
+
+IF an automation hands the action a notification without an amount, THEN the mobile app SHALL write no file with any of its texts on the iPhone, and the shortcut goes on without an error.
+
+#### Scenario: a sign-in code
+
+- **WHEN** with the app closed, an automation on an iPhone with iOS 27 hands the action the title "Example Bank" and the body "Your code is 482915"
+- **THEN** the shortcut ends without an error, and none of the app's files holds "482915"
+
+### Requirement: LEDGER-693.1 (manual) The action fails when it cannot write
+
+IF the action cannot write the record of a notification with an amount, THEN the mobile app SHALL end it with an error, so that Shortcuts tells the user that the automation failed.
+
+#### Scenario: no space
+
+- **WHEN** an iPhone with iOS 27 has no space left, and an automation hands the action the body "$4.50"
+- **THEN** Shortcuts tells the user that the automation failed
+
+### Requirement: LEDGER-694.1 What is kept of a payment's notification
+
+WHEN the action gets a notification with an amount, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, the moment at which the action ran, that it came in on iOS, and an ID made for it, a lowercase version 4 UUID. A text that the shortcut left out is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
+
+#### Scenario: opened an hour and a half later
+
+- **WHEN** at `2026-11-18T06:32:00.250Z`, with the app closed, the action gets the app "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"; the app is opened at `2026-11-18T08:00:00Z`
+- **THEN** there is one recorded payment with these four texts, the moment `2026-11-18T06:32:00.250Z` and iOS
+
+#### Scenario: the texts as they came
+
+- **WHEN** the body is two spaces, "You paid $4.50 ☕️ 👩‍👩‍👧", two line breaks, "Thank you! ありがとう" and a space
+- **THEN** the recorded payment's body is the same, with its spaces, its blank line and its emoji
+
+#### Scenario: missing and empty
+
+- **WHEN** the action gets the body "$4.50" and an empty title, and no app and no subtitle
+- **THEN** the recorded payment has an empty title, and neither an app nor a subtitle
+
+#### Scenario: the same texts twice
+
+- **WHEN** the action gets the title "Everyday Card" and the body "$4.50" twice
+- **THEN** there are two recorded payments, with two IDs
+
+### Requirement: LEDGER-695.1 What is changed in a notification's texts
+
+The mobile app SHALL change in each of the four texts only this, in this order: it takes out every NUL (U+0000), and it cuts off what comes after the first 5,120 characters, counted as Unicode code points. LEDGER-691.1 looks for an amount in what is left.
+
+#### Scenario: as long as it may be
+
+- **WHEN** the title is "$4.50", and the body is "🍜" 5,120 times in one notification and 5,121 times in another
+- **THEN** both recorded payments have a body of 5,120 "🍜"
+
+#### Scenario: an amount behind the cut
+
+- **WHEN** the body is "a" 5,120 times and then "$4.50", and no other text has an amount
+- **THEN** there is no recorded payment
+
+#### Scenario: NUL
+
+- **WHEN** the title is "Bean", NUL and "Bar", and the body is "$", NUL and "4.50"
+- **THEN** the recorded payment has the title "BeanBar" and the body "$4.50"
+
+#### Scenario: NUL before the cut
+
+- **WHEN** the title is "$4.50", and the body is NUL, "a" 5,120 times and "b"
+- **THEN** the recorded payment's body is "a" 5,120 times
+
+### Requirement: LEDGER-696.1 When a record becomes a recorded payment
+
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself and shows nothing.
+
+#### Scenario: a launch
+
+- **WHEN** with the app closed, the action records "$4.50" and then "$12.00", and the app is opened
+- **THEN** there are two recorded payments, and no record waits
+
+#### Scenario: coming back to the app
+
+- **WHEN** the app is left in the background, the action records "$4.50", and the user comes back to the app
+- **THEN** there is one recorded payment, and no record waits
+
+#### Scenario: while the app is in the foreground
+
+- **WHEN** the app shows Expenses, and the action records "$4.50"
+- **THEN** there is one recorded payment without anything being tapped, and Expenses shows what it showed before
+
+#### Scenario: while Control Center covers the app
+
+- **WHEN** Control Center is open over the app, which has not gone to the background, and the action records "$4.50"
+- **THEN** there is one recorded payment
+
+#### Scenario: just as the app opens
+
+- **WHEN** the app is opened, has just looked at which records wait and found none, and the action records "$4.50"
+- **THEN** there is one recorded payment, without the app being opened again
+
+### Requirement: LEDGER-697.1 No recorded payment is lost or stored twice
+
+The mobile app SHALL delete a record only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.1 stores it the next time, without an alert.
+
+#### Scenario: the local data cannot be written
+
+- **WHEN** the action recorded "$4.50", the app is opened while the phone cannot write to the local data, and it is opened again once it can
+- **THEN** after the first time the record still waits and no alert shows, and after the second there is one recorded payment
+
+#### Scenario: the local data cannot be opened
+
+- **WHEN** the action recorded "$4.50", the app is opened and shows "Unable to Load Local Data", and it is opened again when the local data can be opened
+- **THEN** after the first time the record still waits, and after the second there is one recorded payment
+
+#### Scenario: a record that could not be deleted
+
+- **WHEN** the action recorded "$4.50", and when the app is opened, the payment is stored but its record cannot be deleted; the app is then opened twice more, the last time with the record able to be deleted
+- **THEN** after each of the three there is one recorded payment, and after the last no record waits
+
+#### Scenario: a second payment while the first is being stored
+
+- **WHEN** the app is in the foreground, the action records "$4.50", and records "$12.00" before the first is stored
+- **THEN** there are two recorded payments, and no record waits
+
+### Requirement: LEDGER-698.1 A record that the app cannot read
+
+IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it, THEN the mobile app SHALL leave it as it is, store the other records and show nothing.
+
+#### Scenario: between two others
+
+- **WHEN** four records wait: "$4.50", one of a later version of the app, one whose content breaks off in the middle, and "$12.00"; the app is opened
+- **THEN** there are two recorded payments, "$4.50" and "$12.00", the two other records wait unchanged, and no alert shows
+
+### Requirement: LEDGER-699.1 Reading the recorded payments
+
+The mobile app SHALL give its other parts the recorded payments newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+
+#### Scenario: three payments
+
+- **WHEN** the action ran at `2026-11-18T06:32:00Z` with "$4.50", at `2026-11-18T06:40:00Z` with "$12.00", and at `2026-11-17T22:05:00Z` with "$30.00"
+- **THEN** the order is "$12.00", "$4.50", "$30.00"
+
+#### Scenario: one more
+
+- **WHEN** a part of the app has read the recorded payments, and the action records "$4.50" while the app is in the foreground
+- **THEN** that part is told, and finds "$4.50" when it reads them again

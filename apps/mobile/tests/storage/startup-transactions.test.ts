@@ -209,6 +209,7 @@ test('development reset clears views, triggers, quoted names, and foreign-key cy
     { name: 'pending_invites' },
     { name: 'personal_expense_discounts' },
     { name: 'personal_expense_items' },
+    { name: 'recorded_payments' },
     { name: 'repayments' },
     { name: 'seen_deletions' },
     { name: 'sync_clock' },

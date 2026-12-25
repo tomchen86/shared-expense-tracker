@@ -258,3 +258,41 @@ export const repaymentSyncMigration = `
   ALTER TABLE repayments ADD COLUMN deletionSeen INTEGER NOT NULL DEFAULT 0
     CHECK (deletionSeen IN (0, 1));
 `;
+
+/** What a version 4 UUID in lowercase matches, for GLOB. */
+const LOWERCASE_UUID = [
+  hexDigits(8),
+  hexDigits(4),
+  `4${hexDigits(3)}`,
+  `[89ab]${hexDigits(3)}`,
+  hexDigits(12),
+].join('-');
+
+function hexDigits(count: number) {
+  return '[0-9a-f]'.repeat(count);
+}
+
+/** A text of a notification, or none: `length` counts the code points up to the first NUL. */
+const notificationText = (column: string) =>
+  `${column} TEXT CHECK (${column} IS NULL OR (typeof(${column}) = 'text' AND length(${column}) <= 5120 AND instr(${column}, char(0)) = 0))`;
+
+/**
+ * The payments that phones' notifications told of, as they came in (LEDGER-694.1, ADR-0097):
+ * what each comes to, where and with which card is worked out when it is read, not kept. After
+ * a move a phone has those of the phone before it as well, so each says which system it came in
+ * on. Nothing fills `longText` on iOS: it is the text that Android shows once a notification is
+ * expanded (#504).
+ */
+export const recordedPaymentMigration = `
+  CREATE TABLE recorded_payments (
+    id TEXT PRIMARY KEY NOT NULL CHECK (typeof(id) = 'text' AND id GLOB '${LOWERCASE_UUID}'),
+    arrivedAt INTEGER NOT NULL CHECK (typeof(arrivedAt) = 'integer'),
+    system TEXT NOT NULL CHECK (system IN ('ios', 'android')),
+    ${notificationText('app')},
+    ${notificationText('title')},
+    ${notificationText('subtitle')},
+    ${notificationText('body')},
+    ${notificationText('longText')},
+    CHECK (longText IS NULL OR system = 'android')
+  );
+`;
