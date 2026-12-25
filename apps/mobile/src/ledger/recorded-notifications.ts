@@ -87,15 +87,23 @@ export const turnRecordingSwitch = async (on: boolean): Promise<void> =>
   native?.setRecording(on);
 
 /**
- * Whether the user has given this app the access to notifications in Android's settings, as it is
- * now. Null where the module knows no such access: on an iPhone and in Jest. Never rejects: what the
- * system does not say is false. When it is given and the recording switch is on, this also has Android
- * connect the listener if it is not, because Android does not do that by itself once the app has let
- * it go (LEDGER-762.1). So the app asks each time it is opened or comes to the foreground
- * (SHELL-136.1).
+ * The access to notifications that the user gives this app in Android's settings: `missing` without
+ * it, `given` with it, and `notConnected` when it is there and the recording switch is on, but Android
+ * has not connected the listener, so nothing is recorded. With the switch off it is never that.
  */
-export const readNotificationAccess = async (): Promise<boolean | null> =>
-  native?.access ? native.access() : null;
+export type NotificationAccess = 'missing' | 'given' | 'notConnected';
+
+/**
+ * How the access is now. Null where the module knows no such access: on an iPhone and in Jest. Never
+ * rejects: what the system does not say is `missing`. When the access is there, the recording switch
+ * is on and the listener is not connected, this also has Android connect it, because Android does not
+ * do that by itself once the app has let it go, and answers as soon as it is connected, or with
+ * `notConnected` after 5 seconds (LEDGER-762.1). So the app asks each time it is opened or comes to
+ * the foreground, and once it has turned the switch on (SHELL-136.1).
+ */
+export const readNotificationAccess =
+  async (): Promise<NotificationAccess | null> =>
+    native?.access ? native.access() : null;
 
 /**
  * Opens the page of Android's settings on which the user gives this app the access, or takes it
@@ -125,7 +133,7 @@ const native = requireOptionalNativeModule<{
   remove(name: string): Promise<void>;
   recording(): Promise<RecordingSwitch | null>;
   setRecording(on: boolean): Promise<void>;
-  access?(): Promise<boolean>;
+  access?(): Promise<NotificationAccess>;
   openAccess?(): Promise<void>;
   listedApps?(): Promise<string[]>;
   addListener(event: 'onRecorded', listener: () => void): { remove(): void };

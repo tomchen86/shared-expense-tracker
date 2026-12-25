@@ -16073,7 +16073,7 @@ IF a listed app's notification has no amount in any of the texts of LEDGER-691.2
 
 ### Requirement: LEDGER-762.1 (manual) The listener comes back after it was let go
 
-WHEN the app is opened or comes to the foreground while the recording switch is on and the access is given (LEDGER-750.1), the mobile app SHALL have Android connect the listener, unless it is connected. Android does not do so by itself once the app has let the listener go (LEDGER-755.1), even when the user takes the access away and gives it again: nothing would be recorded, while the recording screen says "Allowed".
+WHEN the app is opened or comes to the foreground while the recording switch is on and the access is given (LEDGER-750.1), the mobile app SHALL have Android connect the listener, unless it is connected. Android does not do so by itself once the app has let the listener go (LEDGER-755.1), even when the user takes the access away and gives it again: nothing would be recorded, while the recording screen says "Allowed". IF the listener is not connected 5 seconds after the app has asked for it, then or when the switch was turned on, THEN Android does not connect it, and the app says that nothing is recorded (shell's SHELL-120.2, SHELL-130.1).
 
 #### Scenario: taken away and given again
 

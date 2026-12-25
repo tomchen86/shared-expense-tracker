@@ -1879,7 +1879,7 @@ WHEN the user turns "Scan Receipts" on, the mobile app SHALL ask for the documen
 
 ### Requirement: SHELL-120.2 The row for recording payments
 
-WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on Android, while the switch is on and the access to notifications (ledger's LEDGER-750.1) is not given, it has "Not Allowed" ("未允許"). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch and, on Android, the access are.
+WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on Android, while the switch is on, it has "Not Allowed" ("未允許") when the access to notifications (ledger's LEDGER-750.1) is not given, and "Not Recording" ("未記錄") when it is given and Android does not connect the listener (ledger's LEDGER-762.1). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch and, on Android, the access are.
 
 #### Scenario: an iPhone with iOS 27
 
@@ -1900,6 +1900,11 @@ WHERE the phone can record payments, the mobile app SHALL show on the Settings r
 
 - **WHEN** Settings is opened on three Android phones, in a build that names no shortcuts: one on which the switch was never turned on, one with the switch on and the access given, and one with the switch on and without the access, in English and in Traditional Chinese
 - **THEN** right before "DATA" is "Record Payments Automatically" with "Off", with "On", and with "Not Allowed" ("未允許") on its right
+
+#### Scenario: Android does not connect the listener
+
+- **WHEN** Settings is opened on an Android phone with the switch on and the access given, and Android does not connect the listener, in English and in Traditional Chinese
+- **THEN** "Record Payments Automatically" has "Not Recording" ("未記錄") on its right, and not "On"
 
 #### Scenario: a phone or a build without it
 
@@ -2077,6 +2082,7 @@ WHILE the recording screen is open on Android, the mobile app SHALL show below S
 - Turned off after it was on: "Payments that were recorded before are hidden, not deleted." ("之前記下的付款只是隱藏，沒有刪除。").
 - While the switch is on, or the access is given: the row "Notification Access" ("通知存取權"), with "Allowed" ("已允許") or "Not Allowed" ("未允許") on its right, as the access is. It is a button with the accessibility label "Notification Access, <value>" ("通知存取權，<value>"). With the switch off it is there so that the user can take the access away.
 - While the switch is on without the access: below that row, "Nothing is recorded until you allow it." ("允許後才會開始記錄。").
+- While the switch is on with the access, and Android does not connect the listener (ledger's LEDGER-762.1): below that row, "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again." ("已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。").
 - While the switch is on: the apps on this phone whose payments are recorded (SHELL-135.1).
 
 There is nothing else below the switch: neither a step nor a word about a shortcut. Its counterpart on an iPhone: SHELL-122.2.
@@ -2091,9 +2097,14 @@ There is nothing else below the switch: neither a step nor a word about a shortc
 - **WHEN** the switch is on and the access is given, and the screen is opened; and on another phone, the switch is on and the access is not given
 - **THEN** right below the text is "Notification Access" with "Allowed" on its right; and with "Not Allowed", and below it "Nothing is recorded until you allow it."
 
+#### Scenario: Android does not connect the listener
+
+- **WHEN** the switch is on, the access is given, and Android does not connect the listener, in English and in Traditional Chinese
+- **THEN** right below the text is "Notification Access" with "Allowed" on its right, and below it "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again."; and "通知存取權" with "已允許", and "已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。"
+
 #### Scenario: turned off again
 
-- **WHEN** the switch is then turned off on both phones, and the app is relaunched
+- **WHEN** the switch of the scenario "on" is then turned off on both phones, and the app is relaunched
 - **THEN** below the text is "Payments that were recorded before are hidden, not deleted.", and on the first phone also "Notification Access" with "Allowed" on its right; nothing else, before the relaunch and after it
 
 #### Scenario: Traditional Chinese
@@ -2188,12 +2199,22 @@ WHILE the recording switch is on, the mobile app SHALL show at the bottom of the
 
 ### Requirement: SHELL-136.1 Looks at the access again when the user comes back
 
-WHEN the app is opened, comes to the foreground or shows the recording screen, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1), and show it as it is then, in the row on Settings (SHELL-120.2) and on the recording screen (SHELL-130.1), without an alert.
+WHEN the app is opened, comes to the foreground, shows the recording screen or has turned the recording switch on, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1) and, with the switch on, whether the listener is connected (ledger's LEDGER-762.1), and show it as it is then, in the row on Settings (SHELL-120.2) and on the recording screen (SHELL-130.1), without an alert.
 
 #### Scenario: allowed
 
 - **WHEN** "Agree" was tapped, the user allows the access in Android's settings, and comes back to the app
 - **THEN** the recording screen has "Notification Access" with "Allowed", without "Nothing is recorded until you allow it.", no alert shows, and the row on Settings has "On"
+
+#### Scenario: allowed, but not connected
+
+- **WHEN** the same, and Android does not connect the listener; and the user then leaves the app and comes back, and Android connects it
+- **THEN** below "Notification Access" with "Allowed" is "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again.", and the row on Settings has "Not Recording"; and then that text is gone, and the row has "On"; no alert shows
+
+#### Scenario: turned on, but not connected
+
+- **WHEN** the switch was on and is off, the access is given, the switch is turned on, and Android does not connect the listener
+- **THEN** the switch is on, and the same text is below "Notification Access" with "Allowed"
 
 #### Scenario: come back without it
 

@@ -24,6 +24,7 @@ import {
   accessOpened,
   hold,
   listedAppsAre,
+  listenerConnects,
   recordingSwitch,
   recordingSwitchIs,
   resetNotifications,
@@ -112,6 +113,8 @@ const ACCESS = 'Notification Access';
 const ALLOWED = `${ACCESS}, Allowed`;
 const NOT_ALLOWED = `${ACCESS}, Not Allowed`;
 const NOTHING_YET = 'Nothing is recorded until you allow it.';
+const NOT_CONNECTED =
+  'Nothing is being recorded, although access is allowed. Restart your phone, then open this app again.';
 const FROM = 'RECORDS PAYMENTS FROM';
 const NOT_HERE =
   "If your bank's app is not here, its payments are not recorded.";
@@ -235,6 +238,24 @@ describe('SHELL-120.2', () => {
     },
   );
 
+  test.each([
+    ['en', TITLE, 'Not Recording', ', '],
+    ['zh-Hant', CHINESE, '未記錄', '，'],
+  ] as const)(
+    '[SHELL-120.2] does not say On while Android does not connect the listener (%s)',
+    async (language, title, value, comma) => {
+      setAppLanguage(language);
+      recordingSwitchIs('on');
+      accessIs(true);
+      listenerConnects(false);
+      await startOn(phone);
+
+      await waitFor(() =>
+        expect(recordingRow(value, title, comma)).toBeTruthy(),
+      );
+    },
+  );
+
   test('[SHELL-120.2] shows nothing of it on a phone that cannot give the access', async () => {
     recordingSwitchIs(null);
     await startOn(phone);
@@ -263,6 +284,42 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     await startOnPage('on', false);
     await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
     expect(steps()).toEqual([NOT_ALLOWED]);
+  });
+
+  test('[SHELL-130.1] says that nothing is recorded while Android does not connect the listener, and no longer once the switch is off', async () => {
+    recordingSwitchIs('on');
+    accessIs(true);
+    listenerConnects(false);
+    await startOn(phone);
+    await openRecording('Not Recording');
+
+    await expectSaid([TITLE, NOTE, ACCESS, 'Allowed', NOT_CONNECTED, NO_APP]);
+    expect(hasText(NOT_CONNECTED)).toBe(true);
+    expect(steps()).toEqual([ALLOWED]);
+
+    await turnRecording(false);
+    await expectSaid([TITLE, NOTE, HIDDEN, ACCESS, 'Allowed']);
+  });
+
+  test('[SHELL-130.1] says so in Traditional Chinese', async () => {
+    setAppLanguage('zh-Hant');
+    recordingSwitchIs('on');
+    accessIs(true);
+    listenerConnects(false);
+    await startOn(phone);
+    await openRecording('未記錄', CHINESE, '，');
+
+    await expectSaid(
+      [
+        CHINESE,
+        CHINESE_NOTE,
+        '通知存取權',
+        '已允許',
+        '已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。',
+        '這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。',
+      ],
+      CHINESE,
+    );
   });
 
   test('[SHELL-130.1] says that the payments are hidden once it was turned off, and keeps the way to take the access away', async () => {
@@ -484,6 +541,39 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
 
     await awayAndBack(() => accessIs(true));
     await waitFor(() => expect(recordingRow('On')).toBeTruthy());
+  });
+
+  test('[SHELL-136.1] says that nothing is recorded when the access was given and Android does not connect the listener, until it does', async () => {
+    await startOnPage('untouched', false);
+    await tryToTurn(true);
+    await pressAlertButton('Agree');
+    await waitFor(() => expect(accessOpened()).toBe(1));
+
+    await awayAndBack(() => {
+      accessIs(true);
+      listenerConnects(false);
+    });
+    await expectSaid([...ON, NOT_CONNECTED, NO_APP]);
+    await leaveRecording();
+    await waitFor(() => expect(recordingRow('Not Recording')).toBeTruthy());
+
+    await awayAndBack(() => listenerConnects(true));
+    await waitFor(() => expect(recordingRow('On')).toBeTruthy());
+    await openRecording('On');
+    await expectSaid([...ON, NO_APP]);
+    expect(alertsShown()).toEqual([ASKS]);
+  });
+
+  test('[SHELL-136.1] asks again once the switch was turned on', async () => {
+    await startOnPage('off', true);
+    listenerConnects(false);
+
+    await turnRecording(true);
+
+    await expectSaid([...ON, NOT_CONNECTED, NO_APP]);
+    expect(alertsShown()).toEqual([]);
+    await leaveRecording();
+    expect(recordingRow('Not Recording')).toBeTruthy();
   });
 
   test('[SHELL-136.1] asks again when the page is opened', async () => {

@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { act } from '@testing-library/react-native';
 import type { RecordedPayment } from '../../src/ledger/recorded-payments';
 import type {
+  NotificationAccess,
   NotificationRecord,
   RecordingSwitch,
   WaitingRecord,
@@ -32,6 +33,8 @@ interface Phone {
   recording: RecordingSwitch | null;
   /** Whether the user has given the app the access to notifications. Null on an iPhone. */
   access: boolean | null;
+  /** Whether Android connects the listener when the app asks for it. */
+  listenerConnects: boolean;
   accessCannotBeOpened: boolean;
   /** How many times the app has opened the page of Android's settings for the access. */
   accessOpened: number;
@@ -56,6 +59,7 @@ const newPhone = (system: System): Phone => ({
   cannotBeDeleted: false,
   recording: system === 'android' ? 'untouched' : 'on',
   access: system === 'android' ? false : null,
+  listenerConnects: true,
   accessCannotBeOpened: false,
   accessOpened: 0,
   listedApps: [],
@@ -111,10 +115,12 @@ export const notificationFiles = {
       throw new Error('The switch cannot be saved');
     phone.recording = on ? 'on' : 'off';
   },
-  async readNotificationAccess() {
-    const { access } = phone;
+  async readNotificationAccess(): Promise<NotificationAccess | null> {
+    const { access, listenerConnects, recording } = phone;
     await phone.held['asking for the access'];
-    return access;
+    if (access === null) return null;
+    if (!access) return 'missing';
+    return recording === 'on' && !listenerConnects ? 'notConnected' : 'given';
   },
   async openNotificationAccess() {
     if (phone.accessCannotBeOpened)
@@ -276,6 +282,11 @@ export function switchCanBeSaved(can: boolean) {
  */
 export function accessIs(given: boolean) {
   phone.access = given;
+}
+
+/** Whether Android connects the listener when the app asks for it, while the access is given. */
+export function listenerConnects(does: boolean) {
+  phone.listenerConnects = does;
 }
 
 /** Whether the phone has a page of its settings for the access. */
