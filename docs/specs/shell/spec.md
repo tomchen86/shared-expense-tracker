@@ -935,7 +935,7 @@ WHEN the user taps "Try Again" on a screen that cannot read the local data, the 
 #### Scenario: a sheet
 
 - **WHEN** after New Expense cannot read the local data, the local data becomes readable again, and "Try Again" is tapped
-- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.2), and the header has "Cancel" and "Add"
+- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.3), and the header has "Cancel" and "Add"
 
 ### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
 

@@ -177,7 +177,7 @@ test('[LEDGER-12.1] opens New Expense rising from the bottom over the tab bar on
   expect(formBarSides()).toEqual({ left: ['Cancel'], right: ['Add'] });
 });
 
-test('[LEDGER-13.2] puts Cancel at the left and Add at the right of the header on Android', async () => {
+test('[LEDGER-13.3] puts Cancel at the left and Add at the right of the header on Android', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -239,7 +239,7 @@ test('[SHELL-34.1] colors the category list with colors that follow the appearan
   expect([...light.uncolored, ...dark.uncolored]).toEqual([]);
 });
 
-test('[LEDGER-13.2] shows the title, currency, amount, category, date and note in order on Android', async () => {
+test('[LEDGER-13.3] shows the title, currency, amount, category, date and note in order on Android', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -300,7 +300,7 @@ test('[LEDGER-25.1] keeps the form open without asking when Back is pressed duri
   ]);
 });
 
-test('[LEDGER-13.2] names the date field Date on Android, leaving the date out of its name', async () => {
+test('[LEDGER-13.3] names the date field Date on Android, leaving the date out of its name', async () => {
   await startExpenses();
 
   await openNewExpense();

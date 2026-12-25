@@ -272,7 +272,7 @@ test('[LEDGER-12.1] opens Edit Expense for the expense in /expenses/<id>/edit', 
   expect(app.getPathname()).toBe(`/expenses/${expense.id}/edit`);
 });
 
-test('[LEDGER-13.2] shows Cancel and Add, then the title, currency, amount, category, date and note, with no field focused', async () => {
+test('[LEDGER-13.3] shows Cancel and Add, then the title, currency, amount, category, date and note, with no field focused', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -295,7 +295,7 @@ test('[LEDGER-13.2] shows Cancel and Add, then the title, currency, amount, cate
     expect(field.props.autoFocus).not.toBe(true);
 });
 
-test('[LEDGER-13.2] makes the title bold once it is typed', async () => {
+test('[LEDGER-13.3] makes the title bold once it is typed', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -306,7 +306,7 @@ test('[LEDGER-13.2] makes the title bold once it is typed', async () => {
   );
 });
 
-test("[LEDGER-13.2] shows Save and the expense's own currency on Edit Expense", async () => {
+test("[LEDGER-13.3] shows Save and the expense's own currency on Edit Expense", async () => {
   await startExpenses();
   const expense = await addExpenseIn('JPY', '1200');
 
