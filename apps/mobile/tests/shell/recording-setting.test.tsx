@@ -1,5 +1,5 @@
 import { Alert, Linking } from 'react-native';
-import { screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { listRecordedPayments } from '../../src/ledger';
 import {
   alertsShown,
@@ -23,6 +23,7 @@ import {
 import {
   ADD_BANK,
   GET,
+  HIDDEN,
   NOT_OPENED,
   NOT_RUN,
   RUN,
@@ -30,6 +31,7 @@ import {
   TITLE,
   comesBackWith,
   hasRecordingRow,
+  hasText,
   openRecording,
   shortcutsCanBeOpened,
   steps,
@@ -43,12 +45,13 @@ import {
   fakePhoneAppearance,
   fakeReduceTransparency,
 } from '../acceptance/shell-appearance-app';
-import { setShortcut } from '../acceptance/ledger-list-period-app';
+import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
 
 // The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
 // how the switch is, a second run while the first one's checkmark shows, what ends the wait for a
-// run and what does not, and a link to the screen on a phone without the setting.
+// run and what does not, two quick turns of the switch, and a link to the screen on a phone without
+// the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
   jest.requireActual('../acceptance/recording-shortcuts-stand-in'),
@@ -156,6 +159,46 @@ test('still waits for a run when the switch could not be turned off', async () =
   await comesBackWith('x-error');
   expect(alertsShown().at(-1)).toEqual(NOT_RUN);
 });
+
+test.each([
+  { first: 'is saved', fails: false },
+  { first: 'cannot be saved', fails: true },
+])(
+  'saves two quick turns in the order of the taps and ends on the last one, when the first $first',
+  async ({ fails }) => {
+    const handed: { on: boolean; answer: () => void }[] = [];
+    jest.spyOn(notificationFiles, 'turnRecordingSwitch').mockImplementation(
+      (on) =>
+        new Promise((resolve, reject) => {
+          const failure = new Error('The switch cannot be saved');
+          const answer = () =>
+            fails && on ? reject(failure) : resolve(undefined);
+          handed.push({ on, answer });
+        }),
+    );
+    recordingSwitchIs('untouched');
+    await startOn(phone);
+    await openRecording('Off');
+    const tap = (value: boolean) =>
+      fireEvent(screen.getByRole('switch', { name: TITLE }), 'change', {
+        nativeEvent: { value },
+      });
+
+    await tap(true);
+    await tap(false);
+    expect(handed.map(({ on }) => on)).toEqual([true, false]);
+
+    // The module saves one after the other, and answers in that order.
+    await act(async () => handed[0]!.answer());
+    expect(shortcutOn(TITLE)).toBe(!fails);
+    expect(alertsShown()).toHaveLength(fails ? 1 : 0);
+
+    await act(async () => handed[1]!.answer());
+    expect(shortcutOn(TITLE)).toBe(false);
+    expect(hasText(HIDDEN)).toBe(true);
+    expect(alertsShown()).toHaveLength(fails ? 1 : 0);
+  },
+);
 
 test('has no switch for a link to the screen on a phone without the setting', async () => {
   recordingSwitchIs(null);

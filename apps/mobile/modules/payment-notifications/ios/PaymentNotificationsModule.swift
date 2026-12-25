@@ -33,6 +33,7 @@ public class PaymentNotificationsModule: Module {
       return RecordingSwitch.state
     }
 
+    // Not `async`, nor on another queue: a quick "off" could then be saved before the "on".
     AsyncFunction("setRecording") { (on: Bool) throws in
       try RecordingSwitch.turn(on: on)
     }

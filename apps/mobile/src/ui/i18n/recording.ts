@@ -10,8 +10,8 @@ export const recording = {
     ({ value }) => `自動記帳，${value}`,
   ),
   'recording.note': label(
-    'Records a payment when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.',
-    '收到付款通知時自動記下，例如「錢包」的通知。通知本身不會分享給任何人。',
+    'Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.',
+    '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。',
   ),
   'recording.get': label('1. Get the Shortcut', '1. 取得捷徑'),
   'recording.getNote': label(
@@ -28,6 +28,10 @@ export const recording = {
   'recording.addBankNote': label(
     "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app.",
     '「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。',
+  ),
+  'recording.hidden': label(
+    'Payments that were recorded before are hidden, not deleted.',
+    '之前記下的付款只是隱藏，沒有刪除。',
   ),
   'recording.stillThere': label(
     'If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.',

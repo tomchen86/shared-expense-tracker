@@ -104,7 +104,12 @@ export function RecordingScreen() {
             <Note>{t('recording.addBankNote')}</Note>
           </>
         )}
-        {recording === 'off' && <Note>{t('recording.stillThere')}</Note>}
+        {recording === 'off' && (
+          <>
+            <Note>{t('recording.hidden')}</Note>
+            <Note>{t('recording.stillThere')}</Note>
+          </>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
