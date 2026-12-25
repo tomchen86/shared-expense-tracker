@@ -838,7 +838,7 @@ test('[LEDGER-112.2] shows no dates on the screen of a group with no expenses, w
 
 // A period with no expense
 
-test('[LEDGER-116.3] says the month holds no expenses, under a dash for the total, and offers the latest earlier month that holds some', async () => {
+test('[LEDGER-116.4] says the month holds no expenses, under a dash for the total, and offers the latest earlier month that holds some', async () => {
   await startExpenses();
   await spend('Flight', '2026-06-01');
   await spend('Hotel', '2026-08-15');
@@ -853,7 +853,7 @@ test('[LEDGER-116.3] says the month holds no expenses, under a dash for the tota
   expect(shownInOrder(linesIn(root), expected)).toEqual(expected);
 });
 
-test("[LEDGER-43.3] [LEDGER-35.7] [LEDGER-116.3] shows neither the total nor the notice of the month it leaves while the next month's expenses are read", async () => {
+test("[LEDGER-43.3] [LEDGER-35.7] [LEDGER-116.4] shows neither the total nor the notice of the month it leaves while the next month's expenses are read", async () => {
   await startExpenses();
   await spend('Hotel', '2026-08-15');
   await spend('Coffee run', '2026-10-30');
@@ -886,7 +886,7 @@ test("[LEDGER-43.3] [LEDGER-35.7] [LEDGER-116.3] shows neither the total nor the
   expect(cardTitles()).toEqual(['Coffee run']);
 });
 
-test('[LEDGER-116.3] moves to that month when Show is pressed', async () => {
+test('[LEDGER-116.4] moves to that month when Show is pressed', async () => {
   await startExpenses();
   await spend('Flight', '2026-06-01');
   await spend('Hotel', '2026-08-15');
@@ -899,7 +899,7 @@ test('[LEDGER-116.3] moves to that month when Show is pressed', async () => {
   expect(emptyPeriodTitle(expensesRoot())).toBeUndefined();
 });
 
-test('[LEDGER-116.3] offers the latest earlier year that holds expenses when a year holds none', async () => {
+test('[LEDGER-116.4] offers the latest earlier year that holds expenses when a year holds none', async () => {
   await startExpenses();
   await spend('Flight', '2024-03-05');
 
@@ -914,7 +914,7 @@ test('[LEDGER-116.3] offers the latest earlier year that holds expenses when a y
   expect(cardTitles()).toEqual(['Flight']);
 });
 
-test('[LEDGER-116.3] offers the month of the latest earlier expense when the last three months hold none', async () => {
+test('[LEDGER-116.4] offers the month of the latest earlier expense when the last three months hold none', async () => {
   await startExpenses();
   await spend('Flight', '2026-05-20');
 
@@ -931,7 +931,7 @@ test('[LEDGER-116.3] offers the month of the latest earlier expense when the las
   expect(cardTitles()).toEqual(['Flight']);
 });
 
-test('[LEDGER-116.3] names a custom range that holds no expenses by its first and last day', async () => {
+test('[LEDGER-116.4] names a custom range that holds no expenses by its first and last day', async () => {
   await startExpenses();
   await spend('Lunch', '2026-09-30');
 
@@ -943,7 +943,7 @@ test('[LEDGER-116.3] names a custom range that holds no expenses by its first an
   expect(linesIn(expensesRoot())).toContain('Show September 2026');
 });
 
-test('[LEDGER-116.3] offers no earlier period when every expense is later', async () => {
+test('[LEDGER-116.4] offers no earlier period when every expense is later', async () => {
   await startExpenses();
   await spend('Coffee run', '2026-10-01');
 
@@ -956,7 +956,7 @@ test('[LEDGER-116.3] offers no earlier period when every expense is later', asyn
   expect(showEarlierButton(expensesRoot())).toBeUndefined();
 });
 
-test('[LEDGER-116.3] says nothing of the period while there are no expenses at all', async () => {
+test('[LEDGER-116.4] says nothing of the period while there are no expenses at all', async () => {
   await startExpenses();
 
   await pressPreviousPeriod(expensesRoot());
@@ -966,7 +966,7 @@ test('[LEDGER-116.3] says nothing of the period while there are no expenses at a
   expect(emptyPeriodTitle(expensesRoot())).toBeUndefined();
 });
 
-test("[LEDGER-116.3] says a group's period holds no expenses, not that the group has none", async () => {
+test("[LEDGER-116.4] says a group's period holds no expenses, not that the group has none", async () => {
   await startWithGroups(BRISBANE);
   await brisbaneSpends('Dinner', '2026-09-30');
   await showGroup('Brisbane');

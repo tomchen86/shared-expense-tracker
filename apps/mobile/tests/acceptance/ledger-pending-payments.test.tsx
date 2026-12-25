@@ -886,6 +886,36 @@ test('[LEDGER-102.2] puts the date above each run of payments and cards of that 
   ]);
 });
 
+test('[LEDGER-116.4] says nothing of a period without expenses while it has a payment', async () => {
+  await write(phone, { expenses: [expense('Lunch', { date: '2026-08-15' })] });
+  record(phone, wallet('Bean Bar'));
+  await open(phone);
+  const shown = () => {
+    const show = showEarlierButton(expensesRoot());
+    return {
+      title: emptyPeriodTitle(expensesRoot()),
+      show: show && nameOf(show),
+      listed: listed(),
+    };
+  };
+
+  await waitFor(() =>
+    expect(shown()).toEqual({
+      title: undefined,
+      show: undefined,
+      listed: ['Nov 18, 2026', pending('Bean Bar')],
+    }),
+  );
+  await chooseLastMonth('Expenses');
+  await waitFor(() =>
+    expect(shown()).toEqual({
+      title: 'No Expenses in October 2026',
+      show: 'Show August 2026',
+      listed: [],
+    }),
+  );
+});
+
 describe('a list that shows', () => {
   test('[LEDGER-727.1] takes in a payment as it is recorded', async () => {
     await write(phone, { expenses: [expense('Lunch', { amount: '12' })] });

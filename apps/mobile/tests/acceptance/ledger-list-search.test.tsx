@@ -649,7 +649,7 @@ test('[LEDGER-126.2] [LEDGER-112.2] hides the dates of a custom range while sear
   });
 });
 
-test('[LEDGER-116.3] [LEDGER-126.2] shows no empty period text while searching', async () => {
+test('[LEDGER-116.4] [LEDGER-126.2] shows no empty period text while searching', async () => {
   await startExpenses();
   await spend('Lunch', '2026-08-15');
   await choosePeriod('Expenses', 'This Month');
