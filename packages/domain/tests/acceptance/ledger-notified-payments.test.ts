@@ -533,14 +533,14 @@ describe('the currency that a mark names', () => {
 });
 
 describe('a notification in Wallet’s form', () => {
-  test('[LEDGER-709.1] has the shop in its subtitle and the card in its title', () => {
+  test('[LEDGER-709.2] has the shop in its subtitle and the card in its title', () => {
     expect(payment(wallet())).toEqual({
       title: 'Bean Bar',
       amounts: ['4.50 AUD'],
     });
   });
 
-  test('[LEDGER-709.1] is known by its form, not by the app’s name', () => {
+  test('[LEDGER-709.2] is known by its form, not by the app’s name', () => {
     expect(
       payment(
         notification({
@@ -558,7 +558,7 @@ describe('a notification in Wallet’s form', () => {
     expect(titleOf(wallet({ body: '-US$4.50 USD\u200F ' }))).toBe('Bean Bar');
   });
 
-  test('[LEDGER-709.1] may have the letters of its currency on either side of the sign', () => {
+  test('[LEDGER-709.2] may have the letters of its currency on either side of the sign', () => {
     const read = (body: string) => payment(wallet({ body }));
     const shown = { title: 'Bean Bar' };
     expect([
@@ -576,11 +576,60 @@ describe('a notification in Wallet’s form', () => {
     ]);
   });
 
-  test('[LEDGER-709.1] keeps a subtitle whole that starts with a comma', () => {
+  test('[LEDGER-709.2] has the shop in its title and the card behind the amount when it is Google Wallet’s', () => {
+    const shown = { title: 'BEAN BAR 1234', amounts: ['4.50 AUD'] };
+    const bodies = [
+      '$4.50 with Everyday Card',
+      '$4.50 with Example Bank Mastercard \u2022\u20221234',
+      '$4.50 \u2013 Everyday Card \u2022\u20221234',
+      '$4.50 - Everyday Card **1234',
+    ];
+    expect(
+      bodies.map((body) =>
+        payment(googleWallet({ title: 'BEAN BAR 1234', body })),
+      ),
+    ).toEqual(bodies.map(() => shown));
+  });
+
+  test('[LEDGER-709.2] is Google Wallet’s in another language too, and without the app’s name', () => {
+    const body =
+      '1\u00A0023,37\u00A0\u0433\u0440\u043D \u2013 Everyday Card \u2022\u20221234';
+    expect(
+      payment(googleWallet({ app: null, title: 'KIOSK 257', body })),
+    ).toEqual({ title: 'KIOSK 257', amounts: ['1023.37 UAH'] });
+  });
+
+  test('[LEDGER-709.2] is not Google Wallet’s where a bank names the shop or says a sentence', () => {
+    const title = 'Card purchase';
+    const expected = {
+      '$4.50 \u2013 Bean Bar': '$4.50 \u2013 Bean Bar',
+      '$4.50 with Everyday Card at Bean Bar': 'Bean Bar',
+      'Paid $4.50 with Everyday Card': 'Paid $4.50 with Everyday Card',
+      '$4.50 with Everyday Card. Balance $100.00':
+        '$4.50 with Everyday Card. Balance $100.00',
+    };
+    expect(
+      Object.fromEntries(
+        Object.keys(expected).map((body) => [
+          body,
+          titleOf(googleWallet({ app: 'Example Bank', title, body })),
+        ]),
+      ),
+    ).toEqual(expected);
+    expect(titleOf(googleWallet({ title: '$4.50 at Bean Bar' }))).toBe(
+      'Bean Bar',
+    );
+    // Without a name in the title, the sentence says more.
+    expect(titleOf(googleWallet({ title: '1234' }))).toBe(
+      '$4.50 with Everyday Card',
+    );
+  });
+
+  test('[LEDGER-709.2] keeps a subtitle whole that starts with a comma', () => {
     expect(titleOf(wallet({ subtitle: ', Newtown' }))).toBe(', Newtown');
   });
 
-  test('[LEDGER-709.1] has nothing but an amount in its body, and has a subtitle', () => {
+  test('[LEDGER-709.2] has nothing but an amount in its body, and has a subtitle', () => {
     const texts = { app: 'Example Bank', title: 'Card purchase' };
     expect(titleOf(wallet({ ...texts, body: '$4.50 paid' }))).toBe(
       '$4.50 paid',

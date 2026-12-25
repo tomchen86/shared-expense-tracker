@@ -15232,9 +15232,14 @@ When a number has a mark on both sides, the one in front names the currency, exc
 - **WHEN** the phone region's currency is TWD, and the texts are `$4.50 AUD`, `US$4.50 元`, `$500元` and `¤4.50 AUD`
 - **THEN** the currencies are AUD, USD, TWD and AUD
 
-### Requirement: LEDGER-709.1 A notification in Wallet's form
+### Requirement: LEDGER-709.2 A notification in Wallet's form
 
-WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and its subtitle shows something, the domain package SHALL read it as Wallet's notification of a payment, whatever app it names: its subtitle is the name of the shop, up to the first `,` when something stands before one; what follows is the place. The shop is the title that it gives the payment (LEDGER-715.1).
+WHEN a notification has one of these two forms, the domain package SHALL read it as Wallet's or Google Wallet's notification of a payment, whatever app it names. The shop's name is the title that it gives the payment (LEDGER-715.1).
+
+- Wallet's: the body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and the subtitle shows something. The subtitle is the name of the shop, up to the first `,` when something stands before one; what follows is the place.
+- Google Wallet's: the title shows a letter and holds no amount, and the subtitle shows nothing. The body has one amount and starts with it, or with what belongs to its marks, and behind that it names the card: a space, the word "with", in capitals or not, a space and something that shows; or a space, a dash (`-`, `–` or `—`), a space and a text that ends with two or more `•` or `*` and two to four digits. It names no shop behind an "at" (LEDGER-710.1). The title is the name of the shop.
+
+Behind a dash a bank can also name the shop (`$4.50 – Bean Bar`), so only the digits of a card make it Google Wallet's form. A space here is any that may stand between a mark and a number (LEDGER-689.1).
 
 #### Scenario: Wallet
 
@@ -15255,6 +15260,21 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 
 - **WHEN** the title is "Everyday Card", the subtitle ", Newtown" and the body "$4.50"
 - **THEN** the title is ", Newtown"
+
+#### Scenario: Google Wallet
+
+- **WHEN** the phone region's currency is AUD, the app is "Google Wallet", the title "BEAN BAR 1234", there is no subtitle, and the body is "$4.50 with Everyday Card" or "$4.50 – Everyday Card ••1234"
+- **THEN** the title is "BEAN BAR 1234" and the amount 4.50
+
+#### Scenario: Google Wallet in another language
+
+- **WHEN** the app is "Google Wallet", the title "KIOSK 257", and the body `1 023,37 грн – Everyday Card ••1234` with U+00A0 for the first two spaces
+- **THEN** the title is "KIOSK 257" and the amount 1,023.37 UAH
+
+#### Scenario: a bank's sentence that is not Google Wallet's form
+
+- **WHEN** the title is "Card purchase", and the body is "$4.50 – Bean Bar", "$4.50 with Everyday Card at Bean Bar" or "Paid $4.50 with Everyday Card"; or the title is "$4.50 at Bean Bar" and the body "$4.50 with Everyday Card"
+- **THEN** the titles are "$4.50 – Bean Bar", "Bean Bar" and "Paid $4.50 with Everyday Card"; and "Bean Bar" (LEDGER-712.1)
 
 #### Scenario: not this form
 
@@ -15304,7 +15324,7 @@ All these words count in capitals or not. The names of days and months are the E
 
 The domain package SHALL take as the amounts that a notification's payment may be:
 
-- the body's, when it is in Wallet's form (LEDGER-709.1)
+- the body's, when it is in Wallet's form (LEDGER-709.2)
 - else those with a shop behind "at" (LEDGER-710.1) and no other, different amount in the same sentence, when there are any in the body, the subtitle or the title
 - else all those in these three texts
 
@@ -15352,7 +15372,7 @@ An amount that no expense can hold (LEDGER-707.1) is not among them, and equal o
 
 ### Requirement: LEDGER-712.1 What any other notification says of a payment
 
-WHEN a notification is not in Wallet's form (LEDGER-709.1), the domain package SHALL take as the payment's title the first of these that there is:
+WHEN a notification is not in Wallet's form (LEDGER-709.2), the domain package SHALL take as the payment's title the first of these that there is:
 
 - the shop behind "at" (LEDGER-710.1): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
 - the first of the body, the subtitle and the title that holds a letter or a digit besides the numbers of its amounts and what belongs to their marks
@@ -15483,7 +15503,7 @@ So a payment that a bank and Wallet both tell of is one, and two equal payments 
 
 ### Requirement: LEDGER-715.1 What a payment of several notifications shows
 
-The domain package SHALL take a payment's title from one of its notifications: the first in Wallet's form (LEDGER-709.1), else the first with a shop behind the payment's amount, else the first with any shop for its title (LEDGER-712.1), else the first. The payment's amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
+The domain package SHALL take a payment's title from one of its notifications: the first in Wallet's form (LEDGER-709.2), else the first with a shop behind the payment's amount, else the first with any shop for its title (LEDGER-712.1), else the first. The payment's amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
 
 #### Scenario: Wallet's shop
 
