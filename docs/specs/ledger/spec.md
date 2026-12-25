@@ -16154,7 +16154,7 @@ WHEN the user taps the "Dismiss" that the row of a pending payment reveals when 
 #### Scenario: the accessibility action
 
 - **WHEN** there is today's "Lunch" of 12.00 USD, the period is the whole period, and "Dismiss payment" is used on Bean Bar's row
-- **THEN** no alert shows; the list has Green Grocer's row and Lunch's card, the period row is "All Time" and the total "$12.00"
+- **THEN** no alert shows; the list has Green Grocer's row and Lunch's card, the period row is "All Time" and the total "1 item"
 
 #### Scenario: before saving finishes
 
