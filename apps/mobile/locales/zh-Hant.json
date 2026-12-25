@@ -1,6 +1,12 @@
 {
   "ios": {
     "NSCameraUsageDescription": "相機用來掃描收據，移轉資料時也用來掃描新手機上的 QR 碼。",
-    "NSPhotoLibraryAddUsageDescription": "將邀請連結的 QR 碼儲存到你的照片中。"
+    "NSPhotoLibraryAddUsageDescription": "將邀請連結的 QR 碼儲存到你的照片中。",
+    "Localizable.strings": {
+      "Record Payment Notification": "記錄付款通知",
+      "Title": "標題",
+      "Subtitle": "副標題",
+      "Body": "內文"
+    }
   }
 }
