@@ -717,7 +717,7 @@ const colorOf = (view: Parameters<typeof nameOf>[0]) =>
   StyleSheet.flatten(view.props.style)?.color;
 
 describe('a row', () => {
-  test('[LEDGER-722.1] is a card with the shop, a gray amount, the category and Pending', async () => {
+  test('[LEDGER-722.2] is a card with the shop, a gray amount, the category and Pending', async () => {
     // Before the app starts: a hook's render becomes what `screen` queries.
     const { text, textMuted } = (await renderHook(() => useThemeColors()))
       .result.current;
@@ -744,7 +744,7 @@ describe('a row', () => {
     expect(dotColors(row('Bean Bar'))).toEqual(dotColors(cards()[0]));
   });
 
-  test('[LEDGER-722.1] leaves the place of an amount that is not told empty', async () => {
+  test('[LEDGER-722.2] leaves the place of an amount that is not told empty', async () => {
     await write(phone);
     record(phone, bank(NO_AMOUNT));
     await open(phone);
@@ -758,7 +758,7 @@ describe('a row', () => {
     expect(emojiIn(row(NO_AMOUNT))).toEqual(['🏷️']);
   });
 
-  test('[LEDGER-722.1] says Payment when nothing but the amount is known', async () => {
+  test('[LEDGER-722.2] says Payment when nothing but the amount is known', async () => {
     await write(phone);
     record(phone, { title: '$4.50' });
     await open(phone);
@@ -772,7 +772,7 @@ describe('a row', () => {
     ]);
   });
 
-  test('[LEDGER-722.1] fades the shop and the category, and shows the amount and Pending in full', async () => {
+  test('[LEDGER-722.2] fades the shop and the category, and shows the amount and Pending in full', async () => {
     const shop = 'Shop '.repeat(12).trim();
     await write(phone);
     record(phone, wallet(shop));
@@ -786,7 +786,7 @@ describe('a row', () => {
       expect(textIn(shown, full).props.numberOfLines).toBeFalsy();
   });
 
-  test('[LEDGER-722.1] is in the language of the app', async () => {
+  test('[LEDGER-722.2] is in the language of the app', async () => {
     setPhoneLanguage('zh-Hant-TW');
     await write(phone);
     record(phone, { title: 'US$4.50' });

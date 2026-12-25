@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2).
 
-In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
 An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1, LEDGER-747.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.1).
 
@@ -15483,7 +15483,7 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 #### Scenario: without an amount
 
 - **WHEN** the action records "You spent $4.50. Available balance $1,204.33" from "Example Bank"
-- **THEN** there is a row, "You spent $4.50. Available balance $1,204.33", without an amount of its own (LEDGER-722.1)
+- **THEN** there is a row, "You spent $4.50. Available balance $1,204.33", without an amount of its own (LEDGER-722.2)
 
 #### Scenario: the period
 
@@ -15683,14 +15683,13 @@ When there are several such expenses, the one added first goes first, and each t
 - **WHEN** today "You spent $4.50. Available balance $1,204.33" arrived from "Example Bank", an hour later Wallet's "$4.50" with the subtitle "Bean Bar", and "Snack" of 4.50 USD is added with today's date
 - **THEN** the bank's row is left
 
-### Requirement: LEDGER-722.1 The row of a pending payment
+### Requirement: LEDGER-722.2 The row of a pending payment
 
 The mobile app SHALL show the row of a pending payment as a card (LEDGER-33.6) of the payment's title (LEDGER-715.1), its amount and its category (LEDGER-724.1), with that category's emoji and dot. Only this differs:
 
 - a payment without a title has "Payment" in its place
 - the amount, formatted as LEDGER-40.3 formats a card's, is in the secondary text color; for a payment without an amount there is nothing in its place
 - the lower line has "Pending" on the right, in the secondary text color
-- the row is no button (LEDGER-723.1)
 
 Each line stays one line. When it does not fit, the amount and "Pending" show in full, and the title or the category's name fades out at its end (SHELL-68.1). The row does not say which card was used or which app told of the payment, except where the app's name is the title (LEDGER-712.1).
 
@@ -15719,9 +15718,14 @@ Each line stays one line. When it does not fit, the amount and "Pending" show in
 - **WHEN** the app's language is Traditional Chinese, and a payment arrived today of which nothing is known but "$4.50" in its title
 - **THEN** the row says "付款" in place of "Payment" and "待確認" in place of "Pending"
 
+#### Scenario: a button
+
+- **WHEN** a payment of 4.50 USD at "Bean Bar" arrived today
+- **THEN** its row is one button, as a card is (LEDGER-723.1)
+
 ### Requirement: LEDGER-723.1 A pending payment's row is one element that does nothing
 
-The mobile app SHALL make the row of a pending payment one element for the screen reader, which reads, in this order, the title, the amount, "Pending", the category's name (LEDGER-722.1) and the payment's day, and, as on a card, not the emoji or the dot. Without an amount, it leaves that out. The row is no button, has no hint and offers no action, and a tap or a swipe on it does nothing.
+The mobile app SHALL make the row of a pending payment one element for the screen reader, which reads, in this order, the title, the amount, "Pending", the category's name (LEDGER-722.2) and the payment's day, and, as on a card, not the emoji or the dot. Without an amount, it leaves that out. The row is no button, has no hint and offers no action, and a tap or a swipe on it does nothing.
 
 #### Scenario: the screen reader
 
@@ -15740,7 +15744,7 @@ The mobile app SHALL make the row of a pending payment one element for the scree
 
 ### Requirement: LEDGER-724.1 A pending payment's category
 
-The mobile app SHALL give a pending payment the category that LEDGER-520.1 answers for its title (LEDGER-715.1), looked up for the personal space. For a payment without a title there is nothing to look up, although its row says "Payment" (LEDGER-722.1).
+The mobile app SHALL give a pending payment the category that LEDGER-520.1 answers for its title (LEDGER-715.1), looked up for the personal space. For a payment without a title there is nothing to look up, although its row says "Payment" (LEDGER-722.2).
 
 #### Scenario: the last expense there
 

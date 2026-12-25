@@ -90,7 +90,7 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('[LEDGER-716.2] [LEDGER-722.1] shows a pending payment among the cards on Android', async () => {
+test('[LEDGER-716.2] [LEDGER-722.2] shows a pending payment among the cards on Android', async () => {
   await write(phone, { expenses: [expense('Lunch')] });
   record(
     phone,
