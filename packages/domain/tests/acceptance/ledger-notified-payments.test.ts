@@ -947,7 +947,7 @@ describe('what a payment of several notifications shows', () => {
     expect(byArrival(list)[0].arrivedAt).toBe(first.arrivedAt);
   });
 
-  test('[LEDGER-716.1] has the offset from UTC of the first', () => {
+  test('[LEDGER-716.2] has the offset from UTC of the first', () => {
     const list = [
       notification({ app: 'Example Bank', body: '$4.50', utcOffsetMinutes: 0 }),
       wallet({ utcOffsetMinutes: -480 }, 14),

@@ -173,7 +173,7 @@ const control = () =>
 const allTime = () => choosePeriod('Expenses', 'All Time');
 
 describe('the rows in the list', () => {
-  test('[LEDGER-716.1] stand among the cards, under the date of their day', async () => {
+  test('[LEDGER-716.2] stand among the cards, under the date of their day', async () => {
     await write(phone, {
       expenses: [expense('Taxi', { date: day(1) }), expense('Lunch')],
     });
@@ -189,7 +189,7 @@ describe('the rows in the list', () => {
     ]);
   });
 
-  test('[LEDGER-716.1] are one for a payment that two apps told of', async () => {
+  test('[LEDGER-716.2] are one for a payment that two apps told of', async () => {
     await write(phone);
     record(
       phone,
@@ -201,7 +201,7 @@ describe('the rows in the list', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar')]);
   });
 
-  test('[LEDGER-716.1] are there for a payment without an amount too', async () => {
+  test('[LEDGER-716.2] are there for a payment without an amount too', async () => {
     await write(phone);
     record(phone, bank(NO_AMOUNT));
     await open(phone);
@@ -209,7 +209,7 @@ describe('the rows in the list', () => {
     await expectListed(['Nov 18, 2026', pending(NO_AMOUNT)]);
   });
 
-  test('[LEDGER-716.1] are those of the period', async () => {
+  test('[LEDGER-716.2] are those of the period', async () => {
     await write(phone);
     record(
       phone,
@@ -231,7 +231,7 @@ describe('the rows in the list', () => {
     ]);
   });
 
-  test('[LEDGER-716.1] stand on the day that it was where the phone was then', async () => {
+  test('[LEDGER-716.2] stand on the day that it was where the phone was then', async () => {
     await write(phone);
     record(
       phone,
@@ -246,7 +246,7 @@ describe('the rows in the list', () => {
     await expectListed(['Oct 31, 2026', pending('Bean Bar')]);
   });
 
-  test('[LEDGER-716.1] stay away after a flight once they are entered', async () => {
+  test('[LEDGER-716.2] stay away after a flight once they are entered', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(
       phone,
@@ -262,7 +262,7 @@ describe('the rows in the list', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-716.1] stand alone on a phone without expenses', async () => {
+  test('[LEDGER-716.2] stand alone on a phone without expenses', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'));
     await open(phone);

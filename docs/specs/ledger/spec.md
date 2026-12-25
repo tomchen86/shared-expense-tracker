@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2).
 
-In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
 An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1, LEDGER-747.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.1).
 
@@ -3625,7 +3625,7 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 ### Requirement: LEDGER-32.4 Shows a message when there are no expenses
 
-WHILE the local data has no expenses the expense list can list, the list shows no pending payment (LEDGER-716.1) and there are no group search results (LEDGER-440.1), the mobile app SHALL show "No expenses to display. Add a personal expense or get involved in a group expense." on the expense list, with no cards; the message is the same whatever the period is.
+WHILE the local data has no expenses the expense list can list, the list shows no pending payment (LEDGER-716.2) and there are no group search results (LEDGER-440.1), the mobile app SHALL show "No expenses to display. Add a personal expense or get involved in a group expense." on the expense list, with no cards; the message is the same whatever the period is.
 
 #### Scenario: first launch
 
@@ -6974,7 +6974,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 #### Scenario: the last one, which had taken a payment off
 
 - **WHEN** today's "Coffee" of 4.50 USD is the only expense and has taken today's payment at "Bean Bar" off the expense list (LEDGER-720.1), and Coffee is moved to the trash
-- **THEN** the expense list shows Bean Bar's row (LEDGER-716.1) and the total "—", with no cards and without LEDGER-32.4's message
+- **THEN** the expense list shows Bean Bar's row (LEDGER-716.2) and the total "—", with no cards and without LEDGER-32.4's message
 
 #### Scenario: before saving finishes
 
@@ -9500,7 +9500,7 @@ WHERE Android, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.
 
 ### Requirement: LEDGER-102.2 Dates separate the cards
 
-The mobile app SHALL show, on the expense list, a group's screen and Trash, above each run of consecutive cards of the same day, the date of that day (in the format of LEDGER-30.3); on a group's screen, repayment rows count in a run the same as cards (LEDGER-350.3), and on the expense list, the rows of pending payments do (LEDGER-717.1), each with its payment's day (LEDGER-716.1); the date has the role heading and shows once for each run; Trash is ordered by when the expenses were moved to the trash, and the sort order of the expense list and of a group's screen can also be other than by date (LEDGER-121.1), so one day can be split into several runs.
+The mobile app SHALL show, on the expense list, a group's screen and Trash, above each run of consecutive cards of the same day, the date of that day (in the format of LEDGER-30.3); on a group's screen, repayment rows count in a run the same as cards (LEDGER-350.3), and on the expense list, the rows of pending payments do (LEDGER-717.1), each with its payment's day (LEDGER-716.2); the date has the role heading and shows once for each run; Trash is ordered by when the expenses were moved to the trash, and the sort order of the expense list and of a group's screen can also be other than by date (LEDGER-121.1), so one day can be split into several runs.
 
 #### Scenario: the expense list
 
@@ -9941,7 +9941,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the 
 
 ### Requirement: LEDGER-116.4 Says so when the period has no expenses, with a link to an earlier period that has expenses
 
-WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has no filter (LEDGER-129.2), its period is not the whole period and has no cards and, on the expense list, no pending payment (LEDGER-716.1), and this screen has expenses it can list, the mobile app SHALL show, in place of the cards, that is, below the total above the list on the expense list and below your net (GROUPS-69.7) on a group's screen, the title "No Expenses in <period>", where <period> is the period name, or, for a custom range, "<first day of the range> – <last day of the range>", in the phone region's date format (LEDGER-30.3). When the expenses this screen can list include one dated earlier than the period's first day, the mobile app SHALL put below the title a button with the accessibility label "Show <name>": when the period is a year, <name> is the year of the latest-dated of those expenses, and otherwise the name of its month (LEDGER-108.4); a tap changes the period to that year or that month. When there is no earlier expense, there is no such button. When there is a filter, this title and button are not shown, and when there are no cards, LEDGER-138.1's message shows instead, with its own "Show <name>".
+WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has no filter (LEDGER-129.2), its period is not the whole period and has no cards and, on the expense list, no pending payment (LEDGER-716.2), and this screen has expenses it can list, the mobile app SHALL show, in place of the cards, that is, below the total above the list on the expense list and below your net (GROUPS-69.7) on a group's screen, the title "No Expenses in <period>", where <period> is the period name, or, for a custom range, "<first day of the range> – <last day of the range>", in the phone region's date format (LEDGER-30.3). When the expenses this screen can list include one dated earlier than the period's first day, the mobile app SHALL put below the title a button with the accessibility label "Show <name>": when the period is a year, <name> is the year of the latest-dated of those expenses, and otherwise the name of its month (LEDGER-108.4); a tap changes the period to that year or that month. When there is no earlier expense, there is no such button. When there is a filter, this title and button are not shown, and when there are no cards, LEDGER-138.1's message shows instead, with its own "Show <name>".
 
 #### Scenario: no expenses this month
 
@@ -15466,9 +15466,9 @@ The domain package SHALL take a payment's title from one of its notifications: t
 - **WHEN** "Example Bank" says "You spent $4.50. Available balance $1,204.33", and a minute later "Example Pay" says "$4.50 paid, $1,204.33 left"
 - **THEN** there is one payment without an amount; it may be 4.50 or 1,204.33
 
-### Requirement: LEDGER-716.1 The expense list shows the pending payments
+### Requirement: LEDGER-716.2 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1, LEDGER-739.1) and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15504,6 +15504,11 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 
 - **WHEN** the app has no expenses, and a payment arrived today
 - **THEN** below the total are today's date and the payment's row, with no sort button (LEDGER-122.6) and no message (LEDGER-32.4, LEDGER-116.4)
+
+#### Scenario: entered, and dismissed
+
+- **WHEN** payments at "Bean Bar" of 4.50 USD, at "Green Grocer" of 20.00 USD and at "Night Market" of 6.20 USD arrived today; the first is dismissed, and the row of the second is tapped, its amount changed to "18.00", and Add tapped
+- **THEN** there is one row, that of Night Market
 
 ### Requirement: LEDGER-717.1 Where a pending payment stands in each sort order
 
