@@ -1541,7 +1541,7 @@ test('[LEDGER-133.3] [LEDGER-126.2] keeps the capsule row on top during a search
 
 // The count on the first date's line
 
-test('[LEDGER-137.1] [LEDGER-122.5] shows how many expenses the filter leaves, at the left of the sort button, and no count without a filter', async () => {
+test('[LEDGER-137.1] [LEDGER-122.6] shows how many expenses the filter leaves, at the left of the sort button, and no count without a filter', async () => {
   await startExpenses();
   await spend('Shoes', { category: 'Shopping' });
   await spend('Hat', { category: 'Shopping' });

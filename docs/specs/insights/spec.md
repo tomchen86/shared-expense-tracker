@@ -1090,7 +1090,7 @@ WHEN the user taps a card on the category expenses screen, the mobile app SHALL 
 
 ### Requirement: INSIGHTS-51.1 The category expenses screen is view-only
 
-The mobile app SHALL make the category expenses screen view-only: the cards have no accessibility action named "Delete expense", the screen has no + button and no sort button (LEDGER-122.5), and the header has no actions other than back, no filter action (SHELL-72.3) and no search field (SHELL-73.2); the cards of personal expenses, unarchived groups' expenses and archived groups' expenses are all the same in this.
+The mobile app SHALL make the category expenses screen view-only: the cards have no accessibility action named "Delete expense", the screen has no + button and no sort button (LEDGER-122.6), and the header has no actions other than back, no filter action (SHELL-72.3) and no search field (SHELL-73.2); the cards of personal expenses, unarchived groups' expenses and archived groups' expenses are all the same in this.
 
 #### Scenario: personal Insights
 

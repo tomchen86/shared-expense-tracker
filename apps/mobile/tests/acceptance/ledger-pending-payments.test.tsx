@@ -48,6 +48,9 @@ import {
   dateHeadings,
   endSearch,
   listCount,
+  sortArrows,
+  sortName,
+  sortOnDateLine,
   typeSearch,
 } from './ledger-list-find-app';
 import {
@@ -914,6 +917,30 @@ test('[LEDGER-116.4] says nothing of a period without expenses while it has a pa
       listed: [],
     }),
   );
+});
+
+test('[LEDGER-122.6] puts the sort button on the date above a payment that starts the list, and shows none for payments alone', async () => {
+  await write(phone, { expenses: [expense('Lunch', { date: day(1) })] });
+  record(
+    phone,
+    wallet('Bean Bar'),
+    wallet('Green Grocer', { arrivedAt: at('12:00', '2026-10-05') }),
+  );
+  await open(phone);
+
+  await expectListed([
+    'Nov 18, 2026',
+    pending('Bean Bar'),
+    'Nov 17, 2026',
+    'Lunch',
+  ]);
+  expect(sortOnDateLine(expensesRoot(), 'Nov 18, 2026')).toBe(true);
+  expect(sortOnDateLine(expensesRoot(), 'Nov 17, 2026')).toBe(false);
+
+  await chooseLastMonth('Expenses');
+  await expectListed(['Oct 5, 2026', pending('Green Grocer')]);
+  expect(sortName(expensesRoot())).toBeUndefined();
+  expect(sortArrows(expensesRoot())).toEqual([]);
 });
 
 describe('a list that shows', () => {

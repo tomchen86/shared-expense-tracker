@@ -500,7 +500,7 @@ test('[LEDGER-350.3] keeps a repayment where it was recorded within its day afte
   expect(order()).toEqual(['Taxi', 'Casey paid you', 'Dinner']);
 });
 
-test("[LEDGER-350.3] [LEDGER-122.5] keeps the sort button on the first date's line when a repayment row starts the list", async () => {
+test("[LEDGER-350.3] [LEDGER-122.6] keeps the sort button on the first date's line when a repayment row starts the list", async () => {
   await startWithGroups(BRISBANE);
   await spend('Dinner', YOU, { date: '2026-10-28' });
   await repay({ from: 'Casey', to: YOU, amount: '20' });
