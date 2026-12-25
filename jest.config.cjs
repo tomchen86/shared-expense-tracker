@@ -46,11 +46,14 @@ module.exports = {
     './packages/domain/src/ledger/receipt.ts': { branches: 100 },
     // What is read of a Taiwan e-invoice's codes (LEDGER-595.1 to LEDGER-598.2).
     './packages/domain/src/ledger/invoice.ts': { branches: 100 },
-    // What a payment's notifications say of it (LEDGER-705.1 to LEDGER-715.1). Left is the order
-    // of two that arrived at the same moment, which the reader's own tests have.
+    // What a payment's notifications say of it (LEDGER-705.1 to LEDGER-715.1, LEDGER-763.1), and
+    // which ones tell of no payment (LEDGER-759.1).
     './packages/domain/src/ledger/notification-currency.ts': { branches: 100 },
+    './packages/domain/src/ledger/notification-no-payment.ts': {
+      branches: 100,
+    },
     './packages/domain/src/ledger/notification-text.ts': { branches: 100 },
-    './packages/domain/src/ledger/notified-payments.ts': { branches: 98.64 },
+    './packages/domain/src/ledger/notified-payments.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).

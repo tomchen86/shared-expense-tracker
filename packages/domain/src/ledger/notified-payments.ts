@@ -1,3 +1,4 @@
+import { ANY_SPACE, DIGIT } from './notification-amount';
 import {
   readAmounts,
   type AmountInText,
@@ -6,7 +7,7 @@ import {
 
 export type { NotificationAmount } from './notification-text';
 
-/** What a phone's automation handed over of one notification (LEDGER-694.2). */
+/** What was kept of one notification (LEDGER-694.3). */
 export interface PaymentNotification {
   id: string;
   /** When it arrived, in milliseconds since 1970. */
@@ -23,7 +24,7 @@ export interface PaymentNotification {
   longText: string | null;
 }
 
-/** A payment that one notification tells of, or several of different apps (LEDGER-714.1). */
+/** A payment that one notification tells of, or several of different apps (LEDGER-714.2). */
 export interface NotifiedPayment {
   /** The IDs of its notifications, in the order in which they arrived. */
   notificationIds: string[];
@@ -47,7 +48,7 @@ export const notificationAmounts = (
 ): (NotificationAmount | null)[] =>
   readAmounts(text, regionCurrency).map(({ amount }) => amount);
 
-/** How long after the first notification of a payment another one can still tell of it (LEDGER-714.1). */
+/** How long after the first notification of a payment another one can still tell of it (LEDGER-714.2). */
 const NEAR = 20 * 60_000;
 
 /** The longest title, in Unicode code points (LEDGER-713.1). */
@@ -157,7 +158,7 @@ interface Said {
   app: string | null;
   /** The amounts that the payment may be (LEDGER-711.1). */
   amounts: NotificationAmount[];
-  /** The shop, when it is in Wallet's form (LEDGER-709.1). */
+  /** The shop, when it is in Wallet's form or in Google Wallet's (LEDGER-709.2). */
   wallet?: string;
   /** The shops behind "at", in the order in which they count. */
   shops: Shop[];
@@ -194,27 +195,94 @@ const different = (list: readonly { amount: NotificationAmount | null }[]) =>
         all.findIndex((other) => isSame(other, amount)) === index,
     );
 
+/** The texts of a notification, and the currency of the phone's region then. */
+type NotificationTexts = Pick<
+  PaymentNotification,
+  'regionCurrency' | 'title' | 'subtitle' | 'body' | 'longText'
+>;
+
+/** Whether each amount of `some` is among `all`. */
+const areAmong = (
+  some: readonly AmountInText[],
+  all: readonly AmountInText[],
+) =>
+  some.every(({ amount }) => all.some((other) => isSame(other.amount, amount)));
+
+/** The body, the subtitle and the title, in the order in which they count (LEDGER-712.1). */
+function readTexts(
+  { title, subtitle, body, longText }: NotificationTexts,
+  regionCurrency: string | null,
+): ReadText[] {
+  const [longer, ...texts] = [longText, body, subtitle, title].map(
+    (each): ReadText => {
+      const text = each ?? '';
+      return { text, amounts: readAmounts(text, regionCurrency) };
+    },
+  );
+  // On Android the body can leave out what shows once the notification is expanded, and the
+  // longer text can say more than the payment, such as a balance (LEDGER-763.1).
+  const amounts = texts.flatMap((each) => each.amounts);
+  if (
+    longer.amounts.length > 0 &&
+    areAmong(amounts, longer.amounts) &&
+    (amounts.length === 0 || areAmong(longer.amounts, amounts))
+  )
+    texts[0] = longer;
+  return texts;
+}
+
+/** The card behind the amount in Google Wallet's form: with "with", or with its last digits. */
+const card = new RegExp(
+  String.raw`^${ANY_SPACE}(?:with${ANY_SPACE}[^]*[^\s\p{Cc}]|[-–—]${ANY_SPACE}[^]*[•*]{2}${DIGIT}{2,4}$)`,
+  'iu',
+);
+const letter = /\p{L}/u;
+
+/** Whether `texts` are in Google Wallet's form, with the shop in the title (LEDGER-709.2). */
+function areGoogleWallets([body, subtitle, title]: readonly ReadText[]) {
+  const [first, ...others] = body.amounts;
+  return (
+    first?.start === 0 &&
+    others.length === 0 &&
+    card.test(body.text.slice(first.end)) &&
+    shopsIn(body.text, body.amounts).length === 0 &&
+    !oneLine(subtitle.text) &&
+    title.amounts.length === 0 &&
+    letter.test(title.text)
+  );
+}
+
+/** Whether a notification is in Google Wallet's form, whatever app it names (LEDGER-709.2). */
+export const isGoogleWallets = (notification: NotificationTexts) =>
+  areGoogleWallets(readTexts(notification, notification.regionCurrency));
+
+/** The shop, when `texts` are in Wallet's form or in Google Wallet's (LEDGER-709.2). */
+function walletShop(texts: readonly ReadText[]): string | null {
+  const [body, subtitle, title] = texts;
+  const shop = oneLine(subtitle.text);
+  if (shop && body.amounts.length === 1 && !saysMore(body))
+    return oneLine(subtitle.text.split(',', 1)[0]) ?? shop;
+  return areGoogleWallets(texts) ? oneLine(title.text) : null;
+}
+
 function readNotification(
   notification: PaymentNotification,
   regionNow: string | null,
 ): Said {
-  const { id, arrivedAt, utcOffsetMinutes, title, subtitle } = notification;
+  const { id, arrivedAt, utcOffsetMinutes } = notification;
   const app = oneLine(notification.app);
-  const region = notification.regionCurrency ?? regionNow;
-  // In the order in which they count (LEDGER-712.1).
-  const texts = [notification.body, subtitle, title].map((each): ReadText => {
-    const text = each ?? '';
-    return { text, amounts: readAmounts(text, region) };
-  });
-  const [body] = texts;
   const said = { id, arrivedAt, utcOffsetMinutes, app };
+  const texts = readTexts(
+    notification,
+    notification.regionCurrency ?? regionNow,
+  );
 
-  const shop = oneLine(subtitle);
-  if (shop && body.amounts.length === 1 && !saysMore(body))
+  const wallet = walletShop(texts);
+  if (wallet)
     return {
       ...said,
-      amounts: different(body.amounts),
-      wallet: oneLine(subtitle!.split(',', 1)[0]) ?? shop,
+      amounts: different(texts[0].amounts),
+      wallet,
       shops: [],
       text: null,
     };
@@ -235,7 +303,7 @@ function readNotification(
 
 /**
  * The payments that `notifications`, in any order, tell of, in the order in which they arrived
- * (LEDGER-714.1). `regionCurrency` is the currency of the phone's region now, for a notification
+ * (LEDGER-714.2). `regionCurrency` is the currency of the phone's region now, for a notification
  * that was kept without one (LEDGER-708.1).
  */
 export function notifiedPayments(

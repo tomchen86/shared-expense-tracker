@@ -5,7 +5,7 @@ import { currencyCodes } from './money';
 // that writes it holds the pattern and the limit here a second time, as the same text and the
 // same number, which a test compares (ADR-0097).
 
-/** The longest text of a notification that is kept, in Unicode code points (LEDGER-695.1). */
+/** The longest text of a notification that is kept, in Unicode code points (LEDGER-695.2). */
 export const NOTIFICATION_TEXT_LIMIT = 5120;
 
 // The parts of the pattern. The action has little time, so what a text takes must grow with its
