@@ -79,21 +79,21 @@ export const sync = {
   'sync.unapplied': label('Changes Not Applied', '未套用的變更'),
   'sync.reviewExpenses.one': label(
     '1 expense needs review',
-    '有 1 筆支出待確認',
+    '有 1 筆支出需要檢查',
   ),
   'sync.reviewExpenses.other': phrase(
     { count: 'count' },
     ({ count }) => `${count} expenses need review`,
-    ({ count }) => `有 ${count} 筆支出待確認`,
+    ({ count }) => `有 ${count} 筆支出需要檢查`,
   ),
   'sync.reviewRepayments.one': label(
     '1 repayment needs review',
-    '有 1 筆還款待確認',
+    '有 1 筆還款需要檢查',
   ),
   'sync.reviewRepayments.other': phrase(
     { count: 'count' },
     ({ count }) => `${count} repayments need review`,
-    ({ count }) => `有 ${count} 筆還款待確認`,
+    ({ count }) => `有 ${count} 筆還款需要檢查`,
   ),
   'sync.rejected.one': label("1 change wasn't applied", '有 1 項變更未套用'),
   'sync.rejected.other': phrase(

@@ -46,6 +46,10 @@ module.exports = {
     './packages/domain/src/ledger/receipt.ts': { branches: 100 },
     // What is read of a Taiwan e-invoice's codes (LEDGER-595.1 to LEDGER-598.2).
     './packages/domain/src/ledger/invoice.ts': { branches: 100 },
+    // What a payment's notifications say of it (LEDGER-705.1 to LEDGER-715.1).
+    './packages/domain/src/ledger/notification-currency.ts': { branches: 100 },
+    './packages/domain/src/ledger/notification-text.ts': { branches: 100 },
+    './packages/domain/src/ledger/notified-payments.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).
@@ -90,13 +94,15 @@ module.exports = {
     // What a scan's items leave in doubt (LEDGER-617.1, LEDGER-618.1).
     './apps/mobile/src/ledger/scanned-items.ts': { branches: 100 },
     './apps/mobile/src/ledger/use-payer-cursor.ts': { branches: 75 },
-    './apps/mobile/src/ledger/use-expenses.ts': { branches: 97.43 },
+    './apps/mobile/src/ledger/use-expenses.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-screen.tsx': { branches: 100 },
     './apps/mobile/src/ledger/expenses-screen.tsx': { branches: 100 },
     // What a list shows, counts and totals, and the sums of each group's amounts, which the
     // phone's database works out (ADR-0053).
     './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
     './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
+    // Which pending payments the expenses take off (LEDGER-720.1, LEDGER-721.1).
+    './apps/mobile/src/ledger/pending-payments.ts': { branches: 100 },
     // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
@@ -307,6 +313,11 @@ module.exports = {
     './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
     './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
+    // Payments that a Shortcuts automation recorded, stored also around an import or a move that
+    // replaces the data (ADR-0097, BACKUP-120.1 to BACKUP-122.1). No acceptance test taps
+    // "Replace" while the files of what was just stored are deleted:
+    // tests/ledger/waiting-payments.test.ts does.
+    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 96.55 },
     // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
     // share, a group's room and the routes that connect to it, what a request tells the
     // room, and the phone's connections and what starts them. Left are guards no

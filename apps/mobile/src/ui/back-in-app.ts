@@ -1,8 +1,10 @@
 import { AppState } from 'react-native';
 
 /**
- * Until the user has come back to the app, or `signal` is aborted: Android never shows an
- * alert that comes while the app is in the background.
+ * Until the user is in the app, or `signal` is aborted: Android never shows an alert that
+ * comes while the app is in the background, and an app that the system has started there does
+ * nothing until the user opens it (SYNC-575.1). Only the background waits. A launch by the
+ * user can begin inactive, or without a state, and would hang.
  */
 export const untilInFront = (signal?: AbortSignal) =>
   new Promise<void>((resolve) => {
