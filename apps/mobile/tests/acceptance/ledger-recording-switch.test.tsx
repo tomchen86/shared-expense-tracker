@@ -267,6 +267,8 @@ describe('the expense list', () => {
 
     await openRecordingOver();
     await turnRecording(false);
+    // Behind the recording screen already, not only once its tab is opened.
+    await expectListed(HIDDEN);
     await tapTab('Expenses');
     await expectListed(HIDDEN);
     expectNothingOfThem();
