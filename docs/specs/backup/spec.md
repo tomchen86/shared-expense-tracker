@@ -20,7 +20,7 @@ In scenarios with shared ledgers, T is `2026-11-18T06:32:00Z` in milliseconds; t
 
 All the data also includes each group's repayments (ledger), those in the trash included, with whether each repayment is in the trash and its last modified time. Repayment, payer, receiver and net balance are as ledger and groups define them. In scenarios with repayments, "Taylor's data with a repayment" means that besides Taylor's data, Brisbane has a repayment of 20.00 USD from Taylor to Casey on `2026-11-14`: Dinner is 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor's share is 33.34, so Taylor's net balance in Brisbane is owing 13.34 USD.
 
-All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.1, BACKUP-120.1). It does not include the recording switch, which belongs to the phone (shell's SHELL-123.1).
+All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.2, BACKUP-120.1). It does not include the recording switch, which belongs to the phone (shell's SHELL-123.1).
 
 ## Requirements
 
