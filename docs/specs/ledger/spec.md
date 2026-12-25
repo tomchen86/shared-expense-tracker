@@ -14726,13 +14726,13 @@ The domain package SHALL find an amount in a text where a number above zero stan
 
 ### Requirement: LEDGER-690.1 The marks of a currency
 
-The domain package SHALL take the following as a currency's mark, and nothing else, with capitals and small letters as written here. The codes, the abbreviations, the pairs of Arabic letters and the single letters with `KM` and `Le` count only when no other letter of the Latin, Greek, Cyrillic or Arabic script touches them on their side away from the number: `A` to `Z`, `a` to `z`, and the characters U+00C0 to U+024F, U+0370 to U+052F, U+0620 to U+065F, U+066E to U+06EF, U+06FA to U+06FF and U+1E00 to U+1EFF, except `×`, `÷` and `۔`. For the other marks it does not matter what stands there (`1,200元Cafe`).
+The domain package SHALL take the following as a currency's mark, and nothing else, with capitals and small letters as written here. The codes, the abbreviations, the pairs of Arabic letters and the single letters with `KM` and `Le` count only when no other letter of the Latin, Greek, Cyrillic or Arabic script touches them on their side away from the number: `A` to `Z`, `a` to `z`, and the characters U+00C0 to U+024F, U+0370 to U+052F, U+0620 to U+065F, U+066E to U+06EF, U+06FA to U+06FF and U+1E00 to U+1EFF, except `×`, `÷` and `۔`. For the other marks such a letter does not matter (`1,200元Cafe`).
 
 - a currency sign: `$`, `¢`, `£`, `¤`, `¥`, `֏`, `؋`, `৲`, `৳`, `฿`, `៛`, `﷼`, the full-width `＄`, `￠`, `￡`, `￥` and `￦`, and every character from U+20A0 to U+20CF, such as `€`, `₩` and `₹`; up to three letters from `A` to `Z` or `a` to `z` right beside the sign, on its side to the number, belong to it (`4.50 NZ$`, `$U 250`)
 - the code of a currency in LEDGER-1.1's table, in capitals (`AUD`)
 - these abbreviations, also with a dot behind them: `Afl`, `Ar`, `B/`, `Br`, `Bs`, `Bs.D`, `Bs.S`, `CF`, `CFP`, `CFPF`, `Cf`, `Cg`, `DA`, `DT`, `Db`, `Dhs`, `Dkr`, `EURO`, `EUROS`, `Euro`, `Euros`, `F CFA`, `FBu`, `FC`, `FCFA`, `FCFP`, `FG`, `Fdj`, `Fr`, `Ft`, `Gs`, `Ikr`, `Kc`, `KSh`, `Kr`, `Ksh`, `Kz`, `Kč`, `LS`, `MK`, `MTn`, `NIS`, `NT`, `NTD`, `Nfk`, `Nkr`, `Php`, `RF`, `RM`, `RMB`, `Rf`, `Rp`, `Rs`, `S/`, `SFr`, `SR`, `TL`, `TSh`, `Tk`, `UM`, `USh`, `VNĐ`, `VT`, `ZiG`, `euro`, `euros`, `kr`, `lei`, `zl`, `zł`, `đ`, `грн`, `ден`, `руб`, `сом`, `ЛСЛ`, `ТМТ` and `щ.д`; the space in `F CFA` is any of LEDGER-689.1's that may stand in a number
 - two Arabic letters (U+0621 to U+064A) with a dot behind the first, and with or without one behind the second (`د.إ.`)
-- `元` unless `大` follows it, `圓`, `圆`, and `幣` and `币` unless `安` follows them, each, behind a number, also with one or two Chinese characters (U+4E00 to U+9FFF) right before it that belong to it (`1,200日圓`, `500 新臺幣`), but in front of a number with nothing behind it (`元旦 2026` is a date): 元大 is a bank and 幣安 an exchange, whose names can stand right behind a sign-in code
+- `元` unless `大` follows it, `圓`, `圆`, and `幣` and `币` unless `安` follows them: 元大 is a bank and 幣安 an exchange, whose names can stand right behind a sign-in code. Behind a number, one or two Chinese characters (U+4E00 to U+9FFF) right before such a mark belong to it (`1,200日圓`, `500 新臺幣`); in front of a number, none may stand between the two (`元旦 2026` is a date)
 - `円`, `원`, `美金` and `บาท`
 - `D`, `E`, `G`, `K`, `KM`, `L`, `Le`, `P`, `Q` and `R`, also with a dot behind them, but only beside a number that ends with a decimal mark and exactly two digits (`R120.00`)
 
@@ -14815,12 +14815,17 @@ IF the action cannot write the record of a notification with an amount, THEN the
 
 ### Requirement: LEDGER-694.1 What is kept of a payment's notification
 
-WHEN the action gets a notification with an amount, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, the moment at which the action ran, that it came in on iOS, and an ID made for it, a lowercase version 4 UUID. A text that the shortcut left out is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
+WHEN the action gets a notification with an amount, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, the moment at which the action ran, that it came in on iOS, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. A text that the shortcut left out is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
 
 #### Scenario: opened an hour and a half later
 
 - **WHEN** at `2026-11-18T06:32:00.250Z`, with the app closed, the action gets the app "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"; the app is opened at `2026-11-18T08:00:00Z`
 - **THEN** there is one recorded payment with these four texts, the moment `2026-11-18T06:32:00.250Z` and iOS
+
+#### Scenario: where the phone was
+
+- **WHEN** the action gets "$4.50" four times on one phone: in Sydney in summer with the region Australia, in New York in winter with the United States, in Mumbai with India, and on UTC with a region that has no currency; the app is first opened after that, in Los Angeles with the region United States
+- **THEN** the four recorded payments have, in this order, the offsets 660, -300, 330 and 0, and the currencies `AUD`, `USD`, `INR` and none
 
 #### Scenario: the texts as they came
 
@@ -14863,7 +14868,7 @@ The mobile app SHALL change in each of the four texts only this, in this order: 
 
 ### Requirement: LEDGER-696.2 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is an import or a move that is replacing the data on the phone: until it has ended, the records wait, also when the user comes back to the app meanwhile (backup's BACKUP-122.1).
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is that of backup's BACKUP-122.1: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
 
 #### Scenario: a launch
 
@@ -14916,16 +14921,21 @@ The mobile app SHALL delete a record with an amount only once its payment is sto
 
 ### Requirement: LEDGER-698.1 A record that the app cannot read
 
-IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing.
+IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing. In that form, the offset from UTC (LEDGER-694.1) is a whole number of minutes, less than a day (1,440 minutes) either way, and the region's currency is three letters from `A` to `Z`, in capitals, whether LEDGER-1.1's table has it or not, or the record says that there is none. No time zone is a day from UTC and every ISO 4217 code is such three letters, so what a phone says always has this form, on iOS as on Android: a record with anything else, or that lacks one of the two, is damaged.
 
 #### Scenario: between two others
 
 - **WHEN** four records wait: "$4.50", one of a later version of the app, one whose content breaks off in the middle, and "$12.00"; the app is opened
 - **THEN** there are two recorded payments, "$4.50" and "$12.00", the two other records wait unchanged, and no alert shows
 
+#### Scenario: an offset or a currency that no phone has
+
+- **WHEN** seven records wait: "$4.50", one with an offset of 1,440 minutes, one with 330.5, one without an offset, one with the currency `aud`, one that does not say whether there is a currency, and "$12.00" with an offset of -1,439 and no currency; the app is opened
+- **THEN** there are two recorded payments, "$4.50" and "$12.00", the five other records wait unchanged, and no alert shows
+
 ### Requirement: LEDGER-699.1 Reading the recorded payments
 
-The mobile app SHALL give its other parts the recorded payments newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+The mobile app SHALL give its other parts the recorded payments, each with all that LEDGER-694.1 keeps of it, newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
 
 #### Scenario: three payments
 
@@ -14983,9 +14993,9 @@ A mark between two numbers belongs to the one it touches when a space parts it f
 The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 
 - A dot right behind a mark that can have one (`Rs.`, `R.`, `د.إ.`; LEDGER-690.1) is the mark's, not the number's.
-- Spaces belong to the number when they group its digits: before the first one stand one to three digits and nothing else, only digits stand between one and the next, and no digit stands before them all with one character between that is no space, as in a date or a time. When they do not, a number behind its mark ends at the first space. From one in front of its mark, what stands before the first space is left out, and the rest is looked at again: `14:30 500 kr` is 500, and `Card 1234 125 500 kr` is 125,500.
+- Spaces belong to the number when they group its digits: before the first one stand one to three digits and nothing else, only digits stand between one and the next, and no digit stands before them all with one character between that is neither a space nor a line break, as in a date or a time. When they do not, a number behind its mark ends at the first space. From one in front of its mark, what stands before the first space is left out, and the rest is looked at again: `14:30 500 kr` is 500, and `Card 1234 125 500 kr` is 125,500.
 - The last `.`, `,`, `٫`, `，` or `．` is the decimal mark, unless the same character also stands before it in the number. Nor is it one when it is the only separator, spaces included, exactly three digits follow it, a digit above zero stands before it and the currency does not have three decimals (LEDGER-1.1): `NT$1,200` is 1,200.
-- Every other separator groups the digits. Between the last of these and the decimal mark, or the end, there must be exactly three digits; if not, it cannot be told what the number comes to (LEDGER-707.1).
+- Every other separator groups the digits. None may stand behind the decimal mark, and between the last of them and that mark, or the end, there must be exactly three digits; if not, it cannot be told what the number comes to (LEDGER-707.1).
 - The result is rounded to the currency's decimals, half up.
 
 #### Scenario: the dot of a mark
@@ -15008,6 +15018,11 @@ The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 - **WHEN** the texts are `Kártya 1234 125 500 Ft`, `2026.12.21 14:30 125 500 Ft`, `Kort 1234 100 500,50 kr` and `SEK 1234 500`
 - **THEN** the numbers are 125,500, 125,500, 100,500.50 and 1,234
 
+#### Scenario: a number on the line before
+
+- **WHEN** the texts are `Card 1234`, a line break and then `1 500 kr`, and `Card 123`, a line break and then `500 kr`
+- **THEN** the numbers are 1,500 and 500
+
 #### Scenario: other digits
 
 - **WHEN** the texts are `١٢٫٥٠ د.إ.`, `₹१२.५०`, `৳১২.৫০` and `￥１，２００`
@@ -15020,7 +15035,7 @@ The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 
 ### Requirement: LEDGER-707.1 An amount that no expense can hold
 
-IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as when `万`, `萬`, `만` or `億` stands beside it with at most one space between, or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
+IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as when `百`, `佰`, `千`, `仟`, `万`, `萬`, `만`, `億`, `亿` or `兆` touches it, or stands beside it with one space between and has right behind it a mark that can stand behind a number (LEDGER-690.1: `1.5 億元`, `3 千萬元`), or right before it a digit (`1만 2,500원`), or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), or it has `¢` or `￠` as a mark on either side, except in `GH¢`, THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
 
 #### Scenario: too large or too small
 
@@ -15029,13 +15044,23 @@ IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as wh
 
 #### Scenario: a number that cannot be told
 
-- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4`, `12/21 000 kr`, `1万2,000円`, `1만 2,500원`, `¥3万`, `3萬元` and `NT$1.5億`
+- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4`, `$1,234'567`, `12/21 000 kr`, `1万2,000円`, `1만 2,500원`, `¥3万`, `3萬元`, `NT$1.5億`, `3千元`, `5百元`, `3亿元`, `1.5兆元`, `1.5 億元`, `3 千萬元` and `¥3 万円`
 - **THEN** each is an amount that no expense can hold
+
+#### Scenario: a shop behind or before a space
+
+- **WHEN** the texts are `NT$500 百貨公司`, `NT$500 千葉火鍋` and `遠百 500元`
+- **THEN** each is 500.00 TWD
 
 #### Scenario: a mark of no currency
 
 - **WHEN** the texts are `50¢`, `¤4.50`, `₿1.50` and `د.خ 12`
 - **THEN** each is an amount that no expense can hold
+
+#### Scenario: cents
+
+- **WHEN** the texts are `99¢ USD`, `USD 99￠` and `GH¢12.00`
+- **THEN** the first two are amounts that no expense can hold, and the third is 12.00 GHS
 
 ### Requirement: LEDGER-708.1 The currency that a mark names
 
@@ -15048,7 +15073,7 @@ These name one currency:
 - single letters, with `KM` and `Le`: `D` GMD, `E` SZL, `G` HTG, `KM` BAM, `Le` SLE, `Q` GTQ, `R` ZAR
 - pairs of Arabic letters: `د.إ` AED, `د.ب` BHD, `د.ج` DZD, `ج.م` EGP, `د.ع` IQD, `ر.إ` IRR, `د.أ` JOD, `د.ك` KWD, `ل.ل` LBP, `د.ل` LYD, `د.م` MAD, `أ.م` MRU, `ر.ع` OMR, `ر.ق` QAR, `ر.س` SAR, `ج.س` SDG, `ل.س` SYP, `د.ت` TND, `ر.ي` YER
 
-These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here:
+These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.1); only when none was, it is that of the phone's region now.
 
 - `$` USD, ARS, AUD, BBD, BMD, BND, BSD, BZD, CAD, CLP, COP, CUP, DOP, FJD, GYD, HKD, JMD, KYD, LRD, MOP, MXN, NAD, NZD, SBD, SGD, SRD, TTD, TWD, UYU, XCD
 - `£` GBP, EGP, FKP, GIP, LBP, SDG, SHP, SSP, SYP
@@ -15073,6 +15098,11 @@ When a number has a mark on both sides, the one in front names the currency, exc
 
 - **WHEN** the texts are `$4.50`, `kr 120`, `￥1,200`, `100元` and `Rs. 500`, first with AUD as the phone region's currency, then with NOK, CNY, CNY and PKR for the last four in turn, and then with none
 - **THEN** the currencies are AUD, SEK, JPY, TWD and INR; then NOK, CNY, CNY and PKR; then USD, SEK, JPY, TWD and INR
+
+#### Scenario: the region kept with a notification
+
+- **WHEN** three apps each say "You spent $4.50 today", a minute apart, the first kept with the region's currency AUD, the second with EUR and the third with none, and the phone region's currency is NZD now
+- **THEN** there are three payments, of 4.50 AUD, 4.50 USD and 4.50 NZD
 
 #### Scenario: letters beside a sign
 
@@ -15142,10 +15172,10 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 
 WHEN the word "at" stands between spaces or line breaks behind an amount (LEDGER-705.1), in the same sentence and with no other amount between, the domain package SHALL take what follows it as the name of the shop. An "at" is passed over when one of these stands behind it:
 
-- a time: one or two digits with `:` or `.` and two digits, or with "am" or "pm", with or without a space between
+- a time: one or two digits with `:` or `.` and two digits, or with "am", "pm", "a.m." or "p.m.", with or without a space between
 - a date: a day of one or two digits, also with "st", "nd", "rd" or "th", and a month's name, in either order with a space between; or three numbers with `/`, `-` or `.` between them
 
-The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". A dot of an amount's mark does not end it, nor does one behind "St", "Dr", "Mr" or "Mrs" right after the "at". The shop's name ends before the first of these:
+The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". A dot of an amount's mark does not end it, nor does that of "a.m." or "p.m." right before an "at", nor one behind "St", "Dr", "Mr" or "Mrs" right after the "at". The shop's name ends before the first of these:
 
 - a line break, a `,` or a `;`, or the end of the sentence
 - one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", a digit or the name of a day or a month behind it
@@ -15159,8 +15189,8 @@ All these words count in capitals or not. The names of days and months are the E
 
 #### Scenario: a time or a date
 
-- **WHEN** the bodies are "$4.50 at 10:30 at Bean Bar", "$4.50 at 21 Dec at Bean Bar", "$4.50 at 6:32pm", "$4.50 at 6 PM", "$4.50 at December 21st" and "$4.50 at 21/12/2026"
-- **THEN** the title of the first two is "Bean Bar", and that of each other one the whole text (LEDGER-712.1)
+- **WHEN** the bodies are "$4.50 at 10:30 at Bean Bar", "$4.50 at 21 Dec at Bean Bar", "$4.50 at 6:30 p.m. at Bean Bar", "$4.50 at 6:32pm", "$4.50 at 6 PM", "$4.50 at 6 a.m.", "$4.50 at 6 p.m. Find us at Bean Bar", "$4.50 at December 21st" and "$4.50 at 21/12/2026"
+- **THEN** the title of the first three is "Bean Bar", and that of each other one the whole text (LEDGER-712.1)
 
 #### Scenario: a shop that starts like a date
 
@@ -15389,7 +15419,7 @@ The domain package SHALL take a payment's title and source together from one of 
 
 ### Requirement: LEDGER-716.1 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is the day, in the phone's time zone, on which it arrived (LEDGER-715.1).
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15411,10 +15441,15 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 - **WHEN** today is `2026-11-18`, and a payment at "Bean Bar" arrived today and one at "Green Grocer" on `2026-10-05`
 - **THEN** in November 2026 there is only Bean Bar's row, in October 2026 only Green Grocer's below "Oct 5, 2026", and in the whole period both
 
-#### Scenario: the phone's time zone
+#### Scenario: the day where the phone was
 
-- **WHEN** the phone's time zone is `America/Los_Angeles`, and a payment arrived at `2026-11-01T06:30:00Z`
+- **WHEN** a payment arrived at `2026-11-01T06:30:00Z`, with an offset of 7 hours behind UTC, and the phone's time zone is `Asia/Taipei` now
 - **THEN** its row is below "Oct 31, 2026", in October 2026
+
+#### Scenario: after a flight
+
+- **WHEN** a payment of 4.50 USD arrived at `2026-11-17T22:00:00Z` in Sydney, 11 hours ahead of UTC, "Coffee" of 4.50 USD is added with the date `2026-11-18`, and the phone's time zone is then changed to `America/Los_Angeles`
+- **THEN** there is Coffee's card, and no row (LEDGER-720.1)
 
 #### Scenario: only payments
 
@@ -15508,6 +15543,11 @@ WHILE an expense that the expense list can list fits a payment, the mobile app S
 
 - **WHEN** a payment of 4.50 USD arrived today, and there are expenses of 4.50 USD yesterday, of 4.60 USD today and of 4.50 AUD today
 - **THEN** its row is there
+
+#### Scenario: after a change of region
+
+- **WHEN** the phone region's currency is AUD, Wallet's "$4.50" arrived today, and "Coffee" of 4.50 AUD is added with today's date; then the region is changed to New Zealand
+- **THEN** there is Coffee's card, and no row
 
 #### Scenario: a group's expense that you share
 

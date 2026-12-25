@@ -128,7 +128,7 @@ const expectNothingWaits = () =>
   waitFor(() => expect(stillWaiting()).toEqual({}));
 
 describe('LEDGER-694.1', () => {
-  test('[LEDGER-694.1] keeps the four texts, the moment the action ran and the system, however late the app opens', async () => {
+  test('[LEDGER-694.1] keeps the four texts, the moment and place the action ran in and the system, however late the app opens', async () => {
     const record = writeRecord(
       {
         app: 'Wallet',
@@ -136,7 +136,7 @@ describe('LEDGER-694.1', () => {
         subtitle: 'Bean Bar, Newtown',
         body: '$4.50',
       },
-      { at: ARRIVED },
+      { at: ARRIVED, utcOffsetMinutes: 660, regionCurrency: 'AUD' },
     );
 
     await opens();
@@ -146,6 +146,8 @@ describe('LEDGER-694.1', () => {
       {
         id: record.id,
         arrivedAt: ARRIVED,
+        utcOffsetMinutes: 660,
+        regionCurrency: 'AUD',
         system: 'ios',
         app: 'Wallet',
         title: 'Everyday Card',
@@ -154,6 +156,37 @@ describe('LEDGER-694.1', () => {
         longText: null,
       },
     ]);
+  });
+
+  test('[LEDGER-694.1] keeps the offset from UTC and the currency of the region that the phone had when the action ran', async () => {
+    const places: [number, string | null][] = [
+      [-300, 'USD'],
+      [330, 'INR'],
+      [-210, 'CAD'],
+      // A region without a currency, on UTC itself.
+      [0, null],
+      // The app's own table does not have this one.
+      [-240, 'ANG'],
+      [840, 'AUD'],
+    ];
+    places.forEach(([utcOffsetMinutes, regionCurrency], index) =>
+      writeRecord(
+        { body: '$4.50' },
+        { at: ARRIVED + index, utcOffsetMinutes, regionCurrency },
+      ),
+    );
+
+    // By now the phone is in Los Angeles, and its region is the United States.
+    await opens();
+
+    await waitFor(() =>
+      expect(
+        paymentsIn(phone.database).map((payment) => [
+          payment.utcOffsetMinutes,
+          payment.regionCurrency,
+        ]),
+      ).toEqual(places),
+    );
   });
 
   test('[LEDGER-694.1] keeps the texts as they came', async () => {
@@ -506,7 +539,11 @@ describe('LEDGER-698.1', () => {
   test('[LEDGER-698.1] leaves what it cannot read, stores the others and shows nothing', async () => {
     const good = [
       writeRecord({ body: '$4.50' }, { at: ARRIVED }),
-      writeRecord({ body: '$12.00' }, { at: ARRIVED + 1 }),
+      // As far from UTC as an offset may be, here and in the last one.
+      writeRecord(
+        { body: '$12.00' },
+        { at: ARRIVED + 1, utcOffsetMinutes: 1439 },
+      ),
     ];
     const id = '9f8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
     const one = { ...good[0], id };
@@ -528,11 +565,42 @@ describe('LEDGER-698.1', () => {
       'no moment': JSON.stringify({ ...one, arrivedAt: 'now' }),
       'half a millisecond': JSON.stringify({ ...one, arrivedAt: 1.5 }),
       'a number as text': JSON.stringify({ ...one, title: 7 }),
+      'no offset': JSON.stringify({ ...one, utcOffsetMinutes: undefined }),
+      'an offset of null': JSON.stringify({ ...one, utcOffsetMinutes: null }),
+      'an offset as text': JSON.stringify({ ...one, utcOffsetMinutes: '660' }),
+      'half a minute': JSON.stringify({ ...one, utcOffsetMinutes: 330.5 }),
+      'a day east of UTC': JSON.stringify({ ...one, utcOffsetMinutes: 1440 }),
+      'a day west of UTC': JSON.stringify({ ...one, utcOffsetMinutes: -1440 }),
+      'an offset in seconds': JSON.stringify({
+        ...one,
+        utcOffsetMinutes: 39_600,
+      }),
+      'no word of a currency': JSON.stringify({
+        ...one,
+        regionCurrency: undefined,
+      }),
+      'an empty currency': JSON.stringify({ ...one, regionCurrency: '' }),
+      'a currency in small letters': JSON.stringify({
+        ...one,
+        regionCurrency: 'aud',
+      }),
+      'a sign for a currency': JSON.stringify({ ...one, regionCurrency: 'A$' }),
+      'a longer currency': JSON.stringify({ ...one, regionCurrency: 'AUDX' }),
+      'a line break behind a currency': JSON.stringify({
+        ...one,
+        regionCurrency: 'AUD\n',
+      }),
+      'a currency as a number': JSON.stringify({ ...one, regionCurrency: 36 }),
     };
     // Some before the good ones and some behind them.
     for (const [name, text] of Object.entries(unreadable))
       leaveFile(name, text);
-    good.push(writeRecord({ body: '$30.00' }, { at: ARRIVED + 2 }));
+    good.push(
+      writeRecord(
+        { body: '$30.00' },
+        { at: ARRIVED + 2, utcOffsetMinutes: -1439, regionCurrency: null },
+      ),
+    );
 
     await opens();
 
@@ -546,11 +614,25 @@ describe('LEDGER-698.1', () => {
 });
 
 describe('LEDGER-699.1', () => {
-  test('[LEDGER-699.1] gives the newest first, and at the same moment by ID', async () => {
+  test('[LEDGER-699.1] gives all that is kept of each, the newest first, and at the same moment by ID', async () => {
     const at = (time: string) => ({ at: Date.parse(time) });
     const first = writeRecord({ body: '$4.50' }, at('2026-11-18T06:32:00Z'));
-    const latest = writeRecord({ body: '$12.00' }, at('2026-11-18T06:40:00Z'));
-    const oldest = writeRecord({ body: '$30.00' }, at('2026-11-17T22:05:00Z'));
+    const latest = writeRecord(
+      { body: '$12.00' },
+      {
+        ...at('2026-11-18T06:40:00Z'),
+        utcOffsetMinutes: -210,
+        regionCurrency: 'CAD',
+      },
+    );
+    const oldest = writeRecord(
+      { body: '$30.00' },
+      {
+        ...at('2026-11-17T22:05:00Z'),
+        utcOffsetMinutes: 0,
+        regionCurrency: null,
+      },
+    );
     const same = ['b', 'a', 'c'].map((letter) =>
       writeRecord(
         { body: '$1.00' },

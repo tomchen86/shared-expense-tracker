@@ -56,7 +56,9 @@ const space = new RegExp(SPACE, 'g');
 const anySpace = /[ \u00A0\u202F\u3000]/;
 const firstOfGroups = new RegExp(`^${DIGIT}{1,3}$`);
 const group = new RegExp(`^${DIGIT}{3}$`);
-const partOfDate = new RegExp(`${DIGIT}\\S$`);
+const partOfDate = new RegExp(
+  `${DIGIT}[^ \\u00A0\\u202F\\u3000\\r\\n\\u2028\\u2029]$`,
+);
 const separators = new RegExp(`${SEPARATOR}|${SPACE}`, 'g');
 const decimalMark = new RegExp(DECIMAL_MARK);
 // Characters that make a number a hundred times as large, or more (LEDGER-707.1). With a space

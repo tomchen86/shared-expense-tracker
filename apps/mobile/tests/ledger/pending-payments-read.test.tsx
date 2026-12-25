@@ -79,8 +79,9 @@ let recorded = 0;
 async function record(shop: string, amount: string) {
   recorded += 1;
   await mockDatabase.run(
-    `INSERT INTO recorded_payments (id, arrivedAt, system, app, title, subtitle, body)
-     VALUES (?, ?, 'ios', 'Wallet', 'Everyday Card', ?, ?)`,
+    `INSERT INTO recorded_payments
+       (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body)
+     VALUES (?, ?, -480, NULL, 'ios', 'Wallet', 'Everyday Card', ?, ?)`,
     [
       `5b2f3c8e-1d47-4a60-9c3b-${String(recorded).padStart(12, '0')}`,
       Date.UTC(2026, 10, 18, 20, recorded),

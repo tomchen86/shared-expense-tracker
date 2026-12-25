@@ -38,8 +38,9 @@ afterEach(async () => database.close());
 /** Records Wallet's $4.50 at `shop`, `minute` minutes into a day. */
 const record = (shop: string, minute: number) =>
   database.run(
-    `INSERT INTO recorded_payments (id, arrivedAt, system, app, title, subtitle, body)
-     VALUES (?, ?, 'ios', 'Wallet', 'Everyday Card', ?, '$4.50')`,
+    `INSERT INTO recorded_payments
+       (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body)
+     VALUES (?, ?, 660, NULL, 'ios', 'Wallet', 'Everyday Card', ?, '$4.50')`,
     [
       `5b2f3c8e-1d47-4a60-9c3b-${String(minute).padStart(12, '0')}`,
       Date.UTC(2026, 10, 18, 9, minute),

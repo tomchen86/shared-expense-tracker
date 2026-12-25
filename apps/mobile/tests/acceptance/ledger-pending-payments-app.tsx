@@ -10,7 +10,7 @@ import {
   writeData,
   type Phone,
 } from './backup-app';
-import { nameOf, setPhoneClock } from './ledger-expense-app';
+import { nameOf, phoneLocales, setPhoneClock } from './ledger-expense-app';
 import {
   asRead,
   cards,
@@ -26,7 +26,7 @@ import { nativeViews } from './shell-tabs-app';
 // from into the phone database (LEDGER-694.1), before the app starts on it, and reads the rows as
 // a screen reader finds them: a row is the one element that says Pending (LEDGER-723.1), and it
 // is no card, which is a button (LEDGER-33.6). The phone is in Los Angeles, on 2026-11-18 at
-// 15:00, in a region whose currency is USD.
+// 15:00, in a region whose currency is USD, and was there when the payments were recorded.
 
 type HostView = ReturnType<typeof nativeViews>[number];
 
@@ -37,11 +37,14 @@ const TIME_ZONE = 'America/Los_Angeles';
 export const at = (time: string, date = TODAY) =>
   Date.parse(`${date}T${time}:00-08:00`);
 
+/** The phone's offset from UTC in `at`'s winter time, in minutes. */
+const UTC_OFFSET = -480;
+
 /** Starts the app on `phone`, on Expenses, at 15:00 on 2026-11-18. */
-export const open = (phone: Phone, now = at('15:00')) =>
+export const open = (phone: Phone, now = at('15:00'), timeZone = TIME_ZONE) =>
   startOn(phone, {
     url: '/',
-    timeZone: TIME_ZONE,
+    timeZone,
     now: new Date(now).toISOString(),
   });
 
@@ -49,6 +52,9 @@ export const open = (phone: Phone, now = at('15:00')) =>
 
 export interface Notification {
   arrivedAt?: number;
+  /** The phone's offset from UTC and its region's currency then; those that it has unless given. */
+  utcOffsetMinutes?: number;
+  regionCurrency?: string | null;
   app?: string | null;
   title?: string | null;
   subtitle?: string | null;
@@ -84,14 +90,18 @@ export function record(phone: Phone, ...notifications: Notification[]) {
   const database = new DatabaseSync(phone.database);
   try {
     const insert = database.prepare(
-      `INSERT INTO recorded_payments (id, arrivedAt, system, app, title, subtitle, body, longText)
-        VALUES (?, ?, 'ios', ?, ?, ?, ?, NULL)`,
+      `INSERT INTO recorded_payments (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body, longText)
+        VALUES (?, ?, ?, ?, 'ios', ?, ?, ?, ?, NULL)`,
     );
     for (const notification of notifications)
       insert.run(
         // Later ones have smaller IDs, so that an order by ID is not the order of arrival.
         `5b2f3c8e-1d47-4a60-9c3b-${String(999_999 - ++written).padStart(12, '0')}`,
         notification.arrivedAt ?? at('12:00'),
+        notification.utcOffsetMinutes ?? UTC_OFFSET,
+        notification.regionCurrency === undefined
+          ? phoneLocales()[0].currencyCode
+          : notification.regionCurrency,
         notification.app ?? null,
         notification.title ?? null,
         notification.subtitle ?? null,

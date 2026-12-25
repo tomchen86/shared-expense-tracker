@@ -57,6 +57,8 @@ const notification = (
   // Later ones have smaller IDs, so that an order by ID is not the order of arrival.
   id: `00000000-0000-4000-8000-${String(999 - notifications++).padStart(12, '0')}`,
   arrivedAt: Date.UTC(2026, 10, 18, 1) + minute * MINUTE,
+  utcOffsetMinutes: 660,
+  regionCurrency: 'AUD',
   app: null,
   title: null,
   subtitle: null,
@@ -226,6 +228,8 @@ describe('what a number comes to', () => {
       'Kártya 1234 125 500 Ft': ['125500.00 HUF'],
       '2026.12.21 14:30 125 500 Ft': ['125500.00 HUF'],
       'Kort 1234 100 500,50 kr': ['100500.50 SEK'],
+      'Card 1234\n1 500 kr': ['1500.00 SEK'],
+      'Card 123\n500 kr': ['500.00 SEK'],
     });
   });
 
@@ -266,18 +270,34 @@ describe('an amount that no expense can hold', () => {
     expectAmounts({
       '€ 12.12.2026': [NO_EXPENSE],
       '$1,23,4': [NO_EXPENSE],
+      "$1,234'567": [NO_EXPENSE],
       '12/21 000 kr': [NO_EXPENSE],
       '$12.12.2026, €4.50': [NO_EXPENSE, '4.50 EUR'],
     });
   });
 
-  test('[LEDGER-707.1] is one that is counted in ten thousands or more', () => {
+  test('[LEDGER-707.1] is one that is counted in hundreds or more', () => {
     expectAmounts({
       '1万2,000円': [NO_EXPENSE],
       '1만 2,500원': [NO_EXPENSE],
       '¥3万': [NO_EXPENSE],
       '3萬元': [NO_EXPENSE],
       'NT$1.5億': [NO_EXPENSE],
+      '3千元': [NO_EXPENSE],
+      '3仟元': [NO_EXPENSE],
+      '3千500元': [NO_EXPENSE],
+      '5百元': [NO_EXPENSE],
+      '5佰元': [NO_EXPENSE],
+      '3亿元': [NO_EXPENSE],
+      '1.5兆元': [NO_EXPENSE],
+      '1.5 億元': [NO_EXPENSE],
+      '1.5 億美元': [NO_EXPENSE],
+      '3 千萬元': [NO_EXPENSE],
+      '¥3 万円': [NO_EXPENSE],
+      // a shop, and no number
+      'NT$500 百貨公司': ['500.00 TWD'],
+      'NT$500 千葉火鍋': ['500.00 TWD'],
+      '遠百 500元': ['500.00 TWD'],
     });
   });
 
@@ -287,6 +307,17 @@ describe('an amount that no expense can hold', () => {
       '¤4.50': [NO_EXPENSE],
       '₿1.50': [NO_EXPENSE],
       '\u062F.\u062E 12': [NO_EXPENSE],
+    });
+  });
+
+  test('[LEDGER-707.1] is one in cents, whatever the mark on its other side', () => {
+    expectAmounts({
+      '99¢ USD': [NO_EXPENSE],
+      'USD 99¢': [NO_EXPENSE],
+      'USD 99\uFFE0': [NO_EXPENSE],
+      '¢99 USD': [NO_EXPENSE],
+      'GH¢12.00': ['12.00 GHS'],
+      'GH¢12.00 GHS': ['12.00 GHS'],
     });
   });
 });
@@ -575,6 +606,11 @@ describe('the shop behind “at”', () => {
       '$4.50 at 6pm': '$4.50 at 6pm',
       '$4.50 at 6 pm': '$4.50 at 6 pm',
       '$4.50 AT 6 PM': '$4.50 AT 6 PM',
+      '$4.50 at 6 a.m.': '$4.50 at 6 a.m.',
+      '$4.50 at 6:30 p.m. at Bean Bar': 'Bean Bar',
+      '$4.50 AT 6 P.M. AT BEAN BAR': 'BEAN BAR',
+      '$4.50 at 6 p.m. Find us at Bean Bar':
+        '$4.50 at 6 p.m. Find us at Bean Bar',
     });
   });
 
@@ -852,6 +888,19 @@ describe('several notifications of one payment', () => {
     ]);
   });
 
+  test('[LEDGER-708.1] are each read with the region kept with it, and with that of now when none was', () => {
+    const kept = (regionCurrency: string | null, minute: number) =>
+      notification(
+        { app: `Example Bank ${minute}`, body: SPENT, regionCurrency },
+        minute,
+      );
+    expect(
+      byArrival([kept('AUD', 0), kept('EUR', 1), kept(null, 2)], 'NZD').map(
+        ({ amounts }) => amounts.map(written),
+      ),
+    ).toEqual([['4.50 AUD'], ['4.50 USD'], ['4.50 NZD']]);
+  });
+
   test('[LEDGER-714.1] count as of one app when they do not name it', () => {
     expect(
       together(wallet({ app: null }), wallet({ app: '' }, 1)),
@@ -897,6 +946,17 @@ describe('what a payment of several notifications shows', () => {
       amounts: ['4.50 AUD'],
     });
     expect(byArrival(list)[0].arrivedAt).toBe(first.arrivedAt);
+  });
+
+  test('[LEDGER-716.1] has the offset from UTC of the first', () => {
+    const list = [
+      notification({ app: 'Example Bank', body: '$4.50', utcOffsetMinutes: 0 }),
+      wallet({ utcOffsetMinutes: -480 }, 14),
+    ];
+    for (const given of [list, [...list].reverse()])
+      expect(
+        byArrival(given).map(({ utcOffsetMinutes }) => utcOffsetMinutes),
+      ).toEqual([0]);
   });
 
   test('[LEDGER-715.1] is the shop that a later one names when none is Wallet’s', () => {

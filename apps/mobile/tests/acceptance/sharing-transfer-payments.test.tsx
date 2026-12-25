@@ -279,7 +279,11 @@ describe('BACKUP-120.1', () => {
   });
 
   test('[BACKUP-120.1] the new phone has the payments of the old one after a move', async () => {
-    const record = writeRecord(COFFEE, { at: T - 60_000 });
+    const record = writeRecord(COFFEE, {
+      at: T - 60_000,
+      utcOffsetMinutes: -210,
+      regionCurrency: 'CAD',
+    });
     const dana = await danasBundle();
     await expectNothingWaits();
     const { phone } = await startNewPhone();

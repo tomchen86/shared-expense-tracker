@@ -11,10 +11,10 @@ export interface PaymentNotification {
   id: string;
   /** When it arrived, in milliseconds since 1970. */
   arrivedAt: number;
-  /** What the phone's clock was ahead of UTC then, in minutes. */
-  utcOffsetMinutes?: number;
-  /** The currency of the phone's region then; null when it had none. */
-  regionCurrency?: string | null;
+  /** The phone's offset from UTC then, in whole minutes east of it. */
+  utcOffsetMinutes: number;
+  /** The currency of the phone's region then, if it had one. */
+  regionCurrency: string | null;
   app: string | null;
   title: string | null;
   subtitle: string | null;
@@ -27,7 +27,7 @@ export interface NotifiedPayment {
   notificationIds: string[];
   /** When the first of them arrived, in milliseconds since 1970. */
   arrivedAt: number;
-  /** What the phone's clock was ahead of UTC then, in minutes. */
+  /** The offset from UTC that was kept with the first of them (LEDGER-716.1). */
   utcOffsetMinutes: number;
   /** The shop, or what the notification says; null when it says nothing but an amount. */
   title: string | null;
@@ -196,7 +196,7 @@ function readNotification(
   notification: PaymentNotification,
   regionNow: string | null,
 ): Said {
-  const { id, arrivedAt, utcOffsetMinutes = 0, title, subtitle } = notification;
+  const { id, arrivedAt, utcOffsetMinutes, title, subtitle } = notification;
   const app = oneLine(notification.app);
   const region = notification.regionCurrency ?? regionNow;
   // In the order in which they count (LEDGER-712.1).
@@ -234,7 +234,11 @@ function readNotification(
   };
 }
 
-/** The payments that `notifications`, in any order, tell of, in the order in which they arrived (LEDGER-714.1). */
+/**
+ * The payments that `notifications`, in any order, tell of, in the order in which they arrived
+ * (LEDGER-714.1). `regionCurrency` is the currency of the phone's region now, for a notification
+ * that was kept without one (LEDGER-708.1).
+ */
 export function notifiedPayments(
   notifications: readonly PaymentNotification[],
   regionCurrency: string | null,

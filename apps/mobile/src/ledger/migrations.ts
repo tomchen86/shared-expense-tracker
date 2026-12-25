@@ -278,7 +278,9 @@ const notificationText = (column: string) =>
 
 /**
  * The payments that phones' notifications told of, as they came in (LEDGER-694.1, ADR-0097):
- * what each comes to, where and with which card is worked out when it is read, not kept. After
+ * what each comes to, where and with which card is worked out when it is read, not kept. The
+ * offset from UTC and the currency of the phone's region are those of the moment it arrived;
+ * LEDGER-698.1 says why every phone's pass their checks. After
  * a move a phone has those of the phone before it as well, so each says which system it came in
  * on. Nothing fills `longText` on iOS: it is the text that Android shows once a notification is
  * expanded (#504).
@@ -287,6 +289,10 @@ export const recordedPaymentMigration = `
   CREATE TABLE recorded_payments (
     id TEXT PRIMARY KEY NOT NULL CHECK (typeof(id) = 'text' AND id GLOB '${LOWERCASE_UUID}'),
     arrivedAt INTEGER NOT NULL CHECK (typeof(arrivedAt) = 'integer'),
+    utcOffsetMinutes INTEGER NOT NULL
+      CHECK (typeof(utcOffsetMinutes) = 'integer' AND utcOffsetMinutes BETWEEN -1439 AND 1439),
+    regionCurrency TEXT CHECK (regionCurrency IS NULL
+      OR (typeof(regionCurrency) = 'text' AND regionCurrency GLOB '[A-Z][A-Z][A-Z]')),
     system TEXT NOT NULL CHECK (system IN ('ios', 'android')),
     ${notificationText('app')},
     ${notificationText('title')},

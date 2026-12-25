@@ -29,6 +29,7 @@ import {
   nameOf,
   resetPhone,
   setPhoneLanguage,
+  setRegionCurrency,
 } from './ledger-expense-app';
 import {
   EMPTY_LIST,
@@ -227,16 +228,35 @@ describe('the rows in the list', () => {
     ]);
   });
 
-  test('[LEDGER-716.1] stand on the day that it was where the phone is', async () => {
+  test('[LEDGER-716.1] stand on the day that it was where the phone was then', async () => {
     await write(phone);
     record(
       phone,
-      wallet('Bean Bar', { arrivedAt: Date.parse('2026-11-01T06:30:00Z') }),
+      wallet('Bean Bar', {
+        arrivedAt: Date.parse('2026-11-01T06:30:00Z'),
+        utcOffsetMinutes: -420,
+      }),
     );
-    await open(phone);
+    await open(phone, undefined, 'Asia/Taipei');
     await chooseLastMonth('Expenses');
 
     await expectListed(['Oct 31, 2026', pending('Bean Bar')]);
+  });
+
+  test('[LEDGER-716.1] stay away after a flight once they are entered', async () => {
+    await write(phone, { expenses: [expense('Coffee')] });
+    record(
+      phone,
+      // 9:00 on November 18 in Sydney, and still November 17 in Los Angeles.
+      wallet('Bean Bar', {
+        arrivedAt: Date.parse('2026-11-17T22:00:00Z'),
+        utcOffsetMinutes: 660,
+      }),
+      control(),
+    );
+    await open(phone);
+
+    await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
   test('[LEDGER-716.1] stand alone on a phone without expenses', async () => {
@@ -489,6 +509,22 @@ describe('an expense that takes a payment off', () => {
     await open(phone);
 
     await expectRows(['Bean Bar']);
+  });
+
+  test('[LEDGER-708.1] [LEDGER-720.1] has the currency of the region that the phone was in then', async () => {
+    await writeWith(phone, 'Coffee', { currency: 'AUD' });
+    setPhoneLanguage('en-NZ');
+    setRegionCurrency('NZD');
+    record(
+      phone,
+      wallet('Bean Bar', { regionCurrency: 'AUD' }),
+      wallet('Green Grocer', { amount: '$6.20', regionCurrency: null }),
+    );
+    await open(phone);
+
+    await expectListed(['18 Nov 2026', pending('Green Grocer'), 'Coffee']);
+    // New Zealand's own dollars: others would have letters before the sign.
+    expect(linesIn(row('Green Grocer'))).toContain('$6.20');
   });
 
   test('[LEDGER-720.1] is a group’s, by its whole amount and not your share', async () => {

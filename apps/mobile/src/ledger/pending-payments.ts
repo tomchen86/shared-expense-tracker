@@ -35,20 +35,15 @@ export const amountPaid = ({ amounts }: NotifiedPayment) =>
 
 /**
  * The payments that the recorded payments tell of, in the order in which they arrived.
- * `regionCurrency` is the currency of the phone's region now (LEDGER-708.1).
+ * `regionCurrency` is the currency of the phone's region now, for one that was recorded without
+ * its own (LEDGER-708.1).
  */
 export async function readPayments(
   database: SqlExecutor,
   regionCurrency: string,
 ): Promise<DatedPayment[]> {
-  const recorded = await listRecordedPayments(database);
   return notifiedPayments(
-    // ponytail: both go once recorded_payments has them (#500).
-    recorded.map((payment) => ({
-      ...payment,
-      utcOffsetMinutes: -new Date(payment.arrivedAt).getTimezoneOffset(),
-      regionCurrency: null,
-    })),
+    await listRecordedPayments(database),
     regionCurrency,
   ).map((payment, arrivedOrder) => ({
     ...payment,
