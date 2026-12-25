@@ -11,6 +11,7 @@ import { repayments } from './repayments';
 import { trash } from './trash';
 import { filters } from './filters';
 import { period } from './period';
+import { recording } from './recording';
 import { scan } from './scan';
 import { move } from './move';
 import { shell } from './shell';
@@ -30,6 +31,7 @@ const catalog = {
   ...trash,
   ...filters,
   ...period,
+  ...recording,
   ...scan,
   ...move,
   ...shell,
