@@ -191,7 +191,7 @@ export function MoveProvider({ children }: { children: ReactNode }) {
           });
         // What there is to tell of the replacement is told, and what the phone recorded
         // meanwhile is stored, once the app is back as it loads (SHARING-356.2,
-        // SHARING-520.1, BACKUP-122.1).
+        // SHARING-520.1, BACKUP-122.2).
         let letGo: (() => void) | undefined;
         try {
           const result = await receiveMove(database, {

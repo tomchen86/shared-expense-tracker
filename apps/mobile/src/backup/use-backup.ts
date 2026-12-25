@@ -72,7 +72,7 @@ export function listed(names: string[]) {
  *
  * Resolves with nothing on "Cancel". On "Replace" it resolves with the function to call
  * however the replacement ends: from the tap until then the payments that are recorded wait,
- * and are stored in the data that the phone then has (BACKUP-122.1).
+ * and are stored in the data that the phone then has (BACKUP-122.2).
  */
 export async function confirmReplace(database: Database, message: string) {
   await untilInFront();
