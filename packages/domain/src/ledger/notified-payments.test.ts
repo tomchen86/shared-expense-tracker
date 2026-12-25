@@ -1,0 +1,172 @@
+import {
+  notificationAmounts,
+  notifiedPayments,
+  type PaymentNotification,
+} from './notified-payments';
+
+// What the acceptance tests leave open. Every notification, card and shop here is made up.
+
+let arrived = 0;
+beforeEach(() => {
+  arrived = 0;
+});
+
+/** A notification of `app`, a minute after the one before it. */
+const said = (
+  app: string,
+  body: string,
+  texts: Partial<PaymentNotification> = {},
+): PaymentNotification => ({
+  id: String(arrived),
+  arrivedAt: arrived++ * 60_000,
+  utcOffsetMinutes: 0,
+  regionCurrency: null,
+  app,
+  title: null,
+  subtitle: null,
+  body,
+  ...texts,
+});
+
+const title = (body: string) =>
+  notifiedPayments([said('Example Bank', body)], 'AUD')[0].title;
+
+const numbers = (text: string) =>
+  notificationAmounts(text, 'AUD').map((amount) => amount?.amountMinor ?? null);
+
+test('the letters on both sides of a sign are its own in Wallet’s form', () => {
+  for (const body of ['U$S 25', '25 U$S'])
+    expect(
+      notifiedPayments([said('Wallet', body, { subtitle: 'Bean Bar' })], 'AUD'),
+    ).toMatchObject([
+      { title: 'Bean Bar', amounts: [{ amountMinor: 2500, currency: 'USD' }] },
+    ]);
+});
+
+test('a shop is the title of a payment whose amount is not told by the first', () => {
+  const [payment] = notifiedPayments(
+    [
+      said('Example Bank', 'You spent $4.50. Available balance $1,204.33'),
+      said('Example Pay', 'Paid $4.50, with $1,204.33 left, at Bean Bar'),
+    ],
+    'AUD',
+  );
+
+  expect(payment).toMatchObject({ title: 'Bean Bar', source: 'Example Pay' });
+  expect(payment.amounts).toHaveLength(2);
+});
+
+test('a title that is cut does not end with a space', () => {
+  const start = 'Paid $4.50 ';
+
+  expect(title(`${start}${'x'.repeat(199 - start.length)} yz`)).toHaveLength(
+    199,
+  );
+});
+
+test('a payment keeps only what all its notifications have in common', () => {
+  const payments = notifiedPayments(
+    [
+      said('Example Bank', 'You spent $4.50. Available balance $1,204.33'),
+      said('Example Pay', 'You spent $4.50. You have $20.00 of rewards'),
+      said('Example Card', '$20.00 of rewards'),
+      said('Wallet', '$4.50', { subtitle: 'Bean Bar' }),
+    ],
+    'AUD',
+  );
+
+  expect(
+    payments.map(({ notificationIds, amounts }) => [notificationIds, amounts]),
+  ).toEqual([
+    [['0', '1', '3'], [{ amountMinor: 450, currency: 'AUD' }]],
+    [['2'], [{ amountMinor: 2000, currency: 'AUD' }]],
+  ]);
+});
+
+test('notifications of the same moment are taken by their IDs', () => {
+  const at = { arrivedAt: 0 };
+  const payments = notifiedPayments(
+    [
+      said('Wallet', '$4.50', { ...at, id: 'c', subtitle: 'Green Grocer' }),
+      said('Wallet', '$4.50', { ...at, id: 'b', subtitle: 'Bean Bar' }),
+      said('Example Bank', 'You spent $4.50', { ...at, id: 'a' }),
+    ],
+    'AUD',
+  );
+
+  expect(payments.map(({ notificationIds }) => notificationIds)).toEqual([
+    ['a', 'b'],
+    ['c'],
+  ]);
+});
+
+test('Wallet names the shop of an amount that no expense can hold', () => {
+  const [payment] = notifiedPayments(
+    [said('Wallet', '50¢', { subtitle: 'Bean Bar', title: 'Everyday Card' })],
+    'AUD',
+  );
+
+  expect(payment).toMatchObject({
+    title: 'Bean Bar',
+    source: 'Everyday Card',
+    amounts: [],
+  });
+});
+
+test('a shop may start like a time, and ends with its line', () => {
+  expect(title('$4.50 at 7 Amber Lane')).toBe('7 Amber Lane');
+  expect(title('$4.50 at 7 am')).toBe('$4.50 at 7 am');
+  expect(title('$4.50 at Bean Bar\nat 10:30')).toBe('Bean Bar');
+  expect(title('$4.50 at , thank you')).toBe('$4.50 at , thank you');
+});
+
+test('a sentence goes on behind the dot of a mark, and ends at a 。', () => {
+  expect(title('You paid 500 kr. at Bean Bar')).toBe('Bean Bar');
+  const other = 'Paid $4.50。at noon we meet at Bean Bar';
+  expect(title(other)).toBe(other);
+});
+
+test('an "at" before the amount, or behind the next one, names no shop of it', () => {
+  expect(title('Declined at Bean Bar. $4.50 is left')).toBe(
+    'Declined at Bean Bar. $4.50 is left',
+  );
+  expect(
+    notifiedPayments(
+      [said('Example Bank', '$4.50 and then $2.00 at Bean Bar')],
+      'AUD',
+    )[0].amounts,
+  ).toHaveLength(2);
+});
+
+test('a mark is that of the number it touches, though the other one is zero', () => {
+  expect(numbers('0 $4.50')).toEqual([450]);
+  expect(numbers('4.50$ 0')).toEqual([450]);
+  expect(numbers('0$ 4.50')).toEqual([null]);
+  expect(numbers('1 AUD0 AUD 5')).toEqual([null, 500]);
+});
+
+test('spaces group digits only when they group all of them', () => {
+  expect(numbers('SEK 1 234 567')).toEqual([123456700]);
+  expect(numbers('SEK 1 234.567 890')).toEqual([100]);
+  expect(numbers('12.1 234 kr')).toEqual([23400]);
+});
+
+test('a mark that groups the decimals cannot be told', () => {
+  expect(numbers("$1,234'567")).toEqual([null]);
+});
+
+test('a Chinese mark is that of a sign behind it only with a name', () => {
+  expect(notificationAmounts('1,200元 $4.50', 'AUD')).toEqual([
+    { amountMinor: 120000, currency: 'TWD' },
+    { amountMinor: 450, currency: 'AUD' },
+  ]);
+});
+
+test('a state is one only before a sign', () => {
+  const currency = (text: string) =>
+    notificationAmounts(text, 'USD')[0]?.currency;
+
+  expect(currency('SPRINGDALE AR $4.50')).toBe('USD');
+  expect(currency('4,50 $ CA')).toBe('CAD');
+  expect(currency('CA$4.50')).toBe('CAD');
+});

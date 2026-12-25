@@ -6,7 +6,11 @@ export * from './ledger/parts';
 export * from './ledger/receipt';
 export { compareReceiptAddress } from './ledger/receipt-address';
 export * from './ledger/invoice';
-export * from './ledger/notification-amount';
+export {
+  NOTIFICATION_AMOUNT_PATTERN,
+  NOTIFICATION_TEXT_LIMIT,
+  hasNotificationAmount,
+} from './ledger/notification-amount';
 export * from './ledger/notified-payments';
 export * from './ledger/format-currency';
 export * from './insights/insights';
