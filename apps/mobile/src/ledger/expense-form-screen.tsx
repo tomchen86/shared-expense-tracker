@@ -69,7 +69,7 @@ function ExpenseFormScreen({
   const t = useMessages();
 
   const colors = useThemeColors();
-  const { loaded, recentStores, latestRead, reread } = useExpenseFormData(
+  const { loaded, recentStores, lastRead, reread } = useExpenseFormData(
     expenseId,
     initialGroupId,
   );
@@ -98,7 +98,7 @@ function ExpenseFormScreen({
     <ExpenseEditor
       {...loaded}
       recentStores={recentStores}
-      latestRead={latestRead}
+      lastRead={lastRead}
       reread={reread}
     />
   );
@@ -161,6 +161,9 @@ function ExpenseEditor(props: ExpenseFormProps) {
         {scan.reading && <ReadingRow onStop={scan.stop} />}
         <GroupedSection>
           <TextInput
+            // As new with each scan's title, as the amount and the items with theirs: no key that
+            // was pressed before goes over to it.
+            key={form.scans.title}
             accessibilityLabel={t('ledger.title')}
             editable={!saving}
             placeholder={t('ledger.titleField')}
@@ -175,6 +178,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
               {currency}
             </Text>
             <TextInput
+              key={form.scans.amount}
               accessibilityLabel={t('ledger.amountIn', { currency })}
               keyboardType="decimal-pad"
               editable={!saving && !financialLocked}
@@ -231,7 +235,7 @@ function ExpenseEditor(props: ExpenseFormProps) {
             <GroupedSection>
               <ItemFields
                 // As new with each scan's items, as under By item.
-                key={form.itemScans}
+                key={form.scans.items}
                 editor={editor}
                 disabled={saving}
               />
@@ -437,7 +441,7 @@ function SplitSection({
               onSelect={(id) => {
                 // A first group adds Paid by, Split between and Split below it.
                 const adds = !form.groupId;
-                void chooseGroup(id);
+                chooseGroup(id);
                 if (adds)
                   reveal.reveal({
                     row: groupRow,
@@ -583,7 +587,7 @@ function SplitSection({
               {way === 'item' && (
                 <ItemFields
                   // As new with each scan's items: what was pressed in the ones before is gone.
-                  key={form.itemScans}
+                  key={form.scans.items}
                   editor={editor}
                   sharers={sharers.map(({ id, name }) => ({ id, name }))}
                   disabled={saving || financialLocked}

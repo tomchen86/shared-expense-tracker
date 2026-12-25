@@ -103,7 +103,8 @@ export interface LoadedForm {
 
 /**
  * What `begin` reads from the local data, once a read has ended: a read that ends after a
- * later one has begun changes nothing.
+ * later one has begun changes nothing. With it, how to begin a read, and how to wait for the
+ * last one, whose answer or failure is the one that shows.
  */
 function useLatestRead<T>(begin: () => Promise<T>) {
   const [value, setValue] = useState<T>();
@@ -122,8 +123,16 @@ function useLatestRead<T>(begin: () => Promise<T>) {
     );
     return request;
   }, [begin]);
+  const last = useCallback(async () => {
+    let request: Promise<T>;
+    do {
+      request = latest.current!;
+      await request.catch(() => undefined);
+    } while (request !== latest.current);
+    return request;
+  }, []);
   if (error) throw error;
-  return [value, read, latest] as const;
+  return [value, read, last] as const;
 }
 
 /**
@@ -161,7 +170,7 @@ export function useExpenseFormData(
       };
     });
   }, [database, expenseId, initialGroupId]);
-  const [loaded, read, latestRead] = useLatestRead<LoadedForm>(readForm);
+  const [loaded, read, lastRead] = useLatestRead<LoadedForm>(readForm);
   const [recentStores, readStores] = useLatestRead(
     useCallback(() => listRecentStores(database), [database]),
   );
@@ -176,7 +185,7 @@ export function useExpenseFormData(
   return {
     loaded,
     recentStores,
-    latestRead: () => latestRead.current!,
+    lastRead,
     reread: read,
   };
 }
@@ -184,7 +193,8 @@ export function useExpenseFormData(
 export type ExpenseFormProps = LoadedForm & {
   /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.7). */
   recentStores: RecentStores;
-  latestRead: () => Promise<LoadedForm>;
+  /** What the last read brings, once none that began later is still to end. */
+  lastRead: () => Promise<LoadedForm>;
   reread: () => Promise<LoadedForm>;
 };
 
@@ -277,7 +287,7 @@ export function useExpenseForm({
   everyMember,
   recentStores,
   initialGroupId,
-  latestRead,
+  lastRead,
   reread,
 }: ExpenseFormProps) {
   const t = useMessages();
@@ -339,6 +349,8 @@ export function useExpenseForm({
     return {
       split: !!groupId,
       groupId,
+      // The read of the group that was chosen last, until the form has that group.
+      groupRead: undefined as Promise<LoadedForm> | undefined,
       // The members the form has listed for its group, in the order it listed them: those
       // the group had when it was chosen, or when the form opened, in the order of Members,
       // then those each read since added after them. On this form each stays one, in their
@@ -397,8 +409,6 @@ export function useExpenseForm({
       // What the receipt whose items a scan put on the form adds to them, such as tax or a tip
       // (LEDGER-617.1).
       charges: [] as number[],
-      // How many times a scan has put its items on the form (LEDGER-616.1).
-      itemScans: 0,
       // The Left over setting, which By amount and By item share (LEDGER-293.3).
       leftOver: kept?.leftOver ?? ('equally' as LeftOverWay),
       leftOverSkips: sharers.filter(
@@ -436,6 +446,9 @@ export function useExpenseForm({
       givenBy: {} as {
         [field in TextField | 'items']?: 'user' | 'scan';
       } & { store?: 'user' },
+      // How many times a scan has given each of these. Its field is a new one each time, for on a
+      // busy phone a key pressed before the scan can arrive after it, with the old text.
+      scans: {} as { [field in TextField | 'items']?: number },
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
@@ -716,6 +729,8 @@ export function useExpenseForm({
   const [leaving, setLeaving] = useState(false);
   const savingRef = useRef(false);
   const closingRef = useRef(false);
+  // What puts the group chosen last on the form, or takes it off.
+  const groupChange = useRef<Promise<void>>(undefined);
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -738,12 +753,13 @@ export function useExpenseForm({
       ].some((share) => !initial.listedMembers.includes(share.participant)),
   );
 
-  /** What `draft` makes of the form: its space and category, whether it changed, and whether it can be saved. */
-  function derive(draft: Draft) {
+  /**
+   * What `draft` makes of the form: its space and its category, one of `among`, whether it changed,
+   * and whether it can be saved.
+   */
+  function derive(draft: Draft, among = categories) {
     const spaceId = draft.groupId ?? identity.personalSpaceId;
-    const spaceCategories = categories.filter(
-      (item) => item.spaceId === spaceId,
-    );
+    const spaceCategories = among.filter((item) => item.spaceId === spaceId);
     const category =
       spaceCategories.find((item) => item.id === draft.categoryId) ??
       spaceCategories.find(isUncategorizedCategory)!;
@@ -816,6 +832,8 @@ export function useExpenseForm({
       !!personalItems &&
       (financialLocked ||
         !draft.split ||
+        // The group that is still read brings a payer and people who share equally.
+        !!draft.groupRead ||
         (!!draft.groupId &&
           // Somebody shares it, and their way gives each a share (LEDGER-53.1, LEDGER-285.3,
           // LEDGER-292.1, LEDGER-296.2).
@@ -1071,14 +1089,34 @@ export function useExpenseForm({
           over: paidOff > 0,
         };
 
+  /**
+   * Whether a scan has replaced what `field` held since the form was drawn as the caller has it.
+   * What the user typed or pressed there then belongs to what is gone, and changes nothing
+   * (LEDGER-581.2, LEDGER-616.1).
+   */
+  const isReplaced = (field: TextField | 'items') =>
+    latestForm.current.scans[field] !== form.scans[field];
+
+  /** What goes with what `by` gives `draft` for `field`. */
+  const given = (
+    { givenBy, scans }: Draft,
+    field: TextField | 'items',
+    by: 'user' | 'scan',
+  ) => ({
+    givenBy: { ...givenBy, [field]: by },
+    scans:
+      by === 'scan' ? { ...scans, [field]: (scans[field] ?? 0) + 1 } : scans,
+  });
+
   function change(key: TextField, value: string, by: 'user' | 'scan' = 'user') {
-    if (savingRef.current) return;
+    if (
+      savingRef.current ||
+      // A date says by itself what was chosen, however late it arrives.
+      (by === 'user' && key !== 'date' && isReplaced(key))
+    )
+      return;
     const before = latestForm.current;
-    const next = {
-      ...before,
-      [key]: value,
-      givenBy: { ...before.givenBy, [key]: by },
-    };
+    const next = { ...before, [key]: value, ...given(before, key, by) };
     // With a scan's title comes its store, which decides the category too (takeScannedStore).
     if (key !== 'title' || by === 'scan') update(() => next);
     else updateWithCategory(next);
@@ -1221,18 +1259,22 @@ export function useExpenseForm({
   /**
    * Takes the group Select Group chose, or none. The form first reads the members and the
    * categories the group has now, which an event applied since its last read may have changed
-   * (LEDGER-50.6, LEDGER-412.1).
+   * (LEDGER-50.6, LEDGER-412.1). What the user does last counts: another choice meanwhile, also of
+   * the group that the form still has, and turning the switch off leave nothing of this one.
    */
-  async function chooseGroup(groupId?: string) {
-    let now: Pick<LoadedForm, 'groups' | 'categories'> = { groups, categories };
-    try {
-      if (groupId !== undefined) now = await reread();
-    } catch {
-      // The form shows the read error (SHELL-60.1).
-      return;
-    }
+  async function takeGroup(groupId?: string) {
+    const read = groupId === undefined ? undefined : reread();
+    update((previous) => ({
+      ...previous,
+      groupRead: groupId === previous.groupId ? undefined : read,
+    }));
+    // A read that fails after a later one has begun shows no error: the later one answers for it.
+    // When that fails too, the form shows the read error (SHELL-60.1).
+    const now = read
+      ? await read.catch(lastRead).catch(() => undefined)
+      : { groups, categories };
     const before = latestForm.current;
-    if (savingRef.current || groupLocked || groupId === before.groupId) return;
+    if (!now || before.groupRead !== read || groupId === before.groupId) return;
     const target = now.categories.filter(
       (item) => item.spaceId === (groupId ?? identity.personalSpaceId),
     );
@@ -1251,6 +1293,7 @@ export function useExpenseForm({
     const next: Draft = {
       ...before,
       groupId,
+      groupRead: undefined,
       categoryId: matching.id,
       fallbackCategoryId: matching.id,
       follows,
@@ -1274,19 +1317,27 @@ export function useExpenseForm({
     };
     if (follows) next.categoryId = categoryForTitle(next, now.categories).id;
     update(() => next);
-    void updateStoreCategory(now.categories);
+    await updateStoreCategory(now.categories);
   }
 
-  /** Turns "Split with others" on or off: no item field takes focus as it comes back (LEDGER-630.1). */
-  function changeSplit(enabled: boolean) {
+  /**
+   * Takes another group, or none, and what `changed` holds with it, unless the form is saving or its
+   * expense stays in its group.
+   */
+  function changeGroup(groupId?: string, changed?: Partial<Draft>) {
     if (savingRef.current || groupLocked) return;
-    update((previous) => ({
-      ...previous,
-      split: enabled,
-      focusedItem: undefined,
-    }));
-    if (!enabled) void chooseGroup();
+    update((previous) => ({ ...previous, ...changed }));
+    groupChange.current = takeGroup(groupId);
   }
+
+  const chooseGroup = (groupId: string) => changeGroup(groupId);
+
+  /**
+   * Turns "Split with others" on or off, both without a group: while it is off the form has none.
+   * No item field takes focus as it comes back (LEDGER-630.1).
+   */
+  const changeSplit = (enabled: boolean) =>
+    changeGroup(undefined, { split: enabled, focusedItem: undefined });
 
   /**
    * Adds a member at the end of the payers, or takes a payer out with what was typed for
@@ -1389,14 +1440,12 @@ export function useExpenseForm({
 
   /**
    * Changes the items or their discount for the user, whose they are from then on (LEDGER-616.1).
-   * What was typed or pressed before a scan replaced them, and arrives after, changes nothing:
-   * it comes from fields that were drawn for the items before (ItemFields' key).
    */
   const editItems = (next: (previous: Draft) => Partial<Draft> | false) =>
     changeByAmount(
       (previous) =>
-        previous.itemScans === form.itemScans && {
-          givenBy: { ...previous.givenBy, items: 'user' },
+        !isReplaced('items') && {
+          ...given(previous, 'items', 'user'),
           ...next(previous),
         },
     );
@@ -1453,9 +1502,7 @@ export function useExpenseForm({
       ...rest,
       items: items.map((item, index) => ({ ...item, key: index, people: [] })),
       focusedItem: undefined,
-      // Draws ItemFields as new: no field or list that is open goes over to another item.
-      itemScans: previous.itemScans + 1,
-      givenBy: { ...previous.givenBy, items: 'scan' },
+      ...given(previous, 'items', 'scan'),
     }));
 
   /** Takes a sharer out of who shares the item `key`, or puts them back; nobody left is everyone (LEDGER-301.1). */
@@ -1546,38 +1593,32 @@ export function useExpenseForm({
   }
 
   async function save() {
-    const draft = latestForm.current;
-    const latest = derive(draft);
     if (
       closingRef.current ||
       savingRef.current ||
-      !latest.canSave ||
-      latest.savedAmountMinor === undefined
+      !derive(latestForm.current).canSave
     )
       return;
     savingRef.current = true;
     setSaving(true);
     try {
+      // The group chosen last may still be read: what is saved is the form with it.
+      await groupChange.current;
       // A read made when the form came back may have dropped its category (SHELL-64.1).
       // When it fails, the form shows the read error, not a save alert (SHELL-60.1).
-      const read = await latestRead().catch(() => undefined);
-      if (!read) return;
-      const inSpace = read.categories.filter(
-        (item) => item.spaceId === latest.spaceId,
-      );
-      const categoryId = (
-        inSpace.find((item) => item.id === latest.category.id) ??
-        inSpace.find(isUncategorizedCategory)!
-      ).id;
+      const read = await lastRead().catch(() => undefined);
+      const draft = latestForm.current;
+      const latest = read && derive(draft, read.categories);
+      if (!latest?.canSave) return;
       await saveExpense(
         database,
         identity,
         {
           title: draft.title,
-          amountMinor: latest.savedAmountMinor,
+          amountMinor: latest.savedAmountMinor!,
           currency: initial.currency,
           date: draft.date,
-          categoryId,
+          categoryId: latest.category.id,
           note: draft.note,
           // Only a store the form changed is saved: one left as it was keeps every column
           // it has, a location from an iPhone included (LEDGER-262.2).
@@ -1624,7 +1665,7 @@ export function useExpenseForm({
           currentMessage('ledger.saveError'),
           error instanceof SyncEventTooLargeError
             ? // A form By item with an item to store names the items too (SYNC-27.3).
-              latest.way === 'item' && latest.byItem!.items.length > 0
+              derive(latestForm.current).byItem?.items.length
               ? currentMessage('ledger.itemsTooLarge')
               : currentMessage('ledger.tooLarge')
             : currentMessage('ledger.saveFailed'),
