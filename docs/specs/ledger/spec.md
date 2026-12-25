@@ -14699,13 +14699,13 @@ The domain package SHALL find an amount in a text where a number above zero stan
 
 ### Requirement: LEDGER-690.1 The marks of a currency
 
-The domain package SHALL take the following as a currency's mark, and nothing else, with capitals and small letters as written here. The codes, the abbreviations, the pairs of Arabic letters and the single letters with `KM` and `Le` count only when no other letter of the Latin, Greek, Cyrillic or Arabic script touches them on their side away from the number: `A` to `Z`, `a` to `z`, and the characters U+00C0 to U+024F, U+0370 to U+052F, U+0620 to U+065F, U+066E to U+06EF, U+06FA to U+06FF and U+1E00 to U+1EFF, except `×`, `÷` and `۔`. For the other marks it does not matter what stands there (`1,200元Cafe`).
+The domain package SHALL take the following as a currency's mark, and nothing else, with capitals and small letters as written here. The codes, the abbreviations, the pairs of Arabic letters and the single letters with `KM` and `Le` count only when no other letter of the Latin, Greek, Cyrillic or Arabic script touches them on their side away from the number: `A` to `Z`, `a` to `z`, and the characters U+00C0 to U+024F, U+0370 to U+052F, U+0620 to U+065F, U+066E to U+06EF, U+06FA to U+06FF and U+1E00 to U+1EFF, except `×`, `÷` and `۔`. For the other marks such a letter does not matter (`1,200元Cafe`).
 
 - a currency sign: `$`, `¢`, `£`, `¤`, `¥`, `֏`, `؋`, `৲`, `৳`, `฿`, `៛`, `﷼`, the full-width `＄`, `￠`, `￡`, `￥` and `￦`, and every character from U+20A0 to U+20CF, such as `€`, `₩` and `₹`; up to three letters from `A` to `Z` or `a` to `z` right beside the sign, on its side to the number, belong to it (`4.50 NZ$`, `$U 250`)
 - the code of a currency in LEDGER-1.1's table, in capitals (`AUD`)
 - these abbreviations, also with a dot behind them: `Afl`, `Ar`, `B/`, `Br`, `Bs`, `Bs.D`, `Bs.S`, `CF`, `CFP`, `CFPF`, `Cf`, `Cg`, `DA`, `DT`, `Db`, `Dhs`, `Dkr`, `EURO`, `EUROS`, `Euro`, `Euros`, `F CFA`, `FBu`, `FC`, `FCFA`, `FCFP`, `FG`, `Fdj`, `Fr`, `Ft`, `Gs`, `Ikr`, `Kc`, `KSh`, `Kr`, `Ksh`, `Kz`, `Kč`, `LS`, `MK`, `MTn`, `NIS`, `NT`, `NTD`, `Nfk`, `Nkr`, `Php`, `RF`, `RM`, `RMB`, `Rf`, `Rp`, `Rs`, `S/`, `SFr`, `SR`, `TL`, `TSh`, `Tk`, `UM`, `USh`, `VNĐ`, `VT`, `ZiG`, `euro`, `euros`, `kr`, `lei`, `zl`, `zł`, `đ`, `грн`, `ден`, `руб`, `сом`, `ЛСЛ`, `ТМТ` and `щ.д`; the space in `F CFA` is any of LEDGER-689.1's that may stand in a number
 - two Arabic letters (U+0621 to U+064A) with a dot behind the first, and with or without one behind the second (`د.إ.`)
-- `元` unless `大` follows it, `圓`, `圆`, and `幣` and `币` unless `安` follows them, each, behind a number, also with one or two Chinese characters (U+4E00 to U+9FFF) right before it that belong to it (`1,200日圓`, `500 新臺幣`), but in front of a number with nothing behind it (`元旦 2026` is a date): 元大 is a bank and 幣安 an exchange, whose names can stand right behind a sign-in code
+- `元` unless `大` follows it, `圓`, `圆`, and `幣` and `币` unless `安` follows them: 元大 is a bank and 幣安 an exchange, whose names can stand right behind a sign-in code. Behind a number, one or two Chinese characters (U+4E00 to U+9FFF) right before such a mark belong to it (`1,200日圓`, `500 新臺幣`); in front of a number, none may stand between the two (`元旦 2026` is a date)
 - `円`, `원`, `美金` and `บาท`
 - `D`, `E`, `G`, `K`, `KM`, `L`, `Le`, `P`, `Q` and `R`, also with a dot behind them, but only beside a number that ends with a decimal mark and exactly two digits (`R120.00`)
 
@@ -14788,12 +14788,17 @@ IF the action cannot write the record of a notification with an amount, THEN the
 
 ### Requirement: LEDGER-694.1 What is kept of a payment's notification
 
-WHEN the action gets a notification with an amount, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, the moment at which the action ran, that it came in on iOS, and an ID made for it, a lowercase version 4 UUID. A text that the shortcut left out is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
+WHEN the action gets a notification with an amount, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, the moment at which the action ran, that it came in on iOS, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. A text that the shortcut left out is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
 
 #### Scenario: opened an hour and a half later
 
 - **WHEN** at `2026-11-18T06:32:00.250Z`, with the app closed, the action gets the app "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"; the app is opened at `2026-11-18T08:00:00Z`
 - **THEN** there is one recorded payment with these four texts, the moment `2026-11-18T06:32:00.250Z` and iOS
+
+#### Scenario: where the phone was
+
+- **WHEN** the action gets "$4.50" four times on one phone: in Sydney in summer with the region Australia, in New York in winter with the United States, in Mumbai with India, and on UTC with a region that has no currency; the app is first opened after that, in Los Angeles with the region United States
+- **THEN** the four recorded payments have, in this order, the offsets 660, -300, 330 and 0, and the currencies `AUD`, `USD`, `INR` and none
 
 #### Scenario: the texts as they came
 
@@ -14836,7 +14841,7 @@ The mobile app SHALL change in each of the four texts only this, in this order: 
 
 ### Requirement: LEDGER-696.1 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself and shows nothing. The exception is an import or a move that is replacing the data on the phone: until it has ended, the records wait, also when the user comes back to the app meanwhile (backup's BACKUP-122.1).
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself and shows nothing. The exception is that of backup's BACKUP-122.1: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
 
 #### Scenario: a launch
 
@@ -14889,16 +14894,21 @@ The mobile app SHALL delete a record with an amount only once its payment is sto
 
 ### Requirement: LEDGER-698.1 A record that the app cannot read
 
-IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing.
+IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing. In that form, the offset from UTC (LEDGER-694.1) is a whole number of minutes, less than a day (1,440 minutes) either way, and the region's currency is three letters from `A` to `Z`, in capitals, whether LEDGER-1.1's table has it or not, or the record says that there is none. No time zone is a day from UTC and every ISO 4217 code is such three letters, so what a phone says always has this form, on iOS as on Android: a record with anything else, or that lacks one of the two, is damaged.
 
 #### Scenario: between two others
 
 - **WHEN** four records wait: "$4.50", one of a later version of the app, one whose content breaks off in the middle, and "$12.00"; the app is opened
 - **THEN** there are two recorded payments, "$4.50" and "$12.00", the two other records wait unchanged, and no alert shows
 
+#### Scenario: an offset or a currency that no phone has
+
+- **WHEN** seven records wait: "$4.50", one with an offset of 1,440 minutes, one with 330.5, one without an offset, one with the currency `aud`, one that does not say whether there is a currency, and "$12.00" with an offset of -1,439 and no currency; the app is opened
+- **THEN** there are two recorded payments, "$4.50" and "$12.00", the five other records wait unchanged, and no alert shows
+
 ### Requirement: LEDGER-699.1 Reading the recorded payments
 
-The mobile app SHALL give its other parts the recorded payments newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+The mobile app SHALL give its other parts the recorded payments, each with all that LEDGER-694.1 keeps of it, newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
 
 #### Scenario: three payments
 
