@@ -51,7 +51,12 @@ import {
   titleField,
   watchAlerts,
 } from './ledger-expense-app';
-import { drawnTexts, expensesRoot, listTotal } from './ledger-expense-list-app';
+import {
+  drawnTexts,
+  expensesRoot,
+  linesIn,
+  listTotal,
+} from './ledger-expense-list-app';
 import { chooseGroup, setSplit } from './ledger-group-expense-app';
 import {
   chooseLastMonth,
@@ -587,7 +592,7 @@ describe('the category of the form', () => {
   );
 });
 
-test('[LEDGER-732.1] [LEDGER-731.1] [LEDGER-733.1] holds no title and no store, and searches for none, when the shop’s name can hold the end of a card’s number', async () => {
+test('[LEDGER-732.1] [LEDGER-731.2] [LEDGER-733.1] holds no title and no store, and searches for none, when the shop’s name can hold the end of a card’s number', async () => {
   const row = 'BEAN BAR Card xx1234';
   const text = `Purchase of $4.50 at ${row}`;
   await startWith(phone, [row], [bank(text)]);
@@ -599,6 +604,22 @@ test('[LEDGER-732.1] [LEDGER-731.1] [LEDGER-733.1] holds no title and no store, 
   await openStoreSheet();
   expect(storeSearchField()!.props.value).toBe('');
   await cancelStoreSheet();
+});
+
+test('[LEDGER-732.1] [LEDGER-731.2] [LEDGER-710.2] [LEDGER-722.2] holds the shop alone, as its row does, when a card stands behind it', async () => {
+  const text = 'You spent $4.50 at Bean Bar using Visa ending in 1234';
+  await startWith(phone, ['Bean Bar'], [bank(text)]);
+  expect(linesIn(row('Bean Bar'))).toEqual([
+    'Bean Bar',
+    '$4.50',
+    'Uncategorized',
+    'Pending',
+  ]);
+
+  await openFrom('Bean Bar');
+
+  expect(formHolds()).toEqual(BEAN_BAR);
+  expect(notificationLines()).toEqual([text]);
 });
 
 test('[SYNC-576.2] [LEDGER-733.1] has the map searched for the shop, and only once the user chooses Search Stores', async () => {

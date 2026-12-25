@@ -36,7 +36,7 @@ const bank = (body: string, title: string | null = null): Texts => ({
 });
 const pay = (body: string): Texts => ({ app: 'Example Pay', body });
 
-test('[LEDGER-731.1] is the shop that the notification says is one', () => {
+test('[LEDGER-731.2] is the shop that the notification says is one', () => {
   expect(
     shopsOf({
       app: 'Wallet',
@@ -50,7 +50,7 @@ test('[LEDGER-731.1] is the shop that the notification says is one', () => {
   ).toEqual(['Green Grocer']);
 });
 
-test('[LEDGER-731.1] is none for a title that only happens to be there', () => {
+test('[LEDGER-731.2] is none for a title that only happens to be there', () => {
   const read = [
     bank('You spent $4.50 today'),
     bank('您的卡片於 12/21 在阿明麵店消費新臺幣1,200元'),
@@ -67,7 +67,7 @@ test('[LEDGER-731.1] is none for a title that only happens to be there', () => {
   ]);
 });
 
-test('[LEDGER-731.1] is what any of a payment’s notifications says', () => {
+test('[LEDGER-731.2] is what any of a payment’s notifications says', () => {
   expect(
     shopsOf(pay('You spent $4.50 today'), bank('You spent $4.50 at Bean Bar')),
   ).toEqual(['Bean Bar']);
@@ -76,7 +76,7 @@ test('[LEDGER-731.1] is what any of a payment’s notifications says', () => {
   ).toEqual([null]);
 });
 
-test('[LEDGER-731.1] is told without the amount, but not when two shops are named', () => {
+test('[LEDGER-731.2] is told without the amount, but not when two shops are named', () => {
   expect(shopsOf(bank('You spent $4.50 and earned $0.45 at Bean Bar'))).toEqual(
     ['Bean Bar'],
   );
@@ -85,24 +85,28 @@ test('[LEDGER-731.1] is told without the amount, but not when two shops are name
   ).toEqual([null]);
 });
 
-describe('a title that can hold the end of a card’s number, or a balance', () => {
+describe('a title that can hold the end of a card’s number, a balance or a card', () => {
   test.each([
-    'Bean Bar using Visa ending in 1234',
-    'Bean Bar on Visa 1234',
-    'Bean Bar ending in 1234',
+    'Bean Bar using Everyday Visa 1234',
+    'Bean Bar (ending in 1234)',
     'Bean Bar from Everyday Account 1234',
+    'Bean Bar from Savings 1234',
     'Bean Bar (Visa 1234)',
-    'Bean Bar with Visa ••1234',
+    'Bean Bar with Everyday Card ••1234',
     'BEAN BAR Card xx1234',
     'BEAN BAR ••1234',
     'BEAN BAR * 1234',
+    'BEAN BAR …1234',
+    'BEAN BAR … 1234',
+    'BEAN BAR ..1234',
+    'BEAN BAR (...1234)',
     'BEAN BAR XX 1234',
     'BEAN BAR *12',
     'BEAN BAR Avl Bal $204.33',
     'BEAN BAR Balance JPY 900',
     'Bean Bar leaving 204.33 in Everyday Account',
     'Card House 12',
-  ])('[LEDGER-731.1] is no shop behind "at": %s', (title) => {
+  ])('[LEDGER-731.2] is no shop behind "at": %s', (title) => {
     expect(paymentsOf(bank(`You spent $4.50 at ${title}`))).toMatchObject([
       { title, shop: null },
     ]);
@@ -113,13 +117,40 @@ describe('a title that can hold the end of a card’s number, or a balance', () 
     ['Bean Bar leaving $1,204.33', 'Bean Bar leaving $1'],
     ['Bean Bar leaving 1,204.33 in Everyday Account', 'Bean Bar leaving 1'],
   ])(
-    '[LEDGER-731.1] is no shop when it ends inside a number: %s',
+    '[LEDGER-731.2] is no shop when it ends inside a number: %s',
     (text, title) => {
       expect(paymentsOf(bank(`You spent $4.50 at ${text}`))).toMatchObject([
         { title, shop: null },
       ]);
     },
   );
+
+  test.each([
+    [
+      'Bean Bar from Everyday Account ending in 1234',
+      'Bean Bar from Everyday Account',
+    ],
+    ['Bean Bar with Maestro ending in 1234', 'Bean Bar with Maestro'],
+    ['BEAN BAR Everyday Card ending 1234', 'BEAN BAR Everyday Card'],
+    ['BEAN BAR EVERYDAY CARD ENDING IN 1234', 'BEAN BAR EVERYDAY CARD'],
+  ])(
+    '[LEDGER-731.2] is no shop when it ends before the end of a number: %s',
+    (text, title) => {
+      expect(paymentsOf(bank(`You spent $4.50 at ${text}`))).toMatchObject([
+        { title, shop: null },
+      ]);
+    },
+  );
+
+  test.each([
+    'Bean Bar using Visa ending in 1234',
+    'Bean Bar with Visa ending in 1234',
+    'Bean Bar on Visa 1234',
+    'Bean Bar on card ending 1234',
+    'Bean Bar from Account 1234',
+  ])('[LEDGER-731.2] is the shop once the card is cut off: %s', (text) => {
+    expect(shopsOf(bank(`You spent $4.50 at ${text}`))).toEqual(['Bean Bar']);
+  });
 
   test.each([
     'card',
@@ -132,6 +163,7 @@ describe('a title that can hold the end of a card’s number, or a balance', () 
     'credit',
     'account',
     'accounts',
+    'Savings',
     'Acct',
     'A/C',
     'ending',
@@ -139,7 +171,7 @@ describe('a title that can hold the end of a card’s number, or a balance', () 
     'avail',
     'Avl',
     'bal',
-  ])('[LEDGER-731.1] is no shop with a digit behind the word %s', (word) => {
+  ])('[LEDGER-731.2] is no shop with a digit behind the word %s', (word) => {
     const title = `BEAN BAR ${word} no 1234`;
 
     expect(shopsOf(bank(`You spent $4.50 at ${title}`))).toEqual([null]);
@@ -152,7 +184,9 @@ describe('a title that can hold the end of a card’s number, or a balance', () 
     'Card ending 1234',
     'Everyday Card ••1234',
     'Everyday Card *1234',
-  ])('[LEDGER-731.1] is no shop as the subtitle %s', (subtitle) => {
+    'Everyday …1234',
+    'Everyday ... 1234',
+  ])('[LEDGER-731.2] is no shop as the subtitle %s', (subtitle) => {
     expect(paymentsOf({ subtitle, body: '$4.50' })).toMatchObject([
       { title: subtitle, shop: null },
     ]);
@@ -168,12 +202,16 @@ describe('a title that can hold the end of a card’s number, or a balance', () 
     'ELM MAXX1234',
     'ELM ORDERS US*2K4AB1',
     'ELM ORDERS *12345',
+    'ELM NO.1234',
+    'ELM …12345',
     'PAY *BEAN BAR',
     'PAY *7 STARS',
     '1234 Card House',
     'Card House',
+    'Visa Cafe',
+    'The Credit Union Bar',
     'Pier 9',
-  ])('[LEDGER-731.1] is not what a shop’s own name is: %s', (name) => {
+  ])('[LEDGER-731.2] is not what a shop’s own name is: %s', (name) => {
     expect(shopsOf(bank(`You spent $4.50 at ${name}`))).toEqual([name]);
     expect(shopsOf({ subtitle: `${name}, Newtown`, body: '$4.50' })).toEqual([
       name,

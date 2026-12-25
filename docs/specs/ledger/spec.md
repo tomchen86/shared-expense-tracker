@@ -15217,7 +15217,7 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 - **WHEN** the app is "Example Bank", the title "Card purchase" and the subtitle "Bean Bar, Newtown", and the body is "$4.50 paid"; or the subtitle is empty and the body "$4.50"
 - **THEN** neither is read this way: the titles are "$4.50 paid" and "Card purchase" (LEDGER-712.1)
 
-### Requirement: LEDGER-710.1 The shop behind "at"
+### Requirement: LEDGER-710.2 The shop behind "at"
 
 WHEN the word "at" stands between spaces or line breaks behind an amount (LEDGER-705.1), in the same sentence and with no other amount between, the domain package SHALL take what follows it as the name of the shop. An "at" is passed over when one of these stands behind it:
 
@@ -15227,7 +15227,8 @@ WHEN the word "at" stands between spaces or line breaks behind an amount (LEDGER
 The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". A dot of an amount's mark does not end it, nor does that of "a.m." or "p.m." right before an "at", nor one behind "St", "Dr", "Mr" or "Mrs" right after the "at". The shop's name ends before the first of these:
 
 - a line break, a `,` or a `;`, or the end of the sentence
-- one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", a digit or the name of a day or a month behind it
+- one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", a digit or the name of a day or a month behind it
+- the words "ending in" with a digit behind them
 
 All these words count in capitals or not. The names of days and months are the English ones or their first three letters, as whole words.
 
@@ -15235,6 +15236,16 @@ All these words count in capitals or not. The names of days and months are the E
 
 - **WHEN** the bodies are "You spent $18.40 at Bean Bar using your Everyday Card.", "$64.35 was spent at GREEN GROCER 1234 SYDNEY on card ending 1234.", "Purchase of USD 12.00 at Toys on Wheels on 12 Dec", "PAID $4.50 AT BEAN BAR", "$4.50 at shop.example, thank you", "PURCHASE OF $24.00 AT MAPLE BAKERY ON CARD ENDING 4321", "$4.50 at Cafe on Sunset" and "$4.50 at St. Mary's Cafe. Thank you"
 - **THEN** the titles are "Bean Bar", "GREEN GROCER 1234 SYDNEY", "Toys on Wheels", "BEAN BAR", "shop.example", "MAPLE BAKERY", "Cafe on Sunset" and "St. Mary's Cafe"
+
+#### Scenario: a card or an account behind the shop
+
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar using Visa ending in 1234", "Bean Bar with Visa ending in 1234", "BEAN BAR ON EFTPOS 1234", "Bean Bar from credit card 1234" or "Bean Bar ending in 1234"
+- **THEN** the title is "Bean Bar" or "BEAN BAR"
+
+#### Scenario: one of these words, but not right behind
+
+- **WHEN** the body is "You spent $4.50 at " and then "Visa Cafe", "The Credit Union Bar", "Happy Ending in Newtown", "Bean Bar from Everyday Account 1234" or "Bean Bar from Everyday Account ending in 1234"
+- **THEN** the title is all of that, but "Bean Bar from Everyday Account" in the last one
 
 #### Scenario: a time or a date
 
@@ -15261,7 +15272,7 @@ All these words count in capitals or not. The names of days and months are the E
 The domain package SHALL take as the amounts that a notification's payment may be:
 
 - the body's, when it is in Wallet's form (LEDGER-709.1)
-- else those with a shop behind "at" (LEDGER-710.1) and no other, different amount in the same sentence, when there are any in the body, the subtitle or the title
+- else those with a shop behind "at" (LEDGER-710.2) and no other, different amount in the same sentence, when there are any in the body, the subtitle or the title
 - else all those in these three texts
 
 An amount that no expense can hold (LEDGER-707.1) is not among them, and equal ones in the same currency are one. When exactly one is left, it is the payment's amount. When several are, the payment has no amount, only those that it may be: no amount is shown rather than a wrong one.
@@ -15310,7 +15321,7 @@ An amount that no expense can hold (LEDGER-707.1) is not among them, and equal o
 
 WHEN a notification is not in Wallet's form (LEDGER-709.1), the domain package SHALL take as the payment's title the first of these that there is:
 
-- the shop behind "at" (LEDGER-710.1): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
+- the shop behind "at" (LEDGER-710.2): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
 - the first of the body, the subtitle and the title that holds a letter or a digit besides the numbers of its amounts and what belongs to their marks
 - the app's name
 
@@ -15468,7 +15479,7 @@ The domain package SHALL take a payment's title from one of its notifications: t
 
 ### Requirement: LEDGER-716.2 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15548,7 +15559,7 @@ Of payments that arrived at the same moment, the one whose first notification ha
 
 ### Requirement: LEDGER-718.2 A pending payment stays however old it is
 
-The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1), also one that has left the phone with its group (LEDGER-740.1), or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
+The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
 
 #### Scenario: two years later
 
@@ -15878,16 +15889,17 @@ In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone 
 - **WHEN** "Example Bank" says "You spent $4.50 today", and 5 minutes later Wallet's "$4.50" arrives, with the subtitle "Bean Bar" (LEDGER-714.1); and `/expenses/new?payment=` followed by the ID of the first of them, or of the second, is opened
 - **THEN** both times New Expense opens with the title "Bean Bar" and the amount "4.50"
 
-### Requirement: LEDGER-731.1 The shop of a payment
+### Requirement: LEDGER-731.2 The shop of a payment
 
-The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.1 or LEDGER-710.1. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
+The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.1 or LEDGER-710.2. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
 
-An expense shows its shop to the whole group, so a title that can hold the end of a card's number, or a balance, is no shop either; it stays the payment's title. That is a title in which
+An expense shows its shop to the whole group, so a title that can hold the end of a card's number, a balance, or the card or the account whose number is cut off, is no shop either; it stays the payment's title. That is a title in which
 
-- a digit stands anywhere behind one of the words "card", "cards", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", "accounts", "acct", "a/c", "ending", "available", "avail", "avl" and "bal", as a whole word, in capitals or not;
-- two to four digits end a word right behind a `•`, a `*`, or two or more `x` that no letter or digit stands before, in capitals or not, also with a space between;
-- there is an amount (LEDGER-705.1) or a number with two decimals; or
-- the last character is a digit, and in the notification a `,` and another digit follow it: the title ends inside a number.
+- a digit stands anywhere behind one of the words "card", "cards", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", "accounts", "savings", "acct", "a/c", "ending", "available", "avail", "avl" and "bal", as a whole word, in capitals or not;
+- two to four digits end a word right behind a `•`, a `*`, a `…`, two or more `.`, or two or more `x` that no letter or digit stands before, in capitals or not, also with a space between;
+- there is an amount (LEDGER-705.1) or a number with two decimals;
+- the last character is a digit, and in the notification a `,` and another digit follow it: the title ends inside a number; or
+- the last word stands right before the "ending" or the "ending in" that ended the name (LEDGER-710.2): it belongs to the card or the account.
 
 #### Scenario: a shop
 
@@ -15911,12 +15923,17 @@ An expense shows its shop to the whole group, so a title that can hold the end o
 
 #### Scenario: the end of a card's number, or a balance
 
-- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar using Visa ending in 1234", "Bean Bar from Everyday Account 1234", "BEAN BAR Card xx1234", "BEAN BAR ••1234", "BEAN BAR Avl Bal $204.33", "BEAN BAR Balance JPY 900", "Bean Bar leaving 204.33 in Everyday Account" or "Bean Bar leaving 1,204.33 in Everyday Account"; or it is "$4.50", with the subtitle "Card ending 1234" or "Everyday Card ••1234"
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar from Everyday Account 1234", "Bean Bar from Savings 1234", "BEAN BAR Card xx1234", "BEAN BAR ••1234", "BEAN BAR …1234", "BEAN BAR ...1234", "BEAN BAR Avl Bal $204.33", "BEAN BAR Balance JPY 900", "Bean Bar leaving 204.33 in Everyday Account" or "Bean Bar leaving 1,204.33 in Everyday Account"; or it is "$4.50", with the subtitle "Card ending 1234" or "Everyday Card ••1234"
 - **THEN** there is no shop each time; the title is still what stands behind "at", in the last body "Bean Bar leaving 1", or the subtitle
+
+#### Scenario: a card or an account whose number is cut off
+
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar from Everyday Account ending in 1234" or "BEAN BAR Everyday Card ending 1234"; or it is "You spent $4.50 at Bean Bar with Visa ending in 1234"
+- **THEN** there is no shop, although the titles are "Bean Bar from Everyday Account" and "BEAN BAR Everyday Card"; or the shop is "Bean Bar"
 
 #### Scenario: a shop with a number
 
-- **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "PAY *BEAN BAR" or "Card House"
+- **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "ELM NO.1234", "PAY *BEAN BAR", "Visa Cafe", "The Credit Union Bar" or "Card House"
 - **THEN** that is the shop; but with "Card House 12" there is none
 
 ### Requirement: LEDGER-732.1 What New Expense holds when it is opened from a payment
@@ -15926,7 +15943,7 @@ WHEN New Expense is opened from a payment (LEDGER-730.1), the mobile app SHALL f
 - the amount: the payment's, written as LEDGER-5.2 says. When the payment has none, the field is empty, also when it may be one of several (LEDGER-711.1).
 - the form's currency: that of the payment's amount; when it has none, the one that all the amounts that it may be share; and when they share none, that of LEDGER-15.2.
 - the date: the payment's day (LEDGER-716.2), or today when on this phone that day is still to come, as after a flight west (LEDGER-18.1).
-- the title: the name to show (CATEGORIES-85.1) for the payment's shop (LEDGER-731.1).
+- the title: the name to show (CATEGORIES-85.1) for the payment's shop (LEDGER-731.2).
 - the store: the recent store that LEDGER-661.1 would fill in for a receipt with this shop's name and no address, with its address, short address and location; when that is none, a store with only the name to show.
 
 When the payment tells of no shop, the title is empty and the form has no store, whatever its row says: a bank's text can hold a balance or the end of a card's number, and an expense shows its title to the whole group.
@@ -15956,6 +15973,11 @@ When the payment tells of no shop, the title is empty and the form has no store,
 - **WHEN** the row of a payment that says "Purchase of $4.50 at BEAN BAR Card xx1234" is tapped, and "Search Stores…" is chosen in the Store menu
 - **THEN** the title is empty, the Store row "Store, None" and the amount "4.50", and below "NOTIFICATION" is the whole text (LEDGER-749.1); and the field in the Store sheet is empty (LEDGER-733.1)
 
+#### Scenario: a card behind the shop
+
+- **WHEN** a payment says "You spent $4.50 at Bean Bar using Visa ending in 1234", and its row, "Bean Bar", is tapped
+- **THEN** the title is "Bean Bar", and the Store row "Store, Bean Bar"
+
 #### Scenario: a store used before
 
 - **WHEN** the only expense with a store is at the deli on Mill Rd (LEDGER-660.1), and the row of a payment that says "You spent $4.50 at HARBOUR DELI" is tapped; and Add is tapped
@@ -15978,7 +16000,7 @@ When the payment tells of no shop, the title is empty and the form has no store,
 
 ### Requirement: LEDGER-733.1 The category of New Expense opened from a payment
 
-WHEN New Expense is opened from a payment, the mobile app SHALL open it with the category that the payment's row shows (LEDGER-724.1, LEDGER-725.1). That is the category the form had when it was opened (LEDGER-245.2). The payment's shop (LEDGER-731.1) counts as the store that a scan read, until a scan reads something on this form (LEDGER-660.1): LEDGER-663.1 and LEDGER-664.1 go by it. The screen reader is not asked to read anything about the category as the form opens (LEDGER-247.1, LEDGER-665.1).
+WHEN New Expense is opened from a payment, the mobile app SHALL open it with the category that the payment's row shows (LEDGER-724.1, LEDGER-725.1). That is the category the form had when it was opened (LEDGER-245.2). The payment's shop (LEDGER-731.2) counts as the store that a scan read, until a scan reads something on this form (LEDGER-660.1): LEDGER-663.1 and LEDGER-664.1 go by it. The screen reader is not asked to read anything about the category as the form opens (LEDGER-247.1, LEDGER-665.1).
 
 #### Scenario: the category of the last expense there
 

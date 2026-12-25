@@ -587,7 +587,7 @@ describe('the shop behind “at”', () => {
       ),
     ).toEqual(expected);
 
-  test('[LEDGER-710.1] ends where the sentence goes on about something else', () => {
+  test('[LEDGER-710.2] ends where the sentence goes on about something else', () => {
     expectTitles({
       'You spent $18.40 at Bean Bar using your Everyday Card.': 'Bean Bar',
       '$64.35 was spent at GREEN GROCER 1234 SYDNEY on card ending 1234.':
@@ -603,7 +603,52 @@ describe('the shop behind “at”', () => {
     });
   });
 
-  test('[LEDGER-710.1] may start with a short word that has a dot', () => {
+  test.each(['on', 'with', 'using', 'from', 'via', 'ending'])(
+    '[LEDGER-710.2] ends before “%s” with a card or an account behind it',
+    (word) => {
+      const kinds = 'Visa Mastercard Amex EFTPOS debit credit account'.split(
+        ' ',
+      );
+      expectTitles(
+        Object.fromEntries(
+          kinds.flatMap((kind) => [
+            [`You spent $4.50 at Bean Bar ${word} ${kind} 1234`, 'Bean Bar'],
+            [`You spent $4.50 at Bean Bar ${word} ${kind}.`, 'Bean Bar'],
+            [
+              `SPENT $4.50 AT BEAN BAR ${word} ${kind} 1234`.toUpperCase(),
+              'BEAN BAR',
+            ],
+          ]),
+        ),
+      );
+    },
+  );
+
+  test('[LEDGER-710.2] ends before “ending in” with a digit behind it', () => {
+    expectTitles({
+      'You spent $4.50 at Bean Bar using Visa ending in 1234': 'Bean Bar',
+      'You spent $4.50 at Bean Bar with Visa ending in 1234.': 'Bean Bar',
+      'You spent $4.50 at Bean Bar ending in 1234': 'Bean Bar',
+      'SPENT $4.50 AT BEAN BAR ENDING IN 1234': 'BEAN BAR',
+      'You spent $4.50 at Bean Bar from Everyday Account ending in 1234':
+        'Bean Bar from Everyday Account',
+      'You spent $4.50 at Happy Ending in Newtown': 'Happy Ending in Newtown',
+    });
+  });
+
+  test.each([
+    'Visa Cafe',
+    'The Visa Cafe',
+    'The Credit Union Bar',
+    'THE CREDIT UNION BAR',
+    'Debit & Credit',
+    'Bean Bar on Visalia St',
+    'Bean Bar from Everyday Account 1234',
+  ])('[LEDGER-710.2] is whole: %s', (name) => {
+    expect(titleOf(bank(`You spent $4.50 at ${name}`))).toBe(name);
+  });
+
+  test('[LEDGER-710.2] may start with a short word that has a dot', () => {
     expectTitles({
       "$4.50 at St. Mary's Cafe. Thank you": "St. Mary's Cafe",
       '$4.50 at Dr. Patel Pharmacy on 12 Dec': 'Dr. Patel Pharmacy',
@@ -612,7 +657,7 @@ describe('the shop behind “at”', () => {
     });
   });
 
-  test('[LEDGER-710.1] is not a time', () => {
+  test('[LEDGER-710.2] is not a time', () => {
     expectTitles({
       '$4.50 at 10:30 at Bean Bar': 'Bean Bar',
       '$4.50 at 6:32pm': '$4.50 at 6:32pm',
@@ -627,7 +672,7 @@ describe('the shop behind “at”', () => {
     });
   });
 
-  test('[LEDGER-710.1] is not a date, but may start like one', () => {
+  test('[LEDGER-710.2] is not a date, but may start like one', () => {
     expectTitles({
       '$4.50 at 21 Dec at Bean Bar': 'Bean Bar',
       '$4.50 at 21 Dec': '$4.50 at 21 Dec',
@@ -641,12 +686,12 @@ describe('the shop behind “at”', () => {
     });
   });
 
-  test('[LEDGER-710.1] is in the sentence of the amount', () => {
+  test('[LEDGER-710.2] is in the sentence of the amount', () => {
     const body = 'Your $4.50 payment is on its way. Find us at Bean Bar';
     expect(titleOf(bank(body))).toBe(body);
   });
 
-  test('[LEDGER-710.1] may start a line of its own', () => {
+  test('[LEDGER-710.2] may start a line of its own', () => {
     expect(titleOf(bank('You paid\n$4.50\nat Bean Bar'))).toBe('Bean Bar');
   });
 });
