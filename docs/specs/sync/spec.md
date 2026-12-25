@@ -1914,7 +1914,7 @@ WHEN the user saves changes to a shared ledger's expense (LEDGER-56.8, LEDGER-60
 
 ### Requirement: SYNC-24.1 Moving to the trash and restoring are written as changes to "whether it is in the trash"
 
-WHEN the user moves a shared ledger's expense to the trash (LEDGER-71.3), or restores it from the trash by tapping Undo or Restore on Deleted Expenses (LEDGER-75.5, LEDGER-243.1), the mobile app SHALL write an event that changes only "whether it is in the trash", carrying the version it is based on: "yes" for moving it to the trash, "no" for restoring it.
+WHEN the user moves a shared ledger's expense to the trash (LEDGER-71.4), or restores it from the trash by tapping Undo or Restore on Deleted Expenses (LEDGER-75.5, LEDGER-243.1), the mobile app SHALL write an event that changes only "whether it is in the trash", carrying the version it is based on: "yes" for moving it to the trash, "no" for restoring it.
 
 #### Scenario: deleting, then Undo
 
