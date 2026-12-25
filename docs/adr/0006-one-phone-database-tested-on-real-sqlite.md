@@ -1,7 +1,7 @@
 # ADR-0006: One phone database, tested on real SQLite
 
 - Date: 2026-10-23
-- Status: Accepted; parts are superseded by ADR-0076, ADR-0083 and ADR-0097
+- Status: Accepted; parts are superseded by ADR-0076, ADR-0083, ADR-0097 and ADR-0098
 
 ## Context
 

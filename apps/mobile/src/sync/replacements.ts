@@ -39,10 +39,10 @@ export function countTransfer(database: Database, what: keyof Transfers) {
 const waiting = new WeakMap<Database, (() => void)[]>();
 
 /**
- * Called before the local data is replaced, by an import or by a transfer: never by both
- * at a time (SHARING-358.2). What `onceLoaded` is given from then on waits for the
- * function this returns, which is called once the app has started again on the new data,
- * or once nothing was replaced.
+ * Called when the user agrees that the local data is replaced, by an import or by a
+ * transfer: never by both at a time (SHARING-358.2). What `onceLoaded` is given from then on
+ * waits for the function this returns, which is called once the app has started again on the
+ * new data, or once nothing was replaced.
  */
 export function holdUntilLoaded(database: Database): () => void {
   const shows: (() => void)[] = [];
@@ -52,6 +52,9 @@ export function holdUntilLoaded(database: Database): () => void {
     for (const show of shows) onceLoaded(database, show);
   };
 }
+
+/** Whether the local data is being replaced: from `holdUntilLoaded` to the end of that. */
+export const isBeingReplaced = (database: Database) => waiting.has(database);
 
 /**
  * Runs `show`, which shows an alert, once the app is as it is after loading and the user is

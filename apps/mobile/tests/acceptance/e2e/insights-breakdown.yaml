@@ -8,7 +8,7 @@ tags:
     env:
       SEED: '{"expenses":[{"title":"Tea","amount":"4.00"},{"title":"Rent","amount":"20.00"}]}'
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '10'
 - runFlow: common/done-after-typing.yaml

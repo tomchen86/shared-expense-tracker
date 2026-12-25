@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that a shortcut hands it (ledger's LEDGER-685.1), on or off; it belongs to this phone, as the shortcut does, and is not in the local data (ADR-0098). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
@@ -1828,12 +1828,12 @@ WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and 
 #### Scenario: after the first launch
 
 - **WHEN** Settings is opened after the first launch, where the phone region's currency is USD, or `XAU`, or the phone reports none
-- **THEN** between "Quarter" and "DATA" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded."
+- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "DATA", or SHELL-120.1's section where the phone has it
 
 #### Scenario: a phone where nothing can be scanned
 
 - **WHEN** Settings is opened on a phone with Android 8.1, on one that has not answered yet, or where the phone region's currency is JPY or KWD
-- **THEN** after "Quarter" comes "DATA"
+- **THEN** after "Quarter" comes "DATA", or SHELL-120.1's section where the phone has it
 
 ### Requirement: SHELL-111.1 Turning the scan setting on or off
 
@@ -1876,3 +1876,181 @@ WHEN the user turns "Scan Receipts" on, the mobile app SHALL ask for the documen
 
 - **WHEN** "Scan Receipts" is then turned off, on the same phone
 - **THEN** the system is not asked again
+
+### Requirement: SHELL-120.1 The row for recording payments
+
+WHERE the phone has said that it has the action that records payments (ledger's LEDGER-685.1), and the build names a shortcut for each interface language, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on Android, on an iPhone before iOS 27, until the phone has answered, and in a build that names no shortcuts.
+
+#### Scenario: an iPhone with iOS 27
+
+- **WHEN** Settings is opened after the first launch on an iPhone with iOS 27, where receipts can be scanned and the phone region's currency is USD, in English and in Traditional Chinese
+- **THEN** right before "DATA", after the text below "Scan Receipts", comes "Record Payments Automatically" with "Off" on its right; and right before "資料" comes "自動記帳" with "關閉" on its right
+
+#### Scenario: where receipts cannot be scanned
+
+- **WHEN** Settings is opened on that iPhone, and the phone region's currency is JPY
+- **THEN** between "Quarter" and "DATA" is only the row "Record Payments Automatically", with "Off"
+
+#### Scenario: opening it
+
+- **WHEN** "Record Payments Automatically, Off" is tapped
+- **THEN** the Settings tab pushes a screen titled "Record Payments Automatically"; going back returns to the Settings root screen
+
+#### Scenario: a phone or a build without it
+
+- **WHEN** Settings is opened on an Android phone, on an iPhone with iOS 26.5, on one with iOS 27 that has not answered yet, or in a build that names no shortcuts
+- **THEN** Settings has no "Record Payments Automatically"
+
+### Requirement: SHELL-121.1 The recording switch
+
+The mobile app SHALL show at the top of the recording screen the switch "Record Payments Automatically" ("自動記帳"), which is the recording switch and off at first, and below it "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone." ("收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。").
+
+#### Scenario: after the first launch
+
+- **WHEN** the recording screen is opened after the first launch, in English and in Traditional Chinese
+- **THEN** it has the switch "Record Payments Automatically", off, and "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone."; and the switch "自動記帳", off, and "收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。"
+
+### Requirement: SHELL-122.1 What the recording screen shows below the switch
+
+WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.1's text what fits the recording switch as it is then:
+
+- Never turned on on this phone: nothing.
+- On: three steps in this order, each a button with a text below it. They are the same each time: the app does not keep which of them the user has done.
+  1. "1. Get the Shortcut" ("1. 取得捷徑"), with "In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”." ("在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。")
+  2. "2. Run It Once" ("2. 執行一次"), with "Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”." ("等幾秒鐘。如果螢幕上方出現詢問，請點一下「允許」。")
+  3. "Add Your Bank's App" ("加入銀行 App"), with "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app." ("「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。")
+- Turned off after it was on: "Payments that were recorded before are hidden, not deleted." ("之前記下的付款只是隱藏，沒有刪除。"), and below it, as a text of its own, "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”." ("如果加入過捷徑，它還在「捷徑」App 中，但不會記錄任何付款。如要刪除，請在那裡長按它，再點一下「刪除」。")
+
+#### Scenario: never turned on
+
+- **WHEN** the recording screen is opened on a phone where the switch was never turned on
+- **THEN** below "The notification itself is not shared with anyone." is nothing
+
+#### Scenario: turned on
+
+- **WHEN** the switch is turned on there
+- **THEN** below it are, in this order, "1. Get the Shortcut", "2. Run It Once" and "Add Your Bank's App", each a button with its text below it, and nothing says how to delete a shortcut
+
+#### Scenario: turned off again
+
+- **WHEN** the switch is then turned off, and the app is relaunched
+- **THEN** below "The notification itself is not shared with anyone." are only "Payments that were recorded before are hidden, not deleted." and, below it, "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.", before the relaunch and after it
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the interface is in Traditional Chinese, and the switch is on
+- **THEN** the buttons are "1. 取得捷徑", "2. 執行一次" and "加入銀行 App", each with its text in Traditional Chinese below it
+
+### Requirement: SHELL-123.1 Turning the recording switch
+
+WHEN the user turns the recording switch, the mobile app SHALL apply it at once and keep it on this phone, in the one place where the action looks too (ledger's LEDGER-700.1), so that a relaunch keeps it. It opens nothing by itself, neither a step nor Shortcuts.
+
+#### Scenario: on, and off again
+
+- **WHEN** the switch is turned on, the user goes back to Settings, and the app is relaunched; and the same with the switch turned off
+- **THEN** the row on Settings has "On" on its right before the relaunch and after it, and the action finds the switch on; and it has "Off", and the action finds it off; Shortcuts was not opened
+
+### Requirement: SHELL-124.1 Shows an alert when the recording switch cannot be saved
+
+IF the recording switch cannot be saved, THEN the mobile app SHALL show SHELL-33.1's alert, leave the switch and what is below it as they were before, and let the user turn it again.
+
+#### Scenario: turning it on fails
+
+- **WHEN** the switch was never turned on, and is turned on while the phone cannot save it; and then the phone can, and it is turned on again
+- **THEN** "Unable to Save Settings" shows once with "Your settings could not be saved. Please try again.", the switch is off, there is no "1. Get the Shortcut", and the row on Settings has "Off"; and then the switch is on, with the steps, and no other alert
+
+#### Scenario: turning it off fails
+
+- **WHEN** the switch is on, and is turned off while the phone cannot save it
+- **THEN** the same alert shows, and the switch is on, with the steps
+
+### Requirement: SHELL-125.1 What the steps open
+
+WHEN the user taps a step on the recording screen, the mobile app SHALL open it in the Shortcuts app, for the shortcut that the build names for the interface language:
+
+- "1. Get the Shortcut": the shortcut's iCloud link, with which the user adds it.
+- "2. Run It Once": `shortcuts://x-callback-url/run-shortcut`, which runs the shortcut that has the name in `name`. `x-success`, `x-cancel` and `x-error` each have a link on the app's own scheme, with which Shortcuts opens the app again after the run.
+- "Add Your Bank's App": `shortcuts://open-shortcut`, which shows the shortcut that has the name in `name`.
+
+What stands in these links behind an `=` is percent-encoded, a space as `%20`.
+
+#### Scenario: in English
+
+- **WHEN** the build names for English the shortcut "Coffee & Cards" with the link `https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef`, and the three steps are tapped one after the other
+- **THEN** that link is opened; then `shortcuts://x-callback-url/run-shortcut?name=Coffee%20%26%20Cards` with the three links back behind it; then `shortcuts://open-shortcut?name=Coffee%20%26%20Cards`
+
+#### Scenario: in Traditional Chinese
+
+- **WHEN** the build names for Traditional Chinese the shortcut "咖啡 1" with the link `https://www.icloud.com/shortcuts/fedcba9876543210fedcba9876543210`, the interface is in that language, and the three steps are tapped one after the other
+- **THEN** that link is opened, "咖啡 1" is run, and "咖啡 1" is shown
+
+### Requirement: SHELL-126.1 A run that ended well
+
+WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once" was tapped (SHELL-128.1 says until when), the mobile app SHALL show a checkmark on that row, whose accessibility label is then "2. Run It Once, Done" ("2. 執行一次，已完成"), until the recording screen is left (SHELL-128.1) or a later run ends otherwise (SHELL-127.1). The user is on the recording screen as they left it, and nothing of this is kept.
+
+#### Scenario: allowed
+
+- **WHEN** "2. Run It Once" is tapped, the user taps "Allow" in Shortcuts, and Shortcuts opens the app with the link of `x-success` and its `result` behind it
+- **THEN** the recording screen shows, once, with "2. Run It Once, Done" and no alert; after the user goes back to Settings and opens the screen again, the row is "2. Run It Once"
+
+### Requirement: SHELL-127.1 A run that did not end well
+
+IF Shortcuts opens the app with the link of `x-error` or of `x-cancel` after "2. Run It Once" was tapped (SHELL-128.1 says until when), THEN the mobile app SHALL show an alert with the title "Unable to Run Shortcut" ("無法執行捷徑") and the message "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first." ("如果剛才出現詢問，請再執行一次，點一下「允許」。如果沒有，請先取得捷徑。"), and no checkmark, also when an earlier run had left one. Shortcuts itself says nothing to the user in these cases: there is no shortcut of that name, and iOS asked nothing, or the user tapped "Don't Allow" or stopped it. The app cannot tell them apart, and somebody who has the shortcut and adds it again can have each payment recorded twice.
+
+#### Scenario: not added yet
+
+- **WHEN** "2. Run It Once" is tapped without the shortcut having been added, and Shortcuts opens the app with the link of `x-error` and its `errorMessage` behind it
+- **THEN** "Unable to Run Shortcut" shows once with "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first.", over the recording screen, on which the row is "2. Run It Once"
+
+#### Scenario: stopped, and then run again
+
+- **WHEN** "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-cancel`; it is tapped again, and Shortcuts opens the app with the link of `x-success`
+- **THEN** the alert shows after the first; after the second the row is "2. Run It Once, Done", and there is no other alert
+
+#### Scenario: a later run that fails
+
+- **WHEN** the row is "2. Run It Once, Done", it is tapped, and Shortcuts opens the app with the link of `x-error`
+- **THEN** "Unable to Run Shortcut" shows, and the row is "2. Run It Once"
+
+### Requirement: SHELL-128.1 A link back that no run waits for
+
+IF a link of SHELL-125.1 back into the app opens it while no run waits, THEN the mobile app SHALL show neither an alert nor a checkmark and open no screen: the user stays on the screen that was open, or, when the link starts the app, is where a launch opens. Any website or app can open such a link. A run waits from the tap on "2. Run It Once" until the first of these links opens the app, the recording switch is turned off, SHELL-129.1's alert shows or the recording screen is left. The screen is left when the user goes back from it; another tab does not count, and neither does going to another app.
+
+#### Scenario: opened by a website
+
+- **WHEN** nothing was run, and a website opens the link of `x-error`, and then that of `x-success`, while the recording screen is open; and while an expense is being typed in New Expense
+- **THEN** the recording screen shows once, with "2. Run It Once" and no alert; and New Expense is still open with what was typed, and there is no alert
+
+#### Scenario: a second time
+
+- **WHEN** a run was answered with the link of `x-success`, and the link of `x-error` then opens the app
+- **THEN** the row is still "2. Run It Once, Done", and there is no alert
+
+#### Scenario: the screen was left
+
+- **WHEN** "2. Run It Once" is tapped, the user comes back to the app and goes back to Settings, and the link of `x-error` then opens the app
+- **THEN** Settings shows, with no alert, and the recording screen does not open
+
+#### Scenario: turned off meanwhile
+
+- **WHEN** "2. Run It Once" is tapped, the user comes back to the app and turns the switch off, and the link of `x-error` then opens the app
+- **THEN** there is no alert
+
+#### Scenario: another tab meanwhile
+
+- **WHEN** "2. Run It Once" is tapped, the user comes back to the app, selects Expenses and then Settings again, and the link of `x-success` then opens the app
+- **THEN** the row on the recording screen is "2. Run It Once, Done"
+
+#### Scenario: the app was ended meanwhile
+
+- **WHEN** "2. Run It Once" is tapped, the app is ended, and the link of `x-success` or of `x-error` starts it
+- **THEN** the app opens on Expenses, as at any launch, with no alert
+
+### Requirement: SHELL-129.1 Shows an alert when Shortcuts cannot be opened
+
+IF the phone cannot open what a step opens (SHELL-125.1), as with a link that starts with `shortcuts://` when the Shortcuts app was deleted, THEN the mobile app SHALL show an alert with the title "Unable to Open Shortcuts" ("無法打開「捷徑」") and the message "The Shortcuts app may not be on this phone. You can get it from the App Store." ("這部手機可能沒有「捷徑」App。你可以從 App Store 下載。").
+
+#### Scenario: the Shortcuts app was deleted
+
+- **WHEN** the Shortcuts app is not on the phone, and the three steps are tapped one after the other
+- **THEN** the first opens the shortcut's iCloud link in the browser, and no alert shows; after the second and after the third "Unable to Open Shortcuts" shows once with "The Shortcuts app may not be on this phone. You can get it from the App Store."

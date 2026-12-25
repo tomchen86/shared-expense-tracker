@@ -1,7 +1,7 @@
 # ADR-0083: Preferences that belong to one phone are kept in a file beside its database
 
 - Date: 2026-12-22
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0098
 
 ## Context
 

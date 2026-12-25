@@ -3,16 +3,18 @@ import { act } from '@testing-library/react-native';
 import type { RecordedPayment } from '../../src/ledger/recorded-payments';
 import type {
   NotificationRecord,
+  RecordingSwitch,
   WaitingRecord,
 } from '../../src/ledger/recorded-notifications';
 import type { Database, SqlExecutor, SqlValue } from '../../src/storage';
 import { settle } from './shell-appearance-app';
 
 // Stands in for src/ledger/recorded-notifications on the phone the app runs on (ADR-0097): the
-// folder in which the action writes a file for each payment, and the word it gives an app that
-// runs. The action is Swift, which no test runs. A test writes the file that the action would,
-// with the texts as the shortcut handed them over: what the app makes of a text that the action
-// did not cut, or that has no amount, is then the app's own doing.
+// folder in which the action writes a file for each payment, the word it gives an app that runs,
+// and the recording switch, which the action asks first. The action is Swift, which no test runs. A
+// test writes the file that the action would, with the texts as the shortcut handed them over: what
+// the app makes of a text that the action did not cut, or that has no amount, is then the app's own
+// doing.
 //
 // It is no kinder than the phone: an answer holds the files that were there when the app asked,
 // a word that nobody listens for is lost, and files come in no useful order.
@@ -22,6 +24,9 @@ interface Phone {
   listeners: Set<() => void>;
   cannotBeListed: boolean;
   cannotBeDeleted: boolean;
+  /** Null on a phone without the action. */
+  recording: RecordingSwitch | null;
+  switchCannotBeSaved: boolean;
   databaseCannotBeOpened: boolean;
   held: Partial<Record<Step, Promise<void>>>;
   nextStatement: Promise<void> | undefined;
@@ -29,13 +34,15 @@ interface Phone {
 }
 
 /** What the app asks of the phone, one after the other. */
-export type Step = 'listing' | 'deleting';
+export type Step = 'listing' | 'deleting' | 'asking for the switch';
 
 const newPhone = (): Phone => ({
   files: new Map(),
   listeners: new Set(),
   cannotBeListed: false,
   cannotBeDeleted: false,
+  recording: 'on',
+  switchCannotBeSaved: false,
   databaseCannotBeOpened: false,
   held: {},
   nextStatement: undefined,
@@ -44,7 +51,7 @@ const newPhone = (): Phone => ({
 
 let phone = newPhone();
 
-/** Call from beforeEach: a phone on which the action has never run. */
+/** Call from beforeEach: a phone on which the action has never run, with the switch on. */
 export function resetNotifications() {
   phone = newPhone();
   connection = undefined;
@@ -71,6 +78,18 @@ export const notificationFiles = {
       phone.listeners.delete(listener);
     };
   },
+  async readRecordingSwitch() {
+    const { recording } = phone;
+    await phone.held['asking for the switch'];
+    return recording;
+  },
+  async turnRecordingSwitch(on: boolean) {
+    // Saving takes the phone a moment, in which the switch is still as it was.
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+    if (phone.switchCannotBeSaved)
+      throw new Error('The switch cannot be saved');
+    phone.recording = on ? 'on' : 'off';
+  },
 } satisfies typeof import('../../src/ledger/recorded-notifications');
 
 // What the action does
@@ -92,7 +111,8 @@ interface Moment {
 }
 
 /**
- * The action writes a file for a notification with these texts, and has not told the app yet.
+ * The action writes a file for a notification with these texts, and has not told the app yet. The
+ * file is there whatever the switch says: with it off, one from before it was turned.
  * Unless told otherwise the phone is in Sydney in summer then. When the app reads the file it is
  * in Los Angeles, in the United States (jest.config.cjs, ledger-expense-app's `resetPhone`).
  */
@@ -189,6 +209,23 @@ export function hold(step: Step) {
     await act(async () => release());
     await settle();
   };
+}
+
+// The recording switch
+
+/**
+ * The phone's switch, or null for a phone without the action. Only while the app is closed: nobody
+ * but the app turns it, so an app that runs need not ask again.
+ */
+export function recordingSwitchIs(recording: RecordingSwitch | null) {
+  phone.recording = recording;
+}
+
+/** What the action would find. */
+export const recordingSwitch = () => phone.recording;
+
+export function switchCanBeSaved(can: boolean) {
+  phone.switchCannotBeSaved = !can;
 }
 
 // What the app has made of them

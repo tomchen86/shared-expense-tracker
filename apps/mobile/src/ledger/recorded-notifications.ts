@@ -54,13 +54,34 @@ export function onNotificationRecorded(listener: () => void): () => void {
   return () => subscription?.remove();
 }
 
+/** How the recording switch of this phone is (SHELL-121.1). `untouched`: never turned, so off. */
+export type RecordingSwitch = 'untouched' | 'on' | 'off';
+
 /**
- * The app's own module, modules/payment-notifications, which holds the action and the folder of
- * its files. Null where it is not built in: on Android and in Jest. Nothing waits there. The
+ * How the recording switch is, or null on a phone without the action: before iOS 27, on Android and
+ * in Jest. Never rejects: one that cannot be read is `off`, as the action takes it (LEDGER-700.1).
+ */
+export const readRecordingSwitch = async (): Promise<RecordingSwitch | null> =>
+  native ? native.recording() : null;
+
+/**
+ * Turns the recording switch, which nothing but the app does. Once it resolves, the action goes by
+ * it, also after the phone was switched off and on. Rejects when it could not be saved: the switch is
+ * then as it was before.
+ */
+export const turnRecordingSwitch = async (on: boolean): Promise<void> =>
+  native?.setRecording(on);
+
+/**
+ * The app's own module, modules/payment-notifications, which holds the action, the folder of its
+ * files and, in the same folder, the recording switch (ADR-0098). The switch is not among the files
+ * that wait. Null where the module is not built in: on Android and in Jest. Nothing waits there. The
  * acceptance tests stand in for this file (payment-notifications-app).
  */
 const native = requireOptionalNativeModule<{
   list(): Promise<WaitingRecord[]>;
   remove(name: string): Promise<void>;
+  recording(): Promise<RecordingSwitch | null>;
+  setRecording(on: boolean): Promise<void>;
   addListener(event: 'onRecorded', listener: () => void): { remove(): void };
 }>('PaymentNotifications');

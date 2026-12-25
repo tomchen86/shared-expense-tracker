@@ -418,7 +418,7 @@ const NO_FILTER = `'{"categories":[],"ledgers":[],"payers":[],"paidByMe":false,"
  * another whose card is not uploaded yet; the phone has a device identity and two join
  * requests, one waiting for an answer for a group its invite's card named Tokyo, and one for
  * Osaka for which a choice has to be made again; a category has a chosen icon; there is a
- * payment that a notification on Android told of, with every text one can have (LEDGER-694.1);
+ * payment that a notification on Android told of, with every text one can have (LEDGER-694.2);
  * and the API has confirmed Taylor's event that changed the repayment, which the phone still
  * keeps (SYNC-161.1), so that the one that changed Brunch's amount is the one waiting. The
  * columns that still hold no text are TEXT_COLUMNS_WITH_NO_TEXT.

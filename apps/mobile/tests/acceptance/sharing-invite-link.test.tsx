@@ -372,7 +372,7 @@ test('[SHARING-73.2] opens Join Group again for a link that arrives after it was
   expect(inviteLinksOpen()).toBe(1);
 });
 
-test('[SHARING-74.1] opens Insights for shared-expense-tracker://insights, not Join Group, which an invite link on the same scheme does open', async () => {
+test('[SHARING-74.2] opens Insights for shared-expense-tracker://insights, not Join Group, which an invite link on the same scheme does open', async () => {
   await startApp('/');
   await receiveLink(APP_SCHEME_LINK);
   await expectOpen(TITLE);
@@ -388,7 +388,7 @@ test('[SHARING-74.1] opens Insights for shared-expense-tracker://insights, not J
   expect(selectedTab()).toBe('Expenses');
 });
 
-test('[SHARING-74.1] opens Manage Categories for its deep link, not Join Group, which an invite link on the same scheme does open', async () => {
+test('[SHARING-74.2] opens Manage Categories for its deep link, not Join Group, which an invite link on the same scheme does open', async () => {
   await receiveOnSettings(APP_SCHEME_LINK);
   await pressOnBar(TITLE, 'Close');
   await expectClosed(TITLE);
@@ -403,7 +403,7 @@ test('[SHARING-74.1] opens Manage Categories for its deep link, not Join Group, 
   expect(isOpen(TITLE)).toBe(false);
 });
 
-test('[SHARING-74.1] selects Groups, without Join Group, when shared-expense-tracker://groups starts the app', async () => {
+test('[SHARING-74.2] selects Groups, without Join Group, when shared-expense-tracker://groups starts the app', async () => {
   await startAppFromLink('shared-expense-tracker://groups');
 
   await waitFor(() => expect(selectedTab()).toBe('Groups'));
@@ -411,7 +411,7 @@ test('[SHARING-74.1] selects Groups, without Join Group, when shared-expense-tra
 });
 
 test.each(NOT_INVITE_LINKS)(
-  '[SHARING-74.1] does not open Join Group again for %s, which is not an invite link, after an invite link opened it',
+  '[SHARING-74.2] does not open Join Group again for %s, which is not an invite link, after an invite link opened it',
   async (link) => {
     await receiveOnSettings(APP_SCHEME_LINK);
     await pressOnBar(TITLE, 'Close');
@@ -424,7 +424,7 @@ test.each(NOT_INVITE_LINKS)(
 );
 
 test.each(NOT_INVITE_LINKS)(
-  '[SHARING-74.1] does not open Join Group when %s, which is not an invite link, starts the app',
+  '[SHARING-74.2] does not open Join Group when %s, which is not an invite link, starts the app',
   async (link) => {
     await startAppFromLink(link);
 

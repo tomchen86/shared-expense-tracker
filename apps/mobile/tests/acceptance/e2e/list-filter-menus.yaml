@@ -17,7 +17,7 @@ tags:
 - assertNotVisible: Ledger
 # LEDGER-131.2: a lowest amount that every expense passes turns a filter on, so the row shows.
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - runFlow: common/done-after-typing.yaml
@@ -187,7 +187,7 @@ tags:
 - assertVisible: Filters
 - assertNotVisible: Paid by
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - runFlow: common/done-after-typing.yaml

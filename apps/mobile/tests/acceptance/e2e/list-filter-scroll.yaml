@@ -33,7 +33,7 @@ name: "[LEDGER-147.4] [GROUPS-68.10] [LEDGER-108.4] Brings a list back to its to
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - tapOn: Done
@@ -53,7 +53,7 @@ name: "[LEDGER-147.4] [GROUPS-68.10] [LEDGER-108.4] Brings a list back to its to
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Lowest amount
 - inputText: '1'
 - tapOn: Done

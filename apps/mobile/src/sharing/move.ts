@@ -190,7 +190,7 @@ function loadFiles() {
 }
 type Files = ReturnType<typeof loadFiles>;
 
-/** The most bytes a bundle has: 256 chunks of 262,103 bytes (SHARING-342.2). */
+/** The most bytes a bundle has: 256 chunks of 262,103 bytes (SHARING-342.3). */
 const BUNDLE_LIMIT =
   TRANSFER_CHUNK_COUNT_LIMIT * TRANSFER_CHUNK_PLAINTEXT_LIMIT;
 /** How many boxes that do not open end a move (SHARING-380.1). */
@@ -362,7 +362,7 @@ type Made = Bundle | Exclude<SendMoveResult, { outcome: 'moved' }>;
 const failed = <Reason extends string>(reason: Reason) =>
   ({ outcome: 'failed', reason }) as const;
 
-/** The export file of this moment and the ledgers' keys, as a bundle (SHARING-342.2). */
+/** The export file of this moment and the ledgers' keys, as a bundle (SHARING-342.3). */
 async function makeBundle(
   database: Database,
   directory: string,
@@ -406,7 +406,7 @@ async function makeBundle(
 /**
  * Syncs every shared ledger the phone is in, one after another, each with the key
  * fetches and rotations its sync asks for, and packs the data of that moment
- * (SHARING-341.3, SHARING-342.2). A sync can itself write an event, so when the bundle
+ * (SHARING-341.3, SHARING-342.3). A sync can itself write an event, so when the bundle
  * would hold one that is not uploaded, it does both once more.
  */
 async function prepare(

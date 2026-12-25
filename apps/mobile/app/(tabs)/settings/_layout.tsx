@@ -27,6 +27,10 @@ export default function SettingsLayout() {
       <Stack.Screen name="trash" options={{ title: t('trash.title') }} />
       <Stack.Screen name="move" options={{ title: t('move.title') }} />
       <Stack.Screen
+        name="recording"
+        options={{ title: t('recording.setting') }}
+      />
+      <Stack.Screen
         name="trash/[id]"
         options={{ title: t('ledger.expense') }}
       />
