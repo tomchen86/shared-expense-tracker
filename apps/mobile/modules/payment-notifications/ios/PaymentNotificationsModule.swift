@@ -1,7 +1,7 @@
 import ExpoModulesCore
 
-/// Gives the app the files that its action writes. What each of these does for the app is in
-/// apps/mobile/src/ledger/recorded-notifications.ts.
+/// Gives the app the files that its action writes, and the switch that its action asks. What each of
+/// these does for the app is in apps/mobile/src/ledger/recorded-notifications.ts.
 public class PaymentNotificationsModule: Module {
   public func definition() -> ModuleDefinition {
     Name("PaymentNotifications")
@@ -25,6 +25,16 @@ public class PaymentNotificationsModule: Module {
 
     AsyncFunction("remove") { (name: String) throws in
       try WaitingRecords.remove(name)
+    }
+
+    AsyncFunction("recording") { () -> String? in
+      // Before iOS 27 there is no action, and so no switch (SHELL-120.1).
+      guard #available(iOS 27.0, *) else { return nil }
+      return RecordingSwitch.state
+    }
+
+    AsyncFunction("setRecording") { (on: Bool) throws in
+      try RecordingSwitch.turn(on: on)
     }
   }
 

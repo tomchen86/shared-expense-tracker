@@ -50,7 +50,7 @@ enum WaitingRecords {
 
   /// Made when it is not there yet. The app reads it and its files whenever the phone was unlocked
   /// once since it was switched on, and an automation runs while it is locked.
-  private static func folder() throws -> URL {
+  static func folder() throws -> URL {
     let folder = URL.applicationSupportDirectory.appending(path: "payment-notifications")
     try FileManager.default.createDirectory(
       at: folder, withIntermediateDirectories: true,
