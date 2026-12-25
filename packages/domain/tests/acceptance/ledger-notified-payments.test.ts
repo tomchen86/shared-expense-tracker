@@ -592,6 +592,8 @@ describe('a notification in Wallet’s form', () => {
         payment(googleWallet({ title: 'BEAN BAR 1234', body })),
       ),
     ).toEqual(bodies.map(() => shown));
+    // A shop's name need not have a letter from A to Z.
+    expect(titleOf(googleWallet({ title: '阿明麵店' }))).toBe('阿明麵店');
   });
 
   test('[LEDGER-709.2] is Google Wallet’s in another language too, and without the app’s name', () => {
@@ -918,6 +920,19 @@ describe('the longer text', () => {
     const shown = { title: SPENT, amounts: ['4.50 AUD'] };
     expect(told(SPENT, `${SPENT}. Available balance $1,204.33`)).toEqual(shown);
     expect(told(SPENT, 'Tap to see your card')).toEqual(shown);
+  });
+
+  test('[LEDGER-763.1] is not read for a balance where the title or the subtitle has the amount', () => {
+    const texts = {
+      app: 'Example Bank',
+      body: 'Bean Bar',
+      longText: 'Bean Bar\nAvailable balance: $1,204.33',
+    };
+    const shown = { title: 'Bean Bar', amounts: ['4.50 AUD'] };
+    expect(payment(notification({ ...texts, title: SPENT }))).toEqual(shown);
+    expect(
+      payment(notification({ ...texts, title: 'Card', subtitle: SPENT })),
+    ).toEqual(shown);
   });
 
   test('[LEDGER-763.1] [LEDGER-714.2] [LEDGER-715.1] has the amount by which a bank’s notification joins Google Wallet’s', () => {

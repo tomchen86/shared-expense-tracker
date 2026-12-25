@@ -35,6 +35,11 @@ interface Phone {
   access: boolean | null;
   /** Whether Android connects the listener when the app asks for it. */
   listenerConnects: boolean;
+  /**
+   * Whether Android has it connected. It never is at first, as after the app has let it go: Android
+   * then does not connect it by itself, also when the access is given again.
+   */
+  listenerConnected: boolean;
   accessCannotBeOpened: boolean;
   /** How many times the app has opened the page of Android's settings for the access. */
   accessOpened: number;
@@ -49,7 +54,11 @@ interface Phone {
 
 /** What the app asks of the phone, one after the other. */
 export type Step =
-  'listing' | 'deleting' | 'asking for the switch' | 'asking for the access';
+  | 'listing'
+  | 'deleting'
+  | 'asking for the switch'
+  | 'asking for the access'
+  | 'asking for the listed apps';
 
 const newPhone = (system: System): Phone => ({
   system,
@@ -60,6 +69,7 @@ const newPhone = (system: System): Phone => ({
   recording: system === 'android' ? 'untouched' : 'on',
   access: system === 'android' ? false : null,
   listenerConnects: true,
+  listenerConnected: false,
   accessCannotBeOpened: false,
   accessOpened: 0,
   listedApps: [],
@@ -80,6 +90,13 @@ let phone = newPhone('ios');
 export function resetNotifications(system: System = 'ios') {
   phone = newPhone(system);
   connection = undefined;
+}
+
+/** The app asks Android for the listener, or lets it go while the switch is off. */
+function askForListener() {
+  const { access, listenerConnects, recording } = phone;
+  phone.listenerConnected =
+    recording === 'on' && access === true && listenerConnects;
 }
 
 export const notificationFiles = {
@@ -114,13 +131,16 @@ export const notificationFiles = {
     if (phone.switchCannotBeSaved)
       throw new Error('The switch cannot be saved');
     phone.recording = on ? 'on' : 'off';
+    askForListener();
   },
   async readNotificationAccess(): Promise<NotificationAccess | null> {
-    const { access, listenerConnects, recording } = phone;
+    const { access, recording } = phone;
+    askForListener();
+    const { listenerConnected } = phone;
     await phone.held['asking for the access'];
     if (access === null) return null;
     if (!access) return 'missing';
-    return recording === 'on' && !listenerConnects ? 'notConnected' : 'given';
+    return recording === 'on' && !listenerConnected ? 'notConnected' : 'given';
   },
   async openNotificationAccess() {
     if (phone.accessCannotBeOpened)
@@ -128,7 +148,9 @@ export const notificationFiles = {
     phone.accessOpened += 1;
   },
   async readListedApps() {
-    return [...phone.listedApps];
+    const { listedApps } = phone;
+    await phone.held['asking for the listed apps'];
+    return [...listedApps];
   },
 } satisfies typeof import('../../src/ledger/recorded-notifications');
 
@@ -282,12 +304,16 @@ export function switchCanBeSaved(can: boolean) {
  */
 export function accessIs(given: boolean) {
   phone.access = given;
+  if (!given) phone.listenerConnected = false;
 }
 
 /** Whether Android connects the listener when the app asks for it, while the access is given. */
 export function listenerConnects(does: boolean) {
   phone.listenerConnects = does;
 }
+
+/** Whether Android has connected the listener, so that a payment would be recorded. */
+export const listenerIsConnected = () => phone.listenerConnected;
 
 /** Whether the phone has a page of its settings for the access. */
 export function accessCanBeOpened(can: boolean) {

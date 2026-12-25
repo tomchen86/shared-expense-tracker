@@ -306,6 +306,24 @@ describe('LEDGER-701.2', () => {
   });
 });
 
+test('[LEDGER-696.3] [LEDGER-699.3] stores and gives a payment while the phone has not said how the access is', async () => {
+  // The answer can take 5 seconds, when Android does not connect the listener (LEDGER-764.1).
+  writeRecord({ body: '$4.50' }, { at: ARRIVED });
+  hold('asking for the access');
+
+  await opens();
+  await expectBodies(['$4.50']);
+  await listenerRecords({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+
+  await expectBodies(['$4.50', '$12.00']);
+  const given = jest.fn();
+  void listRecordedPayments(appConnection()).then((payments) =>
+    given(payments.map(({ body }) => body)),
+  );
+  await settle();
+  expect(given).toHaveBeenCalledWith(['$12.00', '$4.50']);
+});
+
 test('[BACKUP-121.2] exports beside a refund whose record cannot be deleted', async () => {
   await startOn(phone);
   filesCanBeDeleted(false);

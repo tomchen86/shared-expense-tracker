@@ -25,6 +25,7 @@ import {
   hold,
   listedAppsAre,
   listenerConnects,
+  listenerIsConnected,
   recordingSwitch,
   recordingSwitchIs,
   resetNotifications,
@@ -119,10 +120,10 @@ const FROM = 'RECORDS PAYMENTS FROM';
 const NOT_HERE =
   "If your bank's app is not here, its payments are not recorded.";
 const NO_APP =
-  'No supported bank or wallet app is on this phone, so nothing is recorded.';
+  'No supported bank or wallet app is on this phone, so there is nothing to record.';
 const ASKS = [
   'Read Payment Notifications?',
-  "This app reads the notifications of supported bank and wallet apps only, to add your payments to your expenses, even while it is closed. The notifications themselves are not shared with anyone. Android's description of this access covers more than this app uses.",
+  "This app reads the notifications of supported bank and wallet apps only, to add your payments to your expenses, even when this app is closed. The notifications themselves are not shared with anyone. Android's description of this access covers more than this app uses.",
 ];
 const CANNOT_SAVE = [
   'Unable to Save Settings',
@@ -130,10 +131,12 @@ const CANNOT_SAVE = [
 ];
 const CANNOT_OPEN = [
   'Unable to Open Settings',
-  "In your phone's Settings, search for “notification access” and allow it for this app.",
+  "In your phone's Settings, search for “notification access” and choose this app.",
 ];
 
 const CHINESE = '自動記帳';
+const CHINESE_NO_APP =
+  '這部手機上沒有支援的銀行或錢包 App，所以沒有付款可以記錄。';
 const CHINESE_NOTE =
   '收到付款通知時，例如「Google 錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。';
 
@@ -224,6 +227,8 @@ describe('SHELL-120.2', () => {
 
   test.each([
     ['untouched', false, 'Off'],
+    ['untouched', true, 'Off'],
+    ['off', false, 'Off'],
     ['off', true, 'Off'],
     ['on', true, 'On'],
   ] as const)(
@@ -267,12 +272,21 @@ describe('SHELL-120.2', () => {
 
 describe('SHELL-121.2 and SHELL-130.1', () => {
   test('[SHELL-121.2] [SHELL-130.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
+    listedAppsAre('Example Bank');
     await startOnPage('untouched', false);
 
     expect(shortcutOn(TITLE)).toBe(false);
     await expectSaid([TITLE, NOTE]);
     expect(hasText(NOTE)).toBe(true);
     expect(steps()).toEqual([]);
+  });
+
+  test('[SHELL-130.1] shows the access where it was given and the switch was never on', async () => {
+    listedAppsAre('Example Bank');
+    await startOnPage('untouched', true);
+
+    await expectSaid([TITLE, NOTE, ACCESS, 'Allowed']);
+    expect(steps()).toEqual([ALLOWED]);
   });
 
   test('[SHELL-130.1] shows how the access is while the switch is on, and that nothing is recorded without it', async () => {
@@ -290,10 +304,14 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     recordingSwitchIs('on');
     accessIs(true);
     listenerConnects(false);
+    listedAppsAre('Example Bank');
     await startOn(phone);
     await openRecording('Not Recording');
 
-    await expectSaid([TITLE, NOTE, ACCESS, 'Allowed', NOT_CONNECTED, NO_APP]);
+    await expectSaid([
+      ...[TITLE, NOTE, ACCESS, 'Allowed', NOT_CONNECTED],
+      ...[FROM, 'Example Bank', NOT_HERE],
+    ]);
     expect(hasText(NOT_CONNECTED)).toBe(true);
     expect(steps()).toEqual([ALLOWED]);
 
@@ -316,7 +334,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
         '通知存取權',
         '已允許',
         '已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。',
-        '這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。',
+        CHINESE_NO_APP,
       ],
       CHINESE,
     );
@@ -347,9 +365,8 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     const app = await startOn(phone);
     await openRecording('未允許', CHINESE, '，');
     const above = [CHINESE, CHINESE_NOTE, '通知存取權'];
-    const none = '這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。';
     await expectSaid(
-      [...above, '未允許', '允許後才會開始記錄。', none],
+      [...above, '未允許', '允許後才會開始記錄。', CHINESE_NO_APP],
       CHINESE,
     );
     expect(steps(CHINESE)).toEqual(['通知存取權，未允許']);
@@ -381,6 +398,17 @@ describe('SHELL-131.1 to SHELL-133.1', () => {
     ]);
     expect(shortcutOn(TITLE)).toBe(false);
     expect(recordingSwitch()).toBe('untouched');
+    expect(accessOpened()).toBe(0);
+  });
+
+  test('[SHELL-131.1] asks again when it is turned on again without the access', async () => {
+    await startOnPage('off', false);
+
+    await tryToTurn(true);
+
+    expect(alertsShown()).toEqual([ASKS]);
+    expect(shortcutOn(TITLE)).toBe(false);
+    expect(recordingSwitch()).toBe('off');
     expect(accessOpened()).toBe(0);
   });
 
@@ -460,12 +488,32 @@ describe('SHELL-131.1 to SHELL-133.1', () => {
     expect(accessOpened()).toBe(0);
   });
 
-  test.each([
+  const waysOut = [
     ['Cancel', () => pressAlertButton('Cancel')],
     ['the back button', goBackFromAlert],
-  ])(
+  ] as const;
+
+  test.each(waysOut)(
+    '[SHELL-133.1] leaves the switch on after %s when the row had asked',
+    async (_, closeAlert) => {
+      await startOnPage('on', false);
+      await tapStep(NOT_ALLOWED);
+      expect(alertsShown()).toEqual([ASKS]);
+
+      await closeAlert();
+      await settle();
+
+      expect(shortcutOn(TITLE)).toBe(true);
+      expect(recordingSwitch()).toBe('on');
+      expect(accessOpened()).toBe(0);
+      expect(steps()).toEqual([NOT_ALLOWED]);
+    },
+  );
+
+  test.each(waysOut)(
     '[SHELL-133.1] leaves everything as it was after %s',
     async (_, closeAlert) => {
+      listedAppsAre('Example Bank');
       const app = await startOnPage('untouched', false);
       await tryToTurn(true);
       expect(alertsShown()).toEqual([ASKS]);
@@ -502,6 +550,36 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     expect(hasText(NOT_HERE)).toBe(true);
   });
 
+  test.each([
+    ['untouched', [TITLE, NOTE]],
+    ['off', [TITLE, NOTE, HIDDEN]],
+  ] as const)(
+    '[SHELL-135.1] says that there is no such app also with the switch %s, before anybody gives the access',
+    async (recording, above) => {
+      await startOnPage(recording, false);
+
+      await expectSaid([...above, NO_APP]);
+      expect(hasText(NO_APP)).toBe(true);
+    },
+  );
+
+  test('[SHELL-135.1] says so in Traditional Chinese with the switch off', async () => {
+    setAppLanguage('zh-Hant');
+    await startOn(phone);
+    await openRecording('關閉', CHINESE, '，');
+
+    await expectSaid([CHINESE, CHINESE_NOTE, CHINESE_NO_APP], CHINESE);
+  });
+
+  test('[SHELL-135.1] says nothing of the apps before the phone has named them', async () => {
+    const answer = hold('asking for the listed apps');
+    await startOnPage('on', true);
+    await expectSaid(ON);
+
+    await answer();
+    await expectSaid([...ON, NO_APP]);
+  });
+
   test('[SHELL-135.1] looks again which there are when the user comes back', async () => {
     await startOnPage('on', true);
     await expectSaid([...ON, NO_APP]);
@@ -509,6 +587,37 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     await awayAndBack(() => listedAppsAre('Example Bank'));
 
     await expectSaid([...ON, FROM, 'Example Bank', NOT_HERE]);
+  });
+
+  test.each(['/', '/settings', '/settings/recording'])(
+    '[SHELL-136.1] has Android connect the listener when the app is opened at %s',
+    async (url) => {
+      recordingSwitchIs('on');
+      accessIs(true);
+      expect(listenerIsConnected()).toBe(false);
+
+      await startOn(phone, { url });
+
+      await waitFor(() => expect(listenerIsConnected()).toBe(true));
+    },
+  );
+
+  test('[SHELL-136.1] has Android connect it when the user comes back to Expenses with the access', async () => {
+    recordingSwitchIs('on');
+    await startOn(phone, { url: '/' });
+    expect(listenerIsConnected()).toBe(false);
+
+    await awayAndBack(() => accessIs(true));
+
+    await waitFor(() => expect(listenerIsConnected()).toBe(true));
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test('[SHELL-136.1] shows how the access is when the app is opened on the page', async () => {
+    recordingSwitchIs('on');
+    await startOn(phone, { url: '/settings/recording' });
+
+    await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
   });
 
   test('[SHELL-136.1] shows that the access was given when the user comes back from Android’s settings, and says nothing', async () => {
@@ -614,6 +723,16 @@ describe('SHELL-137.1 and SHELL-138.1', () => {
     await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
   });
 
+  test('[SHELL-138.1] says so too to a user who came to take the access away', async () => {
+    accessCanBeOpened(false);
+    await startOnPage('off', true);
+
+    await tapStep(ALLOWED);
+
+    await waitFor(() => expect(alertsShown()).toEqual([CANNOT_OPEN]));
+    expect(recordingSwitch()).toBe('off');
+  });
+
   test('[SHELL-131.1] [SHELL-138.1] asks and says so in Traditional Chinese', async () => {
     accessCanBeOpened(false);
     setAppLanguage('zh-Hant');
@@ -624,7 +743,7 @@ describe('SHELL-137.1 and SHELL-138.1', () => {
     expect(alertsShown()).toEqual([
       [
         '讀取付款通知？',
-        '這個 App 只讀取支援的銀行和錢包 App 的通知，把付款加入你的支出，關閉時也會讀取。通知本身不會分享給任何人。Android 對這項權限的說明，比這個 App 會用到的多。',
+        '這個 App 只讀取支援的銀行和錢包 App 的通知，把付款加入你的支出，沒有打開這個 App 時也會讀取。通知本身不會分享給任何人。Android 對這項權限的說明，比這個 App 會用到的多。',
       ],
     ]);
     expect(lastAlertButtons().map(([text]) => text)).toEqual(['取消', '同意']);
@@ -633,7 +752,7 @@ describe('SHELL-137.1 and SHELL-138.1', () => {
     await waitFor(() => expect(alertsShown()).toHaveLength(2));
     expect(alertsShown()[1]).toEqual([
       '無法打開設定',
-      '請在手機的「設定」中搜尋「通知存取權」，允許這個 App。',
+      '請在手機的「設定」中搜尋「通知存取權」，再選擇這個 App。',
     ]);
   });
 });

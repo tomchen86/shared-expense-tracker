@@ -15259,7 +15259,7 @@ When a number has a mark on both sides, the one in front names the currency, exc
 
 ### Requirement: LEDGER-709.2 A notification in Wallet's form
 
-WHEN a notification has one of these two forms, the domain package SHALL read it as Wallet's or Google Wallet's notification of a payment, whatever app it names. The shop's name is the title that it gives the payment (LEDGER-715.1).
+WHEN a notification has one of these two forms, the domain package SHALL read it as Wallet's or Google Wallet's notification of a payment, whatever app it names. The shop's name is the title that it gives the payment (LEDGER-715.1). Where LEDGER-711.1, LEDGER-712.1 and LEDGER-715.1 say "Wallet's form", they mean either of the two.
 
 - Wallet's: the body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and the subtitle shows something. The subtitle is the name of the shop, up to the first `,` when something stands before one; what follows is the place.
 - Google Wallet's: the title shows a letter and holds no amount, and the subtitle shows nothing. The body has one amount and starts with it, or with what belongs to its marks, and behind that it names the card: a space, the word "with", in capitals or not, a space and something that shows; or a space, a dash (`-`, `–` or `—`), a space and a text that ends with two or more `•` or `*` and two to four digits. It names no shop behind an "at" (LEDGER-710.1). The title is the name of the shop.
@@ -15290,6 +15290,11 @@ Behind a dash a bank can also name the shop (`$4.50 – Bean Bar`), so only the 
 
 - **WHEN** the phone region's currency is AUD, the app is "Google Wallet", the title "BEAN BAR 1234", there is no subtitle, and the body is "$4.50 with Everyday Card" or "$4.50 – Everyday Card ••1234"
 - **THEN** the title is "BEAN BAR 1234" and the amount 4.50
+
+#### Scenario: Google Wallet, and a shop in Chinese
+
+- **WHEN** the same, with the title "阿明麵店" and the body "$4.50 with Everyday Card"
+- **THEN** the title is "阿明麵店" and the amount 4.50
 
 #### Scenario: Google Wallet in another language
 
@@ -15992,12 +15997,17 @@ IF a listed app's notification is part of a conversation, cannot be dismissed be
 
 ### Requirement: LEDGER-757.1 (manual) A notification that is updated is one payment
 
-WHEN an app posts a notification again under the same key, which is what Android tells an app's notifications apart by, within 10 minutes of the first time, and with the same amounts, the mobile app SHALL record nothing more: the first one stays as it was recorded. With another amount, or later than that, it is another payment, because an app can use one key for all its notifications.
+WHEN an app posts a notification again under the same key, which is what Android tells an app's notifications apart by, within 10 minutes of the first time, and with the same amounts, equal ones counted once, the mobile app SHALL record nothing more: the first one stays as it was recorded. With another amount, or later than that, it is another payment, because an app can use one key for all its notifications.
 
 #### Scenario: an update
 
 - **WHEN** a listed app posts "$4.50 at Bean Bar", and 5 seconds later "$4.50 at Bean Bar, Newtown" under the same key
 - **THEN** there is one recorded payment, "$4.50 at Bean Bar"
+
+#### Scenario: an update that says the amount once more
+
+- **WHEN** a listed app posts "$4.50 at Bean Bar", and 5 seconds later the same under the same key with the expanded text "You spent $4.50 at Bean Bar, Newtown"
+- **THEN** there is one recorded payment, "$4.50 at Bean Bar", without a longer text
 
 #### Scenario: another payment under the same key
 
@@ -16015,17 +16025,23 @@ WHEN Android connects the listener again, as after an update of the app, a resta
 
 ### Requirement: LEDGER-759.1 Words that say that a notification tells of no payment
 
-The domain package SHALL say that a notification tells of no payment when its title, subtitle, body and longer text together have a word of the first list below and none of the second, and it is not in Google Wallet's form (LEDGER-709.2). When they have words of both, or of neither, it does not say so: a payment that is lost is worse than one that the user has to dismiss. What is in Google Wallet's form is a payment, and its shop's name can have such a word in it.
+The domain package SHALL say that a notification tells of no payment when its title, subtitle, body and longer text together have a word below that says so and none of a payment, and it is not in Google Wallet's form (LEDGER-709.2). When they have words of both, or of neither, it does not say so: a payment that is lost is worse than one that the user has to dismiss. What is in Google Wallet's form is a payment, and its shop's name can have such a word in it.
 
-- No payment: `refund`, `refunds`, `refunded`, `reversal`, `reversed`, `credited`, `direct credit`, `deposit`, `deposits`, `deposited`, `received`, `transfer`, `transfers`, `transferred`, `paid you`, `paid into`, `paid to your account`, `you've been paid`, `you have been paid`, `you were paid`; `退款`, `退費`, `退刷`, `刷退`, `退貨`, `退回`, `退還`, `入帳`, `存入`, `收到`, `收款` unless `人`, `方`, `店`, `商`, `特`, `帳` or `戶` follows, `轉帳`, `轉入`, `轉出`, `匯入`, `匯出`, `匯款`, `付款給你`, `付款給您`, `消費回饋`, `刷卡回饋`, and `刷卡金` unless `額` follows.
-- A payment: `paid`, `spent`, `purchase`, `purchases`, `purchased`, `payment`, `payments`, `charged`, `bought`; `付款` unless `人` or `方` follows, `消費`, `刷卡`, `扣款`, `支付`, `繳費`, `購買`.
-- A word of the second list does not count where it is part of one of the first, nor in `received payment`, `received a payment`, `refund payment`, `收到付款` and `收到一筆付款`, nor right before `refund`, `refunds`, `refunded`, `reversal`, `reversed` or `received` (`payment received`), nor right before `退款`, `退費`, `退刷`, `刷退`, `退貨`, `退回` or `退還`, also with `已` between. All of these are of the first list.
+- No payment, in English: `refund`, `refunds`, `refunded`, `reversal`, `reversed`, `credited`, `direct credit`, `deposit`, `deposits`, `deposited`, `received` unless `by` follows, `transfer`, `transfers`, `transferred`, `paid you`, `paid into`, `paid to your account`, `you've been paid`, `you have been paid`, `you were paid`, `got paid`, `sent you` unless `a`, `an` or `your` follows, and `salary` unless `account` follows.
+- No payment, in Chinese:
+  - `退款`, `退費`, `退刷`, `刷退`, `退貨`, `退回` and `退還`, unless `如需`, `如有`, `如欲` or `辦理` stands right before it or `請` follows
+  - `入帳`, unless `次月`, `次日` or `預計` stands right before it or `日` follows
+  - `收到` and `收款`, unless `店`, `店家` or `商家` stands right before it, also with `已` between; and `收款` also not when `人`, `方`, `店`, `商`, `特`, `帳`, `戶`, `單`, `機` or `者` follows
+  - `轉帳` unless `戶` follows, and `薪資` unless `帳戶` or `轉帳戶` follows
+  - `存入`, `轉入`, `轉出`, `匯入`, `匯出`, `匯款`, `付款給你`, `付款給您`, `向你付款`, `向您付款`, `消費回饋`, `刷卡回饋`, and `刷卡金` unless `額` follows
+- A payment: `paid`, `spent`, `purchase`, `purchases`, `purchased`, `payment`, `payments`, `charged`, `bought`, `bpay`, `direct debit`, `direct debits`; `付款` unless `人` or `方` follows, `消費`, `刷卡`, `扣款`, `支付`, `購買`, `簽帳`, `授權`, `信用卡交易`, and `繳` in any word, such as `繳費`, `扣繳` and `代繳`.
+- A word that is passed over because of what stands beside it is of neither list. A word of the payments does not count where it is part of one of the others, nor in `received payment`, `received a payment`, `refund payment`, `收到付款` and `收到一筆付款`, nor right before `refund`, `refunds`, `refunded`, `reversal`, `reversed` or `received` (`payment received`), nor right before `退款`, `退費`, `退刷`, `刷退`, `退貨`, `退回` or `退還`, also with `已` between. All of these say that there is no payment.
 
 Capitals and small letters are the same. An English word counts when no letter from A to Z touches it, and between two of them may stand any spaces or a line break; `'` is also `’`. A Chinese word counts wherever it stands, also in simplified characters, and with `賬` for `帳`. The app's name does not count, neither by itself nor where one of the four texts has it: that of a payment app often has such a word in it.
 
 #### Scenario: a refund, money that came in and a transfer
 
-- **WHEN** the bodies are "Refund of $12.00 from Bean Bar", "$500.00 deposited to Everyday Account", "You received $20.00 from Sam", "You transferred $50.00 to Sam", "已退款新臺幣499元", "薪資入帳 新臺幣50,000元" and "轉帳成功 NT$500"
+- **WHEN** the bodies are "Refund of $12.00 from Bean Bar", "$500.00 deposited to Everyday Account", "You received $20.00 from Sam", "Sam sent you $20.00", "Salary $2,400.00 from Example Pty Ltd", "You transferred $50.00 to Sam", "已退款新臺幣499元", "薪資入帳 新臺幣50,000元", "小美向您付款 NT$200" and "轉帳成功 NT$500"
 - **THEN** each tells of no payment
 
 #### Scenario: a word of a payment that is part of it
@@ -16036,6 +16052,16 @@ Capitals and small letters are the same. An English word counts when no letter f
 #### Scenario: words of both kinds
 
 - **WHEN** the bodies are "Your purchase of $4.50 at Bean Bar was refunded", "Paid $4.50 at Transfer Cafe", "您的信用卡消費新臺幣500元，將於次月入帳", "以轉帳方式繳費 NT$650" and "刷卡金額 NT$500，次日入帳"
+- **THEN** none of them is said to tell of no payment
+
+#### Scenario: a payment that is taken from an account
+
+- **WHEN** the bodies are "範例電力 電費 NT$1,350 已轉帳扣繳成功", "您的電話費新臺幣499元已由帳戶轉帳代繳", "學費 NT$12,000 已轉帳繳納" and "BPAY transfer of $210.00 to Example Energy is complete"
+- **THEN** none of them is said to tell of no payment
+
+#### Scenario: a word that says something else there
+
+- **WHEN** the bodies are "阿明麵店 NT$1,200，預計入帳日 12/28", "於阿明麵店 NT$1,200，點數將於次月入帳", "收款單位：阿明麵店，NT$120", "店家已收到款項 NT$120", "阿明麵店 NT$85 交易完成。如有退款需求請洽店家", "薪資轉帳戶 於阿明麵店 NT$85", "$15.00 received by Bean Bar" and "Bean Bar sent you a receipt for $4.50"
 - **THEN** none of them is said to tell of no payment
 
 #### Scenario: words of neither kind
@@ -16078,7 +16104,7 @@ IF a listed app's notification has no amount in any of the texts of LEDGER-691.2
 
 ### Requirement: LEDGER-762.1 (manual) The listener comes back after it was let go
 
-WHEN the app is opened or comes to the foreground while the recording switch is on and the access is given (LEDGER-750.1), the mobile app SHALL have Android connect the listener, unless it is connected. Android does not do so by itself once the app has let the listener go (LEDGER-755.1), even when the user takes the access away and gives it again: nothing would be recorded, while the recording screen says "Allowed". IF the listener is not connected 5 seconds after the app has asked for it, then or when the switch was turned on, THEN Android does not connect it, and the app says that nothing is recorded (shell's SHELL-120.2, SHELL-130.1).
+WHEN the app is opened or comes to the foreground while the recording switch is on and the access is given (LEDGER-750.1), the mobile app SHALL have Android connect the listener, unless it is connected. Android does not do so by itself once the app has let the listener go (LEDGER-755.1), even when the user takes the access away and gives it again: nothing would be recorded, while the recording screen says "Allowed".
 
 #### Scenario: taken away and given again
 
@@ -16090,9 +16116,18 @@ WHEN the app is opened or comes to the foreground while the recording switch is 
 - **WHEN** the switch is turned on and off with the access given, the access is taken away, the switch is turned on, and the user gives the access as the app asks and comes back; and a listed app then posts "$12.00"
 - **THEN** there is one recorded payment, "$12.00"
 
+### Requirement: LEDGER-764.1 (manual) Android does not connect the listener
+
+IF the listener is not connected 5 seconds after the app has asked Android for it (LEDGER-755.1, LEDGER-762.1), THEN the mobile app SHALL take it that Android does not connect it, and say that nothing is recorded, as shell's SHELL-120.2 and SHELL-130.1 say.
+
+#### Scenario: before and after 5 seconds
+
+- **WHEN** the app is opened with the switch on and the access given, in two builds made for this check: one whose listener says after 2 seconds that it is connected, and one whose listener never says so
+- **THEN** the row on Settings has "On" with the first, without "Not Recording" before that, and "Not Recording" with the second, 5 seconds after the app was opened
+
 ### Requirement: LEDGER-763.1 The longer text in the body's place
 
-WHERE a notification's longer text (LEDGER-754.1) holds an amount, and its body holds none or has the same ones (LEDGER-705.1), equal ones counted once, the domain package SHALL read the longer text in the body's place, in all that LEDGER-709.2 to LEDGER-715.1 say of the body: on Android the sentence with the amount, or the shop's name in it, can show only once the notification is expanded. When the longer text has other amounts than the body, such as a balance too, only the body is read.
+WHERE a notification's longer text (LEDGER-754.1) holds an amount, and its title, subtitle and body together hold none or have the same ones (LEDGER-705.1), equal ones counted once, the domain package SHALL read the longer text in the body's place, in all that LEDGER-709.2 to LEDGER-715.1 say of the body: on Android the sentence with the amount, or the shop's name in it, can show only once the notification is expanded. When the longer text has other amounts than these three, such as a balance too, only the body is read.
 
 #### Scenario: a body without an amount
 
@@ -16108,6 +16143,11 @@ WHERE a notification's longer text (LEDGER-754.1) holds an amount, and its body 
 
 - **WHEN** the body is "You spent $4.50" and the longer text "You spent $4.50. Available balance $1,204.33"
 - **THEN** the title is "You spent $4.50" and the amount 4.50
+
+#### Scenario: the amount in the title, and a balance in the longer text
+
+- **WHEN** the title is "You spent $4.50", the body "Bean Bar", and the longer text "Bean Bar", a line break and "Available balance: $1,204.33"
+- **THEN** the title is "Bean Bar" and the amount 4.50
 
 #### Scenario: no amount in the longer text
 

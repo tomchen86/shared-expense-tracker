@@ -1879,7 +1879,7 @@ WHEN the user turns "Scan Receipts" on, the mobile app SHALL ask for the documen
 
 ### Requirement: SHELL-120.2 The row for recording payments
 
-WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on Android, while the switch is on, it has "Not Allowed" ("未允許") when the access to notifications (ledger's LEDGER-750.1) is not given, and "Not Recording" ("未記錄") when it is given and Android does not connect the listener (ledger's LEDGER-762.1). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch and, on Android, the access are.
+WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on Android, while the switch is on, it has "Not Allowed" ("未允許") when the access to notifications (ledger's LEDGER-750.1) is not given, and "Not Recording" ("未記錄") when it is given and Android does not connect the listener (ledger's LEDGER-764.1). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch and, on Android, the access are.
 
 #### Scenario: an iPhone with iOS 27
 
@@ -2082,15 +2082,15 @@ WHILE the recording screen is open on Android, the mobile app SHALL show below S
 - Turned off after it was on: "Payments that were recorded before are hidden, not deleted." ("之前記下的付款只是隱藏，沒有刪除。").
 - While the switch is on, or the access is given: the row "Notification Access" ("通知存取權"), with "Allowed" ("已允許") or "Not Allowed" ("未允許") on its right, as the access is. It is a button with the accessibility label "Notification Access, <value>" ("通知存取權，<value>"). With the switch off it is there so that the user can take the access away.
 - While the switch is on without the access: below that row, "Nothing is recorded until you allow it." ("允許後才會開始記錄。").
-- While the switch is on with the access, and Android does not connect the listener (ledger's LEDGER-762.1): below that row, "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again." ("已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。").
-- While the switch is on: the apps on this phone whose payments are recorded (SHELL-135.1).
+- While the switch is on with the access, and Android does not connect the listener (ledger's LEDGER-764.1): below that row, "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again." ("已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。").
+- While the switch is on, the apps on this phone whose payments are recorded; and whatever the switch is, when none of them is on this phone, that there is none (SHELL-135.1).
 
 There is nothing else below the switch: neither a step nor a word about a shortcut. Its counterpart on an iPhone: SHELL-122.2.
 
 #### Scenario: never turned on
 
-- **WHEN** the recording screen is opened on an Android phone where the switch was never turned on and the access is not given
-- **THEN** below "The notification itself is not shared with anyone." is nothing
+- **WHEN** the recording screen is opened on two Android phones with an app that is on the list, where the switch was never turned on: one on which the access is not given, and one on which it is
+- **THEN** below "The notification itself is not shared with anyone." is nothing on the first phone, and only "Notification Access" with "Allowed" on its right on the second
 
 #### Scenario: on
 
@@ -2104,7 +2104,7 @@ There is nothing else below the switch: neither a step nor a word about a shortc
 
 #### Scenario: turned off again
 
-- **WHEN** the switch of the scenario "on" is then turned off on both phones, and the app is relaunched
+- **WHEN** the switch of the scenario "on" is then turned off on both phones, which have an app that is on the list, and the app is relaunched
 - **THEN** below the text is "Payments that were recorded before are hidden, not deleted.", and on the first phone also "Notification Access" with "Allowed" on its right; nothing else, before the relaunch and after it
 
 #### Scenario: Traditional Chinese
@@ -2114,7 +2114,7 @@ There is nothing else below the switch: neither a step nor a word about a shortc
 
 ### Requirement: SHELL-131.1 Asks the user before notifications are read
 
-WHEN the user of an Android phone turns the recording switch on for the first time or without the access to notifications (ledger's LEDGER-750.1), or taps "Notification Access, Not Allowed", the mobile app SHALL first show an alert with the title "Read Payment Notifications?" ("讀取付款通知？"), the message "This app reads the notifications of supported bank and wallet apps only, to add your payments to your expenses, even while it is closed. The notifications themselves are not shared with anyone. Android's description of this access covers more than this app uses." ("這個 App 只讀取支援的銀行和錢包 App 的通知，把付款加入你的支出，關閉時也會讀取。通知本身不會分享給任何人。Android 對這項權限的說明，比這個 App 會用到的多。") and the buttons "Cancel" ("取消") and "Agree" ("同意"). Until the user has tapped "Agree", the switch is as it was, nothing is saved and nothing opens. Turning the switch on again with the access given asks nothing.
+WHEN the user of an Android phone turns the recording switch on for the first time or without the access to notifications (ledger's LEDGER-750.1), or taps "Notification Access, Not Allowed", the mobile app SHALL first show an alert with the title "Read Payment Notifications?" ("讀取付款通知？"), the message "This app reads the notifications of supported bank and wallet apps only, to add your payments to your expenses, even when this app is closed. The notifications themselves are not shared with anyone. Android's description of this access covers more than this app uses." ("這個 App 只讀取支援的銀行和錢包 App 的通知，把付款加入你的支出，沒有打開這個 App 時也會讀取。通知本身不會分享給任何人。Android 對這項權限的說明，比這個 App 會用到的多。") and the buttons "Cancel" ("取消") and "Agree" ("同意"). Until the user has tapped "Agree", the switch is as it was, nothing is saved and nothing opens. Turning the switch on again with the access given asks nothing.
 
 #### Scenario: turning it on
 
@@ -2130,6 +2130,11 @@ WHEN the user of an Android phone turns the recording switch on for the first ti
 
 - **WHEN** the switch was on and is off, the access is given, and the switch is turned on
 - **THEN** it is on, no alert shows, and no page of Android's settings opens
+
+#### Scenario: on again without the access
+
+- **WHEN** the switch was on and is off, the access is not given, and the switch is turned on
+- **THEN** the same alert shows, the switch is still off, and no page of Android's settings was opened
 
 #### Scenario: allowed in Android's settings beforehand
 
@@ -2161,8 +2166,13 @@ IF SHELL-131.1's alert is closed with "Cancel", with Android's back button or wi
 
 #### Scenario: turned on, and then not
 
-- **WHEN** the switch was never turned on, the switch is turned on, and the alert is closed with "Cancel"; and the same with the back button
+- **WHEN** the switch was never turned on, the phone has an app that is on the list, the switch is turned on, and the alert is closed with "Cancel"; and the same with the back button
 - **THEN** the switch is off, nothing is below SHELL-121.2's text, and after the app is relaunched, the row on Settings has "Off"; no page of Android's settings was opened
+
+#### Scenario: from the row, and then not
+
+- **WHEN** the switch is on without the access, "Notification Access, Not Allowed" is tapped, and the alert is closed with "Cancel"; and the same with the back button
+- **THEN** the switch is still on, "Notification Access" has "Not Allowed", and no page of Android's settings was opened
 
 ### Requirement: SHELL-134.1 (manual) The page on which Android gives the access
 
@@ -2180,7 +2190,7 @@ WHEN SHELL-132.1 or SHELL-137.1 opens the page of Android's settings, the mobile
 
 ### Requirement: SHELL-135.1 The apps on this phone whose payments are recorded
 
-WHILE the recording switch is on, the mobile app SHALL show at the bottom of the recording screen on Android the section "RECORDS PAYMENTS FROM" ("會記錄這些 App 的付款"), with one row for each app on the phone that is on the list (ledger's LEDGER-751.1): its name as the phone shows it, sorted by name in the interface's language, a name that several of them have only once. Below it stands "If your bank's app is not here, its payments are not recorded." ("如果這裡沒有你的銀行 App，它的付款不會記錄。"). When no app on the phone is on the list, only "No supported bank or wallet app is on this phone, so nothing is recorded." ("這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。") stands there. The names are those of the apps that are on the phone when the screen opens or the user comes back to the app (SHELL-136.1).
+WHILE the recording switch is on, the mobile app SHALL show at the bottom of the recording screen on Android the section "RECORDS PAYMENTS FROM" ("會記錄這些 App 的付款"), with one row for each app on the phone that is on the list (ledger's LEDGER-751.1): its name as the phone shows it, sorted by name in the interface's language, a name that several of them have only once. Below it stands "If your bank's app is not here, its payments are not recorded." ("如果這裡沒有你的銀行 App，它的付款不會記錄。"). When no app on the phone is on the list, only "No supported bank or wallet app is on this phone, so there is nothing to record." ("這部手機上沒有支援的銀行或錢包 App，所以沒有付款可以記錄。") stands there, and it does so while the switch is off too: nobody should give Android's access for nothing. What counts are the apps that are on the phone when the screen opens or the user comes back to the app (SHELL-136.1); until the phone has named them, nothing of this shows.
 
 #### Scenario: three apps
 
@@ -2189,17 +2199,32 @@ WHILE the recording switch is on, the mobile app SHALL show at the bottom of the
 
 #### Scenario: none
 
-- **WHEN** the switch is on, and no app on the phone is on the list
-- **THEN** "No supported bank or wallet app is on this phone, so nothing is recorded." is there, without "RECORDS PAYMENTS FROM"
+- **WHEN** no app on the phone is on the list, and the switch is on, was never turned on, or is off after it was on
+- **THEN** each time "No supported bank or wallet app is on this phone, so there is nothing to record." is at the bottom, without "RECORDS PAYMENTS FROM"
+
+#### Scenario: a phone that has not answered yet
+
+- **WHEN** the recording screen is opened, and the phone has not yet said which apps on the list it has
+- **THEN** neither "No supported bank or wallet app is on this phone, so there is nothing to record." nor "RECORDS PAYMENTS FROM" is there
 
 #### Scenario: Traditional Chinese
 
 - **WHEN** the interface is in Traditional Chinese, the switch is on, and the phone has "範例銀行"; and on another phone, none
-- **THEN** below "會記錄這些 App 的付款" are "範例銀行" and "如果這裡沒有你的銀行 App，它的付款不會記錄。"; and only "這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。"
+- **THEN** below "會記錄這些 App 的付款" are "範例銀行" and "如果這裡沒有你的銀行 App，它的付款不會記錄。"; and only "這部手機上沒有支援的銀行或錢包 App，所以沒有付款可以記錄。"
 
 ### Requirement: SHELL-136.1 Looks at the access again when the user comes back
 
-WHEN the app is opened, comes to the foreground, shows the recording screen or has turned the recording switch on, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1) and, with the switch on, whether the listener is connected (ledger's LEDGER-762.1), and show it as it is then, in the row on Settings (SHELL-120.2) and on the recording screen (SHELL-130.1), without an alert.
+WHEN the app is opened, comes to the foreground, shows the recording screen or has turned the recording switch on, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1) and, with the switch on, whether the listener is connected (ledger's LEDGER-764.1), and show it as it is then, in the row on Settings (SHELL-120.2) and on the recording screen (SHELL-130.1), without an alert.
+
+#### Scenario: wherever the app is opened
+
+- **WHEN** the switch is on, the access is given, Android has not connected the listener, and the app is opened: on Expenses, on Settings, or by a link to the recording screen
+- **THEN** each time the listener is connected, without the user going anywhere
+
+#### Scenario: back on Expenses
+
+- **WHEN** the switch is on, the app shows Expenses, and the user leaves it, gives the access in Android's settings, and comes back
+- **THEN** the listener is connected while the app shows Expenses
 
 #### Scenario: allowed
 
@@ -2237,9 +2262,14 @@ WHEN the user taps "Notification Access, Allowed", the mobile app SHALL open the
 
 ### Requirement: SHELL-138.1 Shows an alert when Android's settings cannot be opened
 
-IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHALL show an alert with the title "Unable to Open Settings" ("無法打開設定") and the message "In your phone's Settings, search for “notification access” and allow it for this app." ("請在手機的「設定」中搜尋「通知存取權」，允許這個 App。"). The recording switch stays as it is.
+IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHALL show an alert with the title "Unable to Open Settings" ("無法打開設定") and the message "In your phone's Settings, search for “notification access” and choose this app." ("請在手機的「設定」中搜尋「通知存取權」，再選擇這個 App。"). The recording switch stays as it is.
 
 #### Scenario: a phone without the page
 
 - **WHEN** the switch was never turned on, it is turned on, and "Agree" is tapped on a phone that can open neither page, in English and in Traditional Chinese
 - **THEN** "Unable to Open Settings" shows once with its message, and "無法打開設定" with its own; the switch is on, and "Notification Access" has "Not Allowed"
+
+#### Scenario: taking the access away
+
+- **WHEN** the switch is off after it was on, the access is given, and "Notification Access, Allowed" is tapped on such a phone
+- **THEN** the same alert shows once, and the switch is still off

@@ -49,6 +49,9 @@ test('[LEDGER-759.1] knows a refund, money that came in and a transfer in Englis
     'You received $20.00 from Sam',
     'Transfer of $50.00 to Savings complete',
     'You transferred $50.00 to Sam',
+    'Sam sent you $20.00',
+    'You got paid $2,400.00 by Example Pty Ltd',
+    'Salary $2,400.00 from Example Pty Ltd',
   ]);
 });
 
@@ -65,6 +68,10 @@ test('[LEDGER-759.1] knows them in Chinese, in both scripts', () => {
     '交易通知：退款 NT$499',
     '跨行转账 1,000.00元',
     '已入账 88.00元',
+    '範例公司 薪資 NT$50,000',
+    '薪資轉帳 NT$50,000',
+    '小美向你付款 NT$200',
+    '小美向您付款 NT$200',
   ]);
 });
 
@@ -99,6 +106,63 @@ test('[LEDGER-759.1] knows a payment beside them, in English and in Chinese', ()
     '以轉帳方式繳費 NT$650',
     '刷卡金額 NT$500，次日入帳',
     '消费 88.00元，积分已入账',
+  ]);
+});
+
+test('[LEDGER-759.1] knows a payment that is taken from an account', () => {
+  expectNone([
+    'BPAY transfer of $210.00 to Example Energy is complete',
+    'Direct debit transfer of $65.00 to Example Gym',
+    'Direct debits of $65.00 were transferred to Example Gym',
+    '範例電力 電費 NT$1,350 已轉帳扣繳成功',
+    '您的電話費新臺幣499元已由帳戶轉帳代繳',
+    '學費 NT$12,000 已轉帳繳納',
+    '停車費 60.00元 已转账缴清',
+    '簽帳 NT$1,200，將於 3 日內入帳',
+    'NT$1,200 已授權，將於 3 日內入帳',
+    '信用卡交易 NT$1,200，將於 3 日內入帳',
+  ]);
+});
+
+test('[LEDGER-759.1] passes over a word that says something else where it stands', () => {
+  expectNone([
+    // When it is charged, or its points come.
+    '阿明麵店 NT$1,200，入帳日 12/28',
+    '阿明麵店 NT$1,200，點數將於次月入帳',
+    '阿明麵店 NT$1,200，點數將於次日入帳',
+    '阿明麵店 NT$1,200，點數預計入帳',
+    '阿明面馆 88.00元，积分预计入账',
+    // Who gets the money.
+    '收款單位：範例電力 NT$1,350',
+    '收款機構：範例電力 NT$1,350',
+    '收款者：阿明麵店 NT$120',
+    '阿明麵店已收款 NT$120',
+    '店家已收到款項 NT$120',
+    '商家收到款項 NT$120',
+    '商家已收到付款 NT$120',
+    '$15.00 received by Bean Bar',
+    // How to give it back.
+    '阿明麵店 NT$85。如有退款需求請洽店家',
+    '阿明麵店 NT$85。如需退貨，憑發票',
+    '阿明麵店 NT$85。如欲退費，憑發票',
+    '阿明麵店 NT$85。可於 7 日內辦理退貨',
+    '阿明麵店 NT$85。退貨請洽店家',
+    // Which account it was, and what a shop sent.
+    '薪資帳戶 於阿明麵店 NT$85',
+    '薪資轉帳戶 於阿明麵店 NT$85',
+    'Salary account: $4.50 at Bean Bar',
+    'Bean Bar sent you a receipt for $4.50',
+    'Bean Bar sent you an e-receipt for $4.50',
+    'Bean Bar sent you your receipt for $4.50',
+  ]);
+});
+
+test('[LEDGER-759.1] does not pass over one that says so, beside such a word', () => {
+  expectAll([
+    '已退款 NT$499，將於次月入帳',
+    '您已收到款項 NT$200',
+    '退款 NT$499 已存入薪資帳戶',
+    'Refund of $12.00 received by Example Bank',
   ]);
 });
 
