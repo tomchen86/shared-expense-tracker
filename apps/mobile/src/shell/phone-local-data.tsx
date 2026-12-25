@@ -52,8 +52,8 @@ export function PhoneLocalData({ children }: { children: ReactNode }) {
         active = true;
       },
       // The system can start the app in the background, as iOS does to record a payment. What
-      // a launch does then waits until the user opens the app (SYNC-575.1), and all but the
-      // cleaning up below begins with the database.
+      // a launch does with the data, the API or the user then waits until the user opens the
+      // app (SYNC-575.1). All of it but the cleaning up below begins with the database.
       open: () => (opening ??= untilInFront().then(openPhoneDatabase)),
       close: () => {
         active = false;
