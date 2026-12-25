@@ -152,7 +152,7 @@ test('[LEDGER-759.1] does not look at the app’s name, also where a text has it
     expect(asked({ app, body: 'Refund of $12.00' })).toBe(true);
 });
 
-test('[LEDGER-759.1] takes what is in Wallet’s form for a payment, whatever its shop is called', () => {
+test('[LEDGER-759.1] takes what is in Google Wallet’s form for a payment, whatever its shop is called', () => {
   const app = 'Google Wallet';
   const title = 'TRANSFER STATION CAFE';
   expect(asked({ app, title, body: '$4.50 with Everyday Card' })).toBe(false);
