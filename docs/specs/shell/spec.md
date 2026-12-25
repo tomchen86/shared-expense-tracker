@@ -1908,12 +1908,12 @@ WHERE the phone can record payments, the mobile app SHALL show on the Settings r
 
 ### Requirement: SHELL-121.2 The recording switch
 
-The mobile app SHALL show at the top of the recording screen the switch "Record Payments Automatically" ("自動記帳"), which is the recording switch and off at first, and below it "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone." ("收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。"). On Android the text names Google Wallet: "Adds a payment to your expenses as pending when its notification arrives, such as one from Google Wallet. The notification itself is not shared with anyone." ("收到付款通知時，例如「Google 錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。").
+The mobile app SHALL show at the top of the recording screen the switch "Record Payments Automatically" ("自動記帳"), which is the recording switch and off at first, and below it "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone." ("收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。"). On Android the text names Google Wallet: "Adds a payment to your expenses as pending when its notification arrives, such as one from Google Wallet. The notification itself is not shared with anyone." ("收到付款通知時，例如「Google 錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。").
 
 #### Scenario: after the first launch
 
 - **WHEN** the recording screen is opened after the first launch, in English and in Traditional Chinese
-- **THEN** it has the switch "Record Payments Automatically", off, and "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone."; and the switch "自動記帳", off, and "收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。"
+- **THEN** it has the switch "Record Payments Automatically", off, and "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone."; and the switch "自動記帳", off, and "收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。"
 
 #### Scenario: on Android
 

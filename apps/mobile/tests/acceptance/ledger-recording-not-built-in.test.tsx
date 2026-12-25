@@ -11,6 +11,7 @@ import {
   type Phone,
 } from './backup-app';
 import { resetPhone } from './ledger-expense-app';
+import { rows } from './ledger-pending-payments-app';
 import {
   appConnection,
   bodiesIn,
@@ -23,6 +24,7 @@ import {
   fakePhoneAppearance,
   fakeReduceTransparency,
 } from './shell-appearance-app';
+import { tapTab } from './shell-tabs-app';
 
 // Runs on iOS, in a build that names no shortcuts for recording payments (SHELL-120.2): it has no
 // setting, whatever the phone says, and hides no payment that came by an import or a move
@@ -79,7 +81,7 @@ afterEach(async () => {
 });
 
 test('[LEDGER-701.2] [SHELL-120.2] a build without the shortcuts has no setting and shows its payments, as a phone without the action does', async () => {
-  writeRecord({ body: '$4.50' });
+  writeRecord({ body: '$4.50' }, { at: Date.parse('2026-11-18T06:30:00Z') });
   const app = await startOn(phone);
   await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
   await close(app);
@@ -90,6 +92,8 @@ test('[LEDGER-701.2] [SHELL-120.2] a build without the shortcuts has no setting 
     const payments = await listRecordedPayments(appConnection());
     expect(payments.map(({ body }) => body)).toEqual(['$4.50']);
     expect(hasRecordingRow()).toBe(false);
+    await tapTab('Expenses');
+    await waitFor(() => expect(rows()).toHaveLength(1));
     await close(again);
   }
 });

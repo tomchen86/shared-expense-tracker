@@ -15,6 +15,25 @@ import {
 } from './backup-app';
 import { resetPhone } from './ledger-expense-app';
 import {
+  EMPTY_LIST,
+  expensesRoot,
+  linesIn,
+  listTotal,
+} from './ledger-expense-list-app';
+import {
+  at,
+  expectListed,
+  expense,
+  failPayments,
+  listed,
+  open,
+  pending,
+  record,
+  resetPaymentReads,
+  wallet,
+  write,
+} from './ledger-pending-payments-app';
+import {
   appConnection,
   bodiesIn,
   hold,
@@ -30,6 +49,7 @@ import {
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
+import { tapTab } from './shell-tabs-app';
 
 // Runs on iOS. What the switch for recording payments does to the payments that the app has
 // recorded: each test starts the whole app on a phone of its own (backup-app), whose switch and
@@ -47,8 +67,9 @@ jest.mock('../../src/storage/expo', () => ({
         './payment-notifications-app',
       )
       .openDatabaseWith(
-        jest.requireActual<typeof import('./backup-app')>('./backup-app')
-          .openPhoneDatabase,
+        jest.requireActual<typeof import('./ledger-pending-payments-app')>(
+          './ledger-pending-payments-app',
+        ).openPhoneDatabaseWithPayments,
       ),
 }));
 
@@ -92,6 +113,7 @@ beforeEach(async () => {
   resetPhones();
   resetPhone();
   resetNotifications();
+  resetPaymentReads();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
   phone = newPhone();
@@ -198,4 +220,104 @@ test('[LEDGER-703.1] stores a payment that waited when the switch was turned off
   await openRecording('Off');
   await turnRecording(true);
   expect(await found()).toEqual(['$4.50']);
+});
+
+describe('the expense list', () => {
+  const HIDDEN = ['Nov 18, 2026', 'Lunch'];
+  const SHOWN = [
+    'Nov 18, 2026',
+    pending('Bean Bar'),
+    'Lunch',
+    'Nov 17, 2026',
+    pending('Green Grocer'),
+  ];
+
+  /** Lunch, and two payments that no expense takes off, the earlier one on a day of its own. */
+  beforeEach(async () => {
+    phone = newPhone();
+    await write(phone, { expenses: [expense('Lunch', { amount: '12' })] });
+    record(
+      phone,
+      wallet('Bean Bar'),
+      wallet('Green Grocer', {
+        amount: '$6.20',
+        arrivedAt: at('12:00', '2026-11-17'),
+      }),
+    );
+  });
+
+  /** The list has Lunch and its date, and nothing at all of the payments. */
+  function expectNothingOfThem() {
+    expect(listed()).toEqual(HIDDEN);
+    expect(listTotal()).toEqual(['$12.00']);
+    expect(linesIn(expensesRoot()).join('\n')).not.toMatch(
+      /Bean Bar|Green Grocer|4\.50|6\.20|Nov 17/,
+    );
+  }
+
+  /** Opens the recording screen, with Expenses open behind it. */
+  async function openRecordingOver() {
+    await tapTab('Settings');
+    await openRecording('On');
+  }
+
+  test('[LEDGER-702.1] [LEDGER-701.2] loses its payments when the switch is turned off, and has them again when it is on', async () => {
+    await open(phone);
+    await expectListed(SHOWN);
+
+    await openRecordingOver();
+    await turnRecording(false);
+    // Behind the recording screen already, not only once its tab is opened.
+    await expectListed(HIDDEN);
+    await tapTab('Expenses');
+    await expectListed(HIDDEN);
+    expectNothingOfThem();
+
+    await tapTab('Settings');
+    await turnRecording(true);
+    await tapTab('Expenses');
+    await expectListed(SHOWN);
+    expect(listTotal()).toEqual(['$12.00']);
+  });
+
+  test('[LEDGER-701.2] never shows a payment after a launch with the switch off, nor waits for the phone to say so', async () => {
+    recordingSwitchIs('off');
+    const answer = hold('asking for the switch');
+    await open(phone);
+    await expectListed(HIDDEN);
+    await settle();
+    expectNothingOfThem();
+
+    await answer();
+    await settle();
+    expectNothingOfThem();
+  });
+
+  test('[LEDGER-701.2] says that there are no expenses when it has nothing but hidden payments', async () => {
+    phone = newPhone();
+    await write(phone);
+    record(phone, wallet('Bean Bar'));
+    const app = await open(phone);
+    await expectListed(['Nov 18, 2026', pending('Bean Bar')]);
+    await close(app);
+
+    recordingSwitchIs('off');
+    await open(phone);
+    await waitFor(() => expect(linesIn(expensesRoot())).toContain(EMPTY_LIST));
+    await settle();
+    expect(linesIn(expensesRoot())).toContain(EMPTY_LIST);
+    expect(listed()).toEqual([]);
+  });
+
+  test('[LEDGER-702.1] [LEDGER-701.2] shows no payment that was read before the switch was turned off, when they cannot be read again', async () => {
+    await open(phone);
+    await expectListed(SHOWN);
+
+    await openRecordingOver();
+    failPayments();
+    await turnRecording(false);
+    await tapTab('Expenses');
+    await expectListed(HIDDEN);
+    expectNothingOfThem();
+  });
 });

@@ -21,15 +21,37 @@ export interface RecordedPayment {
 }
 
 /** The recorded payments, the newest first (LEDGER-699.1). */
-export const listRecordedPayments: (
+export const listRecordedPayments = (
   executor: SqlExecutor,
-) => Promise<RecordedPayment[]> = async () => [];
+): Promise<RecordedPayment[]> =>
+  executor.all(
+    `SELECT id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body,
+       longText
+     FROM recorded_payments ORDER BY arrivedAt DESC, id`,
+  );
+
+const listeners = new WeakMap<Database, Set<() => void>>();
 
 /**
  * Calls `listener` each time recorded payments have been stored (LEDGER-699.1). Returns the
  * function that ends it.
  */
-export const subscribeToRecordedPayments: (
+export function subscribeToRecordedPayments(
   database: Database,
   listener: () => void,
-) => () => void = () => () => undefined;
+): () => void {
+  let subscribers = listeners.get(database);
+  if (!subscribers) {
+    subscribers = new Set();
+    listeners.set(database, subscribers);
+  }
+  subscribers.add(listener);
+  return () => {
+    subscribers.delete(listener);
+  };
+}
+
+/** Called once recorded payments have been stored. */
+export function notifyPaymentsRecorded(database: Database) {
+  for (const listener of listeners.get(database) ?? []) listener();
+}

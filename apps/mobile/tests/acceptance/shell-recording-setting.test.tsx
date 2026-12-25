@@ -125,7 +125,7 @@ const SCAN_NOTE =
   'Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.';
 const CHINESE = '自動記帳';
 const CHINESE_NOTE =
-  '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。';
+  '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。';
 const CHINESE_STEPS = [
   '1. 取得捷徑',
   '在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。',
@@ -353,6 +353,10 @@ describe('SHELL-123.2 and SHELL-124.1', () => {
   );
 });
 
+/** A link's query of which each value holds nothing that is not percent-encoded. */
+const ENCODED =
+  /^[\w-]+=([\w.!~*'()-]|%[\dA-F]{2})*(&[\w-]+=([\w.!~*'()-]|%[\dA-F]{2})*)*$/i;
+
 describe('SHELL-125.1', () => {
   test.each([
     ['en', TITLE, 'On', ', ', [GET, RUN, ADD_BANK]],
@@ -386,6 +390,7 @@ describe('SHELL-125.1', () => {
         'x-cancel': back,
         'x-error': back,
       });
+      expect(opened()[1].split('?').slice(1).join('?')).toMatch(ENCODED);
 
       await tapStep(addBank, title);
       expect(opened()).toHaveLength(3);
@@ -393,6 +398,7 @@ describe('SHELL-125.1', () => {
         address: 'shortcuts://open-shortcut',
         values: { name },
       });
+      expect(opened()[2].split('?').slice(1).join('?')).toMatch(ENCODED);
       expect(alertsShown()).toEqual([]);
     },
   );

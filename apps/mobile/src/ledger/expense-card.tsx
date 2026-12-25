@@ -19,6 +19,7 @@ import { useLocale, useMessages } from '../ui/i18n/provider';
 import { useLocalIdentity } from '../shell';
 import { formatExpenseDate } from './format-date';
 import { noteExcerpt } from './list-search';
+import { amountPaid, type PendingPayment } from './pending-payments';
 import type { RepaymentPeople, RepaymentRow } from './repayments';
 import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import { expenseCategory, type ExpenseView } from './use-expenses';
@@ -353,6 +354,77 @@ export function RepaymentCard({
             )}
           </View>
         </Pressable>
+      </GroupedSection>
+    </View>
+  );
+}
+
+/**
+ * A pending payment's row on the expense list (LEDGER-722.1): a card like an expense's with no
+ * emoji, for which nothing can be done yet, so it is text and no button (LEDGER-723.1).
+ */
+export function PendingPaymentCard({ payment }: { payment: PendingPayment }) {
+  const t = useMessages();
+  const colors = useThemeColors();
+  const locale = useLocale();
+  const paid = amountPaid(payment);
+  const amount =
+    paid && formatCurrency(paid.amountMinor, paid.currency, locale);
+  const title = payment.title ?? t('ledger.payment');
+  const from = [
+    displayName(payment.category, t),
+    ...(payment.source === null ? [] : [payment.source]),
+  ];
+  return (
+    <View style={styles.card}>
+      <GroupedSection>
+        <View
+          accessible
+          accessibilityLabel={[
+            title,
+            ...(amount ? [amount] : []),
+            t('ledger.pending'),
+            ...from,
+            formatExpenseDate(payment.date, locale),
+          ].join(t('common.speechSeparator'))}
+          style={styles.content}
+        >
+          <View style={styles.lines}>
+            <View style={styles.main}>
+              <View style={styles.titleBox}>
+                <FadeText
+                  containerStyle={styles.shrinks}
+                  style={[styles.title, { color: colors.text }]}
+                >
+                  {title}
+                </FadeText>
+              </View>
+              {amount && (
+                <Text style={[styles.amount, { color: colors.textMuted }]}>
+                  {amount}
+                </Text>
+              )}
+            </View>
+            <View style={styles.category}>
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: payment.category.color },
+                ]}
+              />
+              <FadeText
+                containerStyle={styles.shrinks}
+                style={[styles.detail, { color: colors.textMuted }]}
+              >
+                {from.join(' · ')}
+              </FadeText>
+              <View style={styles.gap} />
+              <Text style={[styles.detail, { color: colors.textMuted }]}>
+                {t('ledger.pending')}
+              </Text>
+            </View>
+          </View>
+        </View>
       </GroupedSection>
     </View>
   );

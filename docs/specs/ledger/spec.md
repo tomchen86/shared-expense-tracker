@@ -6,9 +6,9 @@ Bookkeeping: the amount rules (each currency's decimal places, how amount text i
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.5), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
-A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.3). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.3). The recording switch is shell's (SHELL-121.2): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
+A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.3). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment, unless it is hidden (LEDGER-701.2). The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.3). The recording switch is shell's (SHELL-121.2): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-728.1 and in LEDGER-763.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
+In LEDGER-705.1 to LEDGER-728.1 and in LEDGER-763.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.2) tell of no payment, so while they are, there is no pending payment. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
 
 ## Requirements
 
@@ -14988,7 +14988,7 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 
 ### Requirement: LEDGER-701.2 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.2): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.1. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.2): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -15010,6 +15010,16 @@ WHILE the recording switch is off, the mobile app SHALL give its other parts no 
 - **WHEN** the phone has "$4.50" and "$12.00", and the switch is off; the app is opened, and a part of the app reads the recorded payments before the phone has said how the switch is
 - **THEN** that part is given nothing yet, and once the phone has answered, it finds none
 
+#### Scenario: the expense list after a launch
+
+- **WHEN** today is `2026-11-18`, there are today's "Lunch" of 12.00 USD and recorded payments at "Bean Bar" of today and at "Green Grocer" of `2026-11-17`, the switch is off, and the app is opened, with the phone taking a while to say how the switch is
+- **THEN** both before the phone has answered and after, the expense list has "$12.00" as the total, "Nov 18, 2026" and Lunch's card, and nothing of the two payments: no row and no "Nov 17, 2026"
+
+#### Scenario: nothing but hidden payments
+
+- **WHEN** there are no expenses, a payment at "Bean Bar" arrived today, and the app is opened with the switch off
+- **THEN** the expense list has no row, and says "No expenses to display. Add a personal expense or get involved in a group expense." (LEDGER-32.4)
+
 ### Requirement: LEDGER-702.1 Turning the recording switch is told to those who show the payments
 
 WHEN the user has turned the recording switch, the mobile app SHALL tell the parts of the app that read the recorded payments, as it does when it has stored one, and give them from then on what LEDGER-701.2 says.
@@ -15019,9 +15029,19 @@ WHEN the user has turned the recording switch, the mobile app SHALL tell the par
 - **WHEN** a part of the app reads the recorded payments each time it is told, the phone has "$4.50" and "$12.00", and the switch is turned off, and then on again
 - **THEN** after the first turn that part has found none, and after the second "$12.00" and "$4.50"
 
+#### Scenario: the expense list behind the recording screen
+
+- **WHEN** today is `2026-11-18`, Expenses shows today's "Lunch" of 12.00 USD and the rows of two payments, at "Bean Bar" of today and at "Green Grocer" of `2026-11-17`, and the switch is turned off on the recording screen, and then on again
+- **THEN** after the first turn Expenses has "$12.00" as the total, "Nov 18, 2026" and Lunch's card, and nothing of the two payments: no row and no "Nov 17, 2026"; after the second both rows are there again, each below its date
+
+#### Scenario: the payments cannot be read after the turn
+
+- **WHEN** Expenses shows the rows of two payments, the switch is turned off on the recording screen, and the phone cannot read the recorded payments from then on
+- **THEN** Expenses has no row of a payment
+
 ### Requirement: LEDGER-703.1 The recording switch loses no recorded payment
 
-The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.3 and LEDGER-697.1 say, whether the recording switch is on or off.
+The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.3 and LEDGER-697.1 say, whether the recording switch is on or off. While the recorded payments are hidden (LEDGER-701.2), so is one stored that way, and the expense list does not change.
 
 #### Scenario: one that still waited
 
@@ -15034,12 +15054,12 @@ The domain package SHALL read the amounts of a notification's text from left to 
 
 A mark between two numbers belongs to the one it touches when a space parts it from the other: in `1234 $4.50` the only amount is 4.50, and in `1234 $0.00` it is one that no expense can hold. When it touches both or neither, it belongs to both.
 
-What belongs to a sign by LEDGER-708.1 is one mark with it here too, also a code or a name that would be a mark of its own (LEDGER-690.1): `新臺幣$`, `AUD $`, `$ CAD`. So in `1234 AUD $45.00` the mark touches 45.00, and 1234 is no amount. A mark that touches neither number belongs to only one of them in two cases:
+What belongs to a sign by LEDGER-708.1 is one mark with it here too. That goes even for what would be a mark of its own (LEDGER-690.1), such as a code, if the sign alone can name its currency:
 
-- one with a space in it, to the number on its sign's side: in `4,50 $ CAD 1234`, to 4.50
-- a code, to the number before it when that has a sign in front: in `$45.00 AUD 1234`, to 45.00
-
-But no number loses a code or a name by this when the sign alone cannot name its currency (LEDGER-708.1), as in `1,200 JPY $12.34`, or when the number ends with a decimal mark and exactly two digits, as in `12.00 USD $18.40` and `$18.40 USD 12.00`. It is then an amount too, and the mark belongs to both. Letters that touch a sign (`NT$`) are no such code.
+- In `1234 AUD $45.00` the mark touches 45.00, and 1234 is no amount. `1,200 JPY $12.34` has two marks, and two amounts.
+- When it touches neither number and has a space in it, it belongs to the one on the sign's side: `4,50 $ CAD 1234` is 4.50.
+- A code between two numbers belongs to the first when such a sign stands in front of that one: `$45.00 AUD 1234` is 45.00.
+- But it belongs to both when the number that would lose a mark of its own by this ends with a decimal mark and exactly two digits: `12.00 USD $18.40` and `$18.40 USD 12.00` have two amounts. Letters that touch the sign are no mark of that number's own: `100.00 NT$4.50` is 4.50.
 
 #### Scenario: from left to right
 
@@ -15058,8 +15078,8 @@ But no number loses a code or a name by this when the sign alone cannot name its
 
 #### Scenario: a sign with a code or a name, between two numbers
 
-- **WHEN** the phone region's currency is AUD, and the texts are `12/21 新臺幣$1,200`, `Card 1234 美金$20.00`, `Card ending 1234 AUD $45.00 at Bean Bar`, `$45.00 AUD 1234` and `4,50 $ CAD 1234`
-- **THEN** each has one amount: 1,200.00 TWD, 20.00 USD, 45.00 AUD, 45.00 AUD and 4.50 CAD
+- **WHEN** the phone region's currency is AUD, and the texts are `12/21 新臺幣$1,200`, `Card 1234 美金$20.00`, `Card 1234 NT $350`, `12/21 USD $12.00`, `Card ending 1234 AUD $45.00 at Bean Bar`, `4.50$ USD 1234`, `$45.00 AUD 1234` and `4,50 $ CAD 1234`
+- **THEN** each has one amount: 1,200.00 TWD, 20.00 USD, 350.00 TWD, 12.00 USD, 45.00 AUD, 4.50 USD, 45.00 AUD and 4.50 CAD
 
 #### Scenario: two amounts around a code
 
@@ -15870,7 +15890,7 @@ WHILE the expense list shows, the mobile app SHALL keep the rows of the pending 
 
 ### Requirement: LEDGER-728.1 The expense list does not wait for the recorded payments
 
-WHILE the recorded payments have not been read yet, or IF they cannot be read, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list.
+WHILE the recorded payments have not been read yet, also when they cannot be, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list. IF a later read fails, the rows SHALL stay as the last one that succeeded gave them, also without an error, until one succeeds again.
 
 #### Scenario: a late answer
 
@@ -15881,6 +15901,11 @@ WHILE the recorded payments have not been read yet, or IF they cannot be read, t
 
 - **WHEN** the app is opened with today's "Lunch" and a payment today at "Bean Bar", and the recorded payments cannot be read
 - **THEN** Lunch's card and the total show, without a row and without the message of SHELL-4.1
+
+#### Scenario: no answer any more
+
+- **WHEN** Expenses shows today's "Lunch" and the row of "Bean Bar", the recorded payments can no longer be read, the action records a payment at "Green Grocer", and Lunch is renamed "Brunch"; then they can be read, and Brunch is renamed "Lunch"
+- **THEN** the list has Bean Bar's row and Brunch's card, and no error; then the rows of Green Grocer and Bean Bar, and Lunch's card
 
 ### Requirement: LEDGER-750.1 The listener that Android hands the notifications
 

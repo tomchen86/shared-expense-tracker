@@ -270,6 +270,18 @@ export default [
     },
   },
   {
+    // SYNC-576.1: nothing that a payment's notification says is in the phone's log, whatever goes
+    // wrong with it. An error can carry what the code was at work on, and no test takes every path
+    // that a payment does, so what runs on the phone writes no log at all.
+    files: [
+      `apps/mobile/app/${lintedFiles}`,
+      `apps/mobile/src/${lintedFiles}`,
+      `packages/domain/src/${lintedFiles}`,
+    ],
+    ignores: ['**/*.{test,spec}.{ts,tsx,js,jsx}'],
+    rules: { 'no-console': 'error' },
+  },
+  {
     files: ['**/*.{test,spec}.{ts,tsx,js,jsx,cjs}'],
     languageOptions: { globals: globals.jest },
   },

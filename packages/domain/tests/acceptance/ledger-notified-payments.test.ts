@@ -155,8 +155,11 @@ describe('the amounts in a text', () => {
     expectAmounts({
       '12/21 新臺幣$1,200': ['1200.00 TWD'],
       'Card 1234 美金$20.00': ['20.00 USD'],
+      'Card 1234 NT $350': ['350.00 TWD'],
+      '12/21 USD $12.00': ['12.00 USD'],
       'Card ending 1234 AUD $45.00 at Bean Bar': ['45.00 AUD'],
       'Card 1234 AUD $ 45.00': ['45.00 AUD'],
+      '4.50$ USD 1234': ['4.50 USD'],
       '$45.00 AUD 1234': ['45.00 AUD'],
       '4,50 $ CAD 1234': ['4.50 CAD'],
       'Card 1234 AUD $0.00': [NO_EXPENSE],
@@ -964,6 +967,20 @@ describe('several notifications of one payment', () => {
       [0, 2],
       [1, 3],
     ]);
+  });
+
+  test('[LEDGER-714.2] go to the payment with the smaller ID when two arrived at the same moment', () => {
+    const one = { ...bank(SPENT), id: '00000000-0000-4000-8000-00000000000a' };
+    const other = { ...one, id: '00000000-0000-4000-8000-00000000000b' };
+    const withWallet = (...banks: PaymentNotification[]) => {
+      const told = wallet({}, 1);
+      return notifiedPayments([...banks, told], 'AUD')
+        .map(({ notificationIds }) => notificationIds)
+        .find((ids) => ids.includes(told.id));
+    };
+    // Whichever stands first in the list.
+    expect(withWallet(one, other)).toContain(one.id);
+    expect(withWallet(other, one)).toContain(one.id);
   });
 
   test('[LEDGER-714.2] leave a second payment that Wallet did not tell of', () => {
