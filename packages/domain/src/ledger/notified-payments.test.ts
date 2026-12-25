@@ -1,3 +1,4 @@
+import { ABBREVIATIONS, SHORT, WORDS } from './notification-amount';
 import {
   notificationAmounts,
   notifiedPayments,
@@ -52,7 +53,7 @@ test('a shop is the title of a payment whose amount is not told by the first', (
     'AUD',
   );
 
-  expect(payment).toMatchObject({ title: 'Bean Bar', source: 'Example Pay' });
+  expect(payment).toMatchObject({ title: 'Bean Bar' });
   expect(payment.amounts).toHaveLength(2);
 });
 
@@ -108,7 +109,6 @@ test('Wallet names the shop of an amount that no expense can hold', () => {
 
   expect(payment).toMatchObject({
     title: 'Bean Bar',
-    source: 'Everyday Card',
     amounts: [],
   });
 });
@@ -223,4 +223,79 @@ test('a state is one only before a sign', () => {
   expect(currency('SPRINGDALE AR $4.50')).toBe('USD');
   expect(currency('4,50 $ CA')).toBe('CAD');
   expect(currency('CA$4.50')).toBe('CAD');
+});
+
+test('a sign with what is beside it is one mark only when it can name that currency', () => {
+  const amounts = (text: string) =>
+    notificationAmounts(text, 'AUD').map(
+      (amount) => amount && `${amount.amountMinor} ${amount.currency}`,
+    );
+
+  expect(amounts('1234 USD $45')).toEqual(['4500 USD']);
+  // Behind the sign, and with the number that it touches on either side.
+  expect(amounts('1234 $ USD45')).toEqual(['4500 USD']);
+  expect(amounts('45 $ USD 1234')).toEqual(['4500 USD']);
+  // It touches both numbers, or neither and has no space in it.
+  expect(amounts('1234新臺幣$1,200')).toEqual(['123400 TWD', '120000 TWD']);
+  expect(amounts('1234 新臺幣$ 1,200')).toEqual(['123400 TWD', '120000 TWD']);
+  expect(amounts('1234USD $45')).toEqual(['123400 USD', '4500 USD']);
+  // A code goes with the sign in front of the first number: an abbreviation does not.
+  expect(amounts('$45 NTD 1234')).toHaveLength(2);
+  expect(amounts('美金45 USD 1234')).toHaveLength(2);
+});
+
+test('every space counts between a mark and a number, and beside a sign', () => {
+  for (const space of [' ', '\u00A0', '\u202F', '\u3000'])
+    expect([
+      numbers(`1234${space}$4.50`),
+      numbers(`4.50$${space}1234`),
+      notificationAmounts(`US${space}$4.50`, 'AUD')[0]?.currency,
+    ]).toEqual([[450], [450], 'USD']);
+});
+
+test('capitals beside a sign with a space between are a whole word', () => {
+  const currency = (text: string) =>
+    notificationAmounts(text, 'AUD')[0]?.currency;
+
+  expect(currency('12,00 $ US')).toBe('USD');
+  expect(currency('12,00 $ USed')).toBe('AUD');
+  expect(currency('paidUS $12.00')).toBe('AUD');
+});
+
+test('a long text of nothing but amounts and shops is read at once', () => {
+  const text = '$1 at a. $2 at a. '.repeat(284);
+  const start = performance.now();
+  expect(title(text)).toBe('a');
+  expect(performance.now() - start).toBeLessThan(200);
+});
+
+/** What `pattern`, one alternative of the pattern of an amount, stands for. */
+function* written(pattern: string): Generator<string> {
+  const part = /^(?:\(\?:([^()]*)\)|\[([^\]]*)\]|\\?(.))(\??)/u.exec(pattern);
+  if (!part) return yield '';
+  const [whole, group, characters, one, optional] = part;
+  for (const rest of written(pattern.slice(whole.length))) {
+    if (optional) yield rest;
+    for (const choice of group?.split('|') ?? characters ?? one)
+      for (const start of group ? written(choice) : [choice])
+        yield start + rest;
+  }
+}
+
+test('every mark that makes a notification a payment names a currency', () => {
+  const found = `${ABBREVIATIONS}|${WORDS}|${SHORT}|[元圓圆幣币]`
+    .replaceAll(/\\u(....)/g, (_, code: string) =>
+      String.fromCharCode(parseInt(code, 16)),
+    )
+    .split(/\|(?![^()]*\))/)
+    // Any two letters of Arabic: LEDGER-690.1 has more pairs than there are currencies.
+    .filter((pattern) => !pattern.includes('\u0621'))
+    .flatMap((pattern) => [...written(pattern)]);
+
+  expect(found).toEqual(
+    expect.arrayContaining(['Bs.D', 'CFPF', 'F CFA', 'NTD', 'euro', 'щ.д']),
+  );
+  expect(
+    found.filter((mark) => !notificationAmounts(`12.00 ${mark}`, null)[0]),
+  ).toEqual([]);
 });

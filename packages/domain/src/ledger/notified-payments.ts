@@ -31,8 +31,6 @@ export interface NotifiedPayment {
   utcOffsetMinutes: number;
   /** The shop, or what the notification says; null when it says nothing but an amount. */
   title: string | null;
-  /** The card or the app; null when neither is known. */
-  source: string | null;
   /** The payment's amount, when it is the only one here, or else those that it may be (LEDGER-711.1). */
   amounts: NotificationAmount[];
 }
@@ -50,7 +48,7 @@ export const notificationAmounts = (
 /** How long after the first notification of a payment another one can still tell of it (LEDGER-714.1). */
 const NEAR = 20 * 60_000;
 
-/** The longest title or source, in Unicode code points (LEDGER-713.1). */
+/** The longest title, in Unicode code points (LEDGER-713.1). */
 const LINE_LIMIT = 200;
 
 /** `text` as one line, or null when there is nothing in it to see (LEDGER-713.1). */
@@ -121,15 +119,17 @@ const isSame = (
 
 function shopsIn(text: string, amounts: readonly AmountInText[]): Shop[] {
   const ends = endsOfSentences(text, amounts);
-  const sentenceOf = (index: number) =>
-    ends.filter((end) => end < index).length;
-  return amounts.flatMap(({ end, amount, start }, place) => {
-    const sentence = sentenceOf(start);
+  // Once for each amount: a text can hold hundreds of them.
+  const sentences = amounts.map(
+    ({ start }) => ends.filter((end) => end < start).length,
+  );
+  const places = [...text.matchAll(at)].map(({ index }) => index);
+  return amounts.flatMap(({ end, amount }, place) => {
     const until = Math.min(
       ends.find((each) => each >= end) ?? text.length,
       amounts[place + 1]?.start ?? text.length,
     );
-    for (const { index } of text.matchAll(at)) {
+    for (const index of places) {
       if (index < end || index >= until) continue;
       const behind = text.slice(
         index + 2,
@@ -138,8 +138,8 @@ function shopsIn(text: string, amounts: readonly AmountInText[]): Shop[] {
       const name = oneLine(behind.split(nameEnds, 1)[0]);
       if (!name || timeOrDate.test(behind)) continue;
       const alone = amounts.every(
-        (other) =>
-          isSame(other.amount, amount) || sentenceOf(other.start) !== sentence,
+        (other, which) =>
+          isSame(other.amount, amount) || sentences[which] !== sentences[place],
       );
       return [{ name, amount, alone }];
     }
@@ -155,8 +155,8 @@ interface Said {
   app: string | null;
   /** The amounts that the payment may be (LEDGER-711.1). */
   amounts: NotificationAmount[];
-  /** The shop and the card, or the app, when it is in Wallet's form (LEDGER-709.1). */
-  wallet?: Pick<NotifiedPayment, 'title' | 'source'>;
+  /** The shop, when it is in Wallet's form (LEDGER-709.1). */
+  wallet?: string;
   /** The shops behind "at", in the order in which they count. */
   shops: Shop[];
   /** The first text that says more than an amount. */
@@ -212,10 +212,7 @@ function readNotification(
     return {
       ...said,
       amounts: different(body.amounts),
-      wallet: {
-        title: oneLine(subtitle!.split(',', 1)[0]) ?? shop,
-        source: oneLine(title) ?? app,
-      },
+      wallet: oneLine(subtitle!.split(',', 1)[0]) ?? shop,
       shops: [],
       text: null,
     };
@@ -276,17 +273,17 @@ export function notifiedPayments(
       notificationIds: said.map(({ id }) => id),
       arrivedAt: first.arrivedAt,
       utcOffsetMinutes: first.utcOffsetMinutes,
-      ...titleAndSource(said, amounts),
+      title: titleOf(said, amounts),
       amounts,
     };
   });
 }
 
-/** What a payment shows of its notifications: the title and the source of one of them (LEDGER-715.1). */
-function titleAndSource(
+/** The title of a payment: that of one of its notifications (LEDGER-715.1). */
+function titleOf(
   said: readonly Said[],
   amounts: readonly NotificationAmount[],
-): Pick<NotifiedPayment, 'title' | 'source'> {
+): string | null {
   const wallet = said.find((each) => each.wallet)?.wallet;
   if (wallet) return wallet;
   const shopOfAmount = ({ shops }: Said) =>
@@ -298,8 +295,5 @@ function titleAndSource(
       ? shops[0]?.name
       : undefined;
   const from = said.find(shopOfAmount) ?? said.find(onlyShop) ?? said[0];
-  return {
-    title: shopOfAmount(from) ?? onlyShop(from) ?? from.text ?? from.app,
-    source: from.app,
-  };
+  return shopOfAmount(from) ?? onlyShop(from) ?? from.text ?? from.app;
 }
