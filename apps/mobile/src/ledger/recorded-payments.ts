@@ -40,13 +40,16 @@ export const readRecordingSetting = async (): Promise<RecordingSwitch | null> =>
 export async function listRecordedPayments(
   executor: SqlExecutor,
 ): Promise<RecordedPayment[]> {
-  const payments = await executor.all<RecordedPayment>(
+  const payments = executor.all<RecordedPayment>(
     `SELECT id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body,
        longText
      FROM recorded_payments ORDER BY arrivedAt DESC, id`,
   );
-  // Asked last, so that a read which the switch is turned off under gives none either.
-  const recording = await readRecordingSetting();
+  // Asked last, also after a read that failed: one that the switch is turned off under gives none.
+  const recording = await payments.then(
+    readRecordingSetting,
+    readRecordingSetting,
+  );
   return recording && recording !== 'on' ? [] : payments;
 }
 

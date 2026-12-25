@@ -54,8 +54,8 @@ import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
 
 // The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
-// how the switch is, a read that the switch is turned off under, the checkmark itself and a second
-// run while it shows, what ends the wait for a run and what does not, two quick turns of the switch,
+// how the switch is, a read that the switch is turned off under and one that fails, the checkmark
+// itself and a second run while it shows, what ends the wait for a run and what does not, two quick turns of the switch,
 // and a link to the screen on a phone without the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
@@ -145,6 +145,25 @@ test('gives no payment to a read that began before the switch was turned off', a
   expect(await bodies()).toEqual([]);
   await goOn();
   expect(await early).toEqual([]);
+});
+
+test('gives no payment to a read that fails while the switch is off, and rejects while it is on', async () => {
+  writeRecord({ body: '$4.50' });
+  await startOnSteps();
+  await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+  const failingRead = async () => {
+    const goOn = holdNextStatement();
+    const read = listRecordedPayments(appConnection()).then(
+      (payments) => payments.map(({ body }) => body),
+      () => 'rejected',
+    );
+    await goOn('cannotBeRead');
+    return read;
+  };
+  expect(await failingRead()).toBe('rejected');
+
+  await turnRecording(false);
+  expect(await failingRead()).toEqual([]);
 });
 
 test('draws the checkmark after a run that ended well, and takes it away after one that did not', async () => {

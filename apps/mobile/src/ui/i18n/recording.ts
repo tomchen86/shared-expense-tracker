@@ -11,7 +11,7 @@ export const recording = {
   ),
   'recording.note': label(
     'Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.',
-    '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。',
+    '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。',
   ),
   'recording.get': label('1. Get the Shortcut', '1. 取得捷徑'),
   'recording.getNote': label(
