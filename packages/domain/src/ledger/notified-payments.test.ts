@@ -118,6 +118,7 @@ test('a shop may start like a time, and ends with its line', () => {
   expect(title('$4.50 at 7 am')).toBe('$4.50 at 7 am');
   expect(title('$4.50 at Bean Bar\nat 10:30')).toBe('Bean Bar');
   expect(title('$4.50 at , thank you')).toBe('$4.50 at , thank you');
+  expect(title('$4.50 at , at Bean Bar')).toBe('Bean Bar');
 });
 
 test('a sentence goes on behind the dot of a mark, and ends at a 。', () => {
