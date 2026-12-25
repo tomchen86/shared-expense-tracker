@@ -313,6 +313,11 @@ test('a sign with what is beside it is one mark only when it can name that curre
   expect(amounts('1234新臺幣$1,200')).toEqual(['123400 TWD', '120000 TWD']);
   expect(amounts('1234 新臺幣$ 1,200')).toEqual(['123400 TWD', '120000 TWD']);
   expect(amounts('1234USD $45')).toEqual(['123400 USD', '4500 USD']);
+  expect(amounts('20.00 新臺幣$640')).toEqual(['2000 TWD', '64000 TWD']);
+  // The one that has the mark can be zero, and one that shares it can have another.
+  expect(amounts('$0.00 AUD 12 Dec')).toEqual([null]);
+  expect(amounts('Card 1234 AUD $ 0.00')).toEqual([null]);
+  expect(amounts('12.00 USD $18.40 AUD')).toEqual(['1200 USD', '1840 AUD']);
   // A code goes with the sign in front of the first number: an abbreviation does not.
   expect(amounts('$45 NTD 1234')).toHaveLength(2);
   expect(amounts('美金45 USD 1234')).toHaveLength(2);

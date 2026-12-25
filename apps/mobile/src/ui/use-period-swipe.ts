@@ -105,18 +105,19 @@ export function usePeriodSwipe({
     onActivate: () => {
       cancelAnimation(offset);
     },
+    // How far the finger is from where it went down, not the pan's translation, as in SwipeAction:
+    // on a busy phone the pan starts late, and its translation missed most of a slow swipe, which
+    // then changed no period.
     onUpdate: (event) => {
-      const open =
-        event.translationX > 0
-          ? available.value.previous
-          : available.value.next;
-      offset.value = event.translationX * (open ? 1 : 0.2);
+      const moved = event.absoluteX - origin.value.x;
+      const open = moved > 0 ? available.value.previous : available.value.next;
+      offset.value = moved * (open ? 1 : 0.2);
     },
     onDeactivate: (event) => {
       // Where the page would come to rest, so a short flick also pages.
       const projected = event.canceled
         ? 0
-        : event.translationX + event.velocityX * 0.15;
+        : event.absoluteX - origin.value.x + event.velocityX * 0.15;
       scheduleOnRN(release, projected);
     },
   };

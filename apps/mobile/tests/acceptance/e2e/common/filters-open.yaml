@@ -1,0 +1,10 @@
+# Waits until Filters is open and stands still, after the tap that opens it and before a tap on
+# one of its rows. On a slow runner the app can take a second to start opening it, and
+# waitForAnimationToEnd alone then ends before anything has moved: the next tap read its row's
+# place while the sheet was still coming up, and landed on the row below. So this waits for Done,
+# which only the open sheet has, first. Not a flow of its own: Maestro runs only the files at the
+# top of a folder.
+appId: com.tomchen.sharedexpensetracker
+---
+- assertVisible: Done
+- waitForAnimationToEnd

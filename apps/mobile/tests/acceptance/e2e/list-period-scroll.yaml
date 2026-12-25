@@ -67,7 +67,7 @@ tags:
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Date, .*
 - tapOn: Last 3 Months
 - waitForAnimationToEnd
@@ -100,7 +100,7 @@ tags:
 - waitForAnimationToEnd
 - assertNotVisible: Choose period\..*
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - tapOn: Date, .*
 - tapOn: This Month
 - waitForAnimationToEnd
