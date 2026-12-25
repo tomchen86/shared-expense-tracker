@@ -376,6 +376,11 @@ export const otherStamp = (ms: number, counter = 0): SyncStamp => ({
   device: OTHER_DEVICE,
 });
 
+/** The group's key of key epoch 1, for otherPhoneUploads, when shareAsInvited did not make it. */
+export function groupKeyIs(group: string, key: Uint8Array) {
+  world().keys.set(group, key);
+}
+
 /**
  * Puts events in the API as the other phone uploaded them: each is what an event holds,
  * encrypted under the group's key of key epoch 1, received at the API's time now.

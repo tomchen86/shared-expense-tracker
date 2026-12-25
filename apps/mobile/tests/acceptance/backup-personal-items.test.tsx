@@ -169,7 +169,7 @@ const stored = (data: Data) => ({
   ).map(({ discountMinor }) => discountMinor),
 });
 
-test('[BACKUP-113.1] [BACKUP-13.4] [LEDGER-635.1] keeps the items and the discount of a personal expense through an export and an import on a new phone', async () => {
+test('[BACKUP-113.1] [BACKUP-13.5] [LEDGER-635.1] keeps the items and the discount of a personal expense through an export and an import on a new phone', async () => {
   const { file, data } = await exportWithItems();
   expect(stored(data)).toEqual({
     items: [

@@ -2843,7 +2843,7 @@ describe('SYNC-301.1 while the secure store cannot be read', () => {
 });
 
 describe('SYNC-302.1 in an export file, and before an approval', () => {
-  test('[SYNC-302.1] [BACKUP-13.4] is still a read-only copy, for the same reason, after its export file is imported on the same phone, and sends nothing for it', async () => {
+  test('[SYNC-302.1] [BACKUP-13.5] is still a read-only copy, for the same reason, after its export file is imported on the same phone, and sends nothing for it', async () => {
     const world = await danaIn();
     const { dana, brisbane, ids } = world;
     expect(await remove(world, ids.Dana)).toEqual({ outcome: 'removed' });

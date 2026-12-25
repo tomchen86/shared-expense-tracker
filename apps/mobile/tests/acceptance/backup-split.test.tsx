@@ -135,7 +135,7 @@ const sharesOf = (data: ReturnType<typeof dataIn>, id: string) =>
     .sort((a, b) => a.position - b.position)
     .map((share) => share.amountMinor);
 
-test('[BACKUP-13.4] [LEDGER-287.5] keeps how an expense was split through an export and an import on a new phone', async () => {
+test('[BACKUP-13.5] [LEDGER-287.5] keeps how an expense was split through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -264,7 +264,7 @@ const addAmountLunch = (input: Partial<GroupExpenseInput> = {}) =>
     ...input,
   });
 
-test('[BACKUP-13.4] [LEDGER-287.5] keeps how expenses split By amount were split, each way to split what was left over, through an export and an import on a new phone', async () => {
+test('[BACKUP-13.5] [LEDGER-287.5] keeps how expenses split By amount were split, each way to split what was left over, through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -631,7 +631,7 @@ const WITH_A_DISCOUNT: Partial<GroupExpenseInput> = {
   discount: '20',
 };
 
-test('[BACKUP-13.4] [LEDGER-287.5] keeps how an expense split By item was split, its items, who shares each and the way to split what was left over, through an export and an import on a new phone', async () => {
+test('[BACKUP-13.5] [LEDGER-287.5] keeps how an expense split By item was split, its items, who shares each and the way to split what was left over, through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -778,7 +778,7 @@ test('[BACKUP-110.2] [BACKUP-44.4] imports a discount that is more than the amou
   expect(dataIn(phone.database)).toEqual(data);
 });
 
-test('[BACKUP-13.4] [BACKUP-110.2] [LEDGER-287.5] keeps the discount of a split By item through an export and an import on a new phone', async () => {
+test('[BACKUP-13.5] [BACKUP-110.2] [LEDGER-287.5] keeps the discount of a split By item through an export and an import on a new phone', async () => {
   const taylors = newPhone();
   await writeData(taylors, BRISBANE);
   const app = await startOn(taylors);
@@ -821,7 +821,7 @@ test.each<[string, string, () => Promise<void>]>([
     () => chooseWay('By amount'),
   ],
 ])(
-  '[BACKUP-110.2] [BACKUP-13.4] [LEDGER-287.5] imports an expense that was saved with %s, which has no discount',
+  '[BACKUP-110.2] [BACKUP-13.5] [LEDGER-287.5] imports an expense that was saved with %s, which has no discount',
   async (_what, discount, change) => {
     const taylors = newPhone();
     await writeData(taylors, BRISBANE);

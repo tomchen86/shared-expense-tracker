@@ -1,5 +1,5 @@
 import { useMessages } from '../ui/i18n/provider';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Image,
   Linking,
@@ -19,6 +19,7 @@ import { MenuField } from '../ui/menu-field';
 import { Sheet } from '../ui/sheet';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
+import { useKeyboardOnOpen } from '../ui/use-keyboard-on-open';
 import { sameStore, type RecentStores, type Store } from './expenses';
 import {
   canShowMapPlaces,
@@ -217,6 +218,8 @@ export function StoreSheet({
   const t = useMessages();
 
   const colors = useThemeColors();
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
+  useKeyboardOnOpen(field);
   const [typed, setTyped] = useState(text);
   const [places, setPlaces] = useState<Store[]>([]);
   const query = typed.trim();
@@ -309,6 +312,7 @@ export function StoreSheet({
     >
       <GroupedSection>
         <TextInput
+          ref={field}
           accessibilityLabel={t('ledger.searchStoresAction')}
           autoCorrect={false}
           autoFocus

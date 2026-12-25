@@ -82,6 +82,16 @@ export interface ExportFileSummary {
 /** The file is a sound export from a later version of the app than this one (BACKUP-17.1). */
 export class NewerExportFile extends Error {}
 
+/**
+ * The import has written nothing: it would take from the phone the shared ledgers named in
+ * `groups`, which the phone is in by the time its data would be replaced (BACKUP-115.1).
+ */
+export class LeaveGroupsFirst extends Error {
+  constructor(readonly groups: string[]) {
+    super('The phone is in groups that the file would take from it');
+  }
+}
+
 function check(holds: boolean): asserts holds {
   if (!holds) throw new Error('The file cannot be used');
 }
@@ -714,18 +724,17 @@ async function lacksTheFilesKey(
 }
 
 /**
- * What an import of `file` would do to the shared ledgers this phone is in (ADR-0042):
- * which of them the file does not hold as this phone's shared ledger, and how many of
- * their unsent events it does not hold either. A read-only copy is not one the phone is in,
- * and none of its unsent events counts: it could not send them, and a rejoin drops them.
- * What a rejoin keeps of a copy does count (BACKUP-11.4): each repayment its group does not
- * have whole, once, however many unsent events point at it. In a shared ledger the phone is
- * in, such a repayment counts when no unsent event points at it, as one a build from before
- * repayments synced left: with one, its events are counted already. A repayment the file
- * holds as the phone stores it comes back with the import, and is not counted.
+ * The names of the shared ledgers this phone is in that the export file does not hold as
+ * this phone's shared ledger, in the order they were created: an import would take them
+ * from the phone, and the API would go on counting it in them (BACKUP-28.1). `file` reads
+ * the export file, as its database `schema`.
  */
-async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
-  const mine = await database.all<{
+async function ledgersToLeave(
+  phone: SqlExecutor,
+  file: SqlExecutor,
+  schema: string,
+): Promise<string[]> {
+  const mine = await phone.all<{
     groupId: string;
     name: string;
     device: string;
@@ -737,19 +746,35 @@ async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
   const filed = new Map(
     (
       await file.all<{ groupId: string; device: string; epoch: number }>(
-        'SELECT groupId, device, epoch FROM sync_groups WHERE readOnly IS NULL',
+        `SELECT groupId, device, epoch FROM ${schema}.sync_groups WHERE readOnly IS NULL`,
       )
     ).map((ledger) => [ledger.groupId, ledger]),
   );
-  const memberOf: string[] = [];
+  const names: string[] = [];
   for (const { groupId, name, device, epoch } of mine) {
     const theirs = filed.get(groupId);
     if (
       theirs?.device !== device ||
       (await lacksTheFilesKey(groupId, epoch, theirs.epoch))
     )
-      memberOf.push(name);
+      names.push(name);
   }
+  return names;
+}
+
+/**
+ * What an import of `file` would do to the shared ledgers this phone is in (ADR-0042):
+ * which of them the file does not hold as this phone's shared ledger, and how many of
+ * their unsent events it does not hold either. A read-only copy is not one the phone is in,
+ * and none of its unsent events counts: it could not send them, and a rejoin drops them.
+ * What a rejoin keeps of a copy does count (BACKUP-11.4): each repayment its group does not
+ * have whole, once, however many unsent events point at it. In a shared ledger the phone is
+ * in, such a repayment counts when no unsent event points at it, as one a build from before
+ * repayments synced left: with one, its events are counted already. A repayment the file
+ * holds as the phone stores it comes back with the import, and is not counted.
+ */
+async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
+  const memberOf = await ledgersToLeave(database, file, 'main');
   const kept = new Set(
     (await file.all<{ id: string }>(`SELECT id FROM ${UNSENT_EVENTS}`)).map(
       ({ id }) => id,
@@ -1034,7 +1059,7 @@ const ATTACHED = 'export_file';
 
 /**
  * Replaces the local data with the rows of the accepted export file at `path`, keeping
- * the later of the phone's and the file's latest sync stamps (BACKUP-13.4, BACKUP-27.2)
+ * the later of the phone's and the file's latest sync stamps (BACKUP-13.5, BACKUP-27.2)
  * and the phone's own clock offset (BACKUP-86.1), and then runs `adjust` in the same
  * transaction. `replaceLocalData` runs the writes in
  * one transaction on the phone's connection, so a failure leaves the local data as it was.
@@ -1099,10 +1124,11 @@ export async function replaceWithExportFile(
 }
 
 /**
- * Imports the accepted export file at `path` (BACKUP-13.4). On a phone that holds no
- * seed for the file's device identity, the file's shared ledgers become read-only copies
- * in the same transaction (BACKUP-29.2): the phone could never sync them, and what it
- * wrote meanwhile would never be sent.
+ * Imports the accepted export file at `path` (BACKUP-13.5). Rejects with `LeaveGroupsFirst`
+ * when that would take a shared ledger from the phone (BACKUP-115.1). On a phone that
+ * holds no seed for the file's device identity, the file's shared ledgers become read-only
+ * copies in the same transaction (BACKUP-29.2): the phone could never sync them, and what
+ * it wrote meanwhile would never be sent.
  */
 export async function importData(
   database: Database,
@@ -1115,7 +1141,14 @@ export async function importData(
   await replaceWithExportFile(
     database,
     path,
-    replaceLocalData,
+    // Looked at again where nothing can come between the answer and the replacement: the
+    // phone may have joined a group since the file was picked (BACKUP-115.1).
+    (replace) =>
+      replaceLocalData(async (transaction) => {
+        const groups = await ledgersToLeave(transaction, transaction, ATTACHED);
+        if (groups.length > 0) throw new LeaveGroupsFirst(groups);
+        await replace(transaction);
+      }),
     async (transaction) => {
       // A secure store that cannot be read is not a lost seed: the next sync finds out.
       const identity = await readDeviceIdentity(transaction).catch(

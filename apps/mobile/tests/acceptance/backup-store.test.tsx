@@ -126,7 +126,7 @@ async function startWithSamsData() {
   return startOn(phone);
 }
 
-test("[BACKUP-13.4] [LEDGER-262.2] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
+test("[BACKUP-13.5] [LEDGER-262.2] brings each expense's store, with its address and location, to the phone an export file is imported on", async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
@@ -152,7 +152,7 @@ test("[BACKUP-13.4] [LEDGER-262.2] brings each expense's store, with its address
   expect(await pressDetailStore()).toBe(`${MAPS}?q=Night%20market%20stall`);
 });
 
-test("[BACKUP-13.4] [LEDGER-480.1] brings each store's short address to the phone an export file is imported on, whose Store menu shows it", async () => {
+test("[BACKUP-13.5] [LEDGER-480.1] brings each store's short address to the phone an export file is imported on, whose Store menu shows it", async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   await addExpenseAt(
