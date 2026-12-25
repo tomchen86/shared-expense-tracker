@@ -1,7 +1,9 @@
 package expo.modules.paymentnotifications
 
+import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
 import android.service.notification.NotificationListenerService
 import androidx.core.app.NotificationManagerCompat
 import java.io.File
@@ -87,8 +89,7 @@ internal object Recording {
   /** `missing`, `given` or `notConnected`, as recorded-notifications.ts has them. */
   suspend fun access(context: Context): String {
     val recorder = recorder(context)
-    if (context.packageName !in NotificationManagerCompat.getEnabledListenerPackages(context))
-      return "missing"
+    if (!isGiven(context)) return "missing"
     if (!recorder.isOn) return "given"
     // Android does not connect it by itself once it was let go (LEDGER-762.1). While it is
     // connected, asking does nothing.
@@ -97,6 +98,17 @@ internal object Recording {
     val connected = withTimeoutOrNull(5_000) { listener.first { it != null } }
     return if (connected != null || !recorder.isOn) "given" else "notConnected"
   }
+
+  /**
+   * Android's own answer. The setting that NotificationManagerCompat reads is written a moment later,
+   * and somebody who comes back right away would find the page as it was.
+   */
+  private fun isGiven(context: Context) =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1)
+      context
+        .getSystemService(NotificationManager::class.java)
+        .isNotificationListenerAccessGranted(nameOfListener(context))
+    else context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
 
   fun nameOfListener(context: Context) =
     ComponentName(context, PaymentNotificationListener::class.java)
