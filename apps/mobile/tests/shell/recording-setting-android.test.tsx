@@ -1,0 +1,242 @@
+import { Alert } from 'react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import {
+  alertsShown,
+  close,
+  newPhone,
+  pressAlertButton,
+  removePhones,
+  resetPhones,
+  startOn,
+  type Phone,
+} from '../acceptance/backup-app';
+import { resetPhone } from '../acceptance/ledger-expense-app';
+import { linesIn } from '../acceptance/ledger-expense-list-app';
+import { shortcutOn } from '../acceptance/ledger-list-period-app';
+import {
+  accessIs,
+  accessOpened,
+  hold,
+  listedAppsAre,
+  listenerConnects,
+  notificationFiles,
+  recordingSwitch,
+  recordingSwitchIs,
+  resetNotifications,
+} from '../acceptance/payment-notifications-app';
+import {
+  TITLE,
+  leaveRecording,
+  openRecording,
+  steps,
+  tapStep,
+} from '../acceptance/recording-setting-app';
+import {
+  comesToForeground,
+  goesToBackground,
+} from '../acceptance/sharing-refresh-app';
+import { screenOf } from '../acceptance/group-details-app';
+import {
+  fakePhoneAppearance,
+  fakeReduceTransparency,
+  settle,
+} from '../acceptance/shell-appearance-app';
+
+// Runs on Android. The setting for recording payments where its acceptance tests do not look
+// (shell-recording-setting-android.test.tsx): answers on the access that overtake each other, a
+// question that stays open while the access changes, and the order of the apps' names.
+
+jest.mock(
+  '../../src/ledger/recorded-notifications',
+  () =>
+    jest.requireActual<
+      typeof import('../acceptance/payment-notifications-app')
+    >('../acceptance/payment-notifications-app').notificationFiles,
+);
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: () =>
+    jest
+      .requireActual<typeof import('../acceptance/backup-app')>(
+        '../acceptance/backup-app',
+      )
+      .openPhoneDatabase(),
+}));
+
+jest.mock(
+  '../../src/storage/expo-files',
+  () =>
+    jest.requireActual<typeof import('../acceptance/backup-app')>(
+      '../acceptance/backup-app',
+    ).phoneFiles,
+);
+
+// Android draws its icons from a font.
+jest.mock('expo-symbols', () => ({
+  ...jest.requireActual('expo-symbols'),
+  unstable_getMaterialSymbolSourceAsync: async (symbol: string) => ({
+    uri: `material-symbol:${symbol}`,
+  }),
+}));
+
+const ALLOWED = 'Notification Access, Allowed';
+const NOT_ALLOWED = 'Notification Access, Not Allowed';
+
+let phone: Phone;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  resetPhones();
+  resetPhone();
+  resetNotifications('android');
+  fakePhoneAppearance('light');
+  fakeReduceTransparency(false);
+  phone = newPhone();
+});
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await removePhones();
+});
+
+async function tryToTurn(on: boolean) {
+  await fireEvent(screen.getByRole('switch', { name: TITLE }), 'change', {
+    nativeEvent: { value: on },
+  });
+  await settle();
+}
+
+async function awayAndBack(there: () => void) {
+  await goesToBackground();
+  there();
+  await comesToForeground();
+}
+
+test('keeps the latest answer on the access when an earlier one comes after it', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  await startOn(phone);
+  await openRecording('On');
+
+  listenerConnects(false);
+  accessIs(false);
+  accessIs(true);
+  // As where Android takes the 5 seconds.
+  const answerEarlier = hold('asking for the access');
+  await awayAndBack(() => undefined);
+  // The next question is answered at once.
+  const { readNotificationAccess } = notificationFiles;
+  jest
+    .spyOn(notificationFiles, 'readNotificationAccess')
+    .mockResolvedValueOnce('missing')
+    .mockImplementation(readNotificationAccess);
+  await awayAndBack(() => undefined);
+  await waitFor(() => expect(steps()).toEqual([NOT_ALLOWED]));
+
+  await answerEarlier();
+  expect(steps()).toEqual([NOT_ALLOWED]);
+});
+
+test('opens no page after "Agree" when the access was given while the question stood', async () => {
+  recordingSwitchIs('untouched');
+  await startOn(phone);
+  await openRecording('Off');
+  await tryToTurn(true);
+  expect(alertsShown()).toHaveLength(1);
+  await awayAndBack(() => accessIs(true));
+
+  await pressAlertButton('Agree');
+  await waitFor(() => expect(shortcutOn(TITLE)).toBe(true));
+  expect(accessOpened()).toBe(0);
+  expect(steps()).toEqual([ALLOWED]);
+});
+
+test('opens the page after "Agree" when the access was taken away while the question stood', async () => {
+  recordingSwitchIs('untouched');
+  accessIs(true);
+  await startOn(phone);
+  await openRecording('Off');
+  await tryToTurn(true);
+  await awayAndBack(() => accessIs(false));
+
+  await pressAlertButton('Agree');
+  await waitFor(() => expect(accessOpened()).toBe(1));
+  expect(recordingSwitch()).toBe('on');
+});
+
+test('does not save the switch again after "Agree" from the row', async () => {
+  recordingSwitchIs('on');
+  await startOn(phone);
+  await openRecording('Not Allowed');
+  const save = jest.spyOn(notificationFiles, 'turnRecordingSwitch');
+
+  await tapStep(NOT_ALLOWED);
+  await pressAlertButton('Agree');
+  await waitFor(() => expect(accessOpened()).toBe(1));
+  expect(save).not.toHaveBeenCalled();
+});
+
+test('asks nothing when the switch is turned off without the access', async () => {
+  recordingSwitchIs('on');
+  await startOn(phone);
+  await openRecording('Not Allowed');
+
+  await tryToTurn(false);
+  expect(alertsShown()).toEqual([]);
+  expect(recordingSwitch()).toBe('off');
+});
+
+test('looks for the apps only while the page is open, and for the access only while the app is', async () => {
+  const forApps = jest.spyOn(notificationFiles, 'readListedApps');
+  const forAccess = jest.spyOn(notificationFiles, 'readNotificationAccess');
+  recordingSwitchIs('on');
+  const app = await startOn(phone);
+  await openRecording('Not Allowed');
+  expect(forApps).toHaveBeenCalled();
+  await leaveRecording();
+  forApps.mockClear();
+  forAccess.mockClear();
+
+  await awayAndBack(() => undefined);
+  expect(forApps).not.toHaveBeenCalled();
+  expect(forAccess).toHaveBeenCalledTimes(1);
+
+  await close(app);
+  await awayAndBack(() => undefined);
+  expect(forAccess).toHaveBeenCalledTimes(1);
+});
+
+test('names the apps in the order of the alphabet, capitals or not', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  listedAppsAre('Birch Wallet', 'acorn', 'Cedar Card', 'Éclair Pay', 'Fjord');
+  await startOn(phone);
+  await openRecording('On');
+
+  const names = () => {
+    const lines = linesIn(screenOf(TITLE));
+    return lines.slice(lines.indexOf('RECORDS PAYMENTS FROM') + 1, -1);
+  };
+  await waitFor(() =>
+    expect(names()).toEqual([
+      'acorn',
+      'Birch Wallet',
+      'Cedar Card',
+      'Éclair Pay',
+      'Fjord',
+    ]),
+  );
+});
+
+test('has no row and no page while the access is not known, also once the switch is', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  const answer = hold('asking for the access');
+  await startOn(phone, { url: '/settings/recording' });
+  await settle();
+  expect(screen.queryByRole('switch', { name: TITLE })).toBeNull();
+
+  await answer();
+  await waitFor(() => expect(shortcutOn(TITLE)).toBe(true));
+});
