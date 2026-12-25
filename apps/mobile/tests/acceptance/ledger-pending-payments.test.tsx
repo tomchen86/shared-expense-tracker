@@ -26,6 +26,7 @@ import {
   addExpense,
   editCategory,
   editExpense,
+  inTreeOrder,
   nameOf,
   resetPhone,
   setPhoneLanguage,
@@ -37,6 +38,7 @@ import {
   cards,
   dotColors,
   emojiIn,
+  emojiTexts,
   expectOneFadingLine,
   expensesRoot,
   linesIn,
@@ -67,6 +69,7 @@ import {
 import {
   NO_AMOUNT,
   TODAY,
+  UTC_OFFSET,
   at,
   bank,
   expectListed,
@@ -714,7 +717,7 @@ const colorOf = (view: Parameters<typeof nameOf>[0]) =>
   StyleSheet.flatten(view.props.style)?.color;
 
 describe('a row', () => {
-  test('[LEDGER-722.1] says the shop and the amount, and below the category, the card and that it is pending', async () => {
+  test('[LEDGER-722.1] is a card with the shop, a gray amount, the category and Pending', async () => {
     // Before the app starts: a hook's render becomes what `screen` queries.
     const { text, textMuted } = (await renderHook(() => useThemeColors()))
       .result.current;
@@ -728,10 +731,10 @@ describe('a row', () => {
     await expectRows(['Bean Bar']);
 
     const shown = row('Bean Bar');
-    expect(linesIn(shown).join(' ')).toBe(
-      'Bean Bar $4.50 Shopping · Everyday Card Pending',
-    );
-    expect(emojiIn(shown)).toEqual([]);
+    expect(linesIn(shown).join(' ')).toBe('Bean Bar $4.50 Shopping Pending');
+    expect(emojiIn(shown)).toEqual(['🛍️']);
+    const [emoji] = emojiTexts(shown);
+    expect(inTreeOrder(emoji, textIn(shown, 'Bean Bar'))).toBe(true);
     expect(colorOf(textIn(shown, '$4.50'))).toEqual(textMuted);
     expect(colorOf(textIn(shown, 'Pending'))).toEqual(textMuted);
     expect(sameColor(colorOf(textIn(shown, 'Bean Bar')), text)).toBe(true);
@@ -747,9 +750,12 @@ describe('a row', () => {
     await open(phone);
     await expectRows([NO_AMOUNT]);
 
-    expect(linesIn(row(NO_AMOUNT)).join(' | ')).toMatch(
-      /^You spent \$4\.50\. Available balance \$1,204\.33 \| Uncategorized( \| )? ?·( \| )? ?Example Bank \| Pending$/,
-    );
+    expect(linesIn(row(NO_AMOUNT))).toEqual([
+      NO_AMOUNT,
+      'Uncategorized',
+      'Pending',
+    ]);
+    expect(emojiIn(row(NO_AMOUNT))).toEqual(['🏷️']);
   });
 
   test('[LEDGER-722.1] says Payment when nothing but the amount is known', async () => {
@@ -766,17 +772,16 @@ describe('a row', () => {
     ]);
   });
 
-  test('[LEDGER-722.1] fades the shop and the second line, and shows the amount and Pending in full', async () => {
+  test('[LEDGER-722.1] fades the shop and the category, and shows the amount and Pending in full', async () => {
     const shop = 'Shop '.repeat(12).trim();
-    const card = 'Card '.repeat(12).trim();
     await write(phone);
-    record(phone, wallet(shop, { title: card }));
+    record(phone, wallet(shop));
     await open(phone);
     await expectRows([shop]);
 
     const shown = row(shop);
     expectOneFadingLine(textIn(shown, shop));
-    expectOneFadingLine(textIn(shown, card));
+    expectOneFadingLine(textIn(shown, 'Uncategorized'));
     for (const full of ['$4.50', 'Pending'])
       expect(textIn(shown, full).props.numberOfLines).toBeFalsy();
   });
@@ -788,14 +793,14 @@ describe('a row', () => {
     await open(phone);
 
     const [list] = nativeViews(/^RNSScreen$/, tab('支出'));
-    await waitFor(() => expect(rowsIn(list, '待處理')).toHaveLength(1));
-    const lines = linesIn(rowsIn(list, '待處理')[0]);
-    expect([lines[0], ...lines.slice(2)]).toEqual(['付款', '未分類', '待處理']);
+    await waitFor(() => expect(rowsIn(list, '待確認')).toHaveLength(1));
+    const lines = linesIn(rowsIn(list, '待確認')[0]);
+    expect([lines[0], ...lines.slice(2)]).toEqual(['付款', '未分類', '待確認']);
   });
 });
 
 describe('a row for a screen reader', () => {
-  test('[LEDGER-723.1] is one element with all that it shows and its day', async () => {
+  test('[LEDGER-723.1] is one element with its texts and its day, without the emoji', async () => {
     await write(phone, {
       expenses: [
         expense('Bean Bar', { category: 'Shopping', date: '2026-10-01' }),
@@ -806,8 +811,9 @@ describe('a row for a screen reader', () => {
     await expectRows(['Bean Bar']);
 
     const shown = row('Bean Bar');
+    expect(emojiIn(shown)).toEqual(['🛍️']);
     expect(asRead(nameOf(shown))).toBe(
-      'Bean Bar, $4.50, Pending, Shopping, Everyday Card, Nov 18, 2026',
+      'Bean Bar, $4.50, Pending, Shopping, Nov 18, 2026',
     );
     expect(shown.props.accessibilityHint).toBeFalsy();
     expect(shown.props.accessibilityRole).not.toBe('button');
@@ -820,7 +826,7 @@ describe('a row for a screen reader', () => {
     ).toEqual([]);
   });
 
-  test('[LEDGER-723.1] leaves out what the row does not show', async () => {
+  test('[LEDGER-723.1] leaves out an amount that the row does not show', async () => {
     await write(phone);
     record(phone, { title: NO_AMOUNT });
     await open(phone);
@@ -1111,7 +1117,10 @@ describe('a list that shows', () => {
     await open(phone);
     await expectListed(['Nov 18, 2026', 'Lunch']);
 
-    await actionRecords(wallet('Bean Bar'), { at: at('15:01') });
+    await actionRecords(wallet('Bean Bar'), {
+      at: at('15:01'),
+      utcOffsetMinutes: UTC_OFFSET,
+    });
 
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
@@ -1138,12 +1147,14 @@ describe('a list that shows', () => {
     await open(phone);
     await expectRows(['Bean Bar']);
     expect(linesIn(row('Bean Bar')).join(' ')).toContain('Shopping');
+    expect(emojiIn(row('Bean Bar'))).toEqual(['🛍️']);
 
     await editCategory('Shopping', 'Errands');
 
     await waitFor(() =>
       expect(linesIn(row('Bean Bar')).join(' ')).toContain('Errands'),
     );
+    expect(emojiIn(row('Bean Bar'))).toEqual(['🏷️']);
   });
 });
 
