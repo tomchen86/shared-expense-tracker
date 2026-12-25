@@ -208,7 +208,11 @@ describe('BACKUP-120.1', () => {
     const app = await startOn(phone);
     const records = [
       writeRecord(COFFEE, { at: ARRIVED }),
-      writeRecord(texts, { at: ARRIVED + 1 }),
+      writeRecord(texts, {
+        at: ARRIVED + 1,
+        utcOffsetMinutes: -210,
+        regionCurrency: null,
+      }),
     ];
     const { copy } = await exportData();
     await close(app);

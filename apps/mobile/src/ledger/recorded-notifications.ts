@@ -11,6 +11,17 @@ export interface NotificationRecord {
   id: string;
   /** When the action ran, in whole milliseconds since 1970. */
   arrivedAt: number;
+  /**
+   * How far the phone's time zone was from UTC then, in whole minutes, more than zero east of
+   * it: 660 in Sydney in summer, -300 in New York in winter. LEDGER-698.1 says which the app
+   * takes.
+   */
+  utcOffsetMinutes: number;
+  /**
+   * The ISO 4217 code of the currency of the phone's region then. Null when the region has none
+   * or the system names none. LEDGER-698.1 says which the app takes.
+   */
+  regionCurrency: string | null;
   /** The four texts, as LEDGER-695.1 leaves them. One that the shortcut left out is null. */
   app: string | null;
   title: string | null;
