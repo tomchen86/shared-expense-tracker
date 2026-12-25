@@ -2438,7 +2438,7 @@ WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for 
 
 ### Requirement: BACKUP-121.1 No export file without a payment that waits
 
-IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. Neither is stopped by a record that the app cannot read (ledger's LEDGER-698.1), or by one that cannot be deleted, whether its payment is stored or it has no amount (LEDGER-691.1).
+IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. Neither is stopped by a record that the app cannot read (ledger's LEDGER-698.1), or by one that cannot be deleted, whether its payment is stored or it has no amount (LEDGER-691.2).
 
 #### Scenario: Export Data
 

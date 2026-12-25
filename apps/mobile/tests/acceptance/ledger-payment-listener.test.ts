@@ -79,7 +79,7 @@ test('[LEDGER-751.1] goes by that list, and asks to see the apps on it and no ot
   expect(seenApps().sort()).toEqual(listedApps().sort());
 });
 
-test('[LEDGER-691.1] the listener holds the domain package’s rule for an amount, as the same text', () => {
+test('[LEDGER-691.2] the listener holds the domain package’s rule for an amount, as the same text', () => {
   // A rule that finds nothing would be the same on both sides.
   expect(hasNotificationAmount('$4.50')).toBe(true);
 

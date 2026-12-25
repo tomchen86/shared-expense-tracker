@@ -111,6 +111,29 @@ const expectBodies = (bodies: (string | null)[]) =>
 const expectNothingWaits = () =>
   waitFor(() => expect(stillWaiting()).toEqual({}));
 
+describe('LEDGER-691.2', () => {
+  test('[LEDGER-691.2] keeps an amount that only the longer text has, and nothing without one', async () => {
+    writeRecord(
+      {
+        title: 'Example Bank',
+        body: 'Card purchase',
+        longText: 'You spent $4.50 at Bean Bar',
+      },
+      { at: ARRIVED },
+    );
+    writeRecord({
+      title: 'Example Bank',
+      body: 'Sign in',
+      longText: 'Your code is 482915',
+    });
+
+    await opens();
+
+    await expectBodies(['Card purchase']);
+    await expectNothingWaits();
+  });
+});
+
 describe('LEDGER-760.1', () => {
   test('[LEDGER-760.1] keeps nothing of a refund, money that came in or a transfer, and shows no alert', async () => {
     writeRecord({ body: 'Refund of $12.00 from Bean Bar' }, { at: ARRIVED });

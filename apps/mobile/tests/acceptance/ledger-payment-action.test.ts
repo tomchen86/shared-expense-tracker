@@ -96,7 +96,7 @@ test('[LEDGER-686.1] names the action and its parameters in English and in Tradi
   ]);
 });
 
-test('[LEDGER-691.1] the action holds the domain package’s rule for an amount, as the same text', () => {
+test('[LEDGER-691.2] the action holds the domain package’s rule for an amount, as the same text', () => {
   // A rule that finds nothing would be the same on both sides.
   expect(hasNotificationAmount('$4.50')).toBe(true);
   const texts =

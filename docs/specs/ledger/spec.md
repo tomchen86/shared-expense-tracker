@@ -14771,9 +14771,9 @@ The domain package SHALL take the following as a currency's mark, and nothing el
 - **WHEN** the texts are `R120.00`, `R 1 000,00`, `Q. 50.00`, `12.50 KM`, `R120`, `R2-D2`, `R-482915`, `Le 482915`, `R 12.505` and `R120.00 500 points`
 - **THEN** only the first four and the last hold an amount
 
-### Requirement: LEDGER-691.1 A notification without an amount is not kept
+### Requirement: LEDGER-691.2 A notification without an amount is not kept
 
-IF neither the title, nor the subtitle, nor the body that the action gets holds an amount (LEDGER-689.1), THEN the mobile app SHALL keep nothing of the notification: it is mostly that of a loyalty card, or of a sign-in code, which must not lie on the phone. The app's name is not looked at. The action looks before it writes anything, with the same rule, and ends without an error; a record without an amount that waits all the same (LEDGER-696.2) is deleted and not stored.
+IF no text of a notification that the recorder gets holds an amount (LEDGER-689.1), neither the title, nor the subtitle, nor the body, nor on Android the longer text, THEN the mobile app SHALL keep nothing of the notification: it is mostly that of a loyalty card, or of a sign-in code, which must not lie on the phone. The app's name is not looked at. The recorder looks before it writes anything, with the same rule, and the action then ends without an error; a record without an amount that waits all the same (LEDGER-696.2) is deleted and not stored.
 
 #### Scenario: a sign-in code and a loyalty card
 
@@ -14790,10 +14790,15 @@ IF neither the title, nor the subtitle, nor the body that the action gets holds 
 - **WHEN** the action gets the app "$4.50" with the title "Bean Bar" and the body "Thank you"
 - **THEN** there is no recorded payment
 
+#### Scenario: an amount in the longer text
+
+- **WHEN** the listener gets the title "Example Bank", the body "Card purchase" and the longer text "You spent $4.50 at Bean Bar"
+- **THEN** there is one recorded payment
+
 #### Scenario: one rule
 
-- **WHEN** the rule that the action holds is compared with the domain package's
-- **THEN** the two are the same text
+- **WHEN** the rule that the action holds and the one that the listener holds are compared with the domain package's
+- **THEN** the three are the same text
 
 ### Requirement: LEDGER-692.1 (manual) The action writes nothing without an amount
 
@@ -14844,7 +14849,7 @@ WHEN the action gets a notification with an amount while the recording switch is
 
 ### Requirement: LEDGER-695.1 What is changed in a notification's texts
 
-The mobile app SHALL change in each of the four texts only this, in this order: it takes out every NUL (U+0000), and it cuts off what comes after the first 5,120 characters, counted as Unicode code points. LEDGER-691.1 looks for an amount in what is left.
+The mobile app SHALL change in each of the four texts only this, in this order: it takes out every NUL (U+0000), and it cuts off what comes after the first 5,120 characters, counted as Unicode code points. LEDGER-691.2 looks for an amount in what is left.
 
 #### Scenario: as long as it may be
 
@@ -14897,7 +14902,7 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 
 ### Requirement: LEDGER-697.1 No recorded payment is lost or stored twice
 
-The mobile app SHALL delete a record with an amount only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. (One without an amount has no payment: LEDGER-691.1.) Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.2 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
+The mobile app SHALL delete a record with an amount only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. (One without an amount has no payment: LEDGER-691.2.) Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.2 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
 
 #### Scenario: the local data cannot be written
 
@@ -15965,7 +15970,7 @@ Capitals and small letters are the same. An English word counts when no letter f
 
 ### Requirement: LEDGER-760.1 What tells of no payment is not kept on Android
 
-IF the words of a notification that the listener recorded say that it tells of no payment (LEDGER-759.1), THEN the mobile app SHALL delete its record when it finds it (LEDGER-696.2) and store nothing, as it does with one without an amount (LEDGER-691.1). What the action records on iOS is stored whatever its words say.
+IF the words of a notification that the listener recorded say that it tells of no payment (LEDGER-759.1), THEN the mobile app SHALL delete its record when it finds it (LEDGER-696.2) and store nothing, as it does with one without an amount (LEDGER-691.2). What the action records on iOS is stored whatever its words say.
 
 #### Scenario: a refund on Android
 
@@ -15979,7 +15984,7 @@ IF the words of a notification that the listener recorded say that it tells of n
 
 ### Requirement: LEDGER-761.1 (manual) The listener writes nothing without an amount
 
-IF a listed app's notification has no amount in any of the texts of LEDGER-691.1, THEN the mobile app SHALL write no file with any of its texts on the Android phone. Its counterpart for the action: LEDGER-692.1.
+IF a listed app's notification has no amount in any of the texts of LEDGER-691.2, THEN the mobile app SHALL write no file with any of its texts on the Android phone. Its counterpart for the action: LEDGER-692.1.
 
 #### Scenario: a sign-in code
 

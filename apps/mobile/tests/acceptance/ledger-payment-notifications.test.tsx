@@ -299,8 +299,8 @@ describe('LEDGER-695.1', () => {
   });
 });
 
-describe('LEDGER-691.1', () => {
-  test('[LEDGER-691.1] deletes a record without an amount and stores nothing of it', async () => {
+describe('LEDGER-691.2', () => {
+  test('[LEDGER-691.2] deletes a record without an amount and stores nothing of it', async () => {
     writeRecord({ title: 'Example Bank', body: 'Your code is 482915' });
     writeRecord({ title: 'Bean Bar Rewards', body: 'Card used' });
     // Without any text, as when a shortcut hands over nothing.
@@ -315,7 +315,7 @@ describe('LEDGER-691.1', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-691.1] keeps an amount in the title, in the subtitle or in the body', async () => {
+  test('[LEDGER-691.2] keeps an amount in the title, in the subtitle or in the body', async () => {
     const other = 'Bean Bar';
     const texts = [
       { title: '$4.50', subtitle: other, body: other },
