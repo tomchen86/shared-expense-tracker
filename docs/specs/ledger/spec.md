@@ -15882,6 +15882,13 @@ In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone 
 
 The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.1 or LEDGER-710.1. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
 
+An expense shows its shop to the whole group, so a title that can hold the end of a card's number, or a balance, is no shop either; it stays the payment's title. That is a title in which
+
+- a digit stands anywhere behind one of the words "card", "cards", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", "accounts", "acct", "a/c", "ending", "available", "avail", "avl" and "bal", as a whole word, in capitals or not;
+- two to four digits end a word right behind a `•`, a `*`, or two or more `x` that no letter or digit stands before, in capitals or not, also with a space between;
+- there is an amount (LEDGER-705.1) or a number with two decimals; or
+- the last character is a digit, and in the notification a `,` and another digit follow it: the title ends inside a number.
+
 #### Scenario: a shop
 
 - **WHEN** the title of a notification is "Everyday Card", its subtitle "Bean Bar, Newtown" and its body "$4.50"; or its body is "You spent $18.40 at Green Grocer using your Everyday Card."
@@ -15902,6 +15909,16 @@ The domain package SHALL tell which shop a payment was at: its title (LEDGER-715
 - **WHEN** the body is "You spent $4.50 and earned $0.45 at Bean Bar"; or "Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer"
 - **THEN** the shop is "Bean Bar"; or there is none, since the title is the whole text
 
+#### Scenario: the end of a card's number, or a balance
+
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar using Visa ending in 1234", "Bean Bar from Everyday Account 1234", "BEAN BAR Card xx1234", "BEAN BAR ••1234", "BEAN BAR Avl Bal $204.33", "BEAN BAR Balance JPY 900", "Bean Bar leaving 204.33 in Everyday Account" or "Bean Bar leaving 1,204.33 in Everyday Account"; or it is "$4.50", with the subtitle "Card ending 1234" or "Everyday Card ••1234"
+- **THEN** there is no shop each time; the title is still what stands behind "at", in the last body "Bean Bar leaving 1", or the subtitle
+
+#### Scenario: a shop with a number
+
+- **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "PAY *BEAN BAR" or "Card House"
+- **THEN** that is the shop; but with "Card House 12" there is none
+
 ### Requirement: LEDGER-732.1 What New Expense holds when it is opened from a payment
 
 WHEN New Expense is opened from a payment (LEDGER-730.1), the mobile app SHALL fill in what the payment tells:
@@ -15912,7 +15929,7 @@ WHEN New Expense is opened from a payment (LEDGER-730.1), the mobile app SHALL f
 - the title: the name to show (CATEGORIES-85.1) for the payment's shop (LEDGER-731.1).
 - the store: the recent store that LEDGER-661.1 would fill in for a receipt with this shop's name and no address, with its address, short address and location; when that is none, a store with only the name to show.
 
-When the payment tells of no shop, the title is empty and the form has no store, whatever its row says: a bank's sentence can hold a balance or the end of a card's number, and an expense shows its title to the whole group.
+When the payment tells of no shop, the title is empty and the form has no store, whatever its row says: a bank's text can hold a balance or the end of a card's number, and an expense shows its title to the whole group.
 
 #### Scenario: all of it
 
@@ -15933,6 +15950,11 @@ When the payment tells of no shop, the title is empty and the form has no store,
 
 - **WHEN** "Example Bank" says "You spent $4.50 today", and the row of this payment is tapped
 - **THEN** the title is empty, the Store row is "Store, None" and the amount "4.50"
+
+#### Scenario: the end of a card's number
+
+- **WHEN** the row of a payment that says "Purchase of $4.50 at BEAN BAR Card xx1234" is tapped, and "Search Stores…" is chosen in the Store menu
+- **THEN** the title is empty, the Store row "Store, None" and the amount "4.50", and below "NOTIFICATION" is the whole text (LEDGER-749.1); and the field in the Store sheet is empty (LEDGER-733.1)
 
 #### Scenario: a store used before
 
