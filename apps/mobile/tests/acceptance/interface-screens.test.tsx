@@ -369,7 +369,7 @@ test('[SHELL-82.2] changing the region alone updates the visible amount and date
   expect(lines()).toEqual(expect.arrayContaining(['30 Oct 2026', 'USD 8.75']));
 });
 
-test('[LEDGER-15.1] [SHELL-79.2] a regionless app choice leaves an Australian new expense in AUD', async () => {
+test('[LEDGER-15.2] [SHELL-79.2] a regionless app choice leaves an Australian new expense in AUD', async () => {
   setPhoneLanguage('en-AU');
   setRegionCurrency('AUD');
   setAppLanguage(zh);
@@ -1062,7 +1062,7 @@ test('[SHELL-86.1] changing only the region on the active screen reformats the s
   });
 });
 
-test('[SHELL-84.1] [LEDGER-15.1] an iPhone with an explicit American preference and Australian region opens an AUD form', async () => {
+test('[SHELL-84.1] [LEDGER-15.2] an iPhone with an explicit American preference and Australian region opens an AUD form', async () => {
   setPhoneLanguage('ja-JP');
   setAppLanguage('en-US');
   setPhoneRegion('AU');

@@ -370,7 +370,7 @@ test('[LEDGER-14.4] dates a new expense by the local calendar where it is still 
   expect(dateField().value).toBe('2024-12-31');
 });
 
-test("[LEDGER-15.1] records a new expense in the currency of the phone's region", async () => {
+test("[LEDGER-15.2] records a new expense in the currency of the phone's region", async () => {
   await startExpenses();
   setRegionCurrency('TWD');
   await openNewExpense();
@@ -385,7 +385,7 @@ test("[LEDGER-15.1] records a new expense in the currency of the phone's region"
   expect([expense.amountMinor, expense.currency]).toEqual([875, 'TWD']);
 });
 
-test("[LEDGER-15.1] follows a region's currency without decimals", async () => {
+test("[LEDGER-15.2] follows a region's currency without decimals", async () => {
   await startExpenses();
   setRegionCurrency('JPY');
   await openNewExpense();
@@ -400,7 +400,7 @@ test("[LEDGER-15.1] follows a region's currency without decimals", async () => {
   expect([expense.amountMinor, expense.currency]).toEqual([1200, 'JPY']);
 });
 
-test('[LEDGER-15.1] uses USD when the phone reports no currency', async () => {
+test('[LEDGER-15.2] uses USD when the phone reports no currency', async () => {
   await startExpenses();
   setRegionCurrency(null);
 
@@ -409,7 +409,7 @@ test('[LEDGER-15.1] uses USD when the phone reports no currency', async () => {
   expect(formCurrency()).toBe('USD');
 });
 
-test('[LEDGER-15.1] uses USD when the phone reports a currency the ledger does not support', async () => {
+test('[LEDGER-15.2] uses USD when the phone reports a currency the ledger does not support', async () => {
   await startExpenses();
   setRegionCurrency('XAU');
 

@@ -412,7 +412,7 @@ function australianPhone(selection: string | null) {
 }
 
 test.each(['en', 'en-US'])(
-  '[LEDGER-15.1] [LEDGER-30.3] [SHELL-84.1] Android uses the system region for a new expense with app language %s',
+  '[LEDGER-15.2] [LEDGER-30.3] [SHELL-84.1] Android uses the system region for a new expense with app language %s',
   async (selection) => {
     australianPhone(selection);
     await startExpenses();

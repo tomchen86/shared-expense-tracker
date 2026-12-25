@@ -1658,7 +1658,7 @@ The mobile app SHALL use the interface language with the phone's region for date
 
 ### Requirement: SHELL-85.2 (manual) Reading the phone's region separately
 
-WHEN a language is selected for the app, in the app or in the phone's settings (SHELL-78.2), the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.1).
+WHEN a language is selected for the app, in the app or in the phone's settings (SHELL-78.2), the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.2).
 
 #### Scenario: an app language without a country
 
@@ -1823,7 +1823,7 @@ The mobile app SHALL keep the language selected in the Language row (SHELL-93.1)
 
 ### Requirement: SHELL-110.1 The switch for scanning receipts
 
-WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the currency that New Expense would use now (LEDGER-15.1) has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
+WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the currency that New Expense would use now (LEDGER-15.2) has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
 
 #### Scenario: after the first launch
 
