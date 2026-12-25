@@ -7,7 +7,11 @@ import {
   within,
 } from '@testing-library/react-native';
 import { listCategories } from '../../src/categories/repository';
+import { listGroups } from '../../src/groups';
 import { listExpenses } from '../../src/ledger';
+import { saveExpense } from '../../src/ledger/expenses';
+import type { LocalIdentity } from '../../src/shell/identity';
+import type { Database } from '../../src/storage';
 import { useThemeColors } from '../../src/ui/theme';
 import {
   inTheApp,
@@ -407,6 +411,37 @@ describe('a search and a filter', () => {
   });
 });
 
+/** Dinner of 60.00 in the only group, today: you paid 20.00 and Casey 40.00, for all three. */
+async function writeDinnerPaidByTwo(
+  database: Database,
+  identity: LocalIdentity,
+) {
+  const [{ id: groupId, members }] = await listGroups(database);
+  const you = members.find((member) => member.userId === identity.userId)!;
+  const casey = members.find(({ name }) => name === 'Casey')!;
+  const [category] = await listCategories(database, groupId);
+  await saveExpense(
+    database,
+    identity,
+    {
+      title: 'Dinner',
+      amountMinor: 6000,
+      currency: 'USD',
+      date: TODAY,
+      categoryId: category.id,
+    },
+    undefined,
+    {
+      groupId,
+      payments: [
+        { participant: you.id, amountMinor: 2000 },
+        { participant: casey.id, amountMinor: 4000 },
+      ],
+      participants: members.map(({ id }) => id),
+    },
+  );
+}
+
 describe('an expense that takes a payment off', () => {
   test('[LEDGER-720.1] is one that the user adds by hand', async () => {
     await write(phone);
@@ -474,6 +509,44 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Dinner']);
   });
 
+  test('[LEDGER-720.1] is a group’s that you paid for others', async () => {
+    await write(phone, {
+      name: 'Taylor',
+      groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
+      expenses: [
+        expense('Dinner', {
+          amount: '60',
+          group: 'Brisbane',
+          splitBetween: ['Casey', 'Blake'],
+        }),
+      ],
+    });
+    record(phone, wallet('Bean Bar', { amount: '$60.00' }), control());
+    await open(phone);
+
+    await expectListed(['Nov 18, 2026', pending(CONTROL), 'Dinner']);
+  });
+
+  test('[LEDGER-720.1] is a group’s by what you paid of it too, and takes one payment then as well', async () => {
+    await write(
+      phone,
+      {
+        name: 'Taylor',
+        groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
+      },
+      undefined,
+      writeDinnerPaidByTwo,
+    );
+    record(
+      phone,
+      wallet('Bean Bar', { amount: '$20.00', arrivedAt: at('09:00') }),
+      wallet('Green Grocer', { amount: '$60.00', arrivedAt: at('12:00') }),
+    );
+    await open(phone);
+
+    await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Dinner']);
+  });
+
   test('[LEDGER-720.1] is not a group’s in which you have no part', async () => {
     await write(phone, {
       name: 'Taylor',
@@ -504,6 +577,25 @@ describe('an expense that takes a payment off', () => {
 
     await pressUndo('Coffee');
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
+  });
+
+  test('[LEDGER-720.1] is one of many of that day', async () => {
+    // Far from the first of them, whichever end the app begins at.
+    const amounts: Record<number, string> = { 10: '4.50', 140: '6.20' };
+    await write(phone, {
+      expenses: Array.from({ length: 150 }, (_, index) =>
+        expense(`Expense ${index + 1}`, { amount: amounts[index + 1] ?? '1' }),
+      ),
+    });
+    record(
+      phone,
+      wallet('Bean Bar'),
+      wallet('Green Grocer', { amount: '$6.20' }),
+      control(),
+    );
+    await open(phone);
+
+    await expectRows([CONTROL]);
   });
 
   test('[LEDGER-720.1] has one of the amounts that a payment without an amount may be', async () => {
@@ -556,6 +648,16 @@ describe('which payment an expense takes off', () => {
     await open(phone);
 
     await expectRows(['Night Market']);
+  });
+
+  test('[LEDGER-721.1] is chosen first by the expense that was added first', async () => {
+    await write(phone, { expenses: [expense('Snack'), expense('Bean Bar')] });
+    twoPayments();
+    record(phone, wallet('Bean Bar', { arrivedAt: at('14:00') }));
+    await open(phone);
+
+    // The other way round, Snack would take Green Grocer's.
+    await expectRows(['Green Grocer']);
   });
 
   test('[LEDGER-721.1] is one with an amount before an earlier one without', async () => {
@@ -759,6 +861,17 @@ describe('a payment’s category', () => {
     expect(categoryLine('Bean Bar')).toContain('Uncategorized');
     expect(dotColors(row('Bean Bar'))).toHaveLength(1);
     expect(dotColors(row('Bean Bar'))).not.toEqual(dotColors(cards()[0]));
+  });
+
+  test('[LEDGER-725.1] is Uncategorized for a payment without a title, whatever an expense called Payment has', async () => {
+    await write(phone, {
+      expenses: [expense('Payment', { category: 'Shopping', date: day(17) })],
+    });
+    record(phone, { title: '$6.20' });
+    await open(phone);
+    await expectRows(['Payment']);
+
+    expect(categoryLine('Payment')).toContain('Uncategorized');
   });
 });
 

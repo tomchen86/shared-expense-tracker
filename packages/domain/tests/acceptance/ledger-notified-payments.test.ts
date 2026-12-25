@@ -129,6 +129,15 @@ describe('the amounts in a text', () => {
       '12/21 $4.50': ['4.50 AUD'],
       '4.50AUD 12': ['4.50 AUD'],
       '4.50 AUD 12 Dec': ['4.50 AUD', '12.00 AUD'],
+      'Card 1234 $0.00': [NO_EXPENSE],
+    });
+  });
+
+  test('[LEDGER-705.1] keeps two amounts that each have their mark behind them', () => {
+    expectAmounts({
+      '18.40 AUD 12.00 USD': ['18.40 AUD', '12.00 USD'],
+      '4,50 € 12,00 $': ['4.50 EUR', '12.00 AUD'],
+      'AUD 18.40 USD 12.00': ['18.40 AUD', '12.00 USD'],
     });
   });
 
@@ -147,7 +156,7 @@ describe('the amounts in a text', () => {
       ...['\u3000', '\n', '\u200F', '$', 'NT$', 'US', '€', '\uFFE5', '¢', '₿'],
       ...['AUD', 'KM', 'R', 'Le', 'kr', 'Rs.', 'F CFA', 'B/', 'lei', 'Bs.D'],
       ...['\u062F.\u0625', '元', '新臺幣', '日', '大', '安', '円', '美金'],
-      ...['at', 'x', 'é', '('],
+      ...['at', 'x', 'é', '(', '万', 'MXN', 'NT', 'CA'],
     ];
     // A fixed sequence, so that every run reads the same texts.
     let seed = 7;
@@ -208,6 +217,15 @@ describe('what a number comes to', () => {
       '2026-12-21 500 kr': ['500.00 SEK'],
       '14:30 500 kr': ['500.00 SEK'],
       'Card 1234 1 500 kr': ['1500.00 SEK'],
+      'SEK 1234 500': ['1234.00 SEK'],
+    });
+  });
+
+  test('[LEDGER-706.1] keeps the thousands of a number behind another number', () => {
+    expectAmounts({
+      'Kártya 1234 125 500 Ft': ['125500.00 HUF'],
+      '2026.12.21 14:30 125 500 Ft': ['125500.00 HUF'],
+      'Kort 1234 100 500,50 kr': ['100500.50 SEK'],
     });
   });
 
@@ -253,6 +271,16 @@ describe('an amount that no expense can hold', () => {
     });
   });
 
+  test('[LEDGER-707.1] is one that is counted in ten thousands or more', () => {
+    expectAmounts({
+      '1万2,000円': [NO_EXPENSE],
+      '1만 2,500원': [NO_EXPENSE],
+      '¥3万': [NO_EXPENSE],
+      '3萬元': [NO_EXPENSE],
+      'NT$1.5億': [NO_EXPENSE],
+    });
+  });
+
   test('[LEDGER-707.1] is one whose mark names no currency', () => {
     expectAmounts({
       '50¢': [NO_EXPENSE],
@@ -283,12 +311,12 @@ describe('the currency that a mark names', () => {
     ₨ INR LKR MUR NPR PKR SCR|Rs INR LKR MUR NPR PKR SCR|kr SEK DKK ISK NOK|Kr SEK DKK ISK NOK
     Br BYN ETB|Bs BOB VES|Dhs AED MAD|FC CDF KMF|FCFA XAF XOF|LS SYP SDG|SR SAR SCR|lei RON MDL
     руб RUB BYN|сом KGS TJS|K ZMW LAK MMK PGK|L HNL ALL LSL MDL RON SZL|P PHP BWP
-    元 CNY HKD MOP TWD|圓 TWD HKD MOP|幣 TWD HKD MOP|C$ CAD NIO|B$ BSD BND`;
+    元 TWD HKD MOP CNY|圓 TWD HKD MOP|幣 TWD HKD MOP|C$ CAD NIO|B$ BSD BND`;
   const FORMS = `
     ARS AR$ $AR|AUD A$ AU$ $A $AU|BBD BB$ BDS$ Bds$|BMD BD$ BM$ $BM|BND BN$ $BN|BRL BR$ R$|BSD BS$
     BZD BZ$ $BZ|CAD CA$ $CA|CLP CL$ $CL|COP CO$ COL$ $CO|CUP CU$|DOP DO$ RD$|FJD FJ$ $FJ|GYD G$ GY$
     HKD HK$ $HK HKD$|JMD J$ JM$|KYD CI$ KY$|LRD L$ $LR|MXN MEX$ MX$ $MX|NAD N$ $NA|NZD NZ$ $NZ nz$
-    SBD SB$ SI$ $SB|SGD S$ SG$ $SG|SRD SR$ $SR|TOP T$ $T|TTD TT$ $TT|TWD NT$ \uFF2E\uFF34\uFF04
+    SBD SB$ SI$ $SB|SGD S$ SG$ $SG|SRD SR$ $SR|TOP T$ $T|TTD TT$ $TT|TWD NT$ \uFF2E\uFF34\uFF04 TWD$
     USD U$ US$ $US U$S USD$|UYU UY$ $U $UY|WST WS$ $WS|XCD EC$ $EC|CNY CN¥ RMB¥|JPY JP¥ JP\uFFE5
     EGP E£ EG£ £E|FKP FK£ £FK|GBP UK£ £GB|GIP £GI|LBP L£ £L £LB|SYP S£|GHS GH₵ GH¢`;
   const NAMES = `
@@ -353,10 +381,51 @@ describe('the currency that a mark names', () => {
     ).toEqual(['TWD', 'BRL', 'NZD', 'CAD', 'HKD', 'USD']);
   });
 
+  test('[LEDGER-708.1] is told by a code on either side of a sign, and by capitals with a space between', () => {
+    expect(
+      currencies(
+        [
+          ...[
+            'USD $12.00',
+            'US $12.00',
+            'NT $350',
+            'NT\u00A0$350',
+            'RMB ¥88.00',
+          ],
+          ...['$MXN 350.00', '20.00 $CAD', '$USD 20.00', '20.00 $ CAD'],
+        ],
+        'AUD',
+      ),
+    ).toEqual([
+      ...['USD', 'USD', 'TWD', 'TWD', 'CNY'],
+      ...['MXN', 'CAD', 'USD', 'CAD'],
+    ]);
+    expect(currencies(['12,00 $ US', 'Achat de 12,00 $ AU'], 'CAD')).toEqual([
+      'USD',
+      'AUD',
+    ]);
+  });
+
   test('[LEDGER-708.1] is not told by other letters beside a sign', () => {
     expect(currencies(['PaidNT$350', 'Total$4.50'], 'AUD')).toEqual([
       'AUD',
       'AUD',
+    ]);
+  });
+
+  test('[LEDGER-708.1] is not told by a word, or by a state of an address, beside a sign', () => {
+    expect(
+      currencies(
+        [
+          ...['A $4.50 charge', 'You paid us $4.50', 'LOS ANGELES CA $4.50'],
+          ...['DENVER CO $4.50', 'LITTLE ROCK AR $4.50', 'LEXINGTON KY $4.50'],
+        ],
+        'USD',
+      ),
+    ).toEqual(['USD', 'USD', 'USD', 'USD', 'USD', 'USD']);
+    expect(currencies(['12,00 $ au Café', '12,00 $ a Café'], 'CAD')).toEqual([
+      'CAD',
+      'CAD',
     ]);
   });
 
@@ -368,9 +437,15 @@ describe('the currency that a mark names', () => {
         'USD',
       ),
     ).toEqual(['JPY', 'EUR', 'SGD', 'AUD', 'MOP', 'TWD']);
-    expect(currencies(['消費新臺幣1,200', '新臺幣$1,200'], 'AUD')).toEqual([
-      'TWD',
-      'TWD',
+    expect(
+      currencies(
+        ['消費新臺幣1,200', '新臺幣$1,200', '新臺幣 $1,200', '美金$20.00'],
+        'AUD',
+      ),
+    ).toEqual(['TWD', 'TWD', 'TWD', 'USD']);
+    expect(currencies(['美金 $20.00', '美金$20.00'], 'TWD')).toEqual([
+      'USD',
+      'USD',
     ]);
   });
 
@@ -413,6 +488,24 @@ describe('a notification in Wallet’s form', () => {
     );
   });
 
+  test('[LEDGER-709.1] may have the letters of its currency on either side of the sign', () => {
+    const read = (body: string) => payment(wallet({ body }));
+    const shown = { title: 'Bean Bar', source: 'Everyday Card' };
+    expect([
+      read('4,50 $US'),
+      read('12,00 $ US'),
+      read('USD $12.00'),
+      read('$MXN 350.00'),
+      read('新臺幣 $1,200'),
+    ]).toEqual([
+      { ...shown, amounts: ['4.50 USD'] },
+      { ...shown, amounts: ['12.00 USD'] },
+      { ...shown, amounts: ['12.00 USD'] },
+      { ...shown, amounts: ['350.00 MXN'] },
+      { ...shown, amounts: ['1200.00 TWD'] },
+    ]);
+  });
+
   test('[LEDGER-709.1] has the app’s name as its source when it names no card', () => {
     expect([
       payment(wallet({ title: null })).source,
@@ -443,8 +536,15 @@ describe('a notification in Wallet’s form', () => {
 });
 
 describe('the shop behind “at”', () => {
+  const expectTitles = (expected: Record<string, string>) =>
+    expect(
+      Object.fromEntries(
+        Object.keys(expected).map((body) => [body, titleOf(bank(body))]),
+      ),
+    ).toEqual(expected);
+
   test('[LEDGER-710.1] ends where the sentence goes on about something else', () => {
-    const expected = {
+    expectTitles({
       'You spent $18.40 at Bean Bar using your Everyday Card.': 'Bean Bar',
       '$64.35 was spent at GREEN GROCER 1234 SYDNEY on card ending 1234.':
         'GREEN GROCER 1234 SYDNEY',
@@ -452,20 +552,44 @@ describe('the shop behind “at”', () => {
       '$4.50 at Bean Bar on Friday': 'Bean Bar',
       'PAID $4.50 AT BEAN BAR': 'BEAN BAR',
       '$4.50 at shop.example, thank you': 'shop.example',
-      '$4.50 at 7-Eleven Newtown': '7-Eleven Newtown',
       '$4.50 at Bean Bar! Enjoy': 'Bean Bar',
-    };
-    expect(
-      Object.fromEntries(
-        Object.keys(expected).map((body) => [body, titleOf(bank(body))]),
-      ),
-    ).toEqual(expected);
+      'PURCHASE OF $24.00 AT MAPLE BAKERY ON CARD ENDING 4321': 'MAPLE BAKERY',
+      '$4.50 at Cafe on Sunset': 'Cafe on Sunset',
+      '$4.50 at Cafe on Sun': 'Cafe',
+    });
+  });
+
+  test('[LEDGER-710.1] may start with a short word that has a dot', () => {
+    expectTitles({
+      "$4.50 at St. Mary's Cafe. Thank you": "St. Mary's Cafe",
+      '$4.50 at Dr. Patel Pharmacy on 12 Dec': 'Dr. Patel Pharmacy',
+      '$4.50 at Bean Bar, Main St. Thank you': 'Bean Bar',
+      '$4.50 at 12 Main St. Thank you': '12 Main St',
+    });
   });
 
   test('[LEDGER-710.1] is not a time', () => {
-    expect(titleOf(bank('$4.50 at 10:30 at Bean Bar'))).toBe('Bean Bar');
-    expect(titleOf(bank('$4.50 at 6:32pm'))).toBe('$4.50 at 6:32pm');
-    expect(titleOf(bank('$4.50 at 6 pm'))).toBe('$4.50 at 6 pm');
+    expectTitles({
+      '$4.50 at 10:30 at Bean Bar': 'Bean Bar',
+      '$4.50 at 6:32pm': '$4.50 at 6:32pm',
+      '$4.50 at 6pm': '$4.50 at 6pm',
+      '$4.50 at 6 pm': '$4.50 at 6 pm',
+      '$4.50 AT 6 PM': '$4.50 AT 6 PM',
+    });
+  });
+
+  test('[LEDGER-710.1] is not a date, but may start like one', () => {
+    expectTitles({
+      '$4.50 at 21 Dec at Bean Bar': 'Bean Bar',
+      '$4.50 at 21 Dec': '$4.50 at 21 Dec',
+      '$4.50 at December 21st': '$4.50 at December 21st',
+      '$4.50 at 21/12/2026': '$4.50 at 21/12/2026',
+      '$4.50 at 2026-12-21': '$4.50 at 2026-12-21',
+      '$4.50 at 7-Eleven Newtown': '7-Eleven Newtown',
+      '$4.50 at 4 Pines': '4 Pines',
+      '$4.50 at 4 Mayfair Lane': '4 Mayfair Lane',
+      "$4.50 at May's Diner": "May's Diner",
+    });
   });
 
   test('[LEDGER-710.1] is in the sentence of the amount', () => {
@@ -491,6 +615,40 @@ describe('the amount of a notification’s payment', () => {
     expect(
       amountsOf(bank('You spent $4.50. Available balance $1,204.33')),
     ).toEqual(['1204.33 AUD', '4.50 AUD']);
+  });
+
+  test('[LEDGER-711.1] is none of two in the sentence of the shop', () => {
+    expect([
+      amountsOf(bank('You spent $4.50 and earned $0.45 at Bean Bar')),
+      amountsOf(bank('You spent AUD 18.40 (USD 12.00) at Bean Bar')),
+      amountsOf(bank('You spent Rs. 500 and earned Rs. 5 at Bean Bar')),
+      amountsOf(bank('You spent $4.50 at Bean Bar and have $100.00 left')),
+    ]).toEqual([
+      ['0.45 AUD', '4.50 AUD'],
+      ['12.00 USD', '18.40 AUD'],
+      ['5.00 INR', '500.00 INR'],
+      ['100.00 AUD', '4.50 AUD'],
+    ]);
+  });
+
+  test('[LEDGER-711.1] is the one of the shop’s sentence, also when it is there twice', () => {
+    expect(
+      amountsOf(
+        bank('Balance $100.00. You spent $4.50, that is AUD 4.50, at Bean Bar'),
+      ),
+    ).toEqual(['4.50 AUD']);
+  });
+
+  test('[LEDGER-711.1] is not the balance of a date', () => {
+    expect([
+      amountsOf(bank('You spent $4.50. Balance $1,204.33 at 21 Dec')),
+      amountsOf(
+        bank('Your balance was £120.33 at 21/12/2026 after spending £4.50'),
+      ),
+    ]).toEqual([
+      ['1204.33 AUD', '4.50 AUD'],
+      ['120.33 GBP', '4.50 GBP'],
+    ]);
   });
 
   test('[LEDGER-711.1] is the only one in the three texts, however often it is there', () => {
@@ -578,6 +736,21 @@ describe('what any other notification says', () => {
     expect(titleOf(bank(body))).toBe(body);
   });
 
+  test('[LEDGER-712.1] is the shop of the body when two texts name one for the same amount', () => {
+    const title = '$4.50 at BEAN BAR 1234';
+    const app = 'Example Bank';
+    expect([
+      titleOf(notification({ app, title, body: 'You paid $4.50 at Bean Bar' })),
+      titleOf(notification({ app, title, subtitle: '$4.50 at Bean Bar' })),
+    ]).toEqual(['Bean Bar', 'Bean Bar']);
+  });
+
+  test('[LEDGER-712.1] is the shop, also when its amount is not told', () => {
+    expect(titleOf(bank('You spent $4.50 and earned $0.45 at Bean Bar'))).toBe(
+      'Bean Bar',
+    );
+  });
+
   test('[LEDGER-712.1] is nothing when there is only an amount', () => {
     expect(payment(notification({ title: '$4.50' }))).toEqual({
       title: null,
@@ -600,6 +773,9 @@ describe('one line', () => {
     expect(
       payment(wallet({ app: 'Example\u2028Bank', body: 'Paid\r\n$4.50' })),
     ).toMatchObject({ title: 'Paid $4.50', source: 'Example Bank' });
+    expect(titleOf(wallet({ subtitle: '阿明\u3000麵店\u3000' }))).toBe(
+      '阿明 麵店',
+    );
   });
 
   test('[LEDGER-713.1] has at most 200 characters, none of them cut in two', () => {
@@ -691,6 +867,16 @@ describe('several notifications of one payment', () => {
     ).toBe('Bean Bar');
   });
 
+  test('[LEDGER-714.1] do not include one with an amount that another has ruled out', () => {
+    expect(
+      together(
+        bank('You spent $4.50. Available balance $1,204.33'),
+        wallet({}, 3),
+        bank('Available balance $1,204.33', 5, 'Example Pay'),
+      ),
+    ).toEqual([[0, 1], [2]]);
+  });
+
   test('[LEDGER-714.1] are not told by an amount that no expense can hold', () => {
     expect(
       together(
@@ -720,6 +906,22 @@ describe('what a payment of several notifications shows', () => {
         bank('You spent $4.50 at Bean Bar', 1),
       ),
     ).toMatchObject({ title: 'Bean Bar', source: 'Example Bank' });
+  });
+
+  test('[LEDGER-715.1] is the shop behind the amount that they have in common', () => {
+    expect([
+      payment(
+        bank('Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer'),
+        bank('You spent $4.50 today', 1, 'Example Pay'),
+      ),
+      payment(
+        bank('You spent $4.50 and earned $0.45 at Rewards Club'),
+        bank('You spent $4.50 at Bean Bar', 1, 'Example Pay'),
+      ),
+    ]).toEqual([
+      { title: 'Bean Bar', source: 'Example Bank', amounts: ['4.50 AUD'] },
+      { title: 'Bean Bar', source: 'Example Pay', amounts: ['4.50 AUD'] },
+    ]);
   });
 
   test('[LEDGER-715.1] is what the first says when none names a shop', () => {

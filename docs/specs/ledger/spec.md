@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2).
 
-In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title, its source and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It is not a card: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title, its source and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It is not a card: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
 ## Requirements
 
@@ -14936,7 +14936,7 @@ The mobile app SHALL give its other parts the recorded payments newest first, by
 
 The domain package SHALL read the amounts of a notification's text from left to right, one for each number that stands right beside a mark (LEDGER-689.1, LEDGER-690.1), on either side of it or on both. It finds an amount in every text in which LEDGER-689.1 finds one, and in no other. An amount read is a currency (LEDGER-708.1) with a number of its minor units (LEDGER-706.1), or one that no expense can hold (LEDGER-707.1). A minus sign does not count: `-$4.50` is 4.50.
 
-A mark between two numbers belongs to the one it touches when a space parts it from the other: in `1234 $4.50` the only amount is 4.50. When it touches both or neither, it belongs to both.
+A mark between two numbers belongs to the one it touches when a space parts it from the other: in `1234 $4.50` the only amount is 4.50, and in `1234 $0.00` it is one that no expense can hold. When it touches both or neither, it belongs to both.
 
 #### Scenario: from left to right
 
@@ -14953,6 +14953,16 @@ A mark between two numbers belongs to the one it touches when a space parts it f
 - **WHEN** the phone region's currency is AUD, and the texts are `Card 1234 $4.50`, `12/21 $4.50` and `4.50 AUD 12 Dec`
 - **THEN** the first two have one amount, 4.50 AUD, and the third has two, 4.50 AUD and 12.00 AUD
 
+#### Scenario: a mark between a number and zero
+
+- **WHEN** the text is `Card 1234 $0.00`
+- **THEN** it has one amount, which no expense can hold
+
+#### Scenario: two amounts, each with its mark behind it
+
+- **WHEN** the text is `18.40 AUD 12.00 USD`
+- **THEN** the amounts are 18.40 AUD and 12.00 USD
+
 #### Scenario: a minus sign
 
 - **WHEN** the texts are `-€4.50`, `€-4.50` and `−4.50 €`
@@ -14968,7 +14978,7 @@ A mark between two numbers belongs to the one it touches when a space parts it f
 The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 
 - A dot right behind a mark that can have one (`Rs.`, `R.`, `د.إ.`; LEDGER-690.1) is the mark's, not the number's.
-- Spaces belong to the number when they group its digits: before the first one stand one to three digits and nothing else, and only digits stand between one and the next. They do not when another digit stands before those first digits with one character between them that is no space, as in a date or a time. Then the number is only the part beside the mark: `Card 1234 500 kr`, `2026-12-21 500 kr` and `14:30 500 kr` are all 500 kr.
+- Spaces belong to the number when they group its digits: before the first one stand one to three digits and nothing else, only digits stand between one and the next, and no digit stands before them all with one character between that is no space, as in a date or a time. When they do not, a number behind its mark ends at the first space. From one in front of its mark, what stands before the first space is left out, and the rest is looked at again: `14:30 500 kr` is 500, and `Card 1234 125 500 kr` is 125,500.
 - The last `.`, `,`, `٫`, `，` or `．` is the decimal mark, unless the same character also stands before it in the number. Nor is it one when it is the only separator, spaces included, exactly three digits follow it, a digit above zero stands before it and the currency does not have three decimals (LEDGER-1.1): `NT$1,200` is 1,200.
 - Every other separator groups the digits. Between the last of these and the decimal mark, or the end, there must be exactly three digits; if not, it cannot be told what the number comes to (LEDGER-707.1).
 - The result is rounded to the currency's decimals, half up.
@@ -14988,6 +14998,11 @@ The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 - **WHEN** the texts are `1 234,50 kr`, `R1 234,50`, `Card 1234 500 kr`, `2026-12-21 500 kr`, `14:30 500 kr` and `Card 1234 1 500 kr`
 - **THEN** the numbers are 1,234.50, 1,234.50, 500, 500, 500 and 1,500
 
+#### Scenario: other numbers before one with spaces
+
+- **WHEN** the texts are `Kártya 1234 125 500 Ft`, `2026.12.21 14:30 125 500 Ft`, `Kort 1234 100 500,50 kr` and `SEK 1234 500`
+- **THEN** the numbers are 125,500, 125,500, 100,500.50 and 1,234
+
 #### Scenario: other digits
 
 - **WHEN** the texts are `١٢٫٥٠ د.إ.`, `₹१२.५०`, `৳১২.৫০` and `￥１，２００`
@@ -15000,7 +15015,7 @@ The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 
 ### Requirement: LEDGER-707.1 An amount that no expense can hold
 
-IF it cannot be told what the number of an amount comes to (LEDGER-706.1), or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
+IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as when `万`, `萬`, `만` or `億` stands beside it with at most one space between, or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
 
 #### Scenario: too large or too small
 
@@ -15009,7 +15024,7 @@ IF it cannot be told what the number of an amount comes to (LEDGER-706.1), or it
 
 #### Scenario: a number that cannot be told
 
-- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4` and `12/21 000 kr`
+- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4`, `12/21 000 kr`, `1万2,000円`, `1만 2,500원`, `¥3万`, `3萬元` and `NT$1.5億`
 - **THEN** each is an amount that no expense can hold
 
 #### Scenario: a mark of no currency
@@ -15035,14 +15050,14 @@ These are shared. Each names the phone region's currency when that is one of its
 - `¥` JPY, CNY; `₩` KRW, KPW; `﷼` IRR, OMR, QAR, SAR, YER; `₨` and `Rs` INR, LKR, MUR, NPR, PKR, SCR
 - `kr` and `Kr` SEK, DKK, ISK, NOK; `Br` BYN, ETB; `Bs` BOB, VES; `Dhs` AED, MAD; `FC` CDF, KMF; `FCFA` XAF, XOF; `F CFA` XOF, XAF; `LS` SYP, SDG; `SR` SAR, SCR; `lei` RON, MDL; `руб` RUB, BYN; `сом` KGS, TJS
 - `K` ZMW, LAK, MMK, PGK; `L` HNL, ALL, LSL, MDL, RON, SZL; `P` PHP, BWP
-- `元` CNY, HKD, MOP, TWD; `圓` and `幣` TWD, HKD, MOP
+- `元` TWD, HKD, MOP, CNY; `圓` and `幣` TWD, HKD, MOP
 
-What stands right before a mark, or right behind a sign, can say more:
+What stands beside a mark can say more. Then it belongs to the mark:
 
-- The letters from A to Z right before and right behind a sign, capital or small, in full width or not, count when they make one of these forms with it: `AR$` and `$AR` ARS; `A$`, `AU$`, `$A` and `$AU` AUD; `BB$` and `BDS$` BBD; `BD$`, `BM$` and `$BM` BMD; `BN$` and `$BN` BND; `BR$` and `R$` BRL; `BS$` BSD; `BZ$` and `$BZ` BZD; `CA$` and `$CA` CAD; `CL$` and `$CL` CLP; `CO$`, `COL$` and `$CO` COP; `CU$` CUP; `DO$` and `RD$` DOP; `FJ$` and `$FJ` FJD; `G$` and `GY$` GYD; `HK$` and `$HK` HKD; `J$` and `JM$` JMD; `CI$` and `KY$` KYD; `L$` and `$LR` LRD; `MEX$`, `MX$` and `$MX` MXN; `N$` and `$NA` NAD; `NZ$` and `$NZ` NZD; `SB$`, `SI$` and `$SB` SBD; `S$`, `SG$` and `$SG` SGD; `SR$` and `$SR` SRD; `T$` and `$T` TOP; `TT$` and `$TT` TTD; `NT$` TWD; `U$`, `US$`, `$US` and `U$S` USD; `UY$`, `$U` and `$UY` UYU; `WS$` and `$WS` WST; `EC$` and `$EC` XCD; `CN¥` and `RMB¥` CNY; `JP¥` JPY; `E£`, `EG£` and `£E` EGP; `FK£` and `£FK` FKP; `UK£` and `£GB` GBP; `£GI` GIP; `L£`, `£L` and `£LB` LBP; `S£` SYP; `GH₵` and `GH¢` GHS; and, shared, `B$` BSD, BND; `C$` and `$C` CAD, NIO. So do the letters of a code right before a sign (`HKD$`). Any other letters there change nothing.
-- `元`, `圓`, `圆`, `幣` and `币` name another currency behind these characters, the longest that fits: `新臺`, `新台`, `臺` and `台` TWD, `人民` CNY, `美` USD, `日` JPY, `歐` and `欧` EUR, `港` HKD, `澳門` and `澳门` MOP, `澳` AUD, `紐` and `纽` NZD, `加` CAD, `新` SGD, `韓` and `韩` KRW, `泰` THB. They do so also in front of a number and right before a sign: `新臺幣1,200`, `新臺幣$1,200`.
+- The letters from A to Z right before and right behind a sign, capital or small, in full width or not, count when they make one of these forms with it: `AR$` and `$AR` ARS; `A$`, `AU$`, `$A` and `$AU` AUD; `BB$` and `BDS$` BBD; `BD$`, `BM$` and `$BM` BMD; `BN$` and `$BN` BND; `BR$` and `R$` BRL; `BS$` BSD; `BZ$` and `$BZ` BZD; `CA$` and `$CA` CAD; `CL$` and `$CL` CLP; `CO$`, `COL$` and `$CO` COP; `CU$` CUP; `DO$` and `RD$` DOP; `FJ$` and `$FJ` FJD; `G$` and `GY$` GYD; `HK$` and `$HK` HKD; `J$` and `JM$` JMD; `CI$` and `KY$` KYD; `L$` and `$LR` LRD; `MEX$`, `MX$` and `$MX` MXN; `N$` and `$NA` NAD; `NZ$` and `$NZ` NZD; `SB$`, `SI$` and `$SB` SBD; `S$`, `SG$` and `$SG` SGD; `SR$` and `$SR` SRD; `T$` and `$T` TOP; `TT$` and `$TT` TTD; `NT$` TWD; `U$`, `US$`, `$US` and `U$S` USD; `UY$`, `$U` and `$UY` UYU; `WS$` and `$WS` WST; `EC$` and `$EC` XCD; `CN¥` and `RMB¥` CNY; `JP¥` JPY; `E£`, `EG£` and `£E` EGP; `FK£` and `£FK` FKP; `UK£` and `£GB` GBP; `£GI` GIP; `L£`, `£L` and `£LB` LBP; `S£` SYP; `GH₵` and `GH¢` GHS; and, shared, `B$` BSD, BND; `C$` and `$C` CAD, NIO. So do the letters of a code on either side of a sign (`HKD$`, `$MXN`). When there are two or more letters, all capitals, one space (LEDGER-689.1) may part them from the sign (`US $12.00`, `12,00 $ US`), but not `AR`, `CA`, `CO` and `KY` from a sign behind them: these also end addresses in the United States. Any other letters there change nothing.
+- `元`, `圓`, `圆`, `幣` and `币` name another currency behind these characters, the longest that fits: `新臺`, `新台`, `臺` and `台` TWD, `人民` CNY, `美` USD, `日` JPY, `歐` and `欧` EUR, `港` HKD, `澳門` and `澳门` MOP, `澳` AUD, `紐` and `纽` NZD, `加` CAD, `新` SGD, `韓` and `韩` KRW, `泰` THB. They do so also in front of a number, and in front of a sign, where `美金` does too, with at most one space between: `新臺幣1,200`, `新臺幣 $1,200`, `美金$20.00`.
 
-When a number has a mark on both sides, the one in front names the currency, except when only the one behind names a single currency, or when the one in front names none.
+When a number has a mark on both sides, the one in front names the currency, except when only the one behind names a single currency, when the one in front names none, or when the one in front belongs to the number before it too (LEDGER-705.1).
 
 #### Scenario: one currency
 
@@ -15051,13 +15066,23 @@ When a number has a mark on both sides, the one in front names the currency, exc
 
 #### Scenario: a shared mark
 
-- **WHEN** the texts are `$4.50`, `kr 120`, `￥1,200`, `100元` and `Rs. 500`, first with AUD as the phone region's currency, then with NOK, CNY, TWD and PKR for the last four in turn, and then with none
-- **THEN** the currencies are AUD, SEK, JPY, CNY and INR; then NOK, CNY, TWD and PKR; then USD, SEK, JPY, CNY and INR
+- **WHEN** the texts are `$4.50`, `kr 120`, `￥1,200`, `100元` and `Rs. 500`, first with AUD as the phone region's currency, then with NOK, CNY, CNY and PKR for the last four in turn, and then with none
+- **THEN** the currencies are AUD, SEK, JPY, TWD and INR; then NOK, CNY, CNY and PKR; then USD, SEK, JPY, TWD and INR
 
 #### Scenario: letters beside a sign
 
 - **WHEN** the phone region's currency is AUD, and the texts are `NT$350`, `ＮＴ＄５００`, `US$4.50`, `R$ 12,50`, `4.50 NZ$`, `4,50 $CA`, `$U 250`, `U$S 25`, `HKD$500`, `GH¢12.00` and `PaidNT$350`
 - **THEN** the currencies are TWD, TWD, USD, BRL, NZD, CAD, UYU, USD, HKD, GHS and AUD
+
+#### Scenario: a code behind a sign, and a space between
+
+- **WHEN** the phone region's currency is AUD, and the texts are `USD $12.00`, `US $12.00`, `NT $350`, `RMB ¥88.00`, `$MXN 350.00`, `20.00 $CAD` and `$USD 20.00`; or it is CAD, and the text is `12,00 $ US`
+- **THEN** the currencies are USD, USD, TWD, CNY, MXN, CAD and USD; or USD
+
+#### Scenario: words and addresses before or behind a sign
+
+- **WHEN** the phone region's currency is USD, and the texts are `A $4.50 charge`, `You paid us $4.50` and `LOS ANGELES CA $4.50`; or it is CAD, and the text is `12,00 $ au Café`
+- **THEN** the currencies are USD, USD and USD; or CAD
 
 #### Scenario: letters that two currencies share
 
@@ -15066,8 +15091,8 @@ When a number has a mark on both sides, the one in front names the currency, exc
 
 #### Scenario: Chinese names
 
-- **WHEN** the phone region's currency is AUD, and the texts are `消費新臺幣1,200元`, `新臺幣$1,200`, `1,200日圓`, `20 歐元`, `人民币 88.00`, `50新幣`, `50澳幣` and `50澳門幣`
-- **THEN** the currencies are TWD, TWD, JPY, EUR, CNY, SGD, AUD and MOP
+- **WHEN** the phone region's currency is AUD, and the texts are `消費新臺幣1,200元`, `新臺幣$1,200`, `1,200日圓`, `20 歐元`, `人民币 88.00`, `50新幣`, `50澳幣`, `50澳門幣`, `新臺幣 $1,200` and `美金$20.00`
+- **THEN** the currencies are TWD, TWD, JPY, EUR, CNY, SGD, AUD, MOP, TWD and USD
 
 #### Scenario: a mark on both sides
 
@@ -15076,7 +15101,7 @@ When a number has a mark on both sides, the one in front names the currency, exc
 
 ### Requirement: LEDGER-709.1 A notification in Wallet's form
 
-WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and marks, and its subtitle shows something, the domain package SHALL read it as Wallet's notification of a payment, whatever app it names: its title is the name of the card, and its subtitle the shop's, up to the first `,` when something stands before one; what follows is the place. In what the notification tells of the payment (LEDGER-715.1), the title is the shop, and the source is the card or, without a title, the app's name.
+WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and its subtitle shows something, the domain package SHALL read it as Wallet's notification of a payment, whatever app it names: its title is the name of the card, and its subtitle the shop's, up to the first `,` when something stands before one; what follows is the place. In what the notification tells of the payment (LEDGER-715.1), the title is the shop, and the source is the card or, without a title, the app's name.
 
 #### Scenario: Wallet
 
@@ -15087,6 +15112,11 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 
 - **WHEN** the phone region's currency is AUD, the app is "錢包", the title "日常卡", the subtitle "阿明麵店" and the body "NT$1,200"
 - **THEN** the title is "阿明麵店", the source "日常卡" and the amount 1,200.00 TWD
+
+#### Scenario: letters behind a sign
+
+- **WHEN** the title is "Everyday Card", the subtitle "Bean Bar", and the body `4,50 $US`, `12,00 $ US` or `USD $12.00`
+- **THEN** the title is "Bean Bar" and the source "Everyday Card" each time, and the amount 4.50, 12.00 or 12.00 USD
 
 #### Scenario: without a card, or without the app
 
@@ -15105,20 +15135,32 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 
 ### Requirement: LEDGER-710.1 The shop behind "at"
 
-WHEN the word "at", in capitals or not, stands between spaces or line breaks behind an amount (LEDGER-705.1), in the same sentence and with no other amount between, the domain package SHALL take what follows it as the name of the shop. An "at" with a time behind it, that is, one or two digits with `:` or `.` and two digits, or with `am` or `pm`, is passed over. The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". The shop's name ends before the first of these:
+WHEN the word "at" stands between spaces or line breaks behind an amount (LEDGER-705.1), in the same sentence and with no other amount between, the domain package SHALL take what follows it as the name of the shop. An "at" is passed over when one of these stands behind it:
+
+- a time: one or two digits with `:` or `.` and two digits, or with "am" or "pm", with or without a space between
+- a date: a day of one or two digits, also with "st", "nd", "rd" or "th", and a month's name, in either order with a space between; or three numbers with `/`, `-` or `.` between them
+
+The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". A dot of an amount's mark does not end it, nor does one behind "St", "Dr", "Mr" or "Mrs" right after the "at". The shop's name ends before the first of these:
 
 - a line break, a `,` or a `;`, or the end of the sentence
-- one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", a digit or the English name of a day or a month behind it, or that name's first three letters
+- one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", a digit or the name of a day or a month behind it
+
+All these words count in capitals or not. The names of days and months are the English ones or their first three letters, as whole words.
 
 #### Scenario: where the name ends
 
-- **WHEN** the bodies are "You spent $18.40 at Bean Bar using your Everyday Card.", "$64.35 was spent at GREEN GROCER 1234 SYDNEY on card ending 1234.", "Purchase of USD 12.00 at Toys on Wheels on 12 Dec", "PAID $4.50 AT BEAN BAR", "$4.50 at shop.example, thank you" and "$4.50 at 7-Eleven Newtown"
-- **THEN** the titles are "Bean Bar", "GREEN GROCER 1234 SYDNEY", "Toys on Wheels", "BEAN BAR", "shop.example" and "7-Eleven Newtown"
+- **WHEN** the bodies are "You spent $18.40 at Bean Bar using your Everyday Card.", "$64.35 was spent at GREEN GROCER 1234 SYDNEY on card ending 1234.", "Purchase of USD 12.00 at Toys on Wheels on 12 Dec", "PAID $4.50 AT BEAN BAR", "$4.50 at shop.example, thank you", "PURCHASE OF $24.00 AT MAPLE BAKERY ON CARD ENDING 4321", "$4.50 at Cafe on Sunset" and "$4.50 at St. Mary's Cafe. Thank you"
+- **THEN** the titles are "Bean Bar", "GREEN GROCER 1234 SYDNEY", "Toys on Wheels", "BEAN BAR", "shop.example", "MAPLE BAKERY", "Cafe on Sunset" and "St. Mary's Cafe"
 
-#### Scenario: a time
+#### Scenario: a time or a date
 
-- **WHEN** the bodies are "$4.50 at 10:30 at Bean Bar" and "$4.50 at 6:32pm"
-- **THEN** the title of the first is "Bean Bar", and that of the second the whole text (LEDGER-712.1)
+- **WHEN** the bodies are "$4.50 at 10:30 at Bean Bar", "$4.50 at 21 Dec at Bean Bar", "$4.50 at 6:32pm", "$4.50 at 6 PM", "$4.50 at December 21st" and "$4.50 at 21/12/2026"
+- **THEN** the title of the first two is "Bean Bar", and that of each other one the whole text (LEDGER-712.1)
+
+#### Scenario: a shop that starts like a date
+
+- **WHEN** the bodies are "$4.50 at 7-Eleven Newtown", "$4.50 at 4 Pines" and "$4.50 at May's Diner"
+- **THEN** the titles are "7-Eleven Newtown", "4 Pines" and "May's Diner"
 
 #### Scenario: another sentence
 
@@ -15135,7 +15177,7 @@ WHEN the word "at", in capitals or not, stands between spaces or line breaks beh
 The domain package SHALL take as the amounts that a notification's payment may be:
 
 - the body's, when it is in Wallet's form (LEDGER-709.1)
-- else those with a shop behind "at" (LEDGER-710.1), when there are any in the body, the subtitle or the title, each with the amount that shares its mark, if there is one (LEDGER-705.1)
+- else those with a shop behind "at" (LEDGER-710.1) and no other, different amount in the same sentence, when there are any in the body, the subtitle or the title
 - else all those in these three texts
 
 An amount that no expense can hold (LEDGER-707.1) is not among them, and equal ones in the same currency are one. When exactly one is left, it is the payment's amount. When several are, the payment has no amount, only those that it may be: no amount is shown rather than a wrong one.
@@ -15149,6 +15191,16 @@ An amount that no expense can hold (LEDGER-707.1) is not among them, and equal o
 
 - **WHEN** the body is "You spent $4.50. Available balance $1,204.33"
 - **THEN** the payment has no amount; it may be 4.50 or 1,204.33
+
+#### Scenario: two amounts in the sentence of the shop
+
+- **WHEN** the bodies are "You spent $4.50 and earned $0.45 at Bean Bar", "You spent AUD 18.40 (USD 12.00) at Bean Bar" and "You spent Rs. 500 and earned Rs. 5 at Bean Bar"
+- **THEN** no payment has an amount: the first may be 4.50 or 0.45, the second 18.40 AUD or 12.00 USD, and the third 500 or 5
+
+#### Scenario: a date behind the balance
+
+- **WHEN** the bodies are "You spent $4.50. Balance $1,204.33 at 21 Dec" and "Your balance was £120.33 at 21/12/2026 after spending £4.50"
+- **THEN** no payment has an amount: the first may be 4.50 or 1,204.33, and the second 120.33 or 4.50
 
 #### Scenario: the same amount twice
 
@@ -15174,8 +15226,8 @@ An amount that no expense can hold (LEDGER-707.1) is not among them, and equal o
 
 WHEN a notification is not in Wallet's form (LEDGER-709.1), the domain package SHALL take as the payment's source the app's name, and as its title the first of these that there is:
 
-- the shop behind the payment's amount (LEDGER-710.1, LEDGER-711.1)
-- the first of the body, the subtitle and the title that holds a letter or a digit that is not of an amount's number or marks
+- the shop behind "at" (LEDGER-710.1): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
+- the first of the body, the subtitle and the title that holds a letter or a digit besides the numbers of its amounts and what belongs to their marks
 - the app's name
 
 No shop is guessed from any other sentence, so a payment in another language has the sentence for its title.
@@ -15195,6 +15247,16 @@ No shop is guessed from any other sentence, so a payment in another language has
 - **WHEN** the body is "Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer"
 - **THEN** the title is the whole text
 
+#### Scenario: two shops with the same amount
+
+- **WHEN** the title is "$4.50 at BEAN BAR 1234", and the body "You paid $4.50 at Bean Bar"
+- **THEN** the title is "Bean Bar"
+
+#### Scenario: a shop, and an amount that is not told
+
+- **WHEN** the body is "You spent $4.50 and earned $0.45 at Bean Bar"
+- **THEN** the title is "Bean Bar"
+
 #### Scenario: nothing but an amount
 
 - **WHEN** the only text is "$4.50", in the title, and there is no app's name
@@ -15202,12 +15264,12 @@ No shop is guessed from any other sentence, so a payment in another language has
 
 ### Requirement: LEDGER-713.1 A payment's title and source are one line
 
-The domain package SHALL give a payment's title and source without control characters and as one line: each run of spaces, line breaks and control characters (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029) as one space, none at either end, and at most the first 200 characters, counted in Unicode code points. A text of which nothing is left is none.
+The domain package SHALL give a payment's title and source without control characters and as one line: each run of spaces, the full-width one (U+3000) too, line breaks and control characters (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029) as one space, none at either end, and at most the first 200 characters, counted in Unicode code points. A text of which nothing is left is none.
 
 #### Scenario: several lines
 
-- **WHEN** the title is "Everyday", a tab and "Card", the subtitle is "Bean", a line break, two spaces and "Bar", and the body is "$4.50"
-- **THEN** the title is "Bean Bar" and the source "Everyday Card"
+- **WHEN** the title is "Everyday", a tab and "Card", the subtitle is "Bean", a line break, two spaces and "Bar", and the body is "$4.50"; or the subtitle is "阿明", U+3000 and "麵店"
+- **THEN** the title is "Bean Bar" and the source "Everyday Card"; or the title is "阿明 麵店"
 
 #### Scenario: a long text
 
@@ -15276,6 +15338,11 @@ So a payment that a bank and Wallet both tell of is one, and two equal payments 
 - **WHEN** "Example Bank" says "You spent $4.50. Available balance $1,204.33", and Wallet's "$4.50" arrives 3 minutes later
 - **THEN** there is one payment, and its amount is 4.50
 
+#### Scenario: an amount that is ruled out
+
+- **WHEN** "Example Bank" says "You spent $4.50. Available balance $1,204.33", Wallet's "$4.50" arrives 3 minutes later, and 2 minutes after that "Example Pay" says "Available balance $1,204.33"
+- **THEN** there are two payments: the first two together, and the third
+
 #### Scenario: no amount that an expense can hold
 
 - **WHEN** "Example Bank" says "50¢ at Bean Bar", and "Example Pay" says "50¢ at Bean Bar" a minute later
@@ -15283,7 +15350,7 @@ So a payment that a bank and Wallet both tell of is one, and two equal payments 
 
 ### Requirement: LEDGER-715.1 What a payment of several notifications shows
 
-The domain package SHALL take a payment's title and source together from one of its notifications: the first in Wallet's form (LEDGER-709.1), else the first with a shop behind its amount (LEDGER-712.1), else the first. Its amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
+The domain package SHALL take a payment's title and source together from one of its notifications: the first in Wallet's form (LEDGER-709.1), else the first with a shop behind the payment's amount, else the first with any shop for its title (LEDGER-712.1), else the first. The payment's amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
 
 #### Scenario: Wallet's shop
 
@@ -15294,6 +15361,16 @@ The domain package SHALL take a payment's title and source together from one of 
 
 - **WHEN** "Example Pay" says "You spent $4.50 today", and a minute later "Example Bank" says "You spent $4.50 at Bean Bar"
 - **THEN** the title is "Bean Bar" and the source "Example Bank"
+
+#### Scenario: two shops, until the amount is known
+
+- **WHEN** "Example Bank" says "Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer", and a minute later "Example Pay" says "You spent $4.50 today"
+- **THEN** the title is "Bean Bar" and the source "Example Bank"
+
+#### Scenario: a shop behind another amount
+
+- **WHEN** "Example Bank" says "You spent $4.50 and earned $0.45 at Rewards Club", and a minute later "Example Pay" says "You spent $4.50 at Bean Bar"
+- **THEN** the title is "Bean Bar" and the source "Example Pay"
 
 #### Scenario: no shop
 
@@ -15348,7 +15425,7 @@ The mobile app SHALL arrange the rows of the pending payments together with the 
 - Recently Edited: with the moment at which a payment arrived as its last modified time; at the same moment the payment before the card
 - Highest Amount and Lowest Amount: with the number of its amount as the card amount number, those whose numbers are the same in the order of Newest First; the payments without an amount, in that order too, behind everything that has one, in both
 
-Of payments that arrived at the same moment, the one whose first notification has the smaller ID comes first in Newest First. A payment's place does not depend on how many cards have been drawn (LEDGER-118.2): a card or a row that comes before it is never drawn after it.
+Of payments that arrived at the same moment, the one whose first notification has the smaller ID comes first in Newest First and Recently Edited. A payment's place does not depend on how many cards have been drawn (LEDGER-118.2): a card or a row that comes before it is never drawn after it.
 
 #### Scenario: the five orders
 
@@ -15405,7 +15482,7 @@ WHILE the expense list has a filter (LEDGER-129.2) or is searching (LEDGER-125.3
 
 ### Requirement: LEDGER-720.1 An expense takes one payment off the list
 
-WHILE an expense that the expense list can list fits a payment, the mobile app SHALL not show the payment's row: the user has entered it already. An expense fits a payment when its date is the payment's day, its currency that of the payment's amount and its whole amount, not your share of it, that amount; a payment without an amount fits with any of the amounts it may be (LEDGER-711.1). One expense takes one payment off, not two, and each payment is taken off by one expense. This changes nothing in the recorded payments: when the expense no longer fits, or is moved to the trash, the row is there again.
+WHILE an expense that the expense list can list fits a payment, the mobile app SHALL let it take one off the list, whose row does not show: the user has entered that payment already. Which one, LEDGER-721.1 says; one expense takes off one payment, not two, and each payment is taken off by one expense. An expense fits a payment when its date is the payment's day, its currency that of the payment's amount, and that amount its whole amount or what you paid in it, but not your share; a payment without an amount fits with any of the amounts it may be (LEDGER-711.1). This changes nothing in the recorded payments: when the expense no longer fits, or is moved to the trash, the row is there again.
 
 #### Scenario: recorded by hand
 
@@ -15432,6 +15509,16 @@ WHILE an expense that the expense list can list fits a payment, the mobile app S
 - **WHEN** a payment of 60.00 USD arrived today, and Brisbane has today's "Dinner" of 60.00 USD, paid by Taylor and split equally among Taylor, Casey and Blake
 - **THEN** there is Dinner's card with "$20.00", and no row
 
+#### Scenario: a group's expense that you paid for others
+
+- **WHEN** a payment of 60.00 USD arrived today, and Brisbane has today's "Dinner" of 60.00 USD, paid by Taylor and shared only by Casey and Blake
+- **THEN** there is Dinner's card, and no row
+
+#### Scenario: a group's expense that you paid in part
+
+- **WHEN** payments of 20.00 USD and then of 60.00 USD arrived today, and Brisbane has today's "Dinner" of 60.00 USD, of which Taylor paid 20.00 and Casey 40.00, split equally among Taylor, Casey and Blake
+- **THEN** the row of 20.00 is gone, and that of 60.00 is there
+
 #### Scenario: a group's expense that you have no part in
 
 - **WHEN** a payment of 60.00 USD arrived today, and Brisbane has today's "Dinner" of 60.00 USD, paid by Casey and shared only by Blake
@@ -15441,6 +15528,11 @@ WHILE an expense that the expense list can list fits a payment, the mobile app S
 
 - **WHEN** "Coffee" of 4.50 USD has taken off today's payment at "Bean Bar", and is moved to the trash; then it is restored
 - **THEN** Bean Bar's row is there again; then it is gone again
+
+#### Scenario: many expenses
+
+- **WHEN** payments of 4.50 USD and 6.20 USD arrived today, and 150 expenses are added with today's date, the 10th of 4.50 USD, the 140th of 6.20 USD and the others of 1.00 USD
+- **THEN** there is no row
 
 #### Scenario: an amount that is not told
 
@@ -15455,7 +15547,7 @@ WHEN more than one payment fits an expense (LEDGER-720.1), the mobile app SHALL 
 - a payment that has an amount
 - a payment that has none, only those that it may be
 
-When there are several such expenses, they take their payments off in the order in which they were added (LEDGER-28.1), each from what the ones before it have left.
+When there are several such expenses, the one added first goes first, and each takes from what the ones before it have left.
 
 #### Scenario: the shop's name
 
@@ -15471,6 +15563,11 @@ When there are several such expenses, they take their payments off in the order 
 
 - **WHEN** payments of 4.50 USD arrived today at "Bean Bar", then at "Green Grocer" and then at "Night Market", and "Green Grocer" and then "Snack", of 4.50 USD each, are added with today's date
 - **THEN** Night Market's row is left
+
+#### Scenario: the expense added first goes first
+
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar", then at "Green Grocer" and then at "Bean Bar" again, and "Snack" and then "Bean Bar", of 4.50 USD each, are added with today's date
+- **THEN** Green Grocer's row is left
 
 #### Scenario: a payment without an amount
 
@@ -15511,7 +15608,7 @@ Without a source, " · " is not there either; without an amount, there is nothin
 - **WHEN** the app's language is Traditional Chinese, and a payment arrived today of which nothing is known but "$4.50" in its title
 - **THEN** the row says "付款" in place of "Payment" and "待處理" in place of "Pending"
 
-### Requirement: LEDGER-723.1 A pending payment's row does nothing yet, and says so
+### Requirement: LEDGER-723.1 A pending payment's row is one element that does nothing
 
 The mobile app SHALL make the row of a pending payment one element for the screen reader, which reads what the row shows (LEDGER-722.1) and its day, in this order: title, amount, "Pending", the category's name, the source and the date; what the row does not show, it leaves out. The row is no button, has no hint and offers no action, and a tap or a swipe on it does nothing.
 
@@ -15532,7 +15629,7 @@ The mobile app SHALL make the row of a pending payment one element for the scree
 
 ### Requirement: LEDGER-724.1 A pending payment's category
 
-The mobile app SHALL give a pending payment the category that LEDGER-520.1 answers for its title as the row shows it, looked up for the personal space.
+The mobile app SHALL give a pending payment the category that LEDGER-520.1 answers for its title (LEDGER-715.1), looked up for the personal space. For a payment without a title there is nothing to look up, although its row says "Payment" (LEDGER-722.1).
 
 #### Scenario: the last expense there
 
@@ -15551,12 +15648,17 @@ The mobile app SHALL give a pending payment the category that LEDGER-520.1 answe
 
 ### Requirement: LEDGER-725.1 Uncategorized when no category is found
 
-IF the look-up answers none (LEDGER-525.1), THEN the mobile app SHALL show the pending payment with the personal space's Uncategorized, not with the category that New Expense would open with.
+IF the look-up answers none (LEDGER-525.1), or there is nothing to look up (LEDGER-724.1), THEN the mobile app SHALL show the pending payment with the personal space's Uncategorized, not with the category that New Expense would open with.
 
 #### Scenario: a shop not seen before
 
 - **WHEN** the last expense is "Taxi" in Transportation, and a payment at "Bean Bar" arrived today
 - **THEN** the row says "Uncategorized", with Uncategorized's dot
+
+#### Scenario: a payment without a title
+
+- **WHEN** an expense "Payment" was added in Shopping, and a payment arrived today of which nothing is known but "$4.50" in its title
+- **THEN** the row says "Payment", and below "Uncategorized"
 
 ### Requirement: LEDGER-726.1 Pending payments count nowhere
 
@@ -15584,7 +15686,7 @@ The mobile app SHALL count no pending payment and show none anywhere but in the 
 
 ### Requirement: LEDGER-727.1 The rows change with what they rest on
 
-WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: when recorded payments are stored (LEDGER-699.1), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
+WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.1), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
 
 #### Scenario: a payment comes in
 
