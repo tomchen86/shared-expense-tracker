@@ -306,6 +306,21 @@ describe('LEDGER-701.2', () => {
   });
 });
 
+test('[BACKUP-121.2] exports beside a refund whose record cannot be deleted', async () => {
+  await startOn(phone);
+  filesCanBeDeleted(false);
+  writeRecord({ body: 'Refund of $12.00 from Bean Bar' }, { at: ARRIVED });
+
+  // On its own, and beside a payment.
+  const { copy } = await exportData();
+  expect(bodiesIn(copy)).toEqual([]);
+  writeRecord({ body: '$4.50' }, { at: ARRIVED + 1 });
+  const again = await exportData();
+
+  expect(bodiesIn(again.copy)).toEqual(['$4.50']);
+  expect(alertsShown()).toEqual([]);
+});
+
 test('[BACKUP-122.2] keeps a payment that the listener records between the tap on Replace and the new data', async () => {
   writeRecord({ body: '$4.50' }, { at: ARRIVED });
   const taylors = await startOn(phone);

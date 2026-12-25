@@ -14917,7 +14917,7 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 
 ### Requirement: LEDGER-697.2 No recorded payment is lost or stored twice
 
-The mobile app SHALL delete the record of a payment only once that payment is stored in the local data, and SHALL store each such record as one payment, however often it finds it. Two kinds of records have no payment and are deleted without one: a record without an amount (LEDGER-691.2) and, on Android, one whose words tell of no payment (LEDGER-760.1). Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.3 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
+The mobile app SHALL delete the record of a payment only once that payment is stored in the local data, and SHALL store each such record as one payment, however often it finds it. Two kinds of records have no payment and are deleted without one: a record without an amount (LEDGER-691.2) and, on Android, one whose words tell of no payment (LEDGER-760.1). Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.3 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.2).
 
 #### Scenario: the local data cannot be written
 

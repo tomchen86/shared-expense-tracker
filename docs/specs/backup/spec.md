@@ -2436,9 +2436,9 @@ WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for 
 - **WHEN** Dana's phone has written the export file of a move, the action records "$4.50", and the API refuses the approval request with the reason move stale, so that the phone writes the file again (SHARING-381.1)
 - **THEN** the bundle that the new phone receives has "$4.50"
 
-### Requirement: BACKUP-121.1 No export file without a payment that waits
+### Requirement: BACKUP-121.2 No export file without a payment that waits
 
-IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. Neither is stopped by a record that the app cannot read (ledger's LEDGER-698.1), or by one that cannot be deleted, whether its payment is stored or it has no amount (LEDGER-691.2).
+IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. Neither is stopped by a record that the app cannot read (ledger's LEDGER-698.1), or by one that cannot be deleted, whether its payment is stored or it has none: a record without an amount (LEDGER-691.2) and, on Android, one whose words tell of no payment (LEDGER-760.1).
 
 #### Scenario: Export Data
 
@@ -2458,6 +2458,11 @@ IF the records that wait cannot be looked for, or cannot be stored in the local 
 #### Scenario: a record without an amount that cannot be deleted
 
 - **WHEN** a record with the body "Your code is 482915" and one with "$4.50" wait, no record can be deleted, and "Export Data" is tapped
+- **THEN** the share sheet opens with a file whose only recorded payment is "$4.50"
+
+#### Scenario: a refund's record that cannot be deleted
+
+- **WHEN** on Android the listener recorded "Refund of $12.00 from Bean Bar" and "$4.50", no record can be deleted, and "Export Data" is tapped
 - **THEN** the share sheet opens with a file whose only recorded payment is "$4.50"
 
 ### Requirement: BACKUP-122.2 A payment recorded while the data is replaced stays on the phone

@@ -247,8 +247,8 @@ describe('BACKUP-7.2', () => {
   });
 });
 
-describe('BACKUP-121.1', () => {
-  test('[BACKUP-121.1] writes no file while a payment that waits cannot be stored', async () => {
+describe('BACKUP-121.2', () => {
+  test('[BACKUP-121.2] writes no file while a payment that waits cannot be stored', async () => {
     const record = writeRecord(COFFEE, { at: ARRIVED });
     paymentsCanBeStored(phone.database, false);
     await startOn(phone);
@@ -268,7 +268,7 @@ describe('BACKUP-121.1', () => {
     expect(alertsShown()).toHaveLength(1);
   });
 
-  test('[BACKUP-121.1] writes no file while the phone cannot say what waits', async () => {
+  test('[BACKUP-121.2] writes no file while the phone cannot say what waits', async () => {
     await startOn(phone);
     writeRecord(COFFEE, { at: ARRIVED });
     filesCanBeListed(false);
@@ -283,7 +283,7 @@ describe('BACKUP-121.1', () => {
     expect(bodiesIn(copy)).toEqual(['$4.50']);
   });
 
-  test('[BACKUP-121.1] exports what it can read beside a record that it cannot', async () => {
+  test('[BACKUP-121.2] exports what it can read beside a record that it cannot', async () => {
     await startOn(phone);
     const later = JSON.stringify({ version: 2 });
     leaveFile('later version', later);
@@ -302,7 +302,7 @@ describe('BACKUP-121.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[BACKUP-121.1] exports a payment whose record cannot be deleted', async () => {
+  test('[BACKUP-121.2] exports a payment whose record cannot be deleted', async () => {
     await startOn(phone);
     filesCanBeDeleted(false);
     writeRecord(COFFEE, { at: ARRIVED });
@@ -317,7 +317,7 @@ describe('BACKUP-121.1', () => {
     expect(bodiesIn(again.copy)).toEqual(['$4.50']);
   });
 
-  test('[BACKUP-121.1] exports beside a record without an amount that cannot be deleted', async () => {
+  test('[BACKUP-121.2] exports beside a record without an amount that cannot be deleted', async () => {
     await startOn(phone);
     filesCanBeDeleted(false);
     writeRecord({ title: 'Example Bank', body: 'Your code is 482915' });

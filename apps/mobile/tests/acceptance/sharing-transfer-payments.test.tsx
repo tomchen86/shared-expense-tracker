@@ -310,7 +310,7 @@ describe('BACKUP-120.1', () => {
   });
 });
 
-describe('BACKUP-121.1', () => {
+describe('BACKUP-121.2', () => {
   test.each([
     ['looked for', () => filesCanBeListed(false), () => filesCanBeListed(true)],
     [
@@ -319,7 +319,7 @@ describe('BACKUP-121.1', () => {
       (file: string) => paymentsCanBeStored(file, true),
     ],
   ])(
-    '[BACKUP-121.1] a move does not connect while the payments that wait cannot be %s',
+    '[BACKUP-121.2] a move does not connect while the payments that wait cannot be %s',
     async (_what, fails, works) => {
       const dana = await danaOpensMove();
       writeRecord(COFFEE, { at: T - 1000 });
