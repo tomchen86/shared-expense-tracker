@@ -36,6 +36,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useThemeColors } from './theme';
+import { movementOf, type Finger } from './fingers';
 import { useCardRadius, useRowFill } from './grouped-section';
 import { fontSizes } from './sizes';
 
@@ -56,11 +57,10 @@ const SwipeList = createContext<{
   touch: SharedValue<Touch>;
 } | null>(null);
 
-/** Where a finger went down, on which row's pan, and the direction that it was seen to go in. */
+/** Where the fingers came down, on which row's pan, and the direction that they were seen to go in. */
 interface Touch {
   handlerTag: number;
-  x: number;
-  y: number;
+  fingers: Finger[];
   direction: 'pending' | 'horizontal' | 'none';
 }
 
@@ -82,8 +82,7 @@ export function SwipeListScope({
   // and the other row's own begins; make it per row, which mounts slower, if that shows.
   const touch = useSharedValue<Touch>({
     handlerTag: 0,
-    x: 0,
-    y: 0,
+    fingers: [],
     direction: 'pending',
   });
   const scrollGesture = useNativeGesture({
@@ -310,7 +309,7 @@ export function SwipeAction({
   const dragIsNoPress = useSidewaysDragIsNoPress();
   /**
    * Whether the touch on the row's pan is one with this direction. It is none once another finger
-   * has come down: on the same row that ends the swipe, and on another the touch is that one's.
+   * has joined a swipe; one on another row has the touch to itself.
    */
   const goes = (handlerTag: number, way: 'pending' | 'horizontal') => {
     'worklet';
@@ -325,33 +324,34 @@ export function SwipeAction({
     // take a long list half as long again to mount.
     manualActivation: true,
     block: scrollGesture,
-    onTouchesDown: ({ handlerTag, changedTouches, numberOfTouches }) => {
-      if (changedTouches.length === numberOfTouches) {
-        const { absoluteX: x, absoluteY: y } = changedTouches[0];
-        touch.value = { handlerTag, x, y, direction: 'pending' };
+    onTouchesDown: ({ handlerTag, changedTouches, allTouches }) => {
+      if (
+        changedTouches.length === allTouches.length ||
+        goes(handlerTag, 'pending')
+      ) {
+        touch.value = { handlerTag, fingers: allTouches, direction: 'pending' };
+      } else if (goes(handlerTag, 'horizontal')) {
+        // A second finger ends the swipe, and the row goes back: the pan is now in the middle of
+        // the two, and jumps as one of them goes.
+        touch.value = { ...touch.value, direction: 'none' };
+        scheduleOnRN(release, true, 0, 0);
       }
-      if (numberOfTouches === 1) return;
-      // A second finger ends the swipe, and the row goes back: the pan is now in the middle of the
-      // two, and jumps as one of them goes. Only a pan that is not active yet can fail on iOS.
-      if (goes(handlerTag, 'horizontal')) scheduleOnRN(release, true, 0, 0);
-      else if (goes(handlerTag, 'pending'))
-        GestureStateManager.fail(handlerTag);
-      touch.value = { ...touch.value, direction: 'none' };
     },
-    onTouchesMove: (event) => {
-      if (!goes(event.handlerTag, 'pending')) return;
-      const { absoluteX, absoluteY } = event.changedTouches[0];
-      const moved = absoluteX - touch.value.x;
-      const dx = Math.abs(moved);
-      const dy = Math.abs(absoluteY - touch.value.y);
-      if (Math.max(dx, dy) <= 5) return;
-      const isSwipe = dx > dy && !(leavesRightDrag && moved > 0);
+    onTouchesMove: ({ handlerTag, allTouches }) => {
+      if (!goes(handlerTag, 'pending')) return;
+      const { fingers } = touch.value;
+      const movement = movementOf(fingers, allTouches);
+      if (!movement) return;
+      const isSwipe =
+        movement === 'swipe' &&
+        !(leavesRightDrag && allTouches[0].absoluteX > fingers[0].absoluteX);
       touch.value = {
         ...touch.value,
         direction: isSwipe ? 'horizontal' : 'none',
       };
-      if (isSwipe) GestureStateManager.activate(event.handlerTag);
-      else GestureStateManager.fail(event.handlerTag);
+      if (isSwipe || movement === 'pinch')
+        GestureStateManager.activate(handlerTag);
+      else GestureStateManager.fail(handlerTag);
     },
     onActivate: () => {
       scheduleOnRN(setRevealed, !disabled);
@@ -360,14 +360,17 @@ export function SwipeAction({
     // the pan starts late, and its translation missed half of a quick drag, so a card stayed open.
     onUpdate: (event) => {
       if (goes(event.handlerTag, 'horizontal'))
-        scheduleOnRN(follow, event.absoluteX - touch.value.x);
+        scheduleOnRN(
+          follow,
+          event.absoluteX - touch.value.fingers[0].absoluteX,
+        );
     },
     onDeactivate: (event) => {
       scheduleOnRN(
         release,
         event.canceled || !goes(event.handlerTag, 'horizontal'),
         event.velocityX,
-        event.absoluteX - touch.value.x,
+        event.absoluteX - touch.value.fingers[0].absoluteX,
       );
     },
   });

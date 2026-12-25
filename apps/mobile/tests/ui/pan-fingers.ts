@@ -53,12 +53,16 @@ interface Point {
 /** Fingers on the pan that came on the screen as number `which`, from 0. */
 export function fingersOn(which = 0) {
   const [handlerTag, pan] = [...pans][which];
-  const at: Point[] = [];
+  const at: (Point & { id: number })[] = [];
+  let came = 0;
   states.delete(handlerTag);
-  const touches = (changed: Point[]) => ({
+  const told = (fingers: typeof at) =>
+    fingers.map(({ id, x, y }) => ({ id, absoluteX: x, absoluteY: y }));
+  const touches = (changed: typeof at) => ({
     handlerTag,
     numberOfTouches: at.length,
-    changedTouches: changed.map(({ x, y }) => ({ absoluteX: x, absoluteY: y })),
+    allTouches: told(at),
+    changedTouches: told(changed),
   });
   const middle = () => ({
     handlerTag,
@@ -69,11 +73,14 @@ export function fingersOn(which = 0) {
   return {
     /** Whether the pan has given the touch up, which the list waits for before it scrolls. */
     hasGivenUp: isFailed,
+    /** Whether the pan has taken the touch, which ends the press of a button under it. */
+    hasTaken: isActive,
     /** Fingers come down at `points`, all in one moment. */
     down(...points: Point[]) {
       if (isFailed()) return;
-      at.push(...points.map((point) => ({ ...point })));
-      pan.onTouchesDown(touches(points));
+      const changed = points.map((point) => ({ ...point, id: came++ }));
+      at.push(...changed);
+      pan.onTouchesDown(touches(changed));
     },
     /** Each finger goes to the point at its place, in `steps` steps; one without a point rests. */
     move(points: (Point | undefined)[], steps = 10) {

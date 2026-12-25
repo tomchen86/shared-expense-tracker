@@ -106,22 +106,20 @@ describe('with a second finger', () => {
   const second = { x: 290, y: 300 };
 
   test.each([
-    ['a scroll down', { x: 90, y: 450 }, { x: 290, y: 450 }],
-    ['a pinch', { x: 140, y: 300 }, { x: 240, y: 300 }],
-    [
-      'a finger that swipes beside one that rests',
-      undefined,
-      { x: 150, y: 300 },
-    ],
-  ])('%s changes nothing, whichever lifts first', async (_, one, other) => {
+    ['a pinch', 'takes', { x: 140, y: 300 }, { x: 240, y: 300 }],
+    ['a swipe with both', 'takes', { x: 250, y: 300 }, { x: 450, y: 300 }],
+    ['a swipe beside one that rests', 'takes', undefined, { x: 150, y: 300 }],
+    ['a scroll down', 'leaves', { x: 90, y: 450 }, { x: 290, y: 450 }],
+  ])('%s changes nothing, and %s the touch', async (_, touch, one, other) => {
     for (const lifts of [0, 1]) {
       const { chosen, offset } = await swipeable();
       await act(async () => {
         const fingers = fingersOn();
         fingers.down(first);
         fingers.down(second);
-        expect(fingers.hasGivenUp()).toBe(true);
         fingers.move([one, other]);
+        expect(fingers.hasTaken()).toBe(touch === 'takes');
+        expect(fingers.hasGivenUp()).toBe(touch === 'leaves');
         expect(offset()).toBe(0);
         fingers.up(lifts);
         fingers.up();

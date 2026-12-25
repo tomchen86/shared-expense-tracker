@@ -4,7 +4,8 @@ import { SwipeAction, SwipeScrollView } from '../../src/ui/swipe-action';
 import { fingersOn, resetPans } from '../ui/pan-fingers';
 
 // What a second finger does to the swipe of a row, which at worst would delete an expense or
-// dismiss a payment. No E2E flow has two fingers.
+// dismiss a payment, and to the press of its button, which the pan ends by taking the touch. No E2E
+// flow has two fingers.
 
 jest.mock('react-native-gesture-handler', () =>
   jest
@@ -89,20 +90,24 @@ test('one finger opens a row, and all the way runs its action', async () => {
 });
 
 test.each([
-  ['a pinch', { x: 80, y: 200 }, { x: 280, y: 200 }],
-  ['a scroll', { x: 20, y: 60 }, { x: 340, y: 60 }],
-  ['a finger that swipes beside one that rests', undefined, { x: 200, y: 200 }],
+  ['a pinch', 'takes', { x: 220, y: 200 }, { x: 280, y: 200 }],
+  ['a pinch up and down', 'takes', { x: 160, y: 180 }, { x: 340, y: 220 }],
+  ['a swipe with both', 'takes', { x: 20, y: 200 }, { x: 200, y: 200 }],
+  ['a swipe beside a finger that rests', 'takes', undefined, { x: 60, y: 200 }],
+  ['a scroll', 'leaves', { x: 160, y: 60 }, { x: 340, y: 60 }],
 ])(
-  '%s with two fingers does nothing to a row, whichever lifts first',
-  async (_, one, other) => {
+  '%s moves no row, and the row %s the touch',
+  async (_, touch, one, other) => {
     const deleted = await renderRows();
     for (const lifts of [0, 1]) {
       await act(async () => {
         const fingers = fingersOn();
-        fingers.down({ x: 20, y: 200 });
+        fingers.down({ x: 160, y: 200 });
         fingers.down({ x: 340, y: 200 });
-        expect(fingers.hasGivenUp()).toBe(true);
         fingers.move([one, other]);
+        expect(fingers.hasTaken()).toBe(touch === 'takes');
+        expect(fingers.hasGivenUp()).toBe(touch === 'leaves');
+        expect(placeOf('Dinner')).toBe(0);
         fingers.up(lifts);
         fingers.up();
       });
