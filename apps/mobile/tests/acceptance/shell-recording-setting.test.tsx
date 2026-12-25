@@ -232,8 +232,8 @@ describe('SHELL-120.2', () => {
   });
 });
 
-describe('SHELL-121.1 and SHELL-122.1', () => {
-  test('[SHELL-121.1] [SHELL-122.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
+describe('SHELL-121.2 and SHELL-122.1', () => {
+  test('[SHELL-121.2] [SHELL-122.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
     await startOn(phone);
     await openRecording('Off');
 
@@ -273,7 +273,7 @@ describe('SHELL-121.1 and SHELL-122.1', () => {
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
-  test('[SHELL-121.1] [SHELL-122.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-121.2] [SHELL-122.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);

@@ -244,8 +244,8 @@ describe('SHELL-120.2', () => {
   });
 });
 
-describe('SHELL-130.1', () => {
-  test('[SHELL-130.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
+describe('SHELL-121.2 and SHELL-130.1', () => {
+  test('[SHELL-121.2] [SHELL-130.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
     await startOnPage('untouched', false);
 
     expect(shortcutOn(TITLE)).toBe(false);
@@ -284,7 +284,7 @@ describe('SHELL-130.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-120.2] [SHELL-130.1] [SHELL-135.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-120.2] [SHELL-121.2] [SHELL-130.1] [SHELL-135.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);

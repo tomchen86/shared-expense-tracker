@@ -64,7 +64,7 @@ export function onNotificationRecorded(listener: () => void): () => void {
   return () => subscription?.remove();
 }
 
-/** How the recording switch of this phone is (SHELL-121.1). `untouched`: never turned, so off. */
+/** How the recording switch of this phone is (SHELL-121.2). `untouched`: never turned, so off. */
 export type RecordingSwitch = 'untouched' | 'on' | 'off';
 
 /**
