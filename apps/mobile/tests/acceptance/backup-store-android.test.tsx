@@ -124,7 +124,7 @@ const STARBUCKS_101_COLUMNS = {
   storeLongitude: 121.564468,
 };
 
-test("[BACKUP-13.4] [LEDGER-276.1] [LEDGER-277.1] keeps the store of an iPhone's export file, with its address and location, on the Android phone it is imported on, and shows it there", async () => {
+test("[BACKUP-13.5] [LEDGER-276.1] [LEDGER-277.1] keeps the store of an iPhone's export file, with its address and location, on the Android phone it is imported on, and shows it there", async () => {
   const { file } = await taylorsExport();
   const fromIPhone = edited(
     file,
@@ -143,7 +143,7 @@ test("[BACKUP-13.4] [LEDGER-276.1] [LEDGER-277.1] keeps the store of an iPhone's
   );
 });
 
-test('[BACKUP-13.4] keeps the store chosen on Android, its name alone, on the phone its export file is imported on', async () => {
+test('[BACKUP-13.5] keeps the store chosen on Android, its name alone, on the phone its export file is imported on', async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   await addAndroidExpenseAt('Night market stall', { title: 'Snack' });
@@ -162,7 +162,7 @@ test('[BACKUP-13.4] keeps the store chosen on Android, its name alone, on the ph
   });
 });
 
-test("[BACKUP-13.4] [LEDGER-480.1] brings each store's short address in an iPhone's export file to the Android phone it is imported on, whose Store menu shows it", async () => {
+test("[BACKUP-13.5] [LEDGER-480.1] brings each store's short address in an iPhone's export file to the Android phone it is imported on, whose Store menu shows it", async () => {
   const source = newPhone();
   const app = await startOn(source, { url: '/' });
   // Typing a store moves the clock on, so Latte is the one edited last.

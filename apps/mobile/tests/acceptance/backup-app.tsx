@@ -94,12 +94,14 @@ const running = {
   beforeWrite: (): Promise<void> => Promise.resolve(),
   /** Called as the app hands each statement to its connection, before the statement is queued. */
   onStatement: undefined as (() => void) | undefined,
+  /** Called as the app starts a transaction, which begins once what this returns is done. */
+  onTransaction: undefined as (() => Promise<void> | undefined) | undefined,
   filesOpened: [] as Database[],
 };
 
 /**
  * `database` with every statement that changes rows or schema behind `beforeWrite`.
- * The app's own connection also reports each statement it is handed.
+ * The app's own connection also reports each statement it is handed, and each transaction.
  */
 function gated(database: Database, isAppConnection: boolean): Database {
   const before = async (sql: string) => {
@@ -123,8 +125,12 @@ function gated(database: Database, isAppConnection: boolean): Database {
   });
   return {
     ...gate(database),
-    transaction: <R,>(work: (transaction: SqlExecutor) => Promise<R>) =>
-      database.transaction((transaction) => work(gate(transaction))),
+    transaction: <R,>(work: (transaction: SqlExecutor) => Promise<R>) => {
+      const begin = () =>
+        database.transaction((transaction) => work(gate(transaction)));
+      const change = isAppConnection ? running.onTransaction?.() : undefined;
+      return change ? change.then(begin) : begin();
+    },
   };
 }
 
@@ -192,6 +198,13 @@ export function failWritesAfter(allowed: number) {
 }
 
 /**
+ * Runs `work` on the connection of the app that is running, where it takes its turn with
+ * what the app itself reads and writes.
+ */
+export const inTheApp = <R,>(work: (database: Database) => Promise<R>) =>
+  work(running.database!);
+
+/**
  * Runs `change` on the app's own connection just before the app's statement number
  * `position`, counting from now, so the change is queued ahead of that statement.
  * The returned function says whether the app got that far, once the change is saved.
@@ -211,6 +224,28 @@ export function beforeStatement(
     running.onStatement = undefined;
     await saved;
     return saved !== undefined;
+  };
+}
+
+/**
+ * Runs `change` on the app's own connection just before the app's transaction number
+ * `position`, counting from now, begins: the app has already read whatever it reads ahead
+ * of that transaction, and nothing it reads inside it. The returned function says whether
+ * the app got that far.
+ */
+export function beforeTransaction(
+  position: number,
+  change: (database: Database) => Promise<void>,
+) {
+  let seen = 0;
+  running.onTransaction = () => {
+    if (++seen !== position) return undefined;
+    running.onTransaction = undefined;
+    return change(running.database!);
+  };
+  return () => {
+    running.onTransaction = undefined;
+    return seen >= position;
   };
 }
 
@@ -1049,6 +1084,7 @@ export function resetPhones() {
   running.phone = undefined;
   running.database = undefined;
   running.onStatement = undefined;
+  running.onTransaction = undefined;
   running.filesOpened = [];
   allowWrites();
   system.noRoomForTemporaryFiles = false;

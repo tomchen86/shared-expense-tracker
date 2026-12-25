@@ -197,7 +197,7 @@ test.each<[string, (file: string) => Twice]>([
     () => [['type'], 'category'],
   ],
 ])(
-  '[BACKUP-13.4] [LEDGER-240.1] draws the clock on the card of the expense an unsent event adds, and on no other card, after an import in which that event writes %s',
+  '[BACKUP-13.5] [LEDGER-240.1] draws the clock on the card of the expense an unsent event adds, and on no other card, after an import in which that event writes %s',
   async (_, twice) => {
     await startSynced();
     await add('Lunch');
@@ -233,7 +233,7 @@ test.each<[string, (file: string) => Twice]>([
     () => [['type'], 'expense'],
   ],
 ])(
-  '[BACKUP-13.4] [LEDGER-388.1] draws the clock on the row of the repayment an unsent event records, and on no other row, after an import in which that event writes %s',
+  '[BACKUP-13.5] [LEDGER-388.1] draws the clock on the row of the repayment an unsent event records, and on no other row, after an import in which that event writes %s',
   async (_, twice) => {
     await startSynced();
     // A group's screen offers a repayment once it has a balance.

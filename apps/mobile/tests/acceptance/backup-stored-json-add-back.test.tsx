@@ -151,7 +151,7 @@ function writeRemovedStampTwice(file: string, memberId: string): object {
   }
 }
 
-test('[BACKUP-13.4] [SHARING-288.1] [SHARING-196.2] adds a former member back, in an event based on the stamp of his "removed" unit, after an import whose member record writes that stamp twice, the first no stamp', async () => {
+test('[BACKUP-13.5] [SHARING-288.1] [SHARING-196.2] adds a former member back, in an event based on the stamp of his "removed" unit, after an import whose member record writes that stamp twice, the first no stamp', async () => {
   await startWithInvite();
   const { Blake } = await members('Brisbane');
   await showMembers('Brisbane');

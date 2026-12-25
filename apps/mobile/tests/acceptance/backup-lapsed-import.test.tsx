@@ -252,7 +252,7 @@ test('[BACKUP-29.2] leaves the shared ledgers of its own export file as they are
   await close(app);
 });
 
-test('[BACKUP-13.4] gives a phone that installed the app again, and still has its seed, the unsent events of its own export file, and the next change is the same device’s', async () => {
+test('[BACKUP-13.5] gives a phone that installed the app again, and still has its seed, the unsent events of its own export file, and the next change is the same device’s', async () => {
   const taylors = await taylorsPhone();
   const atExport = await unsentOn(taylors.phone);
   expect(atExport).toHaveLength(1);
