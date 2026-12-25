@@ -1151,7 +1151,7 @@ export function useExpenseForm({
    * Whether the form's category still follows the title (LEDGER-246.1). A category
    * deleted while it is on the form has been replaced with Uncategorized, which ends it.
    */
-  function followsTitle(draft: Draft, among = categories) {
+  function followsTitle(draft: Draft, among: Category[]) {
     return draft.follows && among.some((item) => item.id === draft.categoryId);
   }
 
@@ -1280,10 +1280,11 @@ export function useExpenseForm({
     );
     // The category of the same name in the new space (LEDGER-51.2). While the category
     // follows the title, that is done to the one it has when the title names no merchant.
-    const follows = followsTitle(before);
+    const follows = followsTitle(before, now.categories);
+    const shown = derive(before, now.categories);
     const switched = follows
-      ? fallbackCategory(before, derive(before).spaceCategories)
-      : derive(before).category;
+      ? fallbackCategory(before, shown.spaceCategories)
+      : shown.category;
     const matching =
       target.find(
         (item) =>

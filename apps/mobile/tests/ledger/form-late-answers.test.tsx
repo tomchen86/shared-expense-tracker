@@ -32,6 +32,7 @@ import {
   phoneDatabaseWithReads,
 } from '../acceptance/ledger-expense-list-app';
 import {
+  addNewCategoryFromForm,
   categoryIn,
   chooseGroup,
   choosePayer,
@@ -496,6 +497,28 @@ test("saves the title's category in the group chosen last, also when a sync has 
   const { id } = await storedGroup(file, 'Brisbane');
   expect((await onlyExpense()).category).toEqual(
     await categoryIn(file, id, 'Shopping'),
+  );
+});
+
+test('keeps the category that was added while the group was read, when the group has it too', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await groupHasCategory(file, 'Brisbane', 'Flights');
+  await openNewExpense();
+  await fillForm(DINNER);
+
+  const reads = hold();
+  await chooseGroup('Brisbane');
+  allowReads();
+  await addNewCategoryFromForm('Flights');
+  await settle();
+  await reads.release();
+  await settle();
+  await press('Add');
+
+  await expectFormClosed();
+  const { id } = await storedGroup(file, 'Brisbane');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, id, 'Flights'),
   );
 });
 
