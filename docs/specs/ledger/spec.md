@@ -15479,7 +15479,7 @@ The domain package SHALL take a payment's title from one of its notifications: t
 
 ### Requirement: LEDGER-716.2 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15559,7 +15559,7 @@ Of payments that arrived at the same moment, the one whose first notification ha
 
 ### Requirement: LEDGER-718.2 A pending payment stays however old it is
 
-The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1), also one that has left the phone with its group (LEDGER-740.1), or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
+The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
 
 #### Scenario: two years later
 
