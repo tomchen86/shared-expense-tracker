@@ -1,6 +1,11 @@
 import type { Database, SqlExecutor } from '../storage';
+import {
+  readRecordingSwitch,
+  type RecordingSwitch,
+} from './recorded-notifications';
+import { RECORDING_SHORTCUTS } from './recording-shortcuts';
 
-/** A payment, as the notification that told of it came in (LEDGER-694.1). */
+/** A payment, as the notification that told of it came in (LEDGER-694.2). */
 export interface RecordedPayment {
   id: string;
   /** When its notification was recorded, in milliseconds since 1970. */
@@ -16,20 +21,34 @@ export interface RecordedPayment {
   longText: string | null;
 }
 
-/** The recorded payments, the newest first (LEDGER-699.1). */
-export const listRecordedPayments = (
+/**
+ * How the recording switch is, or null where there is no setting for it (SHELL-120.1): in a build
+ * that names no shortcuts, and on a phone that does not have the action or cannot say. Never
+ * rejects.
+ */
+export const readRecordingSetting = async (): Promise<RecordingSwitch | null> =>
+  RECORDING_SHORTCUTS && readRecordingSwitch().catch(() => null);
+
+/**
+ * The recorded payments, the newest first (LEDGER-699.2). None while the user has recording off,
+ * which hides them; where there is no setting nobody could show them again (LEDGER-701.1).
+ */
+export async function listRecordedPayments(
   executor: SqlExecutor,
-): Promise<RecordedPayment[]> =>
-  executor.all(
+): Promise<RecordedPayment[]> {
+  const recording = await readRecordingSetting();
+  if (recording && recording !== 'on') return [];
+  return executor.all(
     `SELECT id, arrivedAt, system, app, title, subtitle, body, longText
      FROM recorded_payments ORDER BY arrivedAt DESC, id`,
   );
+}
 
 const listeners = new WeakMap<Database, Set<() => void>>();
 
 /**
- * Calls `listener` each time recorded payments have been stored (LEDGER-699.1). Returns the
- * function that ends it.
+ * Calls `listener` each time recorded payments have been stored (LEDGER-699.2), and each time the
+ * recording switch was turned (LEDGER-702.1). Returns the function that ends it.
  */
 export function subscribeToRecordedPayments(
   database: Database,
@@ -46,7 +65,7 @@ export function subscribeToRecordedPayments(
   };
 }
 
-/** Called once recorded payments have been stored. */
+/** Called once recorded payments have been stored, or the recording switch was turned. */
 export function notifyPaymentsRecorded(database: Database) {
   for (const listener of listeners.get(database) ?? []) listener();
 }
