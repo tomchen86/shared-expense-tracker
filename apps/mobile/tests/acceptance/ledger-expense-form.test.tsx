@@ -321,7 +321,7 @@ test("[LEDGER-13.3] shows Save and the expense's own currency on Edit Expense", 
   ).toBe(true);
 });
 
-test('[LEDGER-14.3] opens New Expense empty, with the first category and today', async () => {
+test('[LEDGER-14.4] opens New Expense empty, with the first category and today', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -333,7 +333,7 @@ test('[LEDGER-14.3] opens New Expense empty, with the first category and today',
   expect(dateField().value).toBe('2026-10-30');
 });
 
-test('[LEDGER-14.3] picks the first category by its current name', async () => {
+test('[LEDGER-14.4] picks the first category by its current name', async () => {
   await startExpenses();
   await editCategory('Food & Dining', 'Meals');
 
@@ -342,7 +342,7 @@ test('[LEDGER-14.3] picks the first category by its current name', async () => {
   expect(formCategory()).toBe('Meals');
 });
 
-test('[LEDGER-14.3] picks the first category that is not archived', async () => {
+test('[LEDGER-14.4] picks the first category that is not archived', async () => {
   await startExpenses();
   await addExpense();
   await archiveCategory('Food & Dining');
@@ -352,7 +352,7 @@ test('[LEDGER-14.3] picks the first category that is not archived', async () => 
   expect(formCategory()).toBe('Transportation');
 });
 
-test('[LEDGER-14.3] dates a new expense by the local calendar where it is already the next day', async () => {
+test('[LEDGER-14.4] dates a new expense by the local calendar where it is already the next day', async () => {
   await startExpenses();
   setPhoneClock('Australia/Sydney', '2025-01-01T13:30:00Z');
 
@@ -361,7 +361,7 @@ test('[LEDGER-14.3] dates a new expense by the local calendar where it is alread
   expect(dateField().value).toBe('2025-01-02');
 });
 
-test('[LEDGER-14.3] dates a new expense by the local calendar where it is still the previous day', async () => {
+test('[LEDGER-14.4] dates a new expense by the local calendar where it is still the previous day', async () => {
   await startExpenses();
   setPhoneClock('America/Los_Angeles', '2025-01-01T05:00:00Z');
 

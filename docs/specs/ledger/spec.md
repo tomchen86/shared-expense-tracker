@@ -3046,9 +3046,9 @@ The mobile app SHALL give the expense form's header the cancel action "Cancel", 
 - **WHEN** the phone region's currency is AUD, and the row of a payment with the subtitle "Bean Bar" and the body "US$4.50" is tapped (LEDGER-730.1)
 - **THEN** the header has "Dismiss Payment" and "Add", and no "Cancel"; the form has, in order, "Expense title", "USD", "Amount in USD", "NOTIFICATION", "Category, Uncategorized", "Date" and "Expense note", and no field has focus
 
-### Requirement: LEDGER-14.3 What New Expense holds when opened
+### Requirement: LEDGER-14.4 What New Expense holds when opened
 
-WHEN New Expense is opened, the mobile app SHALL leave the amount, title and note empty, make the category the first, in the stored order, of the form's space's unarchived categories (CATEGORIES-7.5), and make the date today.
+WHEN New Expense is opened other than from a payment (LEDGER-732.1, LEDGER-733.1), the mobile app SHALL leave the amount, title and note empty, make the category the first, in the stored order, of the form's space's unarchived categories (CATEGORIES-7.5), and make the date today.
 
 #### Scenario: first launch
 
@@ -3079,6 +3079,11 @@ WHEN New Expense is opened, the mobile app SHALL leave the amount, title and not
 
 - **WHEN** the device's time zone is `America/Los_Angeles` and it is now `2025-01-01T05:00:00Z` (21:00 on December 31 locally)
 - **THEN** the date is `2024-12-31`
+
+#### Scenario: after a form opened from a payment
+
+- **WHEN** the row of a payment of 4.50 USD at "Bean Bar" is tapped, the form that opens is closed, and New Expense is opened with the + button
+- **THEN** the amount, title and note are empty, the category is "Food & Dining", and "Cancel" is on the header
 
 ### Requirement: LEDGER-15.1 A new expense uses the phone region's currency
 
@@ -5613,7 +5618,7 @@ WHEN the form's space changes, the mobile app SHALL change the category on the f
 
 ### Requirement: LEDGER-52.3 Opening New Expense with a group's URL
 
-WHEN New Expense is opened with `/expenses/new?groupId=<group ID>`, and this is the group ID of an unarchived group, the mobile app SHALL open it with "Split with others" on and this group selected, the payer your member in this group, the people sharing each current member of this group, and the split Equally (LEDGER-50.6); when this is no group's group ID, or the group is archived, it opens by LEDGER-14.3 and LEDGER-45.1, with the switch off.
+WHEN New Expense is opened with `/expenses/new?groupId=<group ID>`, and this is the group ID of an unarchived group, the mobile app SHALL open it with "Split with others" on and this group selected, the payer your member in this group, the people sharing each current member of this group, and the split Equally (LEDGER-50.6); when this is no group's group ID, or the group is archived, it opens by LEDGER-14.4 and LEDGER-45.1, with the switch off.
 
 #### Scenario: an unarchived group
 
@@ -12906,7 +12911,7 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 ### Requirement: LEDGER-245.2 New Expense's category follows the title
 
-WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL, unless a scanned store gives the category (LEDGER-664.1), decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
+WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL, unless a scanned store gives the category (LEDGER-664.1), decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.4, LEDGER-733.1), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
 
 #### Scenario: matching a merchant
 
