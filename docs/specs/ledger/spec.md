@@ -1578,7 +1578,7 @@ WHILE the form has not finished opening, a scan started on it has not ended, or 
 
 ### Requirement: LEDGER-579.1 While a receipt is being read
 
-WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator, "Reading Receipt…" ("正在讀取收據…") and the button "Stop Reading" ("停止讀取"), which is only an icon, the SF Symbol `stop.circle` on iOS and the Material Symbols `stop_circle` on Android, above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.1 says. Going to another app and back does not end the scan.
+WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator, "Reading Receipt…" ("正在讀取收據…") and the button "Stop Reading" ("停止讀取"), which is only an icon, the SF Symbol `stop.circle` on iOS and the Material Symbols `stop_circle` on Android, above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.2 says. Going to another app and back does not end the scan.
 
 #### Scenario: the row comes and goes
 
@@ -2451,7 +2451,7 @@ WHEN the user removes the only item of a personal expense's form, the mobile app
 
 ### Requirement: LEDGER-634.1 A personal expense's items are form fields too
 
-The mobile app SHALL count a personal expense's form as having changes (LEDGER-20.1, LEDGER-23.1, LEDGER-24.1) when the items or the discount that saving it would store (LEDGER-635.1) differ from those when the form was opened, or when an item's amount field or the discount field it shows has text that is not an amount filled in, and, while the expense is being saved, make each item's "Remove item", name field and amount field, "Add Item" and the discount field unusable, as the other fields are (LEDGER-25.1). As under By item (LEDGER-59.6), an item with no name whose amount is 0, spaces around a name, and an amount written in another way are no change.
+The mobile app SHALL count a personal expense's form as having changes (LEDGER-20.2, LEDGER-23.1, LEDGER-24.1) when the items or the discount that saving it would store (LEDGER-635.1) differ from those when the form was opened, or when an item's amount field or the discount field it shows has text that is not an amount filled in, and, while the expense is being saved, make each item's "Remove item", name field and amount field, "Add Item" and the discount field unusable, as the other fields are (LEDGER-25.1). As under By item (LEDGER-59.6), an item with no name whose amount is 0, spaces around a name, and an amount written in another way are no change.
 
 #### Scenario: only the items were read
 
@@ -3240,9 +3240,9 @@ The mobile app SHALL first turn full-width digits, "．" and "，" in the amount
 - **WHEN** the amount is "1,234.56"
 - **THEN** it is not a valid amount, and Add is disabled
 
-### Requirement: LEDGER-20.1 When Add or Save can be tapped
+### Requirement: LEDGER-20.2 When Add or Save can be tapped
 
-WHILE the form has no changes, the title is empty after trimming, or the amount is not a valid amount, the mobile app SHALL disable Add or Save (SHELL-49.1).
+WHILE the form has no changes, the title is empty after trimming, or the amount is not a valid amount, the mobile app SHALL disable Add or Save (SHELL-49.1). On New Expense opened from a payment, having no changes (LEDGER-734.1) does not disable Add: what the payment filled in can be added as it is.
 
 #### Scenario: New Expense just opened
 
@@ -3278,6 +3278,11 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 
 - **WHEN** the amount of a JPY expense is changed to "12.5"
 - **THEN** Save is disabled
+
+#### Scenario: opened from a payment
+
+- **WHEN** the row of a payment of 4.50 USD at "Bean Bar" is tapped, and nothing is changed; or that of a payment that says "You spent $4.50 and earned $0.45 at Bean Bar", or "You spent $4.50 today"
+- **THEN** Add can be tapped; or it is disabled until an amount is typed, or a title
 
 ### Requirement: LEDGER-21.2 Tapping Add saves a new personal expense
 
@@ -6249,7 +6254,7 @@ WHEN a shared ledger expense's money unit (sync) changes to another value (any d
 
 ### Requirement: LEDGER-59.6 The split fields are form fields too
 
-The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) when any one of these differs from when the form was opened: "Split with others", the group, the payers (in any order), the amount any payer pays (LEDGER-250.1), the people sharing (in any order), the share of any person sharing (LEDGER-284.6), the split (no split and Equally count as different too), any person sharing's percentage when the split is By percentage (LEDGER-283.2), and, when the split is By amount or By item, anything saving stores with it (LEDGER-287.5: under By amount, anyone's share amount; under By item, how many items are stored and any item's name, amount or the people it is for, and the discount; the Left over split; who shares the Left over when it is Shared equally; anyone's Left over percentage when it is By percentage); it also counts when a payer's field has text that is not an amount filled in (LEDGER-249.1), when the split is By percentage and a percentage field has text that is not a percentage filled in, and when the split is By amount and a share amount field has text that is not an amount filled in (LEDGER-291.1), the split is By item and an item's amount field has text that is not an amount filled in (LEDGER-300.3), or a Left over percentage field shown has text that is not a percentage filled in (LEDGER-295.1); and, while the expense is being saved, make the switch, "Group", "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields, the share amount fields, each item's "Remove item", name field, amount field and "For", "Add Item", the Left over row, "Between" and the Left over percentage fields unusable, as the other fields are (LEDGER-25.1). When the split is not By percentage, text left in the percentage fields is not counted as a change; when the split is not By amount, text left in the share amount fields is not counted, when "Split with others" is on and the split is not By item, items left are not counted (for a personal expense's form, see LEDGER-634.1), and when it is neither of the two, the Left over settings left are not counted either; when the split is By item, an item with no name whose amount is 0 is not stored by saving (LEDGER-287.5), and adding or removing such an item is not counted, nor is an item's name that differs only in leading and trailing spaces; the Left over settings left while the Left over row is not shown, and the people and percentages left for a Left over split not selected, are not stored by saving (LEDGER-287.5), and are not counted either.
+The mobile app SHALL count the form as having changes (LEDGER-20.2, 23.1, 24.1) when any one of these differs from when the form was opened: "Split with others", the group, the payers (in any order), the amount any payer pays (LEDGER-250.1), the people sharing (in any order), the share of any person sharing (LEDGER-284.6), the split (no split and Equally count as different too), any person sharing's percentage when the split is By percentage (LEDGER-283.2), and, when the split is By amount or By item, anything saving stores with it (LEDGER-287.5: under By amount, anyone's share amount; under By item, how many items are stored and any item's name, amount or the people it is for, and the discount; the Left over split; who shares the Left over when it is Shared equally; anyone's Left over percentage when it is By percentage); it also counts when a payer's field has text that is not an amount filled in (LEDGER-249.1), when the split is By percentage and a percentage field has text that is not a percentage filled in, and when the split is By amount and a share amount field has text that is not an amount filled in (LEDGER-291.1), the split is By item and an item's amount field has text that is not an amount filled in (LEDGER-300.3), or a Left over percentage field shown has text that is not a percentage filled in (LEDGER-295.1); and, while the expense is being saved, make the switch, "Group", "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields, the share amount fields, each item's "Remove item", name field, amount field and "For", "Add Item", the Left over row, "Between" and the Left over percentage fields unusable, as the other fields are (LEDGER-25.1). When the split is not By percentage, text left in the percentage fields is not counted as a change; when the split is not By amount, text left in the share amount fields is not counted, when "Split with others" is on and the split is not By item, items left are not counted (for a personal expense's form, see LEDGER-634.1), and when it is neither of the two, the Left over settings left are not counted either; when the split is By item, an item with no name whose amount is 0 is not stored by saving (LEDGER-287.5), and adding or removing such an item is not counted, nor is an item's name that differs only in leading and trailing spaces; the Left over settings left while the Left over row is not shown, and the people and percentages left for a Left over split not selected, are not stored by saving (LEDGER-287.5), and are not counted either.
 
 #### Scenario: only the switch turned on
 
@@ -13761,7 +13766,7 @@ WHEN the user chooses a store or removes the store, the mobile app SHALL leave t
 
 ### Requirement: LEDGER-261.1 The store is a field of the form too
 
-The mobile app SHALL count a store on the form that differs from the one when the form was opened, that is, a store on one side and none on the other, or a difference in any of the store name, address and location, as the form having changes (LEDGER-20.1, LEDGER-23.1, LEDGER-24.1; for when two stores are the same store, see LEDGER-253.7); when Discard is tapped to give up, the store the expense has stored is unchanged; while the expense is being saved, the Store row is disabled (LEDGER-25.1).
+The mobile app SHALL count a store on the form that differs from the one when the form was opened, that is, a store on one side and none on the other, or a difference in any of the store name, address and location, as the form having changes (LEDGER-20.2, LEDGER-23.1, LEDGER-24.1; for when two stores are the same store, see LEDGER-253.7); when Discard is tapped to give up, the store the expense has stored is unchanged; while the expense is being saved, the Store row is disabled (LEDGER-25.1).
 
 #### Scenario: only the store changed
 

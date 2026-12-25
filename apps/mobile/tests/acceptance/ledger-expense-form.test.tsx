@@ -648,7 +648,7 @@ test('[LEDGER-19.1] does not read a comma as a thousands separator', async () =>
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Add on a new form', async () => {
+test('[LEDGER-20.2] disables Add on a new form', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -656,7 +656,7 @@ test('[LEDGER-20.1] disables Add on a new form', async () => {
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Add while the amount is 0', async () => {
+test('[LEDGER-20.2] disables Add while the amount is 0', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -665,7 +665,7 @@ test('[LEDGER-20.1] disables Add while the amount is 0', async () => {
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Add until the title has more than spaces', async () => {
+test('[LEDGER-20.2] disables Add until the title has more than spaces', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -675,7 +675,7 @@ test('[LEDGER-20.1] disables Add until the title has more than spaces', async ()
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-20.1] disables Add for an amount that is not valid, up to the largest amount', async () => {
+test('[LEDGER-20.2] disables Add for an amount that is not valid, up to the largest amount', async () => {
   await startExpenses();
   await openNewExpense();
   await fillForm({ title: 'Coffee' });
@@ -688,7 +688,7 @@ test('[LEDGER-20.1] disables Add for an amount that is not valid, up to the larg
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-20.1] disables Save until the expense changes, and again once the change is undone', async () => {
+test('[LEDGER-20.2] disables Save until the expense changes, and again once the change is undone', async () => {
   await startExpenses();
   await addExpense();
   await openEditExpense((await onlyExpense()).id);
@@ -700,7 +700,7 @@ test('[LEDGER-20.1] disables Save until the expense changes, and again once the 
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Save for decimals in a currency without them', async () => {
+test('[LEDGER-20.2] disables Save for decimals in a currency without them', async () => {
   await startExpenses();
   const expense = await addExpenseIn('JPY', '1200');
   await openEditExpense(expense.id);
