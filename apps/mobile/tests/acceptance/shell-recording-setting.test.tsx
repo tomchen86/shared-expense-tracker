@@ -125,7 +125,7 @@ const SCAN_NOTE =
   'Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.';
 const CHINESE = '自動記帳';
 const CHINESE_NOTE =
-  '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。';
+  '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。';
 const CHINESE_STEPS = [
   '1. 取得捷徑',
   '在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。',
