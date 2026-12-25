@@ -45,7 +45,6 @@ import {
   openNewExpense,
   press,
   resetPhone,
-  setPhoneClock,
   setRegionCurrency,
   swipeFormDown,
   titleField,
