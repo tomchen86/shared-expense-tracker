@@ -159,6 +159,22 @@ async function groupLosesCategory(group: string, name: string) {
   }
 }
 
+/** Takes you out of the group in the phone's database, as a sync does. */
+async function youLeave(group: string) {
+  const { id } = await storedGroup(file, group);
+  const database = openNodeDatabase(file);
+  try {
+    await database.transaction((transaction) =>
+      transaction.run(
+        'UPDATE group_members SET removed = 1 WHERE groupId = ? AND userId IS NOT NULL',
+        [id],
+      ),
+    );
+  } finally {
+    await database.close();
+  }
+}
+
 async function onlyExpense() {
   const expenses = await storedExpenses();
   expect(expenses).toHaveLength(1);
@@ -250,6 +266,25 @@ test('saves nothing and shows the read error when the chosen group cannot be rea
   await settle();
 
   expect(textsOn('New Expense')).toEqual(READ_ERROR);
+  expect(await storedExpenses()).toEqual([]);
+  expect(alerts.shown()).toEqual([]);
+});
+
+test('saves nothing, and says nothing, when the group that Add waited for no longer has you', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await openNewExpense();
+  await fillForm(DINNER);
+  await youLeave('Brisbane');
+
+  const reads = hold();
+  await chooseGroup('Brisbane');
+  expect(formButton('Add').disabled).toBe(false);
+  await press('Add');
+  await reads.release();
+  await settle();
+
+  expect(rowValue('Group')).toBe('Brisbane');
+  expect(formButton('Add').disabled).toBe(true);
   expect(await storedExpenses()).toEqual([]);
   expect(alerts.shown()).toEqual([]);
 });
@@ -510,12 +545,14 @@ test('takes no key that was pressed in the title or the amount before a scan rep
 test('takes a late key in a field that the scan left alone, and leaves the cursor in it', async () => {
   await openToScan();
   await fillForm({ title: 'Lunc', note: 'with Case' });
-  const [title, note] = [titleField(), noteField()];
+  const [title, amount, note] = [titleField(), amountField(), noteField()];
   const [titleThen, noteThen] = [{ ...title.props }, { ...note.props }];
 
   await doScan([DELI]);
   expect(titleField() === title).toBe(true);
   expect(noteField() === note).toBe(true);
+  // The amount, which the scan did replace, has a count of its own.
+  expect(amountField() === amount).toBe(false);
   await typeLate({ props: titleThen }, 'Lunch');
   await typeLate({ props: noteThen }, 'with Casey');
 
