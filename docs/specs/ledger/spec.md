@@ -15048,7 +15048,7 @@ These name one currency:
 - single letters, with `KM` and `Le`: `D` GMD, `E` SZL, `G` HTG, `KM` BAM, `Le` SLE, `Q` GTQ, `R` ZAR
 - pairs of Arabic letters: `د.إ` AED, `د.ب` BHD, `د.ج` DZD, `ج.م` EGP, `د.ع` IQD, `ر.إ` IRR, `د.أ` JOD, `د.ك` KWD, `ل.ل` LBP, `د.ل` LYD, `د.م` MAD, `أ.م` MRU, `ر.ع` OMR, `ر.ق` QAR, `ر.س` SAR, `ج.س` SDG, `ل.س` SYP, `د.ت` TND, `ر.ي` YER
 
-These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here:
+These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.1); only when none was, it is that of the phone's region now.
 
 - `$` USD, ARS, AUD, BBD, BMD, BND, BSD, BZD, CAD, CLP, COP, CUP, DOP, FJD, GYD, HKD, JMD, KYD, LRD, MOP, MXN, NAD, NZD, SBD, SGD, SRD, TTD, TWD, UYU, XCD
 - `£` GBP, EGP, FKP, GIP, LBP, SDG, SHP, SSP, SYP
@@ -15073,6 +15073,11 @@ When a number has a mark on both sides, the one in front names the currency, exc
 
 - **WHEN** the texts are `$4.50`, `kr 120`, `￥1,200`, `100元` and `Rs. 500`, first with AUD as the phone region's currency, then with NOK, CNY, CNY and PKR for the last four in turn, and then with none
 - **THEN** the currencies are AUD, SEK, JPY, TWD and INR; then NOK, CNY, CNY and PKR; then USD, SEK, JPY, TWD and INR
+
+#### Scenario: the region kept with a notification
+
+- **WHEN** three apps each say "You spent $4.50 today", a minute apart, the first kept with the region's currency AUD, the second with EUR and the third with none, and the phone region's currency is NZD now
+- **THEN** there are three payments, of 4.50 AUD, 4.50 USD and 4.50 NZD
 
 #### Scenario: letters beside a sign
 
@@ -15389,7 +15394,7 @@ The domain package SHALL take a payment's title and source together from one of 
 
 ### Requirement: LEDGER-716.1 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is the day, in the phone's time zone, on which it arrived (LEDGER-715.1).
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15411,10 +15416,15 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 - **WHEN** today is `2026-11-18`, and a payment at "Bean Bar" arrived today and one at "Green Grocer" on `2026-10-05`
 - **THEN** in November 2026 there is only Bean Bar's row, in October 2026 only Green Grocer's below "Oct 5, 2026", and in the whole period both
 
-#### Scenario: the phone's time zone
+#### Scenario: the day where the phone was
 
-- **WHEN** the phone's time zone is `America/Los_Angeles`, and a payment arrived at `2026-11-01T06:30:00Z`
+- **WHEN** a payment arrived at `2026-11-01T06:30:00Z`, with an offset of 7 hours behind UTC, and the phone's time zone is `Asia/Taipei` now
 - **THEN** its row is below "Oct 31, 2026", in October 2026
+
+#### Scenario: after a flight
+
+- **WHEN** a payment of 4.50 USD arrived at `2026-11-17T22:00:00Z` in Sydney, 11 hours ahead of UTC, "Coffee" of 4.50 USD is added with the date `2026-11-18`, and the phone's time zone is then changed to `America/Los_Angeles`
+- **THEN** there is Coffee's card, and no row (LEDGER-720.1)
 
 #### Scenario: only payments
 
@@ -15508,6 +15518,11 @@ WHILE an expense that the expense list can list fits a payment, the mobile app S
 
 - **WHEN** a payment of 4.50 USD arrived today, and there are expenses of 4.50 USD yesterday, of 4.60 USD today and of 4.50 AUD today
 - **THEN** its row is there
+
+#### Scenario: after a change of region
+
+- **WHEN** the phone region's currency is AUD, Wallet's "$4.50" arrived today, and "Coffee" of 4.50 AUD is added with today's date; then the region is changed to New Zealand
+- **THEN** there is Coffee's card, and no row
 
 #### Scenario: a group's expense that you share
 

@@ -57,6 +57,8 @@ const notification = (
   // Later ones have smaller IDs, so that an order by ID is not the order of arrival.
   id: `00000000-0000-4000-8000-${String(999 - notifications++).padStart(12, '0')}`,
   arrivedAt: Date.UTC(2026, 10, 18, 1) + minute * MINUTE,
+  utcOffsetMinutes: 660,
+  regionCurrency: 'AUD',
   app: null,
   title: null,
   subtitle: null,
@@ -852,6 +854,19 @@ describe('several notifications of one payment', () => {
     ]);
   });
 
+  test('[LEDGER-708.1] are each read with the region kept with it, and with that of now when none was', () => {
+    const kept = (regionCurrency: string | null, minute: number) =>
+      notification(
+        { app: `Example Bank ${minute}`, body: SPENT, regionCurrency },
+        minute,
+      );
+    expect(
+      byArrival([kept('AUD', 0), kept('EUR', 1), kept(null, 2)], 'NZD').map(
+        ({ amounts }) => amounts.map(written),
+      ),
+    ).toEqual([['4.50 AUD'], ['4.50 USD'], ['4.50 NZD']]);
+  });
+
   test('[LEDGER-714.1] count as of one app when they do not name it', () => {
     expect(
       together(wallet({ app: null }), wallet({ app: '' }, 1)),
@@ -897,6 +912,17 @@ describe('what a payment of several notifications shows', () => {
       amounts: ['4.50 AUD'],
     });
     expect(byArrival(list)[0].arrivedAt).toBe(first.arrivedAt);
+  });
+
+  test('[LEDGER-716.1] has the offset from UTC of the first', () => {
+    const list = [
+      notification({ app: 'Example Bank', body: '$4.50', utcOffsetMinutes: 0 }),
+      wallet({ utcOffsetMinutes: -480 }, 14),
+    ];
+    for (const given of [list, [...list].reverse()])
+      expect(
+        byArrival(given).map(({ utcOffsetMinutes }) => utcOffsetMinutes),
+      ).toEqual([0]);
   });
 
   test('[LEDGER-715.1] is the shop that a later one names when none is Wallet’s', () => {
