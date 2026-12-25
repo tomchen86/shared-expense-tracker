@@ -80,7 +80,7 @@ module.exports = {
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.07 },
     './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.5 },
-    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1), and its
+    // An expense's store on the form and the details (LEDGER-252.3 to LEDGER-278.1), and its
     // short address in the Store menu (LEDGER-480.1 to LEDGER-486.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 98.55 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
@@ -101,8 +101,13 @@ module.exports = {
     // phone's database works out (ADR-0053).
     './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
     './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
-    // Which pending payments the expenses take off (LEDGER-720.1, LEDGER-721.1).
+    // Which pending payments the expenses take off (LEDGER-720.2, LEDGER-721.1).
     './apps/mobile/src/ledger/pending-payments.ts': { branches: 100 },
+    // What became of a payment, and what New Expense holds as it opens from one (LEDGER-730.1 to
+    // LEDGER-741.1).
+    './apps/mobile/src/ledger/payment-marks.ts': { branches: 100 },
+    './apps/mobile/src/ledger/payment-draft.ts': { branches: 100 },
+    './apps/mobile/src/ledger/use-payment-to-enter.ts': { branches: 100 },
     // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
