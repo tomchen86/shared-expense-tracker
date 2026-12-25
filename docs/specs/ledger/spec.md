@@ -14896,9 +14896,9 @@ IF a record that waits cannot be read, or does not have the form that this versi
 - **WHEN** four records wait: "$4.50", one of a later version of the app, one whose content breaks off in the middle, and "$12.00"; the app is opened
 - **THEN** there are two recorded payments, "$4.50" and "$12.00", the two other records wait unchanged, and no alert shows
 
-### Requirement: LEDGER-699.1 Reading the recorded payments
+### Requirement: LEDGER-699.2 Reading the recorded payments
 
-The mobile app SHALL give its other parts the recorded payments newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.1), newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
 
 #### Scenario: three payments
 

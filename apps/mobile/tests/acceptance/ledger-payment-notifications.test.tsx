@@ -533,8 +533,8 @@ describe('LEDGER-698.1', () => {
   });
 });
 
-describe('LEDGER-699.1', () => {
-  test('[LEDGER-699.1] gives the newest first, and at the same moment by ID', async () => {
+describe('LEDGER-699.2', () => {
+  test('[LEDGER-699.2] gives the newest first, and at the same moment by ID', async () => {
     const at = (time: string) => ({ at: Date.parse(time) });
     const first = writeRecord({ body: '$4.50' }, at('2026-11-18T06:32:00Z'));
     const latest = writeRecord({ body: '$12.00' }, at('2026-11-18T06:40:00Z'));
@@ -558,7 +558,7 @@ describe('LEDGER-699.1', () => {
     );
   });
 
-  test('[LEDGER-699.1] tells the app’s other parts each time it has stored some', async () => {
+  test('[LEDGER-699.2] tells the app’s other parts each time it has stored some', async () => {
     await opens();
     let found: (string | null)[] = [];
     const end = subscribeToRecordedPayments(appConnection(), () => {
