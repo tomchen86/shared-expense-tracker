@@ -45,7 +45,7 @@ const WORDS = [
   '4.50',
 ];
 
-test('[SYNC-576.1] puts nothing of a recorded payment in a snapshot', async () => {
+test('[SYNC-576.2] puts nothing of a recorded payment in a snapshot', async () => {
   const { a, b, key } = await twoPhones();
   await a.database.exec(A_PAYMENT);
   await addExpense(a, { title: 'Dinner' });
