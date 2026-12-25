@@ -1,6 +1,8 @@
 import { Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
+import { listGroups } from '../../src/groups';
 import { subscribeToRecordedPayments } from '../../src/ledger';
+import { shareGroup } from '../../src/sync';
 import {
   EXPORT_FAILED,
   IMPORT_FAILED,
@@ -360,6 +362,29 @@ describe('BACKUP-122.1', () => {
     await goOn();
 
     expect(await nextAlert(2)).toEqual(IMPORT_FAILED);
+    await waitFor(() =>
+      expect(bodiesIn(sams.database)).toEqual(['$30.00', '$12.00']),
+    );
+    await expectNothingWaits();
+  });
+
+  test('[BACKUP-122.1] keeps a payment recorded during an import that is stopped', async () => {
+    const { file } = await exportWithCoffee();
+    const sams = await samsPhone();
+    await chooseFile(file);
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+    // The import would take Osaka from the phone, which is in it from now on (BACKUP-115.1).
+    const [osaka] = await listGroups(appConnection());
+    await shareGroup(appConnection(), { groupId: osaka.id, device: 'phone-b' });
+    await settle();
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    await actionRecords({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+    expect(bodiesIn(sams.database)).toEqual(['$30.00']);
+    await goOn();
+
+    expect((await nextAlert(2))[0]).toBe('Leave Shared Groups First');
     await waitFor(() =>
       expect(bodiesIn(sams.database)).toEqual(['$30.00', '$12.00']),
     );

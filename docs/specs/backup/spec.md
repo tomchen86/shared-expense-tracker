@@ -2468,3 +2468,8 @@ WHILE an import or a move replaces the data on the phone, from the tap on "Repla
 
 - **WHEN** Sam's phone has the recorded payment "$30.00", "Replace" is tapped, the action records "$12.00", and the data cannot be written
 - **THEN** "Unable to Import Data" shows with "Your data could not be imported. Your data was not changed.", and the recorded payments are "$30.00" and "$12.00"
+
+#### Scenario: an import that is stopped
+
+- **WHEN** Sam's phone has the recorded payment "$30.00" and the group Osaka, which the export file does not have; while the confirmation is open, Osaka becomes a shared ledger; "Replace" is tapped, and the action records "$12.00"
+- **THEN** "Leave Shared Groups First" shows (BACKUP-115.1), and the recorded payments are "$30.00" and "$12.00"
