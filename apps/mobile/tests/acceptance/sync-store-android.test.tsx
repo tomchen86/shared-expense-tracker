@@ -52,7 +52,7 @@ import type { MapCenter } from '../../src/ledger/map-search';
 // this phone's device ID, Dinner is added at LATER/0 without a store, and the tests hand
 // the app phone-b's events. A store syncs on Android as on iOS (LEDGER-265.2); what
 // differs is the screens: the details' card (LEDGER-276.1), its geo: link (LEDGER-277.1)
-// and the Store row's sheets (LEDGER-273.1, LEDGER-274.6).
+// and the Store row's sheets (LEDGER-273.2, LEDGER-274.6).
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>

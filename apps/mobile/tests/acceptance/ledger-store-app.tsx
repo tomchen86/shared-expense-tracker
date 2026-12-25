@@ -692,7 +692,7 @@ export async function pressDetailStore(on?: HostView) {
 }
 
 // Android: the Store row opens a sheet, and Search Stores… the Store sheet, each a
-// Modal under a Store header (LEDGER-273.1 to LEDGER-275.1). The search field and the
+// Modal under a Store header (LEDGER-273.2 to LEDGER-275.1). The search field and the
 // details are found as on iOS.
 
 /** The form's Store row on Android, its button, if the form has one. */
