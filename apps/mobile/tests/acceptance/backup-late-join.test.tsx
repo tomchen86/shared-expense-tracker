@@ -424,34 +424,46 @@ test('[BACKUP-115.1] [BACKUP-13.5] says to leave the group that the phone joined
   expect(await isIn(phone)).toEqual(['Osaka']);
 });
 
-test('[BACKUP-115.1] stops for a group that becomes a shared ledger once "Replace" is tapped, up to the moment the data is replaced', async () => {
-  let stopped = 0;
-  // Just before each transaction that the app runs until its data is replaced: it may look
-  // at its shared ledgers in one, and replace the data in a later one.
-  for (let position = 1, replaced = false; !replaced; position += 1) {
-    const { app, phone, file } = await danaHasExported({ own: ['Tokyo'] });
-    await picks(file);
-    const reached = beforeTransaction(position, async (database) => {
-      const [tea] = await database.all(
-        "SELECT 1 FROM expenses WHERE title = 'Tea'",
-      );
-      replaced = !tea;
-      if (!replaced) await shares(database, 'Tokyo');
-    });
-    const before = alertsShown().length;
-    await pressAlertButton('Replace');
-    await comesToRest();
-    replaced ||= !reached();
-    if (!replaced) {
-      expect(alertsShown().slice(before)).toEqual([leaveFirst('Tokyo')]);
-      expect(expensesOn(phone)).toEqual(['Coffee', 'Tea']);
-      expect(await isIn(phone)).toEqual(['Osaka', 'Tokyo']);
-      stopped += 1;
+test.each<
+  [string, string, (database: Database, groupId: string) => Promise<unknown>]
+>([
+  [
+    'becomes a shared ledger',
+    'Tokyo',
+    (database: Database) => shares(database, 'Tokyo'),
+  ],
+  ['the phone is back in with a later key', 'Osaka', isBackIn],
+])(
+  '[BACKUP-115.1] stops for a group that %s once "Replace" is tapped, up to the moment the data is replaced',
+  async (_, group, happens) => {
+    let stopped = 0;
+    // Just before each transaction that the app runs until its data is replaced: it may
+    // look at its shared ledgers in one, and replace the data in a later one.
+    for (let position = 1, replaced = false; !replaced; position += 1) {
+      const { app, phone, file } = await danaHasExported({ own: ['Tokyo'] });
+      await picks(file);
+      const reached = beforeTransaction(position, async (database) => {
+        const [tea] = await database.all(
+          "SELECT 1 FROM expenses WHERE title = 'Tea'",
+        );
+        replaced = !tea;
+        if (!replaced) await happens(database, await idOf(database, group));
+      });
+      const before = alertsShown().length;
+      await pressAlertButton('Replace');
+      await comesToRest();
+      replaced ||= !reached();
+      if (!replaced) {
+        expect(alertsShown().slice(before)).toEqual([leaveFirst(group)]);
+        expect(expensesOn(phone)).toEqual(['Coffee', 'Tea']);
+        expect(await isIn(phone)).toContain(group);
+        stopped += 1;
+      }
+      await close(app);
     }
-    await close(app);
-  }
-  expect(stopped).toBeGreaterThan(0);
-});
+    expect(stopped).toBeGreaterThan(0);
+  },
+);
 
 test.each([
   ['has as a group of its own', { own: ['Tokyo'] }],
@@ -485,6 +497,44 @@ test('[BACKUP-115.1] stops for a group that the phone is back in with a later ke
   await inApp((database) => isBackIn(database, osaka));
 
   expect(await stops()).toEqual(leaveFirst('Osaka'));
+});
+
+test('[BACKUP-115.1] stops for a group that is a read-only copy in the export file, and is shared again with the device ID and at the key epoch of that copy', async () => {
+  // In this file Tokyo is a group of the phone's own.
+  const { phone, file: earlier } = await danaHasExported({ own: ['Tokyo'] });
+  await inApp(async (database) => {
+    await shares(database, 'Tokyo');
+    const tokyo = await idOf(database, 'Tokyo');
+    await makeReadOnlyCopy(database, tokyo, 'left');
+    removeSecureStoreEntry(`group-key.${tokyo}.1`);
+  });
+  const { copy: file } = await exportData();
+  await importFile(earlier);
+  await tapTab('Settings');
+  await picks(file);
+  await inApp((database) => shares(database, 'Tokyo'));
+  expect(await isIn(phone)).toEqual(['Osaka', 'Tokyo']);
+  const before = dataIn(phone.database);
+
+  expect(await stops()).toEqual(leaveFirst('Tokyo'));
+
+  expect(dataIn(phone.database)).toEqual(before);
+});
+
+test('[BACKUP-115.1] stops for a group that the export file does not have, and names no other, when the secure store cannot be read', async () => {
+  const { phone, osaka, file } = await danaHasExported({ since: ['Tokyo'] });
+  await picks(file);
+  await inApp(async (database) => {
+    await isBackIn(database, osaka);
+    await shares(database, 'Tokyo');
+    failSecureStoreReads();
+  });
+  expect(await isIn(phone)).toEqual(['Osaka', 'Tokyo']);
+  const before = dataIn(phone.database);
+
+  expect(await stops()).toEqual(leaveFirst('Tokyo'));
+
+  expect(dataIn(phone.database)).toEqual(before);
 });
 
 test('[BACKUP-115.1] names every group, as it is called when "Replace" is tapped, in the order the phone created them, an archived one too', async () => {
@@ -598,6 +648,13 @@ test('[BACKUP-115.1] [SHARING-520.1] holds back no alert that comes after it, su
 test.each<[string, (database: Database, osaka: string) => Promise<unknown>]>([
   ['nothing changes', async () => undefined],
   ["Osaka's group key is rotated, and the phone has both keys", rotates],
+  [
+    'the phone is back in Osaka with a later key, and has no group key of it any more',
+    async (database, osaka) => {
+      await isBackIn(database, osaka);
+      removeSecureStoreEntry(`group-key.${osaka}.2`);
+    },
+  ],
   [
     'the phone leaves Osaka',
     (database, osaka) => makeReadOnlyCopy(database, osaka, 'left'),

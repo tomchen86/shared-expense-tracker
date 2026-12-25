@@ -12,7 +12,7 @@ In the scenarios, "Taylor's data" means: the name is "Taylor", the appearance op
 
 All the data also includes the device identity's record (SHARING-46.2) and the shared ledgers' sync data (sync). Shared ledger, record, unit, stamp, tombstone, the latest stamp the phone has seen, events waiting to upload, applying, and the records events not applied leave are all as sync defines them. Sync data is what the local data records for sync: which groups are shared ledgers and the device ID this phone uses in each, each record's value and stamp for each unit, tombstones, the latest stamp the phone has seen, events waiting to upload, and the records events not applied leave. A shared ledger in an export file is a group the export file's sync data records as a shared ledger. After an import, this phone's sync data goes back to the moment of the export, except that the latest stamp the phone has seen does not go back (BACKUP-13.5, BACKUP-27.2, ADR-0025).
 
-Read-only copy and lapsed authorization are as sync and sharing define them. This phone is in a shared ledger when that shared ledger is not a read-only copy on this phone: the API still counts this phone as one of its member phones. An import looks at shared ledgers in three places (ADR-0042): when a shared ledger this phone is in would be gone after the import, the import is not allowed, neither when the file is picked (BACKUP-28.1) nor once "Replace" is tapped (BACKUP-115.1); when this phone's authorization has lapsed after the import, the shared ledgers in the export file become read-only copies (BACKUP-29.2). In the three places it looks only at the local data, the export file and the secure store, and connects to no server.
+Read-only copy and lapsed authorization are as sync and sharing define them. This phone is in a shared ledger when that shared ledger is not a read-only copy on this phone: the API still counts this phone as one of its member phones. An import looks at shared ledgers in three places (ADR-0042): when a shared ledger this phone is in would be gone after the import, the import is not allowed, whether this is so when the file is picked (BACKUP-28.1) or only once "Replace" is tapped (BACKUP-115.1); when this phone's authorization has lapsed after the import, the shared ledgers in the export file become read-only copies (BACKUP-29.2). In the three places it looks only at the local data, the export file and the secure store, and connects to no server.
 
 Moving to a new phone (sharing's SHARING-340.2 to SHARING-387.1) moves the data to the new phone with the same kind of export file: the old phone writes an export file as BACKUP-3.1 and BACKUP-4.1 say and puts it in the bundle; the new phone checks it as BACKUP-15.1 to BACKUP-18.1 and BACKUP-24.1 say and shows the summary as BACKUP-11.4 writes it; for how it differs from an import when it replaces the data, see SHARING-352.4. Only one of moving to a new phone, an export and an import is in progress at a time (SHARING-358.2). The requirements here all speak of "Export Data" and "Import Data".
 
@@ -565,14 +565,24 @@ IF the user taps "Replace" in the confirmation, and at the moment the data would
 - **WHEN** Dana's phone exports while it is in Brisbane, at key epoch 1; Brisbane becomes a read-only copy on it, and the export file is picked; while the confirmation is open the phone joins Brisbane again, either after it left, with the same device ID, at key epoch 2 and without the group key of key epoch 1, or after its authorization lapsed, with another device ID; "Replace" is tapped
 - **THEN** in both cases "Leave Shared Groups First" shows, with the message "This phone is still a member of Brisbane, and this file would remove that group from it. Leave the group first, then import the file again."; the local data is exactly the same as before "Replace" was tapped
 
+#### Scenario: a group that is a read-only copy in the export file
+
+- **WHEN** Dana's phone has a group Tokyo that is not a shared ledger, and exports its data; Tokyo becomes a shared ledger, at key epoch 1; the phone leaves it, exports its data again while Tokyo is a read-only copy, and then imports the first file, so that Tokyo is a group of its own again; the second file is picked; while the confirmation is open, Tokyo's first invite is ready, and Tokyo is a shared ledger with the same device ID and at key epoch 1, as the second file records them; "Replace" is tapped
+- **THEN** "Leave Shared Groups First" shows, with the message "This phone is still a member of Tokyo, and this file would remove that group from it. Leave the group first, then import the file again."; the local data is exactly the same as before "Replace" was tapped
+
 #### Scenario: the secure store cannot be read
 
 - **WHEN** Dana's phone has joined Brisbane again with the same device ID, at key epoch 2 and without the group key of key epoch 1, as above, and the secure store cannot be read when "Replace" is tapped
 - **THEN** the import finishes
 
+#### Scenario: the secure store cannot be read, and the export file does not have another group
+
+- **WHEN** Dana's phone has joined Brisbane again as above, and while the confirmation is open it has also joined Tokyo, which the export file does not have; the secure store cannot be read when "Replace" is tapped
+- **THEN** "Leave Shared Groups First" shows and names Tokyo alone, with the message "This phone is still a member of Tokyo, and this file would remove that group from it. Leave the group first, then import the file again."; the local data is exactly the same as before "Replace" was tapped
+
 #### Scenario: nothing would be gone
 
-- **WHEN** Dana's phone is in Osaka, at key epoch 1, and its own export file is picked; while the confirmation is open, nothing changes; or Osaka's group key is rotated, and the secure store has the group keys of key epochs 1 and 2; or the phone leaves Osaka; or Tokyo, which the export file does not have, is a read-only copy; "Replace" is tapped
+- **WHEN** Dana's phone is in Osaka, at key epoch 1, and its own export file is picked; while the confirmation is open, nothing changes; or Osaka's group key is rotated, and the secure store has the group keys of key epochs 1 and 2; or the phone joins Osaka again after leaving it, with the same device ID and at key epoch 2, and the secure store has the group key of neither key epoch; or the phone leaves Osaka; or Tokyo, which the export file does not have, is a read-only copy; "Replace" is tapped
 - **THEN** each time the import finishes and no more alerts show; the only group is Osaka, a shared ledger
 
 #### Scenario: the phone also has no space left
