@@ -2538,7 +2538,7 @@ WHEN the user moves to a new phone, the mobile app SHALL leave the recording swi
 
 ### Requirement: BACKUP-128.1 An export file and a move take along what became of the payments
 
-The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1, LEDGER-747.1). The phone that has the data then shows the pending payments that the first one showed, and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
+The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1, LEDGER-747.1). The phone that has the data then shows the pending payments that the first one showed, where the recording switch of neither hides them (ledger's LEDGER-701.1, BACKUP-126.1, BACKUP-127.1), and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
 
 In the scenarios from here to BACKUP-131.1, today is `2026-11-18`, and "Taylor's payments" are three that arrived on Taylor's phone today: 4.50 USD at "Bean Bar", which was dismissed; 20.00 USD at "Green Grocer", which the expense "Fruit" entered; and 6.20 USD at "Night Market", which is pending.
 
@@ -2582,7 +2582,7 @@ IF the export file says that a payment was entered or dismissed whose recorded p
 
 ### Requirement: BACKUP-131.1 An export file may lack the expense that entered a payment
 
-WHEN the user imports an export file that does not have the expense that entered one of its payments, the mobile app SHALL import it like any other, and show this payment or not as the phone that made the file did (ledger's LEDGER-740.1).
+WHEN the user imports an export file that does not have the expense that entered one of its payments, the mobile app SHALL import it like any other. Whether this payment is off the expense list then goes by the same rule as on the phone that made the file (ledger's LEDGER-740.1).
 
 #### Scenario: deleted, or gone with its group
 

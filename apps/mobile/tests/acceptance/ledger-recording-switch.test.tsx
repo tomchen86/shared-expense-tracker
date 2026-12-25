@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
-import { waitFor } from '@testing-library/react-native';
+import { act, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import {
   listRecordedPayments,
   subscribeToRecordedPayments,
@@ -13,7 +14,22 @@ import {
   writeTaylorsData,
   type Phone,
 } from './backup-app';
-import { resetPhone } from './ledger-expense-app';
+import {
+  BEAN_BAR,
+  dismissByAction,
+  formHolds,
+  openFrom,
+  startWith,
+} from './ledger-enter-payment-app';
+import {
+  expectForm,
+  expectFormClosed,
+  fillForm,
+  formBarSides,
+  press,
+  resetPhone,
+} from './ledger-expense-app';
+import { expectOpen } from './group-details-app';
 import {
   EMPTY_LIST,
   expensesRoot,
@@ -23,6 +39,7 @@ import {
 import {
   at,
   expectListed,
+  expectRows,
   expense,
   failPayments,
   listed,
@@ -43,13 +60,13 @@ import {
   stillWaiting,
   writeRecord,
 } from './payment-notifications-app';
-import { openRecording, turnRecording } from './recording-setting-app';
+import { TITLE, openRecording, turnRecording } from './recording-setting-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
-import { tapTab } from './shell-tabs-app';
+import { push, tapTab } from './shell-tabs-app';
 
 // Runs on iOS. What the switch for recording payments does to the payments that the app has
 // recorded: each test starts the whole app on a phone of its own (backup-app), whose switch and
@@ -319,5 +336,53 @@ describe('the expense list', () => {
     await tapTab('Expenses');
     await expectListed(HIDDEN);
     expectNothingOfThem();
+  });
+});
+
+describe('what became of a payment', () => {
+  beforeEach(() => {
+    phone = newPhone();
+  });
+
+  test('[LEDGER-737.1] [LEDGER-738.1] is entered from a form that was open as the switch was turned off, and its row does not come back', async () => {
+    await startWith(phone);
+    await openFrom('Bean Bar');
+    // Another amount, so that the expense takes the payment off only by having entered it.
+    const latte = { title: 'Latte', amount: '4.80' };
+    await fillForm(latte);
+
+    // The recording screen comes over the form, as from a link.
+    await push('/settings/recording');
+    await expectOpen(TITLE);
+    await turnRecording(false);
+    await act(async () => router.back());
+    await expectForm('New Expense');
+    await expectListed([]);
+    expect(formHolds()).toEqual({ ...BEAN_BAR, ...latte });
+    expect(formBarSides().left).toEqual(['Dismiss Payment']);
+
+    await press('Add');
+    await expectFormClosed();
+    await expectListed(['Nov 18, 2026', 'Latte']);
+
+    await tapTab('Settings');
+    await openRecording('Off');
+    await turnRecording(true);
+    await tapTab('Expenses');
+    await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Latte']);
+  });
+
+  test('[LEDGER-741.1] stays dismissed when the switch is turned off and on', async () => {
+    await startWith(phone);
+    await dismissByAction('Bean Bar');
+    await expectRows(['Green Grocer']);
+
+    await tapTab('Settings');
+    await openRecording('On');
+    await turnRecording(false);
+    await expectRows([]);
+    await turnRecording(true);
+    await tapTab('Expenses');
+    await expectRows(['Green Grocer']);
   });
 });

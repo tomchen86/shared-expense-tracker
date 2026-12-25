@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.2). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment, unless it is hidden (LEDGER-701.1). The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.1) tell of no payment, so while they are, there is no pending payment. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.1) tell of no payment, so while they are, there is no pending payment; what was entered or dismissed stays so. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
 An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1, LEDGER-747.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.2).
 
@@ -15000,7 +15000,7 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 
 ### Requirement: LEDGER-701.1 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.1. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. In a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.2. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. In a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -15941,7 +15941,7 @@ WHILE the recorded payments have not been read yet, also when they cannot be, th
 
 ### Requirement: LEDGER-730.1 A tap on a pending payment's row opens New Expense from it
 
-WHEN the user taps the row of a pending payment (LEDGER-723.2), the mobile app SHALL open New Expense from this payment, with the URL `/expenses/new?payment=<ID>`, in which the ID is that of any one of its recorded payments (LEDGER-694.1). The form shows its fields only once it holds what LEDGER-732.1 and LEDGER-733.1 say. Nothing is saved before the user taps Add: until then the payment is still pending. When a row is tapped two times in a row, or two rows are tapped one right after the other, only one form opens, that of the first tap.
+WHEN the user taps the row of a pending payment (LEDGER-723.2), the mobile app SHALL open New Expense from this payment, with the URL `/expenses/new?payment=<ID>`, in which the ID is that of any one of its recorded payments (LEDGER-694.2). The form shows its fields only once it holds what LEDGER-732.1 and LEDGER-733.1 say. Nothing is saved before the user taps Add: until then the payment is still pending. When a row is tapped two times in a row, or two rows are tapped one right after the other, only one form opens, that of the first tap.
 
 In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone region's currency is USD, where they say nothing else. "Bean Bar's payment" is Wallet's "$4.50" of today, with the title "Everyday Card" and the subtitle "Bean Bar, Newtown"; "Green Grocer's payment" is Wallet's "$20.00" of an hour later, with the title "Everyday Card" and the subtitle "Green Grocer". Both are there, except in a scenario that names other payments: then only those are.
 
@@ -16123,7 +16123,7 @@ WHEN a receipt or an invoice is scanned on New Expense opened from a payment, th
 
 ### Requirement: LEDGER-736.1 New Expense opened with a payment that is not pending
 
-IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, with "Cancel" (LEDGER-13.3), and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.1 gives no recorded payments. It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
+IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, with "Cancel" (LEDGER-13.3), and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.2 gives no recorded payments, as while they are hidden (LEDGER-701.1). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
 
 #### Scenario: no such payment
 
@@ -16147,7 +16147,7 @@ IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending pay
 
 ### Requirement: LEDGER-737.1 The form keeps the payment that it was opened from
 
-WHILE New Expense opened from a payment is open, the mobile app SHALL keep this payment and all that is on the form, whatever becomes of the payment or of the recorded payments meanwhile: when an expense takes the payment off the list (LEDGER-720.2), a notification joins it (LEDGER-714.1), or the recorded payments can no longer be read; when a sync runs; and when the user comes back to the app, or to the form from one of its lists. The form does not close, no field changes, and Add enters this payment (LEDGER-738.1).
+WHILE New Expense opened from a payment is open, the mobile app SHALL keep this payment and all that is on the form, whatever becomes of the payment or of the recorded payments meanwhile: when an expense takes the payment off the list (LEDGER-720.2), a notification joins it (LEDGER-714.1), or the recorded payments are hidden (LEDGER-701.1) or can no longer be read; when a sync runs; and when the user comes back to the app, or to the form from one of its lists. The form does not close, no field changes, and Add enters this payment (LEDGER-738.1). While the recorded payments are hidden, no other screen shows one (LEDGER-701.1); this form had its payment before, and keeps it until it closes.
 
 #### Scenario: an expense of another phone
 
@@ -16163,6 +16163,11 @@ WHILE New Expense opened from a payment is open, the mobile app SHALL keep this 
 
 - **WHEN** Bean Bar's row is tapped, Shopping is chosen on the category list, the user leaves the app and comes back to it; and then Add is tapped
 - **THEN** the title is still "Bean Bar", the amount "4.50" and the category "Shopping"; and then there is Bean Bar's card, and no row of Bean Bar
+
+#### Scenario: the recording switch turned off
+
+- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte" and the amount to "4.80", and the recording switch is turned off (SHELL-123.1) while the form is open; and then Add is tapped; and then the switch is turned on again
+- **THEN** the form is still open, with "Latte", "4.80" and "Dismiss Payment"; and then there is Latte's card, and no row; and then Latte's card and Green Grocer's row, and no row of Bean Bar
 
 ### Requirement: LEDGER-738.1 Adding the expense enters the payment
 
@@ -16297,6 +16302,11 @@ WHILE a payment is dismissed (LEDGER-742.1, LEDGER-747.1), the mobile app SHALL 
 - **WHEN** Bean Bar's payment is dismissed, and the app is opened again on a slow phone
 - **THEN** Green Grocer's row shows, and Bean Bar's not even for a moment
 
+#### Scenario: the recording switch turned off and on
+
+- **WHEN** Bean Bar's payment is dismissed, and the recording switch is turned off (SHELL-123.1), and then on again
+- **THEN** after the first turn there is no row, and after the second only Green Grocer's
+
 ### Requirement: LEDGER-742.1 Dismissing a payment on the expense list
 
 WHEN the user taps the "Dismiss" that the row of a pending payment reveals when swiped left (LEDGER-743.1), or uses the row's accessibility action "Dismiss payment" (LEDGER-723.2), the mobile app SHALL dismiss this payment without asking, and only once that is saved take its row off the list. Tapping or using it again before that is saved still dismisses it only once. The period and the total do not change, and no expense is added.
@@ -16361,7 +16371,7 @@ WHEN a payment is dismissed on the expense list (LEDGER-742.1) and that is saved
 
 ### Requirement: LEDGER-745.1 Undo takes the dismissal back
 
-WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744.1), the mobile app SHALL, without asking, take this dismissal back and no other, and once that is saved hide the message and show the payment again, as LEDGER-716.2 and LEDGER-717.1 say: also with a notification that has joined it meanwhile, and not when an expense has entered it (LEDGER-739.1) or takes it off (LEDGER-720.2). No expense changes, and nor do the period, the filter and the search.
+WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744.1), the mobile app SHALL, without asking, take this dismissal back and no other, and once that is saved hide the message and show the payment again, as LEDGER-716.2 and LEDGER-717.1 say: also with a notification that has joined it meanwhile, and not when an expense has entered it (LEDGER-739.1) or takes it off (LEDGER-720.2), nor while it is hidden (LEDGER-701.1). No expense changes, and nor do the period, the filter and the search.
 
 #### Scenario: tapping Undo
 
@@ -16452,7 +16462,7 @@ WHEN the user taps "Decide Later" in "Dismiss Payment?" (LEDGER-747.1), the mobi
 
 ### Requirement: LEDGER-749.1 New Expense shows what the payment's notifications said
 
-WHILE New Expense opened from a payment is open, the mobile app SHALL show, below the section of the title, the amount and the store and above the category, the heading "NOTIFICATION" ("通知內容") and under it the texts of the notifications that the payment had as the form opened. Of each notification, in the order in which they arrived, these are the title, the subtitle and the body, as LEDGER-694.1 keeps them; when it has the longer text that Android shows once a notification is expanded, that one is there in place of the body. Each text is on a line of its own, whole, with its line breaks. One that is missing or shows nothing has no line, and the app's name is not among them.
+WHILE New Expense opened from a payment is open, the mobile app SHALL show, below the section of the title, the amount and the store and above the category, the heading "NOTIFICATION" ("通知內容") and under it the texts of the notifications that the payment had as the form opened. Of each notification, in the order in which they arrived, these are the title, the subtitle and the body, as LEDGER-694.2 keeps them; when it has the longer text that Android shows once a notification is expanded, that one is there in place of the body. Each text is on a line of its own, whole, with its line breaks. One that is missing or shows nothing has no line, and the app's name is not among them.
 
 The user, and the screen reader, can read these texts but not change them: they are not a field. They stay until the form closes (LEDGER-737.1) and are no change to it (LEDGER-734.1). They are nowhere else: not in the note, not in the expense that is saved, and not on its details screen or its Edit Expense.
 
