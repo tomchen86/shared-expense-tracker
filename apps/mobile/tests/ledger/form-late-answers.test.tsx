@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { act } from '@testing-library/react-native';
+import { deleteCategory } from '../../src/categories/repository';
 import { addGroupMember } from '../../src/groups';
 import type { Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
@@ -141,6 +142,18 @@ async function joins(group: string, name: string) {
   const database = openNodeDatabase(file);
   try {
     await addGroupMember(database, id, name);
+  } finally {
+    await database.close();
+  }
+}
+
+/** Takes the group's category out of the phone's database, as a sync does. */
+async function groupLosesCategory(group: string, name: string) {
+  const { id: spaceId } = await storedGroup(file, group);
+  const { id } = await categoryIn(file, spaceId, name);
+  const database = openNodeDatabase(file);
+  try {
+    await deleteCategory(database, id, spaceId);
   } finally {
     await database.close();
   }
@@ -432,6 +445,23 @@ test('saves the category that the scanned store has in the group chosen just bef
   );
   const { id } = await storedGroup(file, 'Brisbane');
   expect(saved?.category).toEqual(await categoryIn(file, id, 'Travel'));
+});
+
+test("saves the title's category in the group chosen last, also when a sync has brought it since", async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await groupLosesCategory('Brisbane', 'Shopping');
+  await openNewExpense();
+  await fillForm({ title: 'IKEA', amount: '100.01' });
+  await setSplit(true);
+  await groupHasCategory(file, 'Brisbane', 'Shopping');
+  await chooseGroup('Brisbane');
+  await press('Add');
+
+  await expectFormClosed();
+  const { id } = await storedGroup(file, 'Brisbane');
+  expect((await onlyExpense()).category).toEqual(
+    await categoryIn(file, id, 'Shopping'),
+  );
 });
 
 // A key that arrives after the next receipt
