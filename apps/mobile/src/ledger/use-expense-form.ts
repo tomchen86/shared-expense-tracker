@@ -52,6 +52,8 @@ import {
 } from './expenses';
 import { formatBalance } from '../groups/format-balance';
 import { normalizeAmount } from './list-filter';
+import { paymentDraft } from './payment-draft';
+import { dismissPayment, type PaymentToEnter } from './pending-payments';
 import {
   holdsNoAmount,
   paidTotal,
@@ -191,6 +193,8 @@ export function useExpenseFormData(
 }
 
 export type ExpenseFormProps = LoadedForm & {
+  /** The payment that New Expense opened from (LEDGER-730.1), as it was then (LEDGER-737.1). */
+  payment?: PaymentToEnter;
   /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.7). */
   recentStores: RecentStores;
   /** What the last read brings, once none that began later is still to end. */
@@ -266,6 +270,14 @@ export const hasDiscount = (draft: {
 
 type TextField = 'amount' | 'title' | 'note' | 'date';
 
+/**
+ * Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.2); the items go
+ * with their discount (LEDGER-616.1), and the store only the user's (LEDGER-661.1).
+ */
+export type GivenBy = {
+  [field in TextField | 'items']?: 'user' | 'scan';
+} & { store?: 'user' };
+
 /** The currency a new expense starts in: the region's, or USD when the app has no format for it. */
 export function defaultCurrency() {
   const { currency } = phoneSettings();
@@ -278,6 +290,7 @@ export function defaultCurrency() {
 
 /** The draft on the form: what it holds, what can be chosen, and saving it. */
 export function useExpenseForm({
+  payment,
   categories,
   expense,
   units,
@@ -441,15 +454,13 @@ export function useExpenseForm({
       // LEDGER-246.1); this is the category it has while the title names no merchant.
       follows: !expense,
       fallbackCategoryId: categoryId,
-      // Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.2); the
-      // items go with their discount (LEDGER-616.1), and the store only the user's (LEDGER-661.1).
-      givenBy: {} as {
-        [field in TextField | 'items']?: 'user' | 'scan';
-      } & { store?: 'user' },
+      givenBy: {} as GivenBy,
       // How many times a scan has given each of these. The fields of the title, the amount and the
       // items are new ones each time, for on a busy phone a key pressed before the scan can arrive
       // after it, with the old text. The date's stays: it says by itself what was chosen.
       scans: {} as { [field in TextField | 'items']?: number },
+      ...(payment &&
+        paymentDraft(payment, recentStores.stores, today, currency)),
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
@@ -826,7 +837,8 @@ export function useExpenseForm({
       ? expense!.amountMinor
       : amountMinor;
     const canSave =
-      dirty &&
+      // What a payment filled in can be added as it is (LEDGER-20.2).
+      (dirty || !!payment) &&
       !!draft.title.trim() &&
       savedAmountMinor !== undefined &&
       // Of a personal expense's items, only a text that is no amount holds it back (LEDGER-632.1).
@@ -1594,13 +1606,18 @@ export function useExpenseForm({
     else router.replace('/');
   }
 
+  const askingRef = useRef(false);
+  /**
+   * Runs what Add or Dismiss Payment does when the form is ready for it, unless one of them is
+   * under way: of two that are tapped together the first counts. Only refs can tell, for React has
+   * not drawn the form again when the second comes.
+   */
+  function start(run: () => void, isReady: boolean) {
+    const isBusy = askingRef.current || savingRef.current || closingRef.current;
+    if (isReady && !isBusy) run();
+  }
+
   async function save() {
-    if (
-      closingRef.current ||
-      savingRef.current ||
-      !derive(latestForm.current).canSave
-    )
-      return;
     savingRef.current = true;
     setSaving(true);
     try {
@@ -1622,12 +1639,13 @@ export function useExpenseForm({
           date: draft.date,
           categoryId: latest.category.id,
           note: draft.note,
-          // Only a store the form changed is saved: one left as it was keeps every column
-          // it has, a location from an iPhone included (LEDGER-262.2).
-          ...(sameStore(draft.store, initial.store)
+          // Only a store other than the expense's own is saved: one left as it was keeps every
+          // column it has, a location from an iPhone included (LEDGER-262.2).
+          ...(sameStore(draft.store, opened.expense?.store)
             ? {}
             : { store: draft.store ?? null }),
           personalItems: latest.personalItems,
+          entersPayment: payment?.notificationIds,
         },
         opened.expense,
         !draft.split
@@ -1639,7 +1657,7 @@ export function useExpenseForm({
                 groupId: draft.groupId!,
                 // A payer who pays 0 is not stored (LEDGER-54.3).
                 payments: latest.payments!.filter(
-                  (payment) => payment.amountMinor !== 0,
+                  ({ amountMinor }) => amountMinor !== 0,
                 ),
                 ...latest.by!,
               },
@@ -1677,6 +1695,52 @@ export function useExpenseForm({
       savingRef.current = false;
       if (mountedRef.current) setSaving(false);
     }
+  }
+
+  /** Dismisses the payment that the form opened from, and closes the form (LEDGER-747.1). */
+  async function dismiss() {
+    savingRef.current = true;
+    setSaving(true);
+    const dismissed = await dismissPayment(database, payment!).then(
+      () => true,
+      () => false,
+    );
+    savingRef.current = false;
+    closingRef.current = dismissed;
+    setSaving(false);
+    if (dismissed) close();
+    else
+      Alert.alert(
+        currentMessage('ledger.paymentError'),
+        currentMessage('common.saveFailed'),
+        [{ text: currentMessage('common.ok') }],
+      );
+  }
+
+  /** Asks what becomes of the payment that the form opened from (LEDGER-747.1, LEDGER-748.1). */
+  function askToDismiss() {
+    askingRef.current = true;
+    const choice = (then?: () => void) => () => {
+      askingRef.current = false;
+      then?.();
+    };
+    Alert.alert(
+      currentMessage('ledger.dismissTitle'),
+      currentMessage('ledger.dismissWarning'),
+      [
+        {
+          text: currentMessage('ledger.dismiss'),
+          style: 'destructive',
+          onPress: choice(() => void dismiss()),
+        },
+        { text: currentMessage('ledger.decideLater'), onPress: choice(close) },
+        {
+          text: currentMessage('common.keepEditing'),
+          style: 'cancel',
+          onPress: choice(),
+        },
+      ],
+    );
   }
 
   return {
@@ -1743,8 +1807,11 @@ export function useExpenseForm({
     toggleLeftOverSharer,
     changeLeftOverPercentage,
     addCategory,
+    /** What the payment's notifications said, on a form that was opened from one (LEDGER-749.1). */
+    notificationTexts: payment?.texts,
     close,
-    save,
+    askToDismiss: () => start(askToDismiss, true),
+    save: () => start(() => void save(), derive(latestForm.current).canSave),
   };
 }
 

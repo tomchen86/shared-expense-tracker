@@ -53,6 +53,42 @@ export const ledger = {
   ),
   'ledger.pending': label('Pending', '待確認'),
   'ledger.payment': label('Payment', '付款'),
+  'ledger.openNew': label('Opens New Expense', '開啟新增支出'),
+  'ledger.dismiss': label('Dismiss', '略過'),
+  'ledger.dismissNamed': phrase(
+    { title: 'text' },
+    ({ title }) => `Dismiss ${title} payment`,
+    ({ title }) => `略過「${title}」的付款`,
+  ),
+  'ledger.dismissNameless': label('Dismiss payment', '略過付款'),
+  'ledger.dismissPayment': label('Dismiss Payment', '略過付款'),
+  'ledger.dismissTitle': label('Dismiss Payment?', '要略過付款嗎？'),
+  'ledger.dismissWarning': label(
+    "This removes the payment from your expense list without adding an expense. This can't be undone.",
+    '這筆付款將從支出清單移除，且不會新增支出。此操作無法復原。',
+  ),
+  'ledger.decideLater': label('Decide Later', '稍後再說'),
+  'ledger.paymentError': label('Unable to Update Payment', '無法更新付款'),
+  'ledger.dismissed': label('Payment dismissed', '已略過付款'),
+  'ledger.spokenDismissed': phrase(
+    { title: 'text' },
+    ({ title }) => `${title} dismissed. Undo available.`,
+    ({ title }) => `已略過「${title}」。可復原。`,
+  ),
+  'ledger.spokenDismissedNameless': label(
+    'Payment dismissed. Undo available.',
+    '已略過付款。可復原。',
+  ),
+  'ledger.undoDismissal': phrase(
+    { title: 'text' },
+    ({ title }) => `Undo dismissal of ${title}`,
+    ({ title }) => `復原略過「${title}」的操作`,
+  ),
+  'ledger.undoDismissalNameless': label(
+    'Undo dismissal of payment',
+    '復原略過付款的操作',
+  ),
+  'ledger.notificationHeading': label('NOTIFICATION', '通知內容'),
   'ledger.whoShares': label('Who Shares It?', '誰分攤這個品項？'),
   'ledger.for': label('For', '分攤對象'),
   'ledger.maxItems': label(
