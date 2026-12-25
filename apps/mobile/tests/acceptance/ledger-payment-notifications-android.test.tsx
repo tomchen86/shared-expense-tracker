@@ -21,6 +21,7 @@ import { resetPhone } from './ledger-expense-app';
 import {
   appConnection,
   bodiesIn,
+  filesCanBeDeleted,
   hold,
   holdNextStatement,
   listenerRecords,
@@ -230,6 +231,23 @@ describe('LEDGER-696.3', () => {
     await expectBodies(['$4.50', '$12.00']);
     await expectNothingWaits();
   });
+});
+
+test('[LEDGER-697.2] stores nothing of a refund whose record cannot be deleted, and deletes it once it can', async () => {
+  writeRecord({ body: 'Refund of $12.00 from Bean Bar' }, { at: ARRIVED });
+  writeRecord({ body: '$4.50' }, { at: ARRIVED + 1 });
+  filesCanBeDeleted(false);
+
+  const app = await opens();
+
+  await expectBodies(['$4.50']);
+  expect(Object.keys(stillWaiting())).toHaveLength(2);
+  await close(app);
+  filesCanBeDeleted(true);
+  await opens();
+  await expectNothingWaits();
+  expect(bodiesIn(phone.database)).toEqual(['$4.50']);
+  expect(alertsShown()).toEqual([]);
 });
 
 test('[LEDGER-699.3] gives the payments by the moment at which they were posted, whenever the listener recorded them', async () => {

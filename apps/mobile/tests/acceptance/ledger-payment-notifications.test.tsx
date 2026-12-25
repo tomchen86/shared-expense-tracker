@@ -410,8 +410,8 @@ describe('LEDGER-696.3', () => {
   });
 });
 
-describe('LEDGER-697.1', () => {
-  test('[LEDGER-697.1] deletes no record while the payment cannot be stored, and shows no alert', async () => {
+describe('LEDGER-697.2', () => {
+  test('[LEDGER-697.2] deletes no record while the payment cannot be stored, and shows no alert', async () => {
     paymentsCanBeStored(phone.database, false);
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     const waiting = stillWaiting();
@@ -434,7 +434,7 @@ describe('LEDGER-697.1', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-697.1] stores it on the return after a write failed', async () => {
+  test('[LEDGER-697.2] stores it on the return after a write failed', async () => {
     paymentsCanBeStored(phone.database, false);
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     await opens();
@@ -447,7 +447,7 @@ describe('LEDGER-697.1', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-697.1] keeps the records while the local data cannot be opened', async () => {
+  test('[LEDGER-697.2] keeps the records while the local data cannot be opened', async () => {
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     const waiting = stillWaiting();
     databaseCanBeOpened(false);
@@ -467,7 +467,7 @@ describe('LEDGER-697.1', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-697.1] keeps the records while the phone cannot say which there are', async () => {
+  test('[LEDGER-697.2] keeps the records while the phone cannot say which there are', async () => {
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     filesCanBeListed(false);
 
@@ -482,7 +482,7 @@ describe('LEDGER-697.1', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-697.1] stores a record once that could not be deleted', async () => {
+  test('[LEDGER-697.2] stores a record once that could not be deleted', async () => {
     const record = writeRecord({ body: '$4.50' }, { at: ARRIVED });
     filesCanBeDeleted(false);
 
@@ -503,7 +503,7 @@ describe('LEDGER-697.1', () => {
     expect(bodiesIn(phone.database)).toEqual(['$4.50', '$12.00']);
   });
 
-  test('[LEDGER-697.1] deletes no record before its payment is stored', async () => {
+  test('[LEDGER-697.2] deletes no record before its payment is stored', async () => {
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     const go = hold('deleting');
 
@@ -517,7 +517,7 @@ describe('LEDGER-697.1', () => {
   });
 
   for (const step of ['listing', 'deleting'] as const)
-    test(`[LEDGER-697.1] stores a second payment that comes during the ${step} of the first`, async () => {
+    test(`[LEDGER-697.2] stores a second payment that comes during the ${step} of the first`, async () => {
       await opens();
       const go = hold(step);
       await actionRecords({ body: '$4.50' }, { at: ARRIVED });
@@ -529,7 +529,7 @@ describe('LEDGER-697.1', () => {
       await expectNothingWaits();
     });
 
-  test('[LEDGER-697.1] stores a record when the app ended before it got to it', async () => {
+  test('[LEDGER-697.2] stores a record when the app ended before it got to it', async () => {
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     const waiting = stillWaiting();
     const answer = hold('listing');

@@ -14820,7 +14820,7 @@ IF the action cannot write the record of a notification with an amount, THEN the
 
 ### Requirement: LEDGER-694.3 What is kept of a payment's notification
 
-WHEN the recorder gets a notification with an amount while the recording switch is on, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, on Android also the longer text (LEDGER-754.1), the moment at which it arrived, whether it came in on iOS or on Android, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. While the switch is off it keeps nothing (LEDGER-700.1, LEDGER-755.1). A text that the shortcut left out, or that the notification does not have, is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
+WHEN the recorder gets a notification with an amount while the recording switch is on, the mobile app SHALL keep one recorded payment of it in the local data, unless it came in on Android and its words tell of no payment (LEDGER-760.1): the app, the title, the subtitle and the body as they came, on Android also the longer text (LEDGER-754.1), the moment at which it arrived, whether it came in on iOS or on Android, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. While the switch is off it keeps nothing (LEDGER-700.1, LEDGER-755.1). A text that the shortcut left out, or that the notification does not have, is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
 
 #### Scenario: opened an hour and a half later
 
@@ -14883,7 +14883,7 @@ The mobile app SHALL change in each text of a notification (LEDGER-694.3) only t
 
 ### Requirement: LEDGER-696.3 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the recorder records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is that of backup's BACKUP-122.2: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the recorder records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data, but for those that have no payment and are deleted (LEDGER-697.2). It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is that of backup's BACKUP-122.2: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
 
 #### Scenario: a launch
 
@@ -14915,9 +14915,9 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 - **WHEN** the app is opened, has just looked at which records wait and found none, and the action records "$4.50"
 - **THEN** there is one recorded payment, without the app being opened again
 
-### Requirement: LEDGER-697.1 No recorded payment is lost or stored twice
+### Requirement: LEDGER-697.2 No recorded payment is lost or stored twice
 
-The mobile app SHALL delete a record with an amount only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. (One without an amount has no payment: LEDGER-691.2.) Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.3 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
+The mobile app SHALL delete the record of a payment only once that payment is stored in the local data, and SHALL store each such record as one payment, however often it finds it. Two kinds of records have no payment and are deleted without one: a record without an amount (LEDGER-691.2) and, on Android, one whose words tell of no payment (LEDGER-760.1). Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.3 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
 
 #### Scenario: the local data cannot be written
 
@@ -14933,6 +14933,11 @@ The mobile app SHALL delete a record with an amount only once its payment is sto
 
 - **WHEN** the action recorded "$4.50", and when the app is opened, the payment is stored but its record cannot be deleted; the app is then opened twice more, the last time with the record able to be deleted
 - **THEN** after each of the three there is one recorded payment, and after the last no record waits
+
+#### Scenario: a refund whose record could not be deleted
+
+- **WHEN** on Android the listener recorded "Refund of $12.00 from Bean Bar", the app is opened while the record cannot be deleted, and it is opened again once it can
+- **THEN** there is no recorded payment either time, no alert shows, and after the second time no record waits
 
 #### Scenario: a second payment while the first is being stored
 
@@ -15041,7 +15046,7 @@ WHEN the user has turned the recording switch, the mobile app SHALL tell the par
 
 ### Requirement: LEDGER-703.1 The recording switch loses no recorded payment
 
-The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.3 and LEDGER-697.1 say, whether the recording switch is on or off. While the recorded payments are hidden (LEDGER-701.2), so is one stored that way, and the expense list does not change.
+The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.3 and LEDGER-697.2 say, whether the recording switch is on or off. While the recorded payments are hidden (LEDGER-701.2), so is one stored that way, and the expense list does not change.
 
 #### Scenario: one that still waited
 

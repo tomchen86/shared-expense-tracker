@@ -2414,7 +2414,7 @@ IF a category in an export has an invalid template name or a template on the res
 
 ### Requirement: BACKUP-120.1 Payments that still wait go into the export file
 
-WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.3), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.1 and LEDGER-698.1 say, so that the file holds every payment recorded until then. Where another requirement says that the local data does not change, the payments stored in this way do not count.
+WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.3), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.2 and LEDGER-698.1 say, so that the file holds every payment recorded until then. Where another requirement says that the local data does not change, the payments stored in this way do not count.
 
 #### Scenario: Export Data
 
@@ -2462,7 +2462,7 @@ IF the records that wait cannot be looked for, or cannot be stored in the local 
 
 ### Requirement: BACKUP-122.2 A payment recorded while the data is replaced stays on the phone
 
-WHILE an import or a move replaces the data on the phone, from the tap on "Replace" until the new data is there or it is clear that nothing is replaced, the mobile app SHALL let the records that the action or, on Android, the listener leaves (ledger's LEDGER-696.3) wait, also when the user leaves the app and comes back meanwhile, and store them right after that, in the data that the phone then has. What was stored before the tap is replaced with the rest of the data; but a payment whose record could not be deleted (ledger's LEDGER-697.1) still waits, and is stored again. Where another requirement says that the local data does not change, or is exactly the file's, the payments stored in this way do not count.
+WHILE an import or a move replaces the data on the phone, from the tap on "Replace" until the new data is there or it is clear that nothing is replaced, the mobile app SHALL let the records that the action or, on Android, the listener leaves (ledger's LEDGER-696.3) wait, also when the user leaves the app and comes back meanwhile, and store them right after that, in the data that the phone then has. What was stored before the tap is replaced with the rest of the data; but a payment whose record could not be deleted (ledger's LEDGER-697.2) still waits, and is stored again. Where another requirement says that the local data does not change, or is exactly the file's, the payments stored in this way do not count.
 
 #### Scenario: during an import
 
