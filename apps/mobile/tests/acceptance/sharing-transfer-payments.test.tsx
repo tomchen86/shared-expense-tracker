@@ -4,6 +4,7 @@ import { Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import {
   alertsShown,
+  dataIn,
   pressAlertButton,
   removePhones,
   resetPhones,
@@ -207,9 +208,17 @@ async function read(pairing: string) {
   await scan(pairing);
 }
 
+/** The local data without its recorded payments, and without when each ledger last synced. */
+const theRest = (file: string) => ({
+  ...dataIn(file),
+  recorded_payments: [],
+  sync_groups: [],
+});
+
 describe('BACKUP-120.1', () => {
-  test('[BACKUP-120.1] a move sends the payments, also one that still waits, which the old phone stores and keeps', async () => {
+  test('[BACKUP-120.1] [SHARING-342.3] a move sends the payments, also one that still waits, which the old phone stores and keeps', async () => {
     const dana = await danaOpensMove();
+    const before = theRest(dana.phone.database);
     const waiting = writeRecord(COFFEE, { at: T - 1000 });
     const payments = [dana.stored, waiting].map(paymentOf);
     const peer = newPhoneShowsQr();
@@ -227,6 +236,7 @@ describe('BACKUP-120.1', () => {
     fs.writeFileSync(file, peer.bundle()!.file);
     expect(paymentsIn(file)).toEqual(payments);
     expect(paymentsIn(dana.phone.database)).toEqual(payments);
+    expect(theRest(dana.phone.database)).toEqual(before);
     await expectNothingWaits();
   });
 

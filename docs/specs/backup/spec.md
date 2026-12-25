@@ -2350,7 +2350,7 @@ IF a category in an export has an invalid template name or a template on the res
 
 ### Requirement: BACKUP-120.1 Payments that still wait go into the export file
 
-WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.2), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.1 and LEDGER-698.1 say, so that the file holds every payment recorded until then.
+WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.3), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.1 and LEDGER-698.1 say, so that the file holds every payment recorded until then.
 
 #### Scenario: Export Data
 
@@ -2369,7 +2369,7 @@ WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for 
 
 ### Requirement: BACKUP-121.1 No export file without a payment that waits
 
-IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.2 says for a move. A record that the app cannot read (ledger's LEDGER-698.1), and one that is stored but cannot be deleted, stop neither.
+IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. A record that the app cannot read (ledger's LEDGER-698.1), and one that is stored but cannot be deleted, stop neither.
 
 #### Scenario: Export Data
 
