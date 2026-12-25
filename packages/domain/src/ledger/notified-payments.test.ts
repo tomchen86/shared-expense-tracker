@@ -1,5 +1,6 @@
 import { ABBREVIATIONS, SHORT, WORDS } from './notification-amount';
 import {
+  isGoogleWallets,
   notificationAmounts,
   notifiedPayments,
   type PaymentNotification,
@@ -43,6 +44,78 @@ test('the letters on both sides of a sign are its own in Wallet’s form', () =>
     ).toMatchObject([
       { title: 'Bean Bar', amounts: [{ amountMinor: 2500, currency: 'USD' }] },
     ]);
+});
+
+test('Google Wallet’s form names a card behind the amount', () => {
+  const isOne = (body: string, texts: Partial<PaymentNotification> = {}) =>
+    isGoogleWallets(said('Example Pay', body, { title: 'Bean Bar', ...texts }));
+
+  const inTheForm = [
+    '$4.50 with Everyday Card',
+    '$4.50 WITH Everyday Card',
+    '$4.50\u00A0with\u202FEveryday Card',
+    '$4.50 with \nEveryday Card',
+    '$4.50 - Everyday Card ••12',
+    '$4.50 – Everyday\nCard **123',
+    '$4.50 — ••••1234',
+  ];
+  expect(inTheForm.filter((body) => !isOne(body))).toEqual([]);
+  const others = [
+    '$4.50with Everyday Card',
+    '$4.50  with Everyday Card',
+    '$4.50 withEveryday Card',
+    '$4.50 with ',
+    '$4.50 with  \n',
+    '$4.50 with \u0007',
+    '$4.50– Everyday Card ••1234',
+    '$4.50 –Everyday Card ••1234',
+    '$4.50 – Everyday Card •1234',
+    '$4.50 – Everyday Card 1234',
+    '$4.50 – Everyday Card ••1',
+    '$4.50 – Everyday Card ••12345',
+    '$4.50 – Everyday Card ••1234, Newtown',
+  ];
+  expect(others.filter((body) => isOne(body))).toEqual([]);
+
+  const body = '$4.50 with Everyday Card';
+  expect(isOne(body, { subtitle: ' \u0007' })).toBe(true);
+  expect(isOne(body, { subtitle: 'Newtown' })).toBe(false);
+  // The two amounts are the same one only by the currency of the phone's region then.
+  const twice = { body: 'A$4.50', longText: body };
+  expect(isOne('', { ...twice, regionCurrency: 'AUD' })).toBe(true);
+  expect(isOne('', { ...twice, regionCurrency: 'USD' })).toBe(false);
+});
+
+test('the shop in Google Wallet’s form is one line', () => {
+  const [payment] = notifiedPayments(
+    [
+      said('Google Wallet', '$4.50 with Everyday Card', {
+        title: ' BEAN\n BAR ',
+      }),
+    ],
+    'AUD',
+  );
+
+  expect(payment.title).toBe('BEAN BAR');
+});
+
+test('a longer text is read only with an amount, and with all that the other texts have', () => {
+  const read = (body: string, title: string | null, longText: string | null) =>
+    notifiedPayments(
+      [said('Example Bank', body, { title, longText })],
+      'AUD',
+    ).map((payment) => [payment.title, payment.amounts]);
+
+  const longer = 'You spent $4.50 at Bean Bar';
+  expect(read('Card purchase, $4.50', null, longer)[0][0]).toBe('Bean Bar');
+  for (const [body, title] of [
+    ['Card purchase, $4.50', 'Balance: $100.00'],
+    ['Balance: $100.00', 'You spent $4.50'],
+  ])
+    expect(read(body, title, longer)).toEqual(read(body, title, null));
+  expect(read('Card purchase', null, 'Tap to see it at Bean Bar')).toEqual(
+    read('Card purchase', null, null),
+  );
 });
 
 test('a shop is the title of a payment whose amount is not told by the first', () => {

@@ -50,6 +50,36 @@ test('stores nothing of a refund that came while the data was replaced', async (
   expect(stillWaiting()).toEqual({});
 });
 
+test('goes by the app’s name and the phone’s region when it asks what the words say', async () => {
+  // Without its app's name, the title of the first would make it a payment.
+  const title = '範例支付';
+  writeRecord({ app: title, title, body: '已退款 NT$499' });
+  // The amounts are the same one only in Australia, and only then the title is a shop's name.
+  writeRecord(
+    {
+      title: 'Transfer Cafe',
+      body: 'A$4.50',
+      longText: '$4.50 with Everyday Card',
+    },
+    { regionCurrency: 'AUD' },
+  );
+
+  await storeWaitingPayments(database);
+
+  expect(await bodies()).toEqual(['A$4.50']);
+  expect(stillWaiting()).toEqual({});
+});
+
+test('cuts a text once half a character is out of it', async () => {
+  const longest = 'a'.repeat(5120);
+  writeRecord({ title: '$4.50', body: `\uD83C${longest}b` });
+
+  await storeWaitingPayments(database);
+
+  // Compared by itself: a failure would print both.
+  expect((await bodies())[0] === longest).toBe(true);
+});
+
 test('leaves a file whose longer text is none, and stores the others', async () => {
   const damaged = { ...writeRecord({ body: '$12.00' }), longText: 12 };
   const file = `${damaged.id}.json`;
