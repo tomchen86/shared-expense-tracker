@@ -1920,9 +1920,9 @@ The mobile app SHALL show at the top of the recording screen the switch "Record 
 - **WHEN** the recording screen is opened on an Android phone where the switch was never turned on, in English and in Traditional Chinese
 - **THEN** it has the same switch, off, and "Adds a payment to your expenses as pending when its notification arrives, such as one from Google Wallet. The notification itself is not shared with anyone."; and "收到付款通知時，例如「Google 錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。"
 
-### Requirement: SHELL-122.1 What the recording screen shows below the switch
+### Requirement: SHELL-122.2 What the recording screen shows below the switch on an iPhone
 
-WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch as it is then:
+WHILE the recording screen is open on an iPhone, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch as it is then. Its counterpart on Android: SHELL-130.1.
 
 - Never turned on on this phone: nothing.
 - On: three steps in this order, each a button with a text below it. They are the same each time: the app does not keep which of them the user has done.
@@ -1933,7 +1933,7 @@ WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.2'
 
 #### Scenario: never turned on
 
-- **WHEN** the recording screen is opened on a phone where the switch was never turned on
+- **WHEN** the recording screen is opened on an iPhone where the switch was never turned on
 - **THEN** below "The notification itself is not shared with anyone." is nothing
 
 #### Scenario: turned on

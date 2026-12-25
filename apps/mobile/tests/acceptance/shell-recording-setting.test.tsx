@@ -232,8 +232,8 @@ describe('SHELL-120.2', () => {
   });
 });
 
-describe('SHELL-121.2 and SHELL-122.1', () => {
-  test('[SHELL-121.2] [SHELL-122.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
+describe('SHELL-121.2 and SHELL-122.2', () => {
+  test('[SHELL-121.2] [SHELL-122.2] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
     await startOn(phone);
     await openRecording('Off');
 
@@ -242,7 +242,7 @@ describe('SHELL-121.2 and SHELL-122.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-122.1] shows the three steps while it is on, each time', async () => {
+  test('[SHELL-122.2] shows the three steps while it is on, each time', async () => {
     const app = await startOn(phone);
     await openRecording('Off');
     await turnRecording(true);
@@ -255,7 +255,7 @@ describe('SHELL-121.2 and SHELL-122.1', () => {
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
-  test('[SHELL-122.1] says that the payments are hidden and the shortcut is still there once it was turned off, also after a relaunch, and not once it is on again', async () => {
+  test('[SHELL-122.2] says that the payments are hidden and the shortcut is still there once it was turned off, also after a relaunch, and not once it is on again', async () => {
     recordingSwitchIs('on');
     const app = await startOn(phone);
     await openRecording('On');
@@ -273,7 +273,7 @@ describe('SHELL-121.2 and SHELL-122.1', () => {
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
-  test('[SHELL-121.2] [SHELL-122.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-121.2] [SHELL-122.2] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);
