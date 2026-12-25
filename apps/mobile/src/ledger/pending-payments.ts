@@ -1,5 +1,6 @@
 import { notifiedPayments, type NotifiedPayment } from '@shared-expense/domain';
-import { listCategories, type Category } from '../categories';
+// Not from the index, which loads a screen: the sync loads this file (ADR-0027).
+import { listCategories, type Category } from '../categories/repository';
 import type { SqlExecutor } from '../storage';
 import {
   readEnteredExpenses,
@@ -26,6 +27,15 @@ export interface PendingPayment extends DatedPayment {
   category: Category;
 }
 
+/** The last moment whose date has a year of four digits. */
+const LAST_MOMENT = Date.UTC(10000, 0) - 1;
+
+/** The date in UTC of any moment, also of one that no phone gives and only an edited file brings. */
+const dateOf = (moment: number) =>
+  new Date(Math.min(Math.max(moment, 0), LAST_MOMENT))
+    .toISOString()
+    .slice(0, 10);
+
 export const isPendingPayment = (item: object): item is PendingPayment =>
   'notificationIds' in item;
 
@@ -48,16 +58,14 @@ export async function readPayments(
   ).map((payment, arrivedOrder) => ({
     ...payment,
     id: payment.notificationIds[0],
-    date: new Date(payment.arrivedAt + payment.utcOffsetMinutes * 60_000)
-      .toISOString()
-      .slice(0, 10),
+    date: dateOf(payment.arrivedAt + payment.utcOffsetMinutes * 60_000),
     arrivedOrder,
   }));
 }
 
 /**
- * `payments`, in the order in which they arrived, without those that `expenses`, in the order in
- * which they were added, take off: each expense one (LEDGER-720.1).
+ * `payments`, in the order in which they arrived, without those that `expenses`, of their days and
+ * in the order in which they were added, take off: each expense one (LEDGER-720.1).
  */
 export function withoutEntered<Payment extends DatedPayment>(
   payments: readonly Payment[],
@@ -71,16 +79,18 @@ export function withoutEntered<Payment extends DatedPayment>(
     else ofDay.set(payment.date, [payment]);
   }
   for (const expense of expenses) {
-    const fitting = (ofDay.get(expense.date) ?? []).filter(
-      (payment) =>
-        left.has(payment) &&
-        payment.amounts.some(
-          ({ currency, amountMinor }) =>
-            currency === expense.currency &&
-            (amountMinor === expense.amountMinor ||
-              amountMinor === expense.yourPaid),
-        ),
-    );
+    const fitting = ofDay
+      .get(expense.date)!
+      .filter(
+        (payment) =>
+          left.has(payment) &&
+          payment.amounts.some(
+            ({ currency, amountMinor }) =>
+              currency === expense.currency &&
+              (amountMinor === expense.amountMinor ||
+                amountMinor === expense.yourPaid),
+          ),
+      );
     // Which of them, LEDGER-721.1 says.
     const taken =
       fitting.find(

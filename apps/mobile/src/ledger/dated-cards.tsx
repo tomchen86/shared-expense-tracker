@@ -6,47 +6,47 @@ import { formatExpenseDate } from './format-date';
 import { fontSizes } from '../ui/sizes';
 
 /**
- * The cards of `expenses`, or the cards and repayment rows, in their order, with the date as a
- * heading above each run of them of that day.
+ * The card or the row of each of `items`, in their order, with the date as a heading above each run
+ * of them of that day.
  */
 export function DatedCards<Item extends { id: string; date: string }>({
-  expenses,
+  items,
   card,
 }: {
-  expenses: Item[];
-  card: (expense: Item) => ReactNode;
+  items: Item[];
+  card: (item: Item) => ReactNode;
 }) {
-  return expenses.map((expense, index) => (
-    <Fragment key={expense.id}>
-      <DateHeading expense={expense} previous={expenses[index - 1]} />
-      {card(expense)}
+  return items.map((item, index) => (
+    <Fragment key={item.id}>
+      <DateHeading item={item} previous={items[index - 1]} />
+      {card(item)}
     </Fragment>
   ));
 }
 
 /**
- * The date above a card or a repayment row, when the one before it, `previous`, is of another day
- * or there is none, with `trailing` at the right of its line.
+ * The date above `item`'s card or row, when the one before it, `previous`, is of another day or there
+ * is none, with `trailing` at the right of its line.
  */
 export function DateHeading({
-  expense,
+  item,
   previous,
   trailing,
 }: {
-  expense: { date: string };
+  item: { date: string };
   previous: { date: string } | undefined;
   trailing?: ReactNode;
 }) {
   const colors = useThemeColors();
   const locale = useLocale();
-  if (expense.date === previous?.date) return null;
+  if (item.date === previous?.date) return null;
   return (
     <View style={[styles.line, previous !== undefined && styles.notFirst]}>
       <Text
         accessibilityRole="header"
         style={[styles.date, { color: colors.textMuted }]}
       >
-        {formatExpenseDate(expense.date, locale)}
+        {formatExpenseDate(item.date, locale)}
       </Text>
       {trailing}
     </View>

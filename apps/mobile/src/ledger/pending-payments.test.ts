@@ -131,3 +131,22 @@ test('a search has no pending payment, whatever it looks for', async () => {
   expect(paymentsInList(pending, selection, '')).toEqual(pending);
   expect(paymentsInList(pending, selection, 'Bean')).toEqual([]);
 });
+
+test('a moment that no phone gives takes no other payment away', async () => {
+  await record('Bean Bar', 0);
+  // The furthest that the table takes: only an export file that somebody edited has them.
+  for (const [id, arrivedAt, offset] of [
+    ['a', 8.64e15, 1439],
+    ['b', -8.64e15, -1439],
+  ])
+    await database.run(
+      `INSERT INTO recorded_payments
+         (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, body)
+       VALUES (?, ?, ?, NULL, 'ios', 'Wallet', '$4.50')`,
+      [`5b2f3c8e-1d47-4a60-9c3b-00000000000${id}`, arrivedAt, offset],
+    );
+
+  expect((await readPayments(database, 'USD')).map(({ date }) => date)).toEqual(
+    ['1970-01-01', '2026-11-18', '9999-12-31'],
+  );
+});

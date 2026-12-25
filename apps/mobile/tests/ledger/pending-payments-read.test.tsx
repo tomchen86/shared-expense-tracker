@@ -5,8 +5,12 @@ import {
   listCategories,
 } from '../../src/categories/repository';
 import { notifyExpensesChanged, saveExpense } from '../../src/ledger/expenses';
+import { NO_FILTER } from '../../src/ledger/list-filter';
 import { notifyPaymentsRecorded } from '../../src/ledger/recorded-payments';
-import { usePendingPayments } from '../../src/ledger/use-expense-list';
+import {
+  useListCards,
+  usePendingPayments,
+} from '../../src/ledger/use-expense-list';
 import {
   ensureLocalIdentity,
   type LocalIdentity,
@@ -46,11 +50,14 @@ jest.mock('expo-localization', () => ({
 /** What cannot be read. */
 let broken: RegExp | undefined;
 let reads: string[];
+/** While it is there, the reads that wait for their answer: `answerAll` gives them one at a time. */
+let waiting: (() => void)[] | undefined;
 
 beforeEach(async () => {
   mockRegion = 'US';
   broken = undefined;
   reads = [];
+  waiting = undefined;
   const database = openNodeDatabase(':memory:');
   mockIdentity = await initializeDatabase(
     database,
@@ -68,6 +75,7 @@ beforeEach(async () => {
       reads.push(sql);
       if (broken?.test(sql))
         throw new Error('database disk image is malformed');
+      if (waiting) await new Promise<void>((answer) => waiting!.push(answer));
       return database.all(sql, parameters);
     },
   };
@@ -170,4 +178,59 @@ test('the payments are read with the currency of the region that the phone chang
   mockRegion = 'AU';
   await rerender(<Shown />);
   await expectShown('Bean Bar');
+});
+
+// Inside one `act`, what several answers draw is one drawing.
+async function answerAll() {
+  while (waiting!.length > 0) await act(async () => waiting!.shift()!());
+}
+
+let drawings: number;
+/** Counted here and not in the list: React can call that one again and then draw nothing. */
+function Drawn({ text }: { text: string }) {
+  drawings += 1;
+  return <Text>{text}</Text>;
+}
+
+/** As the expense list does it: the cards first, then the payments. */
+function List() {
+  const { data } = useListCards({ filter: NO_FILTER }, 'newest', '', 100);
+  const pending = usePendingPayments(data !== undefined);
+  const titles = [...pending, ...(data?.cards ?? [])].map(({ title }) => title);
+  return <Drawn text={titles.join(', ') || 'None'} />;
+}
+
+test.each([
+  ['no payment', undefined, 'Coffee'],
+  ['a payment that stays', 'Bean Bar', 'Bean Bar, Coffee'],
+])(
+  'with %s, a change of the ledger draws the list once',
+  async (_, shop, text) => {
+    if (shop) await record(shop, '$4.50');
+    await enter('Coffee', 1000);
+    waiting = [];
+    drawings = 0;
+    await render(<List />);
+    await answerAll();
+    await expectShown(text);
+    // Without anything, with the cards, and with the payments when there are any.
+    expect(drawings).toBe(shop ? 3 : 2);
+
+    drawings = 0;
+    await act(async () => notifyExpensesChanged(mockDatabase));
+    await answerAll();
+    expect(drawings).toBe(1);
+  },
+);
+
+test('a list that never shows payments does not hear of new ones', async () => {
+  waiting = [];
+  function Group() {
+    usePendingPayments(false);
+    return <Drawn text="None" />;
+  }
+  await render(<Group />);
+  drawings = 0;
+  await act(async () => notifyPaymentsRecorded(mockDatabase));
+  expect(drawings).toBe(0);
 });

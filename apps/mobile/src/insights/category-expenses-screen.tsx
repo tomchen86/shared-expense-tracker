@@ -178,7 +178,7 @@ export function ContributingExpense({
       : '';
   return (
     <>
-      <DateHeading expense={expense} previous={previous} />
+      <DateHeading item={expense} previous={previous} />
       <ExpenseCard
         expense={expense}
         amountMinor={
