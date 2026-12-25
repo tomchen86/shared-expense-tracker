@@ -1,7 +1,7 @@
 # ADR-0098: The switch for recording payments lies in the action's own module
 
 - Date: 2026-12-25
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0100
 
 ## Context
 

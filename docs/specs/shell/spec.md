@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that a shortcut hands it (ledger's LEDGER-685.1), on or off; it belongs to this phone, as the shortcut does, and is not in the local data (ADR-0098). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
@@ -2054,3 +2054,156 @@ IF the phone cannot open what a step opens (SHELL-125.1), as with a link that st
 
 - **WHEN** the Shortcuts app is not on the phone, and the three steps are tapped one after the other
 - **THEN** the first opens the shortcut's iCloud link in the browser, and no alert shows; after the second and after the third "Unable to Open Shortcuts" shows once with "The Shortcuts app may not be on this phone. You can get it from the App Store."
+
+### Requirement: SHELL-130.1 What the recording screen shows below the switch on Android
+
+WHILE the recording screen is open on Android, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch and the access to notifications (ledger's LEDGER-750.1) as they are then, from top to bottom:
+
+- Turned off after it was on: "Payments that were recorded before are hidden, not deleted." ("之前記下的付款只是隱藏，沒有刪除。").
+- While the switch is on, or the access is given: the row "Notification Access" ("通知存取權"), with "Allowed" ("已允許") or "Not Allowed" ("未允許") on its right, as the access is. It is a button with the accessibility label "Notification Access, <value>" ("通知存取權，<value>"). With the switch off it is there so that the user can take the access away.
+- While the switch is on without the access: below that row, "Nothing is recorded until you allow it." ("允許後才會開始記錄。").
+- While the switch is on: the apps on this phone whose payments are recorded (SHELL-135.1).
+
+There is nothing else below the switch: neither a step nor a word about a shortcut. Its counterpart on an iPhone: SHELL-122.2.
+
+#### Scenario: never turned on
+
+- **WHEN** the recording screen is opened on an Android phone where the switch was never turned on and the access is not given
+- **THEN** below "The notification itself is not shared with anyone." is nothing
+
+#### Scenario: on
+
+- **WHEN** the switch is on and the access is given, and the screen is opened; and on another phone, the switch is on and the access is not given
+- **THEN** right below the text is "Notification Access" with "Allowed" on its right; and with "Not Allowed", and below it "Nothing is recorded until you allow it."
+
+#### Scenario: turned off again
+
+- **WHEN** the switch is then turned off on both phones, and the app is relaunched
+- **THEN** below the text is "Payments that were recorded before are hidden, not deleted.", and on the first phone also "Notification Access" with "Allowed" on its right; nothing else, before the relaunch and after it
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the interface is in Traditional Chinese, and the switch is on without the access
+- **THEN** right below the text are "通知存取權" with "未允許" on its right, and "允許後才會開始記錄。"
+
+### Requirement: SHELL-131.1 Asks the user before notifications are read
+
+WHEN the user of an Android phone turns the recording switch on for the first time or without the access to notifications (ledger's LEDGER-750.1), or taps "Notification Access, Not Allowed", the mobile app SHALL first show an alert with the title "Read Payment Notifications?" ("讀取付款通知？"), the message "This app reads the notifications of supported bank and wallet apps only, to add your payments to your expenses, even while it is closed. The notifications themselves are not shared with anyone. Android's description of this access covers more than this app uses." ("這個 App 只讀取支援的銀行和錢包 App 的通知，把付款加入你的支出，關閉時也會讀取。通知本身不會分享給任何人。Android 對這項權限的說明，比這個 App 會用到的多。") and the buttons "Cancel" ("取消") and "Agree" ("同意"). Until the user has tapped "Agree", the switch is as it was, nothing is saved and nothing opens. Turning the switch on again with the access given asks nothing.
+
+#### Scenario: turning it on
+
+- **WHEN** the switch was never turned on, the access is not given, and the switch is turned on
+- **THEN** "Read Payment Notifications?" shows once with its message, "Cancel" and "Agree"; the switch is off, the listener would find it off, and no page of Android's settings was opened
+
+#### Scenario: from the row
+
+- **WHEN** the switch is on without the access, and "Notification Access, Not Allowed" is tapped
+- **THEN** the same alert shows, and no page of Android's settings was opened
+
+#### Scenario: on again
+
+- **WHEN** the switch was on and is off, the access is given, and the switch is turned on
+- **THEN** it is on, no alert shows, and no page of Android's settings opens
+
+#### Scenario: allowed in Android's settings beforehand
+
+- **WHEN** the user gave the access in Android's settings without having turned the switch on, and turns it on
+- **THEN** the alert shows, and the switch is off until "Agree" is tapped
+
+### Requirement: SHELL-132.1 After the user has agreed
+
+WHEN the user taps "Agree" in SHELL-131.1's alert, the mobile app SHALL save the recording switch as on, unless it is on already, and then, when the access is not given, open the page of Android's settings that gives it (SHELL-134.1) right away. IF the switch cannot be saved, THEN SHELL-33.1's alert shows, as SHELL-124.1 says, and no page opens.
+
+#### Scenario: agreeing
+
+- **WHEN** the switch was never turned on, the access is not given, the switch is turned on, and "Agree" is tapped
+- **THEN** the switch is on, the page of Android's settings was opened once, and after the app is relaunched, the row on Settings has "Not Allowed" on its right
+
+#### Scenario: the access was there
+
+- **WHEN** the same with the access given
+- **THEN** the switch is on, and no page of Android's settings was opened
+
+#### Scenario: it cannot be saved
+
+- **WHEN** the same without the access, while the phone cannot save the switch
+- **THEN** "Unable to Save Settings" shows with "Your settings could not be saved. Please try again.", the switch is off, and no page of Android's settings was opened
+
+### Requirement: SHELL-133.1 When the user does not agree
+
+IF SHELL-131.1's alert is closed with "Cancel", with Android's back button or with a tap beside it, THEN the mobile app SHALL leave everything as it was, save nothing and open nothing.
+
+#### Scenario: turned on, and then not
+
+- **WHEN** the switch was never turned on, the switch is turned on, and the alert is closed with "Cancel"; and the same with the back button
+- **THEN** the switch is off, nothing is below SHELL-121.2's text, and after the app is relaunched, the row on Settings has "Off"; no page of Android's settings was opened
+
+### Requirement: SHELL-134.1 (manual) The page on which Android gives the access
+
+WHEN SHELL-132.1 or SHELL-137.1 opens the page of Android's settings, the mobile app SHALL open the page for this app alone, which Android has from version 11 on, and where a phone has none, the list of all apps that can be given the access to notifications.
+
+#### Scenario: Android 11 and later
+
+- **WHEN** "Agree" is tapped on a phone with Android 17 in English, and on one in Traditional Chinese
+- **THEN** the page has this app's name and one switch for the access, "Allow notification access" and "授予通知存取權"; after it is turned on and the user goes back, the recording screen has "Notification Access" with "Allowed"
+
+#### Scenario: Android 10
+
+- **WHEN** "Agree" is tapped on a phone with Android 10
+- **THEN** the list of the apps that can be given the access opens, with this app in it
+
+### Requirement: SHELL-135.1 The apps on this phone whose payments are recorded
+
+WHILE the recording switch is on, the mobile app SHALL show at the bottom of the recording screen on Android the section "RECORDS PAYMENTS FROM" ("會記錄這些 App 的付款"), with one row for each app on the phone that is on the list (ledger's LEDGER-751.1): its name as the phone shows it, sorted by name in the interface's language, a name that several of them have only once. Below it stands "If your bank's app is not here, its payments are not recorded." ("如果這裡沒有你的銀行 App，它的付款不會記錄。"). When no app on the phone is on the list, only "No supported bank or wallet app is on this phone, so nothing is recorded." ("這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。") stands there. The names are those of the apps that are on the phone when the screen opens or the user comes back to the app (SHELL-136.1).
+
+#### Scenario: three apps
+
+- **WHEN** the switch is on, and of the apps on the list the phone has "Wallet", "Example Bank" and two that are both called "Example Pay"
+- **THEN** below "RECORDS PAYMENTS FROM" are "Example Bank", "Example Pay" and "Wallet", in this order, and then "If your bank's app is not here, its payments are not recorded."
+
+#### Scenario: none
+
+- **WHEN** the switch is on, and no app on the phone is on the list
+- **THEN** "No supported bank or wallet app is on this phone, so nothing is recorded." is there, without "RECORDS PAYMENTS FROM"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the interface is in Traditional Chinese, the switch is on, and the phone has "範例銀行"; and on another phone, none
+- **THEN** below "會記錄這些 App 的付款" are "範例銀行" and "如果這裡沒有你的銀行 App，它的付款不會記錄。"; and only "這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。"
+
+### Requirement: SHELL-136.1 Looks at the access again when the user comes back
+
+WHEN the app is opened, comes to the foreground or shows the recording screen, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1), and show it as it is then, in the row on Settings (SHELL-120.2) and on the recording screen (SHELL-130.1), without an alert.
+
+#### Scenario: allowed
+
+- **WHEN** "Agree" was tapped, the user allows the access in Android's settings, and comes back to the app
+- **THEN** the recording screen has "Notification Access" with "Allowed", without "Nothing is recorded until you allow it.", no alert shows, and the row on Settings has "On"
+
+#### Scenario: come back without it
+
+- **WHEN** "Agree" was tapped, and the user comes back to the app without having allowed the access
+- **THEN** the switch is on, and "Notification Access" has "Not Allowed", with "Nothing is recorded until you allow it." below it; no alert shows
+
+#### Scenario: taken away later
+
+- **WHEN** the switch is on and the access is given, the recording screen is open, the user leaves the app, takes the access away in Android's settings, and comes back
+- **THEN** the screen has "Notification Access" with "Not Allowed" and "Nothing is recorded until you allow it.", and the row on Settings has "Not Allowed" on its right
+
+### Requirement: SHELL-137.1 Going to Android's settings while the access is given
+
+WHEN the user taps "Notification Access, Allowed", the mobile app SHALL open the page of Android's settings on which the access can be taken away (SHELL-134.1), without an alert, whether the recording switch is on or off.
+
+#### Scenario: with the switch off
+
+- **WHEN** the switch is off after it was on, the access is given, and "Notification Access, Allowed" is tapped
+- **THEN** the page of Android's settings was opened once, no alert shows, and the switch is still off
+
+### Requirement: SHELL-138.1 Shows an alert when Android's settings cannot be opened
+
+IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHALL show an alert with the title "Unable to Open Settings" ("無法打開設定") and the message "In your phone's Settings, search for “notification access” and allow it for this app." ("請在手機的「設定」中搜尋「通知存取權」，允許這個 App。"). The recording switch stays as it is.
+
+#### Scenario: a phone without the page
+
+- **WHEN** the switch was never turned on, it is turned on, and "Agree" is tapped on a phone that can open neither page, in English and in Traditional Chinese
+- **THEN** "Unable to Open Settings" shows once with its message, and "無法打開設定" with its own; the switch is on, and "Notification Access" has "Not Allowed"

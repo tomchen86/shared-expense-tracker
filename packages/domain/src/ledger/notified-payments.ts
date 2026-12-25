@@ -17,6 +17,8 @@ export interface PaymentNotification {
   title: string | null;
   subtitle: string | null;
   body: string | null;
+  /** The longer text that Android shows once a notification is expanded. Null on iOS. */
+  longText: string | null;
 }
 
 /** A payment that one notification tells of, or several of different apps (LEDGER-714.1). */

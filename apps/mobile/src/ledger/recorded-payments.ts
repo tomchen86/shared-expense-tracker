@@ -11,7 +11,7 @@ export interface RecordedPayment {
   regionCurrency: string | null;
   /** The system of the phone it came in on. After a move the new phone has the old one's too. */
   system: 'ios' | 'android';
-  /** The app that showed the notification: its name on iOS, its package on Android. */
+  /** The app that showed the notification, by its name on that phone, never its package. */
   app: string | null;
   title: string | null;
   subtitle: string | null;

@@ -1,0 +1,144 @@
+import { Alert } from 'react-native';
+import { waitFor } from '@testing-library/react-native';
+import {
+  alertsShown,
+  newPhone,
+  removePhones,
+  resetPhones,
+  startOn,
+  writeTaylorsData,
+  type Phone,
+} from './backup-app';
+import { resetPhone } from './ledger-expense-app';
+import {
+  bodiesIn,
+  listenerRecords,
+  recordingSwitchIs,
+  resetNotifications,
+  stillWaiting,
+  writeRecord,
+} from './payment-notifications-app';
+import {
+  fakePhoneAppearance,
+  fakeReduceTransparency,
+} from './shell-appearance-app';
+
+// Runs on Android only (apps/mobile/jest.config.cjs). Each test starts the whole app on a phone of
+// its own (backup-app), on which the listener of LEDGER-750.1 has written files
+// (payment-notifications-app), and reads what the phone database then holds. Both systems share
+// what becomes of a file: ledger-payment-notifications.test.tsx checks it on iOS, and this file what
+// is Android's own. Every notification, card and shop here is made up.
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: () =>
+    jest
+      .requireActual<typeof import('./payment-notifications-app')>(
+        './payment-notifications-app',
+      )
+      .openDatabaseWith(
+        jest.requireActual<typeof import('./backup-app')>('./backup-app')
+          .openPhoneDatabase,
+      ),
+}));
+
+jest.mock(
+  '../../src/storage/expo-files',
+  () =>
+    jest.requireActual<typeof import('./backup-app')>('./backup-app')
+      .phoneFiles,
+);
+
+jest.mock(
+  '../../src/ledger/recorded-notifications',
+  () =>
+    jest.requireActual<typeof import('./payment-notifications-app')>(
+      './payment-notifications-app',
+    ).notificationFiles,
+);
+
+// Not virtual, as in the expense form tests.
+jest.mock('expo-localization', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    ...jest.requireActual<object>('expo-localization'),
+    getLocales: () => phone().phoneLocales(),
+    getCalendars: () => phone().phoneCalendars(),
+    useLocales: () => phone().phoneLocales(),
+    useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+// As in backup-store-android.test.tsx: Android draws its icons from a font.
+jest.mock('expo-symbols', () => ({
+  ...jest.requireActual('expo-symbols'),
+  unstable_getMaterialSymbolSourceAsync: async (symbol: string) => ({
+    uri: `material-symbol:${symbol}`,
+  }),
+}));
+
+const ARRIVED = Date.parse('2026-11-18T06:32:00.250Z');
+
+let phone: Phone;
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  resetPhones();
+  resetPhone();
+  resetNotifications();
+  recordingSwitchIs('on');
+  fakePhoneAppearance('light');
+  fakeReduceTransparency(false);
+  phone = newPhone();
+  await writeTaylorsData(phone);
+});
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await removePhones();
+});
+
+/** The user opens the app, which is closed, on Expenses. */
+const opens = () => startOn(phone, { url: '/', now: '2026-11-18T08:00:00Z' });
+
+/** Waits until the phone database has recorded payments with these bodies, the oldest first. */
+const expectBodies = (bodies: (string | null)[]) =>
+  waitFor(() => expect(bodiesIn(phone.database)).toEqual(bodies));
+
+const expectNothingWaits = () =>
+  waitFor(() => expect(stillWaiting()).toEqual({}));
+
+describe('LEDGER-760.1', () => {
+  test('[LEDGER-760.1] keeps nothing of a refund, money that came in or a transfer, and shows no alert', async () => {
+    writeRecord({ body: 'Refund of $12.00 from Bean Bar' }, { at: ARRIVED });
+    writeRecord(
+      { title: '存款通知', body: '薪資入帳 新臺幣50,000元' },
+      { at: ARRIVED + 1 },
+    );
+    // Only the longer text says it.
+    writeRecord(
+      { body: '$20.00', longText: 'You received $20.00 from Sam' },
+      { at: ARRIVED + 2 },
+    );
+    writeRecord({ body: 'You spent $4.50 at Bean Bar' }, { at: ARRIVED + 3 });
+
+    await opens();
+
+    await expectBodies(['You spent $4.50 at Bean Bar']);
+    await expectNothingWaits();
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test('[LEDGER-760.1] keeps nothing of one that comes while the app is in the foreground', async () => {
+    await opens();
+
+    await listenerRecords({ body: 'Refund of $12.00 from Bean Bar' });
+    await listenerRecords({ body: 'Refund at Bean Bar: you paid $4.50' });
+
+    await expectBodies(['Refund at Bean Bar: you paid $4.50']);
+    await expectNothingWaits();
+  });
+});

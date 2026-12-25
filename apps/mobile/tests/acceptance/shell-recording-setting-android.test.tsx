@@ -1,0 +1,481 @@
+import { Alert } from 'react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import {
+  alertsShown,
+  close,
+  lastAlertButtons,
+  newPhone,
+  pressAlertButton,
+  removePhones,
+  resetPhones,
+  startOn,
+  type Phone,
+} from './backup-app';
+import { resetPhone, setAppLanguage } from './ledger-expense-app';
+import { shortcutOn } from './ledger-list-period-app';
+import {
+  accessCanBeOpened,
+  accessIs,
+  accessOpened,
+  listedAppsAre,
+  recordingSwitch,
+  recordingSwitchIs,
+  resetNotifications,
+  switchCanBeSaved,
+} from './payment-notifications-app';
+import {
+  HIDDEN,
+  TITLE,
+  hasText,
+  leaveRecording,
+  openRecording,
+  plain,
+  recordingRow,
+  said,
+  steps,
+  tapStep,
+  turnRecording,
+} from './recording-setting-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
+import {
+  fakePhoneAppearance,
+  fakeReduceTransparency,
+  settle,
+} from './shell-appearance-app';
+
+// Runs on Android only (apps/mobile/jest.config.cjs). The setting for recording payments on an
+// Android phone, with the phone's switch, the access to notifications and the listed apps as
+// stand-ins (payment-notifications-app), in a build that names no shortcuts, which Android does not
+// need. The iPhone's setting: shell-recording-setting.test.tsx. The page of Android's settings that
+// opens is checked by hand (SHELL-134.1). Every bank here is made up.
+
+jest.mock('../../src/ledger/recording-shortcuts', () => ({
+  RECORDING_SHORTCUTS: null,
+}));
+
+jest.mock(
+  '../../src/ledger/recorded-notifications',
+  () =>
+    jest.requireActual<typeof import('./payment-notifications-app')>(
+      './payment-notifications-app',
+    ).notificationFiles,
+);
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: () =>
+    jest
+      .requireActual<typeof import('./backup-app')>('./backup-app')
+      .openPhoneDatabase(),
+}));
+
+jest.mock(
+  '../../src/storage/expo-files',
+  () =>
+    jest.requireActual<typeof import('./backup-app')>('./backup-app')
+      .phoneFiles,
+);
+
+// Not virtual, as in the expense form tests.
+jest.mock('expo-localization', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    ...jest.requireActual<object>('expo-localization'),
+    getLocales: () => phone().phoneLocales(),
+    getCalendars: () => phone().phoneCalendars(),
+    useLocales: () => phone().phoneLocales(),
+    useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+// As in backup-store-android.test.tsx: Android draws its icons from a font.
+jest.mock('expo-symbols', () => ({
+  ...jest.requireActual('expo-symbols'),
+  unstable_getMaterialSymbolSourceAsync: async (symbol: string) => ({
+    uri: `material-symbol:${symbol}`,
+  }),
+}));
+
+const NOTE =
+  'Adds a payment to your expenses as pending when its notification arrives, such as one from Google Wallet. The notification itself is not shared with anyone.';
+const ACCESS = 'Notification Access';
+const ALLOWED = `${ACCESS}, Allowed`;
+const NOT_ALLOWED = `${ACCESS}, Not Allowed`;
+const NOTHING_YET = 'Nothing is recorded until you allow it.';
+const FROM = 'RECORDS PAYMENTS FROM';
+const NOT_HERE =
+  "If your bank's app is not here, its payments are not recorded.";
+const NO_APP =
+  'No supported bank or wallet app is on this phone, so nothing is recorded.';
+const ASKS = [
+  'Read Payment Notifications?',
+  "This app reads the notifications of supported bank and wallet apps only, to add your payments to your expenses, even while it is closed. The notifications themselves are not shared with anyone. Android's description of this access covers more than this app uses.",
+];
+const CANNOT_SAVE = [
+  'Unable to Save Settings',
+  'Your settings could not be saved. Please try again.',
+];
+const CANNOT_OPEN = [
+  'Unable to Open Settings',
+  "In your phone's Settings, search for “notification access” and allow it for this app.",
+];
+
+const CHINESE = '自動記帳';
+const CHINESE_NOTE =
+  '收到付款通知時，例如「Google 錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。';
+
+let phone: Phone;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  resetPhones();
+  resetPhone();
+  resetNotifications();
+  fakePhoneAppearance('light');
+  fakeReduceTransparency(false);
+  phone = newPhone();
+});
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await removePhones();
+});
+
+/** Starts the app on a phone like this and opens the recording screen from Settings. */
+async function startOnPage(
+  recording: 'untouched' | 'on' | 'off',
+  access: boolean,
+) {
+  recordingSwitchIs(recording);
+  accessIs(access);
+  const app = await startOn(phone);
+  await openRecording(
+    recording !== 'on' ? 'Off' : access ? 'On' : 'Not Allowed',
+  );
+  return app;
+}
+
+/** Turns the switch, as the system reports it, whatever comes of it. */
+async function tryToTurn(on: boolean, title = TITLE) {
+  await fireEvent(screen.getByRole('switch', { name: title }), 'change', {
+    nativeEvent: { value: on },
+  });
+  await settle();
+}
+
+const expectSaid = (texts: string[], title?: string) =>
+  waitFor(() => expect(said(title)).toBe(plain(texts)));
+
+/** The user goes to Android's settings, does something there, and comes back to the app. */
+async function awayAndBack(there: () => void) {
+  await goesToBackground();
+  there();
+  await comesToForeground();
+}
+
+/** Closes the last alert with Android's back button, which it has to allow. */
+async function goBackFromAlert() {
+  const options = jest.mocked(Alert.alert).mock.calls.at(-1)?.[3];
+  expect(options?.cancelable).toBe(true);
+  await act(async () => options?.onDismiss?.());
+  await settle();
+}
+
+describe('SHELL-130.1', () => {
+  test('[SHELL-130.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
+    await startOnPage('untouched', false);
+
+    expect(shortcutOn(TITLE)).toBe(false);
+    await expectSaid([TITLE, NOTE]);
+    expect(hasText(NOTE)).toBe(true);
+    expect(steps()).toEqual([]);
+  });
+
+  test('[SHELL-130.1] shows how the access is while the switch is on, and that nothing is recorded without it', async () => {
+    const app = await startOnPage('on', true);
+    await expectSaid([TITLE, NOTE, ACCESS, 'Allowed', NO_APP]);
+    expect(steps()).toEqual([ALLOWED]);
+    await close(app);
+
+    await startOnPage('on', false);
+    await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
+    expect(steps()).toEqual([NOT_ALLOWED]);
+  });
+
+  test('[SHELL-130.1] says that the payments are hidden once it was turned off, and keeps the way to take the access away', async () => {
+    listedAppsAre('Example Bank');
+    let app = await startOnPage('on', true);
+    await turnRecording(false);
+    const withAccess = [TITLE, NOTE, HIDDEN, ACCESS, 'Allowed'];
+    await expectSaid(withAccess);
+    expect(hasText(HIDDEN)).toBe(true);
+    await close(app);
+
+    app = await startOnPage('off', true);
+    await expectSaid(withAccess);
+    expect(steps()).toEqual([ALLOWED]);
+    await close(app);
+
+    await startOnPage('off', false);
+    await expectSaid([TITLE, NOTE, HIDDEN]);
+    expect(steps()).toEqual([]);
+  });
+
+  test('[SHELL-130.1] [SHELL-135.1] says all of it in Traditional Chinese', async () => {
+    setAppLanguage('zh-Hant');
+    recordingSwitchIs('on');
+    const app = await startOn(phone);
+    await openRecording('未允許', CHINESE, '，');
+    const above = [CHINESE, CHINESE_NOTE, '通知存取權'];
+    const none = '這部手機上沒有支援的銀行或錢包 App，所以不會記錄付款。';
+    await expectSaid(
+      [...above, '未允許', '允許後才會開始記錄。', none],
+      CHINESE,
+    );
+    expect(steps(CHINESE)).toEqual(['通知存取權，未允許']);
+    await close(app);
+
+    accessIs(true);
+    listedAppsAre('範例銀行');
+    await startOn(phone);
+    await openRecording('開啟', CHINESE, '，');
+    const listed = [
+      '會記錄這些 App 的付款',
+      '範例銀行',
+      '如果這裡沒有你的銀行 App，它的付款不會記錄。',
+    ];
+    await expectSaid([...above, '已允許', ...listed], CHINESE);
+  });
+});
+
+describe('SHELL-131.1 to SHELL-133.1', () => {
+  test('[SHELL-131.1] asks before the switch is on or anything opens, when it is turned on without the access', async () => {
+    await startOnPage('untouched', false);
+
+    await tryToTurn(true);
+
+    expect(alertsShown()).toEqual([ASKS]);
+    expect(lastAlertButtons().map(([text]) => text)).toEqual([
+      'Cancel',
+      'Agree',
+    ]);
+    expect(shortcutOn(TITLE)).toBe(false);
+    expect(recordingSwitch()).toBe('untouched');
+    expect(accessOpened()).toBe(0);
+  });
+
+  test('[SHELL-131.1] [SHELL-132.1] asks from the row too while the access is missing, and then opens the page', async () => {
+    await startOnPage('on', false);
+
+    await tapStep(NOT_ALLOWED);
+    expect(alertsShown()).toEqual([ASKS]);
+    expect(accessOpened()).toBe(0);
+
+    await pressAlertButton('Agree');
+    expect(accessOpened()).toBe(1);
+    expect(recordingSwitch()).toBe('on');
+    expect(alertsShown()).toHaveLength(1);
+  });
+
+  test('[SHELL-131.1] asks nothing and opens nothing when it is turned on again with the access there', async () => {
+    const app = await startOnPage('off', true);
+
+    await turnRecording(true);
+    expect(recordingSwitch()).toBe('on');
+    await close(app);
+
+    await startOn(phone);
+    await waitFor(() => expect(recordingRow('On')).toBeTruthy());
+    expect(alertsShown()).toEqual([]);
+    expect(accessOpened()).toBe(0);
+  });
+
+  test('[SHELL-132.1] turns the switch on and opens the page once the user agrees, and keeps it on', async () => {
+    const app = await startOnPage('untouched', false);
+    await tryToTurn(true);
+
+    await pressAlertButton('Agree');
+
+    await waitFor(() => expect(accessOpened()).toBe(1));
+    expect(recordingSwitch()).toBe('on');
+    await waitFor(() => expect(shortcutOn(TITLE)).toBe(true));
+    await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
+    await close(app);
+
+    await startOn(phone);
+    await waitFor(() => expect(recordingRow('Not Allowed')).toBeTruthy());
+    expect(alertsShown()).toEqual([ASKS]);
+  });
+
+  test('[SHELL-131.1] [SHELL-132.1] asks the first time also where the access was given beforehand, and then opens no page', async () => {
+    await startOnPage('untouched', true);
+
+    await tryToTurn(true);
+    expect(alertsShown()).toEqual([ASKS]);
+    expect(recordingSwitch()).toBe('untouched');
+
+    await pressAlertButton('Agree');
+    await waitFor(() => expect(shortcutOn(TITLE)).toBe(true));
+    expect(recordingSwitch()).toBe('on');
+    expect(accessOpened()).toBe(0);
+  });
+
+  test('[SHELL-132.1] opens no page when the switch could not be saved', async () => {
+    await startOnPage('untouched', false);
+    switchCanBeSaved(false);
+    await tryToTurn(true);
+
+    await pressAlertButton('Agree');
+
+    await waitFor(() => expect(alertsShown()).toEqual([ASKS, CANNOT_SAVE]));
+    expect(shortcutOn(TITLE)).toBe(false);
+    expect(accessOpened()).toBe(0);
+  });
+
+  test.each([
+    ['Cancel', () => pressAlertButton('Cancel')],
+    ['the back button', goBackFromAlert],
+  ])(
+    '[SHELL-133.1] leaves everything as it was after %s',
+    async (_, closeAlert) => {
+      const app = await startOnPage('untouched', false);
+      await tryToTurn(true);
+      expect(alertsShown()).toEqual([ASKS]);
+
+      await closeAlert();
+
+      expect(shortcutOn(TITLE)).toBe(false);
+      expect(recordingSwitch()).toBe('untouched');
+      expect(accessOpened()).toBe(0);
+      await expectSaid([TITLE, NOTE]);
+      await close(app);
+      await startOn(phone);
+      await waitFor(() => expect(recordingRow('Off')).toBeTruthy());
+      expect(alertsShown()).toHaveLength(1);
+    },
+  );
+});
+
+describe('SHELL-135.1 and SHELL-136.1', () => {
+  const ON = [TITLE, NOTE, ACCESS, 'Allowed'];
+
+  test('[SHELL-135.1] names the listed apps on the phone by their names, each once, and says what a missing one means', async () => {
+    listedAppsAre('Wallet', 'Example Pay', 'Example Bank', 'Example Pay');
+    await startOnPage('on', true);
+
+    await expectSaid([
+      ...ON,
+      FROM,
+      'Example Bank',
+      'Example Pay',
+      'Wallet',
+      NOT_HERE,
+    ]);
+    expect(hasText(NOT_HERE)).toBe(true);
+  });
+
+  test('[SHELL-135.1] looks again which there are when the user comes back', async () => {
+    await startOnPage('on', true);
+    await expectSaid([...ON, NO_APP]);
+
+    await awayAndBack(() => listedAppsAre('Example Bank'));
+
+    await expectSaid([...ON, FROM, 'Example Bank', NOT_HERE]);
+  });
+
+  test('[SHELL-136.1] shows that the access was given when the user comes back from Android’s settings, and says nothing', async () => {
+    await startOnPage('untouched', false);
+    await tryToTurn(true);
+    await pressAlertButton('Agree');
+    await waitFor(() => expect(accessOpened()).toBe(1));
+
+    // Back without it first, and then with it.
+    await awayAndBack(() => undefined);
+    await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
+    expect(shortcutOn(TITLE)).toBe(true);
+
+    await awayAndBack(() => accessIs(true));
+    await expectSaid([...ON, NO_APP]);
+    expect(alertsShown()).toEqual([ASKS]);
+    await leaveRecording();
+    expect(recordingRow('On')).toBeTruthy();
+  });
+
+  test('[SHELL-136.1] shows on Settings and on the page that the access was taken away', async () => {
+    await startOnPage('on', true);
+    await expectSaid([...ON, NO_APP]);
+
+    await awayAndBack(() => accessIs(false));
+
+    await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
+    await leaveRecording();
+    await waitFor(() => expect(recordingRow('Not Allowed')).toBeTruthy());
+
+    await awayAndBack(() => accessIs(true));
+    await waitFor(() => expect(recordingRow('On')).toBeTruthy());
+  });
+
+  test('[SHELL-136.1] asks again when the page is opened', async () => {
+    recordingSwitchIs('on');
+    await startOn(phone);
+    await waitFor(() => expect(recordingRow('Not Allowed')).toBeTruthy());
+    // As with the two apps side by side, where this one never goes to the background.
+    accessIs(true);
+
+    await openRecording('Not Allowed');
+
+    await expectSaid([...ON, NO_APP]);
+  });
+});
+
+describe('SHELL-137.1 and SHELL-138.1', () => {
+  test.each(['on', 'off'] as const)(
+    '[SHELL-137.1] opens the page from the row without a question while the access is there and the switch %s',
+    async (recording) => {
+      await startOnPage(recording, true);
+
+      await tapStep(ALLOWED);
+
+      await waitFor(() => expect(accessOpened()).toBe(1));
+      expect(alertsShown()).toEqual([]);
+      expect(recordingSwitch()).toBe(recording);
+    },
+  );
+
+  test('[SHELL-138.1] says where to find it on a phone that cannot open the page', async () => {
+    accessCanBeOpened(false);
+    await startOnPage('untouched', false);
+    await tryToTurn(true);
+    await pressAlertButton('Agree');
+
+    await waitFor(() => expect(alertsShown()).toEqual([ASKS, CANNOT_OPEN]));
+    expect(shortcutOn(TITLE)).toBe(true);
+    await expectSaid([TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET, NO_APP]);
+  });
+
+  test('[SHELL-131.1] [SHELL-138.1] asks and says so in Traditional Chinese', async () => {
+    accessCanBeOpened(false);
+    setAppLanguage('zh-Hant');
+    await startOn(phone);
+    await openRecording('關閉', CHINESE, '，');
+    await tryToTurn(true, CHINESE);
+
+    expect(alertsShown()).toEqual([
+      [
+        '讀取付款通知？',
+        '這個 App 只讀取支援的銀行和錢包 App 的通知，把付款加入你的支出，關閉時也會讀取。通知本身不會分享給任何人。Android 對這項權限的說明，比這個 App 會用到的多。',
+      ],
+    ]);
+    expect(lastAlertButtons().map(([text]) => text)).toEqual(['取消', '同意']);
+
+    await pressAlertButton('同意');
+    await waitFor(() => expect(alertsShown()).toHaveLength(2));
+    expect(alertsShown()[1]).toEqual([
+      '無法打開設定',
+      '請在手機的「設定」中搜尋「通知存取權」，允許這個 App。',
+    ]);
+  });
+});

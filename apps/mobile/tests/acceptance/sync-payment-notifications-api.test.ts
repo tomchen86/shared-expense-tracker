@@ -37,13 +37,7 @@ beforeEach(startSnapshotWorld);
 afterEach(endSnapshotWorld);
 
 /** The words of `A_PAYMENT` that nothing else on the phones has. */
-const WORDS = [
-  'com.example.bank',
-  'Everyday Card',
-  'Bean Bar',
-  'You paid',
-  '4.50',
-];
+const WORDS = ['Example Bank', 'Everyday Card', 'Bean Bar', 'You paid', '4.50'];
 
 test('[SYNC-576.1] puts nothing of a recorded payment in a snapshot', async () => {
   const { a, b, key } = await twoPhones();

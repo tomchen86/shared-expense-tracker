@@ -332,6 +332,14 @@ describe('LEDGER-691.1', () => {
       expect(paymentsIn(phone.database)).toMatchObject(texts),
     );
   });
+
+  test('[LEDGER-760.1] keeps a refund on iOS, as every other amount', async () => {
+    writeRecord({ body: 'Refund of $12.00 from Bean Bar' }, { at: ARRIVED });
+
+    await opens();
+
+    await expectBodies(['Refund of $12.00 from Bean Bar']);
+  });
 });
 
 describe('LEDGER-696.2', () => {

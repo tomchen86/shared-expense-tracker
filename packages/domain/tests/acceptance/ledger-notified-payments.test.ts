@@ -63,6 +63,7 @@ const notification = (
   title: null,
   subtitle: null,
   body: null,
+  longText: null,
   ...texts,
 });
 
