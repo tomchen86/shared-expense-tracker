@@ -228,6 +228,8 @@ describe('what a number comes to', () => {
       'Kártya 1234 125 500 Ft': ['125500.00 HUF'],
       '2026.12.21 14:30 125 500 Ft': ['125500.00 HUF'],
       'Kort 1234 100 500,50 kr': ['100500.50 SEK'],
+      'Card 1234\n1 500 kr': ['1500.00 SEK'],
+      'Card 123\n500 kr': ['500.00 SEK'],
     });
   });
 
@@ -268,18 +270,27 @@ describe('an amount that no expense can hold', () => {
     expectAmounts({
       '€ 12.12.2026': [NO_EXPENSE],
       '$1,23,4': [NO_EXPENSE],
+      "$1,234'567": [NO_EXPENSE],
       '12/21 000 kr': [NO_EXPENSE],
       '$12.12.2026, €4.50': [NO_EXPENSE, '4.50 EUR'],
     });
   });
 
-  test('[LEDGER-707.1] is one that is counted in ten thousands or more', () => {
+  test('[LEDGER-707.1] is one that is counted in hundreds or more', () => {
     expectAmounts({
       '1万2,000円': [NO_EXPENSE],
       '1만 2,500원': [NO_EXPENSE],
       '¥3万': [NO_EXPENSE],
       '3萬元': [NO_EXPENSE],
       'NT$1.5億': [NO_EXPENSE],
+      '3千元': [NO_EXPENSE],
+      '3仟元': [NO_EXPENSE],
+      '3千500元': [NO_EXPENSE],
+      '5百元': [NO_EXPENSE],
+      '5佰元': [NO_EXPENSE],
+      '3亿元': [NO_EXPENSE],
+      '1.5兆元': [NO_EXPENSE],
+      'NT$500 兆豐銀行': ['500.00 TWD'],
     });
   });
 
@@ -289,6 +300,17 @@ describe('an amount that no expense can hold', () => {
       '¤4.50': [NO_EXPENSE],
       '₿1.50': [NO_EXPENSE],
       '\u062F.\u062E 12': [NO_EXPENSE],
+    });
+  });
+
+  test('[LEDGER-707.1] is one in cents, whatever the mark on its other side', () => {
+    expectAmounts({
+      '99¢ USD': [NO_EXPENSE],
+      'USD 99¢': [NO_EXPENSE],
+      'USD 99\uFFE0': [NO_EXPENSE],
+      '¢99 USD': [NO_EXPENSE],
+      'GH¢12.00': ['12.00 GHS'],
+      'GH¢12.00 GHS': ['12.00 GHS'],
     });
   });
 });
@@ -577,6 +599,11 @@ describe('the shop behind “at”', () => {
       '$4.50 at 6pm': '$4.50 at 6pm',
       '$4.50 at 6 pm': '$4.50 at 6 pm',
       '$4.50 AT 6 PM': '$4.50 AT 6 PM',
+      '$4.50 at 6 a.m.': '$4.50 at 6 a.m.',
+      '$4.50 at 6:30 p.m. at Bean Bar': 'Bean Bar',
+      '$4.50 AT 6 P.M. AT BEAN BAR': 'BEAN BAR',
+      '$4.50 at 6 p.m. Find us at Bean Bar':
+        '$4.50 at 6 p.m. Find us at Bean Bar',
     });
   });
 

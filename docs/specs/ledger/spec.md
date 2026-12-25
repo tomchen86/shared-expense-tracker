@@ -14993,9 +14993,9 @@ A mark between two numbers belongs to the one it touches when a space parts it f
 The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 
 - A dot right behind a mark that can have one (`Rs.`, `R.`, `د.إ.`; LEDGER-690.1) is the mark's, not the number's.
-- Spaces belong to the number when they group its digits: before the first one stand one to three digits and nothing else, only digits stand between one and the next, and no digit stands before them all with one character between that is no space, as in a date or a time. When they do not, a number behind its mark ends at the first space. From one in front of its mark, what stands before the first space is left out, and the rest is looked at again: `14:30 500 kr` is 500, and `Card 1234 125 500 kr` is 125,500.
+- Spaces belong to the number when they group its digits: before the first one stand one to three digits and nothing else, only digits stand between one and the next, and no digit stands before them all with one character between that is neither a space nor a line break, as in a date or a time. When they do not, a number behind its mark ends at the first space. From one in front of its mark, what stands before the first space is left out, and the rest is looked at again: `14:30 500 kr` is 500, and `Card 1234 125 500 kr` is 125,500.
 - The last `.`, `,`, `٫`, `，` or `．` is the decimal mark, unless the same character also stands before it in the number. Nor is it one when it is the only separator, spaces included, exactly three digits follow it, a digit above zero stands before it and the currency does not have three decimals (LEDGER-1.1): `NT$1,200` is 1,200.
-- Every other separator groups the digits. Between the last of these and the decimal mark, or the end, there must be exactly three digits; if not, it cannot be told what the number comes to (LEDGER-707.1).
+- Every other separator groups the digits. None may stand behind the decimal mark, and between the last of them and that mark, or the end, there must be exactly three digits; if not, it cannot be told what the number comes to (LEDGER-707.1).
 - The result is rounded to the currency's decimals, half up.
 
 #### Scenario: the dot of a mark
@@ -15018,6 +15018,11 @@ The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 - **WHEN** the texts are `Kártya 1234 125 500 Ft`, `2026.12.21 14:30 125 500 Ft`, `Kort 1234 100 500,50 kr` and `SEK 1234 500`
 - **THEN** the numbers are 125,500, 125,500, 100,500.50 and 1,234
 
+#### Scenario: a number on the line before
+
+- **WHEN** the texts are `Card 1234`, a line break and then `1 500 kr`, and `Card 123`, a line break and then `500 kr`
+- **THEN** the numbers are 1,500 and 500
+
 #### Scenario: other digits
 
 - **WHEN** the texts are `١٢٫٥٠ د.إ.`, `₹१२.५०`, `৳১২.৫০` and `￥１，２００`
@@ -15030,7 +15035,7 @@ The domain package SHALL read the number of an amount (LEDGER-705.1) as follows:
 
 ### Requirement: LEDGER-707.1 An amount that no expense can hold
 
-IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as when `万`, `萬`, `만` or `億` stands beside it with at most one space between, or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
+IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as when `百`, `佰`, `千`, `仟`, `万`, `萬`, `만`, `億`, `亿` or `兆` (but not `兆豐`, a bank) stands beside it with at most one space between, or it comes to zero once rounded or to more than LEDGER-4.1's limit, or its mark names no currency (LEDGER-708.1), or it has `¢` or `￠` as a mark on either side, except in `GH¢`, THEN the domain package SHALL read it as an amount that no expense can hold: one of the text's amounts (LEDGER-705.1), but never that of a payment (LEDGER-711.1).
 
 #### Scenario: too large or too small
 
@@ -15039,13 +15044,18 @@ IF it cannot be told what the number of an amount comes to (LEDGER-706.1), as wh
 
 #### Scenario: a number that cannot be told
 
-- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4`, `12/21 000 kr`, `1万2,000円`, `1만 2,500원`, `¥3万`, `3萬元` and `NT$1.5億`
+- **WHEN** the texts are `€ 12.12.2026`, `$1,23,4`, `$1,234'567`, `12/21 000 kr`, `1万2,000円`, `1만 2,500원`, `¥3万`, `3萬元`, `NT$1.5億`, `3千元`, `5百元`, `3亿元` and `1.5兆元`
 - **THEN** each is an amount that no expense can hold
 
 #### Scenario: a mark of no currency
 
 - **WHEN** the texts are `50¢`, `¤4.50`, `₿1.50` and `د.خ 12`
 - **THEN** each is an amount that no expense can hold
+
+#### Scenario: cents
+
+- **WHEN** the texts are `99¢ USD`, `USD 99￠` and `GH¢12.00`
+- **THEN** the first two are amounts that no expense can hold, and the third is 12.00 GHS
 
 ### Requirement: LEDGER-708.1 The currency that a mark names
 
@@ -15157,10 +15167,10 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 
 WHEN the word "at" stands between spaces or line breaks behind an amount (LEDGER-705.1), in the same sentence and with no other amount between, the domain package SHALL take what follows it as the name of the shop. An "at" is passed over when one of these stands behind it:
 
-- a time: one or two digits with `:` or `.` and two digits, or with "am" or "pm", with or without a space between
+- a time: one or two digits with `:` or `.` and two digits, or with "am", "pm", "a.m." or "p.m.", with or without a space between
 - a date: a day of one or two digits, also with "st", "nd", "rd" or "th", and a month's name, in either order with a space between; or three numbers with `/`, `-` or `.` between them
 
-The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". A dot of an amount's mark does not end it, nor does one behind "St", "Dr", "Mr" or "Mrs" right after the "at". The shop's name ends before the first of these:
+The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". A dot of an amount's mark does not end it, nor does that of "a.m." or "p.m." right before an "at", nor one behind "St", "Dr", "Mr" or "Mrs" right after the "at". The shop's name ends before the first of these:
 
 - a line break, a `,` or a `;`, or the end of the sentence
 - one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", a digit or the name of a day or a month behind it
@@ -15174,8 +15184,8 @@ All these words count in capitals or not. The names of days and months are the E
 
 #### Scenario: a time or a date
 
-- **WHEN** the bodies are "$4.50 at 10:30 at Bean Bar", "$4.50 at 21 Dec at Bean Bar", "$4.50 at 6:32pm", "$4.50 at 6 PM", "$4.50 at December 21st" and "$4.50 at 21/12/2026"
-- **THEN** the title of the first two is "Bean Bar", and that of each other one the whole text (LEDGER-712.1)
+- **WHEN** the bodies are "$4.50 at 10:30 at Bean Bar", "$4.50 at 21 Dec at Bean Bar", "$4.50 at 6:30 p.m. at Bean Bar", "$4.50 at 6:32pm", "$4.50 at 6 PM", "$4.50 at 6 a.m.", "$4.50 at 6 p.m. Find us at Bean Bar", "$4.50 at December 21st" and "$4.50 at 21/12/2026"
+- **THEN** the title of the first three is "Bean Bar", and that of each other one the whole text (LEDGER-712.1)
 
 #### Scenario: a shop that starts like a date
 
