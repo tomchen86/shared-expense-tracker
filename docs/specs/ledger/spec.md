@@ -16084,7 +16084,7 @@ WHILE an expense that entered a payment (LEDGER-738.1) is stored and not in the 
 
 ### Requirement: LEDGER-740.1 When an entered payment shows again
 
-WHILE the expense that entered a payment is in the trash or has been permanently deleted, the mobile app SHALL treat the payment as if it had not been entered: its row shows, another expense can take it off (LEDGER-720.2), and a tap on the row opens New Expense from it. An expense has been permanently deleted when it was deleted on Trash (LEDGER-80.2, LEDGER-81.3), or by another phone's event (SYNC-30.1), or when its own event was not applied (SYNC-351.1). Once the expense is restored, LEDGER-739.1 holds for it again, also when another expense has entered the payment meanwhile: both have then, and neither takes off another payment.
+WHILE the expense that entered a payment is in the trash or has been permanently deleted, the mobile app SHALL treat the payment as if it had not been entered: its row shows, another expense can take it off (LEDGER-720.2), and a tap on the row opens New Expense from it. An expense has been permanently deleted when it was deleted on Trash (LEDGER-80.2, LEDGER-81.3), or by another phone, of which an event or a snapshot tells (SYNC-30.1, SYNC-164.2), or when its own event was not applied (SYNC-351.1). Once the expense is restored, LEDGER-739.1 holds for it again, also when another expense has entered the payment meanwhile: both have then, and neither takes off another payment.
 
 An expense that has left the phone with its group has not been permanently deleted: after "Delete Copy" (GROUPS-158.2) its payment stays off the list, unless the expense was in the trash. Once this phone has joined the group again (SHARING-219.2, SHARING-289.6), the payment is off the list only while the group has the expense, not in the trash.
 
@@ -16102,6 +16102,11 @@ An expense that has left the phone with its group has not been permanently delet
 
 - **WHEN** Brisbane is a shared ledger, and its "Fruit" has entered Green Grocer's payment; events of another phone are applied that move Fruit to the trash, restore it, and permanently delete it
 - **THEN** Green Grocer's row is there after the first, gone after the second, and there after the third
+
+#### Scenario: another phone's snapshot
+
+- **WHEN** Brisbane is a shared ledger, whose "Fruit" has entered Green Grocer's payment and whose "Coffee" has entered Bean Bar's; and a snapshot is imported (SYNC-164.2) that has Fruit, and in which Coffee's record is a tombstone
+- **THEN** there are Fruit's card and Bean Bar's row, and no row of Green Grocer
 
 #### Scenario: an event that is not applied
 

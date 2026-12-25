@@ -37,6 +37,7 @@ import {
   comesBack,
   memberApproves,
   memberRemovesThePhone,
+  memberUploadsSnapshot,
 } from './sharing-outcome-app';
 import { settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
@@ -200,6 +201,26 @@ async function joinsAgain(fruit: string, gone: readonly string[] = []) {
   });
   await tapTab('Expenses');
 }
+
+test('[LEDGER-740.1] [SYNC-164.2] shows the payment of an expense that a snapshot says is deleted for good, and not that of one it has', async () => {
+  await joinsBrisbane();
+  await twoPayments();
+  goOffline();
+  const fruit = await enterIn('Brisbane', 'Fruit', 'Green Grocer');
+  const coffee = await enterIn('Brisbane', 'Coffee', 'Bean Bar');
+  await expectListed([TODAY, 'Coffee', 'Fruit']);
+
+  // The group has had both since, and another phone deleted Coffee for good. The API has cleared
+  // the events of that, and holds a later snapshot.
+  memberUploadsSnapshot(5, {
+    expenses: [fruitOnTheGroup(fruit)],
+    tombstones: [`expense ${coffee}`],
+  });
+  goOnline();
+  await comesBack();
+
+  await expectListed([TODAY, pending('Bean Bar'), 'Fruit']);
+});
 
 test.each([
   ['its read-only copy is there', undefined],
