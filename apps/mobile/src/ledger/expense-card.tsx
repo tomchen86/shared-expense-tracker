@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { displayName } from '../categories/display';
 import type { Translate } from '../ui/i18n';
 import { formatCurrency } from '../ui/i18n/formats';
@@ -9,7 +10,7 @@ import {
   type ColorValue,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { CategoryEmoji } from '../ui/category-emoji';
+import { CategoryEmoji, categoryEmoji } from '../ui/category-emoji';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { materialSymbolFrame } from '../ui/material-symbol-frame';
@@ -65,6 +66,79 @@ const contentStyle =
     styles.content,
     pressed && { backgroundColor: pressedSurface },
   ];
+
+/** A card's upper line, of an expense, a repayment and a pending payment alike. */
+function TitleLine({
+  title,
+  unsent = false,
+  amount,
+  amountColor,
+}: {
+  title: string;
+  /** Whether it has the clock of what is not uploaded yet. */
+  unsent?: boolean;
+  amount?: string;
+  amountColor?: ColorValue;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View style={styles.main}>
+      <View style={styles.titleBox}>
+        <FadeText
+          containerStyle={styles.shrinks}
+          style={[styles.title, { color: colors.text }]}
+        >
+          {title}
+        </FadeText>
+        {unsent && (
+          <SymbolView
+            name={{ ios: 'clock', android: 'schedule' }}
+            size={16}
+            tintColor={colors.textMuted}
+            style={materialSymbolFrame}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          />
+        )}
+      </View>
+      {amount !== undefined && (
+        <Text style={[styles.amount, { color: amountColor ?? colors.text }]}>
+          {amount}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+/** A card's line with its category, and at its right `children`. */
+function CategoryLine({
+  name,
+  color,
+  children,
+}: {
+  name: string;
+  color: string;
+  children: ReactNode;
+}) {
+  const colors = useThemeColors();
+  return (
+    <View style={styles.category}>
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.dot, { backgroundColor: color }]}
+      />
+      <FadeText
+        containerStyle={styles.shrinks}
+        style={[styles.detail, { color: colors.textMuted }]}
+      >
+        {name}
+      </FadeText>
+      <View style={styles.gap} />
+      {children}
+    </View>
+  );
+}
 
 export function ExpenseCard({
   expense,
@@ -137,29 +211,11 @@ export function ExpenseCard({
       >
         <CategoryEmoji emoji={expense.categoryEmoji} />
         <View style={styles.lines}>
-          <View style={styles.main}>
-            <View style={styles.titleBox}>
-              <FadeText
-                containerStyle={styles.shrinks}
-                style={[styles.title, { color: colors.text }]}
-              >
-                {expense.title}
-              </FadeText>
-              {expense.unsent && (
-                <SymbolView
-                  name={{ ios: 'clock', android: 'schedule' }}
-                  size={16}
-                  tintColor={colors.textMuted}
-                  style={materialSymbolFrame}
-                  accessibilityElementsHidden
-                  importantForAccessibility="no-hide-descendants"
-                />
-              )}
-            </View>
-            <Text style={[styles.amount, { color: colors.text }]}>
-              {amount}
-            </Text>
-          </View>
+          <TitleLine
+            title={expense.title}
+            unsent={expense.unsent}
+            amount={amount}
+          />
           {excerpt && (
             <FadeText
               keepInSight={throughMatch}
@@ -169,19 +225,10 @@ export function ExpenseCard({
               {excerpt.after}
             </FadeText>
           )}
-          <View style={styles.category}>
-            <View
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-              style={[styles.dot, { backgroundColor: expense.category.color }]}
-            />
-            <FadeText
-              containerStyle={styles.shrinks}
-              style={[styles.detail, { color: colors.textMuted }]}
-            >
-              {expenseCategory(expense, t)}
-            </FadeText>
-            <View style={styles.gap} />
+          <CategoryLine
+            name={expenseCategory(expense, t)}
+            color={expense.category.color}
+          >
             {right && (
               <FadeText
                 containerStyle={styles.shrinks}
@@ -190,7 +237,7 @@ export function ExpenseCard({
                 {right}
               </FadeText>
             )}
-          </View>
+          </CategoryLine>
           {marks.map((mark) => (
             <View key={mark} style={styles.mark}>
               <ReviewIcon size={16} />
@@ -318,29 +365,11 @@ export function RepaymentCard({
             importantForAccessibility="no-hide-descendants"
           />
           <View style={styles.lines}>
-            <View style={styles.main}>
-              <View style={styles.titleBox}>
-                <FadeText
-                  containerStyle={styles.shrinks}
-                  style={[styles.title, { color: colors.text }]}
-                >
-                  {title}
-                </FadeText>
-                {repayment.unsent && (
-                  <SymbolView
-                    name={{ ios: 'clock', android: 'schedule' }}
-                    size={16}
-                    tintColor={colors.textMuted}
-                    style={materialSymbolFrame}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                  />
-                )}
-              </View>
-              <Text style={[styles.amount, { color: colors.text }]}>
-                {amount}
-              </Text>
-            </View>
+            <TitleLine
+              title={title}
+              unsent={repayment.unsent}
+              amount={amount}
+            />
             <Text style={[styles.repayment, { color: colors.textMuted }]}>
               {t('repayments.title')}
             </Text>
@@ -360,8 +389,8 @@ export function RepaymentCard({
 }
 
 /**
- * A pending payment's row on the expense list (LEDGER-722.1): a card like an expense's with no
- * emoji, for which nothing can be done yet, so it is text and no button (LEDGER-723.1).
+ * A pending payment's row on the expense list (LEDGER-722.1): a card like an expense's, for which
+ * nothing can be done yet, so it is text and no button (LEDGER-723.1).
  */
 export function PendingPaymentCard({ payment }: { payment: PendingPayment }) {
   const t = useMessages();
@@ -371,10 +400,7 @@ export function PendingPaymentCard({ payment }: { payment: PendingPayment }) {
   const amount =
     paid && formatCurrency(paid.amountMinor, paid.currency, locale);
   const title = payment.title ?? t('ledger.payment');
-  const from = [
-    displayName(payment.category, t),
-    ...(payment.source === null ? [] : [payment.source]),
-  ];
+  const category = displayName(payment.category, t);
   return (
     <View style={styles.card}>
       <GroupedSection>
@@ -384,45 +410,23 @@ export function PendingPaymentCard({ payment }: { payment: PendingPayment }) {
             title,
             ...(amount ? [amount] : []),
             t('ledger.pending'),
-            ...from,
+            category,
             formatExpenseDate(payment.date, locale),
           ].join(t('common.speechSeparator'))}
           style={styles.content}
         >
+          <CategoryEmoji emoji={categoryEmoji(payment.category)} />
           <View style={styles.lines}>
-            <View style={styles.main}>
-              <View style={styles.titleBox}>
-                <FadeText
-                  containerStyle={styles.shrinks}
-                  style={[styles.title, { color: colors.text }]}
-                >
-                  {title}
-                </FadeText>
-              </View>
-              {amount && (
-                <Text style={[styles.amount, { color: colors.textMuted }]}>
-                  {amount}
-                </Text>
-              )}
-            </View>
-            <View style={styles.category}>
-              <View
-                style={[
-                  styles.dot,
-                  { backgroundColor: payment.category.color },
-                ]}
-              />
-              <FadeText
-                containerStyle={styles.shrinks}
-                style={[styles.detail, { color: colors.textMuted }]}
-              >
-                {from.join(' · ')}
-              </FadeText>
-              <View style={styles.gap} />
+            <TitleLine
+              title={title}
+              amount={amount}
+              amountColor={colors.textMuted}
+            />
+            <CategoryLine name={category} color={payment.category.color}>
               <Text style={[styles.detail, { color: colors.textMuted }]}>
                 {t('ledger.pending')}
               </Text>
-            </View>
+            </CategoryLine>
           </View>
         </View>
       </GroupedSection>

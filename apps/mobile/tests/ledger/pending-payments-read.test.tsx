@@ -11,6 +11,7 @@ import {
   useListCards,
   usePendingPayments,
 } from '../../src/ledger/use-expense-list';
+import { useExpenseRead } from '../../src/ledger/use-expenses';
 import {
   ensureLocalIdentity,
   type LocalIdentity,
@@ -222,6 +223,17 @@ test.each([
     expect(drawings).toBe(1);
   },
 );
+
+test('data that stays the same is still told to be of another key', async () => {
+  function Same({ of }: { of: string }) {
+    const { key } = useExpenseRead(of, async () => 'same');
+    return <Text>{key ?? 'None'}</Text>;
+  }
+  const { rerender } = await render(<Same of="one" />);
+  await expectShown('one');
+  await rerender(<Same of="other" />);
+  await expectShown('other');
+});
 
 test('a list that never shows payments does not hear of new ones', async () => {
   waiting = [];
