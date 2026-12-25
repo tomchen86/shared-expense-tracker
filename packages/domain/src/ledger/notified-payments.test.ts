@@ -211,6 +211,11 @@ test('a line break does not join two pieces of a number', () => {
   expect(numbers('Card 1234\n1 500 kr')).toEqual([150000]);
 });
 
+test('behind a digit a tab is no space: what follows can be the rest of a date', () => {
+  expect(numbers('11\t1 500 kr')).toEqual([50000]);
+  expect(numbers('11 1 500 kr')).toEqual([150000]);
+});
+
 test('a state is one only before a sign', () => {
   const currency = (text: string) =>
     notificationAmounts(text, 'USD')[0]?.currency;
