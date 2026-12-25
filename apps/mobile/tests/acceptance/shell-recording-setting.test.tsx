@@ -398,6 +398,7 @@ describe('SHELL-125.1', () => {
         address: 'shortcuts://open-shortcut',
         values: { name },
       });
+      expect(opened()[2].split('?').slice(1).join('?')).toMatch(ENCODED);
       expect(alertsShown()).toEqual([]);
     },
   );

@@ -14963,7 +14963,7 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 
 ### Requirement: LEDGER-701.1 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. In a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.1. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. In a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -15011,7 +15011,7 @@ WHEN the user has turned the recording switch, the mobile app SHALL tell the par
 
 ### Requirement: LEDGER-703.1 The recording switch loses no recorded payment
 
-The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.2 and LEDGER-697.1 say, whether the recording switch is on or off. While it is off, a payment stored that way is hidden like the others (LEDGER-701.1), so the expense list does not change.
+The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.2 and LEDGER-697.1 say, whether the recording switch is on or off. While the recorded payments are hidden (LEDGER-701.1), so is one stored that way, and the expense list does not change.
 
 #### Scenario: one that still waited
 
