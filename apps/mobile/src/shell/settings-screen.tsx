@@ -52,6 +52,7 @@ import {
   useScanSetting,
 } from './local-data-gate';
 import { usePeriodPreferences } from './period-preferences';
+import { useRecordingSetting } from './recording-setting';
 import { fontSizes } from '../ui/sizes';
 
 const ASK_FOR_NAME = 'shell.nameHint';
@@ -63,7 +64,7 @@ const LANGUAGES = [
 // ponytail: UIKit's large title row; measure the header instead if a screen's title ever differs.
 const LARGE_TITLE_HEIGHT = 52;
 
-function alertSaveFailed() {
+export function alertSaveFailed() {
   Alert.alert(
     currentMessage('common.settingsError'),
     currentMessage('common.saveSettingsError'),
@@ -88,6 +89,10 @@ export function SettingsScreen() {
   const canScan = useCanScan(defaultCurrency());
   const scansReceipts = useScanSetting();
   const saveScanSetting = useSaveScanSetting();
+  const { recording } = useRecordingSetting();
+  const recordingValue = t(
+    recording === 'on' ? 'recording.on' : 'recording.off',
+  );
   const backup = useBackup();
   const move = useMove();
   const [name, setName] = useState(identity.name);
@@ -420,6 +425,35 @@ export function SettingsScreen() {
           </>
         )}
 
+        {recording && (
+          <GroupedSection style={styles.nextSection}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('recording.row', { value: recordingValue })}
+              onPress={() => router.push('/settings/recording')}
+              style={({ pressed }) => [
+                styles.row,
+                pressed && { backgroundColor: colors.pressedSurface },
+              ]}
+            >
+              <Text style={[styles.rowLabel, { color: colors.text }]}>
+                {t('recording.setting')}
+              </Text>
+              <Text
+                style={{ color: colors.textMuted, fontSize: fontSizes.body }}
+              >
+                {recordingValue}
+              </Text>
+              <Text
+                accessible={false}
+                style={[styles.chevron, { color: colors.textMuted }]}
+              >
+                ›
+              </Text>
+            </Pressable>
+          </GroupedSection>
+        )}
+
         <Text
           accessibilityRole="header"
           style={[
@@ -504,7 +538,7 @@ function LanguageRow() {
 }
 
 /** A switch whose name is read with it, and also turns it when pressed. */
-function SwitchRow({
+export function SwitchRow({
   label,
   value,
   onChange,
@@ -530,6 +564,7 @@ function SwitchRow({
         accessibilityLabel={label}
         value={value}
         onValueChange={onChange}
+        style={styles.switch}
       />
     </View>
   );
@@ -557,6 +592,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rowLabel: { fontSize: fontSizes.body, flex: 1 },
+  // React Native's own style puts it at the top of the row.
+  switch: { alignSelf: 'center' },
   chevron: { fontSize: fontSizes.title2, marginLeft: 12 },
   separator: {
     height: StyleSheet.hairlineWidth,

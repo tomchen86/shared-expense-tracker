@@ -1,0 +1,167 @@
+import { Alert, Linking } from 'react-native';
+import { screen, waitFor } from '@testing-library/react-native';
+import { listRecordedPayments } from '../../src/ledger';
+import {
+  alertsShown,
+  newPhone,
+  removePhones,
+  resetPhones,
+  startOn,
+  writeTaylorsData,
+  type Phone,
+} from '../acceptance/backup-app';
+import { resetPhone } from '../acceptance/ledger-expense-app';
+import {
+  appConnection,
+  bodiesIn,
+  notificationFiles,
+  recordingSwitchIs,
+  resetNotifications,
+  switchCanBeSaved,
+  writeRecord,
+} from '../acceptance/payment-notifications-app';
+import {
+  ADD_BANK,
+  GET,
+  NOT_OPENED,
+  NOT_RUN,
+  RUN,
+  RUN_DONE,
+  TITLE,
+  comesBackWith,
+  hasRecordingRow,
+  openRecording,
+  shortcutsCanBeOpened,
+  steps,
+  tapStep,
+} from '../acceptance/recording-setting-app';
+import {
+  forgetLinks,
+  receiveLink,
+} from '../acceptance/sharing-invite-link-app';
+import {
+  fakePhoneAppearance,
+  fakeReduceTransparency,
+} from '../acceptance/shell-appearance-app';
+import { setShortcut } from '../acceptance/ledger-list-period-app';
+
+// The setting for recording payments where its acceptance tests do not look
+// (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
+// how the switch is, a second run while the first one's checkmark shows, what ends the wait for a
+// run and what does not, and a link to the screen on a phone without the setting.
+
+jest.mock('../../src/ledger/recording-shortcuts', () =>
+  jest.requireActual('../acceptance/recording-shortcuts-stand-in'),
+);
+
+jest.mock(
+  '../../src/ledger/recorded-notifications',
+  () =>
+    jest.requireActual<
+      typeof import('../acceptance/payment-notifications-app')
+    >('../acceptance/payment-notifications-app').notificationFiles,
+);
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: () =>
+    jest
+      .requireActual<typeof import('../acceptance/payment-notifications-app')>(
+        '../acceptance/payment-notifications-app',
+      )
+      .openDatabaseWith(
+        jest.requireActual<typeof import('../acceptance/backup-app')>(
+          '../acceptance/backup-app',
+        ).openPhoneDatabase,
+      ),
+}));
+
+jest.mock(
+  '../../src/storage/expo-files',
+  () =>
+    jest.requireActual<typeof import('../acceptance/backup-app')>(
+      '../acceptance/backup-app',
+    ).phoneFiles,
+);
+
+let phone: Phone;
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  resetPhones();
+  resetPhone();
+  resetNotifications();
+  forgetLinks();
+  shortcutsCanBeOpened();
+  fakePhoneAppearance('light');
+  fakeReduceTransparency(false);
+  phone = newPhone();
+  await writeTaylorsData(phone);
+});
+
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await removePhones();
+});
+
+async function startOnSteps() {
+  await startOn(phone);
+  await openRecording('On');
+}
+
+test('gives the payments, and has no setting, where the phone fails to say how the switch is', async () => {
+  jest
+    .spyOn(notificationFiles, 'readRecordingSwitch')
+    .mockRejectedValue(new Error('The module does not answer'));
+  writeRecord({ body: '$4.50' });
+  await startOn(phone);
+  await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+
+  const payments = await listRecordedPayments(appConnection());
+  expect(payments.map(({ body }) => body)).toEqual(['$4.50']);
+  expect(hasRecordingRow()).toBe(false);
+});
+
+test('keeps the checkmark while the shortcut runs again', async () => {
+  await startOnSteps();
+  await tapStep(RUN);
+  await comesBackWith('x-success');
+
+  await tapStep(RUN_DONE);
+  expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
+  await comesBackWith('x-success');
+  expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
+  expect(alertsShown()).toEqual([]);
+});
+
+test('waits for no run once any step could not open Shortcuts', async () => {
+  await startOnSteps();
+  await tapStep(RUN);
+  jest.mocked(Linking.openURL).mockRejectedValueOnce(new Error('Not opened'));
+  await tapStep(ADD_BANK);
+  expect(alertsShown()).toEqual([NOT_OPENED]);
+
+  await comesBackWith('x-error');
+  expect(alertsShown()).toEqual([NOT_OPENED]);
+});
+
+test('still waits for a run when the switch could not be turned off', async () => {
+  await startOnSteps();
+  await tapStep(RUN);
+  switchCanBeSaved(false);
+  // It stays on, which the helper finds as well.
+  await expect(setShortcut(TITLE, false)).rejects.toThrow();
+  expect(alertsShown()).toHaveLength(1);
+
+  await comesBackWith('x-error');
+  expect(alertsShown().at(-1)).toEqual(NOT_RUN);
+});
+
+test('has no switch for a link to the screen on a phone without the setting', async () => {
+  recordingSwitchIs(null);
+  await startOn(phone);
+  await receiveLink('shared-expense-tracker://settings/recording');
+
+  expect(screen.queryByRole('switch', { name: TITLE })).toBeNull();
+  expect(steps()).toEqual([]);
+});
