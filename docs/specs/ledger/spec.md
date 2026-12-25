@@ -14836,7 +14836,7 @@ The mobile app SHALL change in each of the four texts only this, in this order: 
 
 ### Requirement: LEDGER-696.1 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself and shows nothing.
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself and shows nothing. The exception is an import or a move that is replacing the data on the phone: until it has ended, the records wait, also when the user comes back to the app meanwhile (backup's BACKUP-122.1).
 
 #### Scenario: a launch
 
@@ -14865,7 +14865,7 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 
 ### Requirement: LEDGER-697.1 No recorded payment is lost or stored twice
 
-The mobile app SHALL delete a record only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.1 stores it the next time, without an alert.
+The mobile app SHALL delete a record with an amount only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. (One without an amount has no payment: LEDGER-691.1.) Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.1 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
 
 #### Scenario: the local data cannot be written
 

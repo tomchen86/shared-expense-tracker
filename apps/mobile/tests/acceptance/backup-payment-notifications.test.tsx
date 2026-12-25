@@ -45,6 +45,7 @@ import {
   stillWaiting,
   writeRecord,
 } from './payment-notifications-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -295,6 +296,21 @@ describe('BACKUP-121.1', () => {
     const again = await exportData();
     expect(bodiesIn(again.copy)).toEqual(['$4.50']);
   });
+
+  test('[BACKUP-121.1] exports beside a record without an amount that cannot be deleted', async () => {
+    await startOn(phone);
+    filesCanBeDeleted(false);
+    writeRecord({ title: 'Example Bank', body: 'Your code is 482915' });
+
+    // On its own, and beside a payment.
+    const { copy } = await exportData();
+    expect(bodiesIn(copy)).toEqual([]);
+    writeRecord(COFFEE, { at: ARRIVED });
+    const again = await exportData();
+
+    expect(bodiesIn(again.copy)).toEqual(['$4.50']);
+    expect(alertsShown()).toEqual([]);
+  });
 });
 
 describe('BACKUP-122.1', () => {
@@ -322,6 +338,44 @@ describe('BACKUP-122.1', () => {
     );
     await expectNothingWaits();
     expect(alertsShown()).toHaveLength(1);
+  });
+
+  test('[BACKUP-122.1] [LEDGER-696.1] keeps a payment recorded during an import with the app in the background', async () => {
+    const { file, record } = await exportWithCoffee();
+    const sams = await samsPhone();
+    await chooseFile(file);
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    await goesToBackground();
+    const during = writeRecord({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+    await comesToForeground();
+    await goOn();
+
+    await waitFor(() =>
+      expect(paymentsIn(sams.database)).toEqual(
+        [record, during].map(paymentOf),
+      ),
+    );
+    await expectNothingWaits();
+  });
+
+  test('[BACKUP-122.1] stores a payment again whose record could not be deleted before the tap', async () => {
+    const { file, record } = await exportWithCoffee();
+    filesCanBeDeleted(false);
+    const sams = await samsPhone();
+    const [thirty] = paymentsIn(sams.database);
+    await chooseFile(file);
+    expect((await nextAlert(1))[0]).toBe(REPLACE);
+    filesCanBeDeleted(true);
+
+    await pressAlertButton('Replace');
+
+    await waitFor(() =>
+      expect(paymentsIn(sams.database)).toEqual([thirty, paymentOf(record)]),
+    );
+    await expectNothingWaits();
   });
 
   test('[BACKUP-122.1] keeps a payment that the app was about to store at the tap', async () => {

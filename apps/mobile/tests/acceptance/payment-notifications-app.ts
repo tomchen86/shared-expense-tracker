@@ -255,16 +255,18 @@ export async function openDatabaseWith(
 
 /**
  * The next thing that the app asks of the phone database waits until the returned function is
- * called, and what it asks after that does not.
+ * called, and what it asks after that does not. Given `cannotBeRead`, it then fails.
  */
 export function holdNextStatement() {
-  let release = () => undefined as void;
-  phone.nextStatement = new Promise<void>((resolve) => {
-    release = resolve;
+  let end: (error?: Error) => void = () => undefined;
+  phone.nextStatement = new Promise<void>((resolve, reject) => {
+    end = (error) => (error ? reject(error) : resolve());
   });
-  return async () => {
+  return async (outcome?: 'cannotBeRead') => {
     if (phone.nextStatement) throw new Error('The app asked for nothing');
-    await act(async () => release());
+    await act(async () =>
+      end(outcome && new Error('The database cannot be read')),
+    );
     await settle();
   };
 }

@@ -1,7 +1,10 @@
+import { Buffer } from 'node:buffer';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
+import { listGroups } from '../../src/groups';
+import { shareGroup } from '../../src/sync';
 import {
   alertsShown,
   dataIn,
@@ -14,6 +17,7 @@ import {
 import { resetPhone } from './ledger-expense-app';
 import {
   actionRecords,
+  appConnection,
   bodiesIn,
   dataCanBeReplaced,
   filesCanBeListed,
@@ -25,8 +29,17 @@ import {
   stillWaiting,
   writeRecord,
 } from './payment-notifications-app';
-import { API, T, mistakes, removeWorld, resetWorld } from './sharing-app';
+import {
+  API,
+  T,
+  apiAnswersNext,
+  mistakes,
+  removeWorld,
+  resetWorld,
+} from './sharing-app';
 import { startDecisionApi } from './sharing-decision-app';
+import { isCancelling } from './sharing-join-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { startRemovalApi } from './sharing-removal-app';
 import {
   CODE_FIELD,
@@ -35,6 +48,7 @@ import {
   REPLACE,
   SCAN,
   SHOW,
+  CONNECT,
   UNABLE_TO_MOVE,
   WENT_WRONG,
   alertNumber,
@@ -43,8 +57,10 @@ import {
   danasBundle,
   danasPhone,
   finishes,
+  isApproval,
   moveField,
   newPhoneShowsQr,
+  noNetworkFor,
   openMove,
   pairingShown,
   pressInMove,
@@ -240,6 +256,28 @@ describe('BACKUP-120.1', () => {
     await expectNothingWaits();
   });
 
+  test('[BACKUP-120.1] a move that writes its file again sends a payment that came in between', async () => {
+    const dana = await danaOpensMove();
+    const peer = newPhoneShowsQr();
+    await read(peer.pairing);
+    // The first file is made by now. The API then finds that a key was changed meanwhile.
+    await waitFor(() => expect(moveField(CODE_FIELD)).toBeDefined());
+    const between = writeRecord(COFFEE, { at: T - 1000 });
+    apiAnswersNext(isApproval, 409, '{"error":"transfer-stale"}');
+
+    await typeIn(CODE_FIELD, peer.code);
+    await pressInMove(MOVE);
+    await until(
+      () => peer.count !== undefined && peer.chunks.length === peer.count,
+      'every chunk',
+    );
+
+    const file = path.join(dana.phone.temporary, 'sent.sqlite');
+    fs.writeFileSync(file, peer.bundle()!.file);
+    expect(paymentsIn(file)).toEqual([dana.stored, between].map(paymentOf));
+    await expectNothingWaits();
+  });
+
   test('[BACKUP-120.1] the new phone has the payments of the old one after a move', async () => {
     const record = writeRecord(COFFEE, { at: T - 60_000 });
     const dana = await danasBundle();
@@ -296,14 +334,15 @@ describe('BACKUP-121.1', () => {
 });
 
 describe('BACKUP-122.1', () => {
-  /** A new phone that asks whether to replace its data, a payment and Tea, with Dana's. */
-  async function asksToReplace() {
+  /** A new phone that asks whether to replace its data, a payment, Tea and `groups`, with Dana's. */
+  async function asksToReplace(groups: { name: string }[] = []) {
     const record = writeRecord(COFFEE, { at: T - 60_000 });
     const dana = await danasBundle();
     await expectNothingWaits();
     writeRecord({ body: '$30.00' }, { at: T - 120_000 });
     const { phone } = await startNewPhone({
       expenses: [{ title: 'Tea', amount: '3', date: '2026-11-18' }],
+      groups,
     });
     await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$30.00']));
     await openMove();
@@ -334,6 +373,25 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
+  test('[BACKUP-122.1] [LEDGER-696.1] a move keeps a payment recorded with the app in the background', async () => {
+    const { phone, record } = await asksToReplace();
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    await goesToBackground();
+    const during = writeRecord({ body: '$12.00' }, { at: T });
+    await comesToForeground();
+    await goOn();
+
+    await waitFor(() => expect(finishes()).toHaveLength(1));
+    await waitFor(() =>
+      expect(paymentsIn(phone.database)).toEqual(
+        [record, during].map(paymentOf),
+      ),
+    );
+    await expectNothingWaits();
+  });
+
   test('[BACKUP-122.1] a move that fails stores a payment recorded meanwhile', async () => {
     const { phone } = await asksToReplace();
     dataCanBeReplaced(phone.database, false);
@@ -342,6 +400,76 @@ describe('BACKUP-122.1', () => {
     await pressAlertButton('Replace');
     await actionRecords({ body: '$12.00' }, { at: T });
     await goOn();
+
+    expect(await alertNumber(2)).toEqual([UNABLE_TO_MOVE, NOT_WRITTEN]);
+    await waitFor(() =>
+      expect(bodiesIn(phone.database)).toEqual(['$30.00', '$12.00']),
+    );
+    await expectNothingWaits();
+  });
+
+  test('[BACKUP-122.1] a move that is stopped after the tap stores a payment recorded meanwhile', async () => {
+    const { phone } = await asksToReplace([{ name: 'Osaka' }]);
+    // The phone is in a shared ledger from now on (SHARING-394.1).
+    const [osaka] = await listGroups(appConnection());
+    await shareGroup(appConnection(), { groupId: osaka.id, device: 'phone-b' });
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    await actionRecords({ body: '$12.00' }, { at: T });
+    expect(bodiesIn(phone.database)).toEqual(['$30.00']);
+    await goOn();
+
+    expect((await alertNumber(2))[0]).toBe('Leave Shared Groups First');
+    await waitFor(() =>
+      expect(bodiesIn(phone.database)).toEqual(['$30.00', '$12.00']),
+    );
+    await expectNothingWaits();
+  });
+
+  test.each([
+    [
+      'has been approved',
+      () => apiAnswersNext(isCancelling, 409, '{"error":"already-a-member"}'),
+      ['Leave Shared Groups First', expect.stringContaining('Brisbane')],
+    ],
+    [
+      'gets no answer',
+      () => noNetworkFor(isCancelling),
+      [UNABLE_TO_MOVE, CONNECT],
+    ],
+  ])(
+    '[BACKUP-122.1] a move that is stopped by a request that %s stores a payment recorded meanwhile',
+    async (_what, answers, alert) => {
+      const { phone } = await asksToReplace();
+      // The phone has asked to take over a member (SHARING-516.1).
+      await appConnection().run(
+        `INSERT INTO join_requests (code, secret, groupName, name, memberId, takeover, sent)
+         VALUES (?, ?, 'Brisbane', 'Sam', 'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d', 1, 1)`,
+        ['3q2-7wEjRWeJq83vEjRWeA', Buffer.alloc(32, 1).toString('base64url')],
+      );
+      answers();
+      const goOn = holdNextStatement();
+
+      await pressAlertButton('Replace');
+      await actionRecords({ body: '$12.00' }, { at: T });
+      await goOn();
+
+      expect(await alertNumber(2)).toEqual(alert);
+      await waitFor(() =>
+        expect(bodiesIn(phone.database)).toEqual(['$30.00', '$12.00']),
+      );
+      await expectNothingWaits();
+    },
+  );
+
+  test('[BACKUP-122.1] a move that breaks off after the tap stores a payment recorded meanwhile', async () => {
+    const { phone } = await asksToReplace();
+    const goOn = holdNextStatement();
+
+    await pressAlertButton('Replace');
+    await actionRecords({ body: '$12.00' }, { at: T });
+    await goOn('cannotBeRead');
 
     expect(await alertNumber(2)).toEqual([UNABLE_TO_MOVE, NOT_WRITTEN]);
     await waitFor(() =>
