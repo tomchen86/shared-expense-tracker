@@ -1,5 +1,6 @@
 import { Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
+import { listRecordedPayments } from '../../src/ledger';
 import {
   alertsShown,
   newPhone,
@@ -11,6 +12,7 @@ import {
 } from './backup-app';
 import { resetPhone } from './ledger-expense-app';
 import {
+  appConnection,
   bodiesIn,
   listenerRecords,
   paymentsIn,
@@ -213,6 +215,17 @@ describe('LEDGER-696.3', () => {
     await expectBodies(['$4.50', '$12.00']);
     await expectNothingWaits();
   });
+});
+
+test('[LEDGER-699.3] gives the payments by the moment at which they were posted, whenever the listener recorded them', async () => {
+  await opens();
+  await listenerRecords({ body: '$12.00' }, { at: ARRIVED + 480_000 });
+  await listenerRecords({ body: '$4.50' }, { at: ARRIVED });
+  await expectBodies(['$4.50', '$12.00']);
+
+  const payments = await listRecordedPayments(appConnection());
+
+  expect(payments.map(({ body }) => body)).toEqual(['$12.00', '$4.50']);
 });
 
 describe('LEDGER-760.1', () => {

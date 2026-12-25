@@ -14953,14 +14953,19 @@ IF a record that waits cannot be read, or does not have the form that this versi
 - **WHEN** seven records wait: "$4.50", one with an offset of 1,440 minutes, one with 330.5, one without an offset, one with the currency `aud`, one that does not say whether there is a currency, and "$12.00" with an offset of -1,439 and no currency; the app is opened
 - **THEN** there are two recorded payments, "$4.50" and "$12.00", the five other records wait unchanged, and no alert shows
 
-### Requirement: LEDGER-699.2 Reading the recorded payments
+### Requirement: LEDGER-699.3 Reading the recorded payments
 
-The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.1), each with all that LEDGER-694.3 keeps of it, newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.1), each with all that LEDGER-694.3 keeps of it, newest first, by the moment at which they arrived and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
 
 #### Scenario: three payments
 
 - **WHEN** the action ran at `2026-11-18T06:32:00Z` with "$4.50", at `2026-11-18T06:40:00Z` with "$12.00", and at `2026-11-17T22:05:00Z` with "$30.00"
 - **THEN** the order is "$12.00", "$4.50", "$30.00"
+
+#### Scenario: recorded later than it was posted
+
+- **WHEN** on Android a notification with "$4.50" was posted at `2026-11-18T06:32:00Z`, while the listener was away, and one with "$12.00" at `2026-11-18T06:40:00Z`; the listener records "$12.00" first, and then "$4.50"
+- **THEN** the order is "$12.00", "$4.50"
 
 #### Scenario: one more
 
@@ -15816,7 +15821,7 @@ The mobile app SHALL count no pending payment and show none anywhere but in the 
 
 ### Requirement: LEDGER-727.1 The rows change with what they rest on
 
-WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.2), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
+WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.3), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
 
 #### Scenario: a payment comes in
 
