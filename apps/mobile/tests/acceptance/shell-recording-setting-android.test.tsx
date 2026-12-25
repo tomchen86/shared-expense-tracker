@@ -11,12 +11,18 @@ import {
   startOn,
   type Phone,
 } from './backup-app';
-import { resetPhone, setAppLanguage } from './ledger-expense-app';
+import {
+  resetPhone,
+  setAppLanguage,
+  setRegionCurrency,
+} from './ledger-expense-app';
+import { linesIn } from './ledger-expense-list-app';
 import { shortcutOn } from './ledger-list-period-app';
 import {
   accessCanBeOpened,
   accessIs,
   accessOpened,
+  hold,
   listedAppsAre,
   recordingSwitch,
   recordingSwitchIs,
@@ -26,6 +32,7 @@ import {
 import {
   HIDDEN,
   TITLE,
+  hasRecordingRow,
   hasText,
   leaveRecording,
   openRecording,
@@ -42,6 +49,7 @@ import {
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
+import { tab } from './shell-tabs-app';
 
 // Runs on Android only (apps/mobile/jest.config.cjs). The setting for recording payments on an
 // Android phone, with the phone's switch, the access to notifications and the listed apps as
@@ -133,6 +141,8 @@ beforeEach(() => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   resetPhones();
   resetPhone();
+  // No amount can be scanned in yen, so this row stands right behind the periods.
+  setRegionCurrency('JPY');
   resetNotifications();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
@@ -143,6 +153,12 @@ afterEach(async () => {
   jest.restoreAllMocks();
   await removePhones();
 });
+
+/** What Settings says between the periods and the data, without the row's chevron. */
+function beforeTheData() {
+  const lines = linesIn(tab('Settings')).filter((line) => line !== '›');
+  return lines.slice(lines.indexOf('Quarter') + 1, lines.indexOf('DATA'));
+}
 
 /** Starts the app on a phone like this and opens the recording screen from Settings. */
 async function startOnPage(
@@ -184,6 +200,50 @@ async function goBackFromAlert() {
   await settle();
 }
 
+describe('SHELL-120.2', () => {
+  test('[SHELL-120.2] shows the row on a phone that can give the access, once it has said how the switch and the access are', async () => {
+    recordingSwitchIs('on');
+    const answers = [
+      hold('asking for the switch'),
+      hold('asking for the access'),
+    ];
+    await startOn(phone);
+    for (const answer of answers) {
+      expect(beforeTheData()).toEqual([]);
+      await answer();
+    }
+
+    await waitFor(() =>
+      expect(beforeTheData()).toEqual([TITLE, 'Not Allowed']),
+    );
+    expect(recordingRow('Not Allowed')).toBeTruthy();
+  });
+
+  test.each([
+    ['untouched', false, 'Off'],
+    ['off', true, 'Off'],
+    ['on', true, 'On'],
+  ] as const)(
+    '[SHELL-120.2] with the switch %s and the access %s the row has %s',
+    async (recording, access, value) => {
+      recordingSwitchIs(recording);
+      accessIs(access);
+      await startOn(phone);
+
+      await waitFor(() => expect(beforeTheData()).toEqual([TITLE, value]));
+      expect(recordingRow(value)).toBeTruthy();
+    },
+  );
+
+  test('[SHELL-120.2] shows nothing of it on a phone that cannot give the access', async () => {
+    recordingSwitchIs(null);
+    await startOn(phone);
+
+    expect(beforeTheData()).toEqual([]);
+    expect(hasRecordingRow()).toBe(false);
+  });
+});
+
 describe('SHELL-130.1', () => {
   test('[SHELL-130.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
     await startOnPage('untouched', false);
@@ -224,7 +284,7 @@ describe('SHELL-130.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-130.1] [SHELL-135.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-120.2] [SHELL-130.1] [SHELL-135.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);

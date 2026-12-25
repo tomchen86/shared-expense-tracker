@@ -186,8 +186,8 @@ async function startOnSteps() {
   return app;
 }
 
-describe('SHELL-120.1', () => {
-  test('[SHELL-120.1] shows the row, off at first, right before the data, in both languages', async () => {
+describe('SHELL-120.2', () => {
+  test('[SHELL-120.2] shows the row, off at first, right before the data, in both languages', async () => {
     await startOn(phone);
 
     expect(between(SCAN_NOTE, 'DATA')).toEqual([TITLE, 'Off']);
@@ -201,7 +201,7 @@ describe('SHELL-120.1', () => {
     expect(recordingRow('關閉', CHINESE, '，')).toBeTruthy();
   });
 
-  test('[SHELL-120.1] shows it where receipts cannot be scanned, and opens a screen by its name', async () => {
+  test('[SHELL-120.2] shows it where receipts cannot be scanned, and opens a screen by its name', async () => {
     setRegionCurrency('JPY');
     await startOn(phone);
     expect(between('Quarter', 'DATA')).toEqual([TITLE, 'Off']);
@@ -215,7 +215,7 @@ describe('SHELL-120.1', () => {
     expect(recordingRow('Off')).toBeTruthy();
   });
 
-  test('[SHELL-120.1] shows nothing of it on a phone without the action, nor before the phone has answered', async () => {
+  test('[SHELL-120.2] shows nothing of it on a phone without the action, nor before the phone has answered', async () => {
     recordingSwitchIs(null);
     const app = await startOn(phone);
     expect(between(SCAN_NOTE, 'DATA')).toEqual([]);

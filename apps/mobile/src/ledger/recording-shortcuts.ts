@@ -8,7 +8,7 @@ export interface RecordingShortcut {
 
 /**
  * The shortcut for each language of the interface, or null: such a build has no setting for
- * recording payments (SHELL-120.1). There are two because the name and the question that Shortcuts
+ * recording payments on an iPhone (SHELL-120.2). Android needs no shortcut. There are two because the name and the question that Shortcuts
  * asks when a shortcut is added are part of the shortcut, in one language.
  *
  * Each is made with a build that is signed as the released app is, since a shortcut finds the action

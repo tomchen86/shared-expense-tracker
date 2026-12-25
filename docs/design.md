@@ -41,7 +41,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | Settings 根畫面 | Settings 的首頁。PERIOD MENU 沿用分組列和系統開關，Fortnight 下的 Payday 用共用的日期欄位（SHELL-88.1、SHELL-89.1） | 26.5 | `sim26-settings__settings-root.png` |
 | Settings 根畫面的 Language 列 | APP 區塊的第一列：左邊是「Language」，右邊是灰色的目前選項，點了從這一列跳出系統選單（`MenuField`），選了馬上換語言，不推入畫面（SHELL-92.1、SHELL-93.1）。未定：還沒有在 iOS 27 上對照原廠的選單列 | | |
 | Settings 根畫面的 Scan Receipts 那一區 | PERIOD MENU 和 DATA 之間自己一區，沒有標題：一列系統開關，下面是灰色的小字說明，和其他區塊的說明同一種樣式（SHELL-110.1）。手機不能掃描，或地區的貨幣沒有兩位小數時，整區不顯示。未定：還沒有在原廠 app 裡找過對照的畫面 | | |
-| Settings 根畫面的 Record Payments Automatically 列 | 緊接在 DATA 前面自己一區，沒有標題：一列，左邊是名稱，右邊是灰色的「On」或「Off」和 ›，點了推入一頁（SHELL-120.1）。照 Settings 首頁右邊寫著「Off」、後面有一頁的列。手機沒有那個動作，或 build 沒有捷徑的連結時，整區不顯示。未定：還沒有在 iOS 27 上和原廠的列對照 | | |
+| Settings 根畫面的 Record Payments Automatically 列 | 緊接在 DATA 前面自己一區，沒有標題：一列，左邊是名稱，右邊是灰色的「On」或「Off」和 ›，點了推入一頁（SHELL-120.2）。照 Settings 首頁右邊寫著「Off」、後面有一頁的列。手機沒有那個動作，或 build 沒有捷徑的連結時，整區不顯示。未定：還沒有在 iOS 27 上和原廠的列對照 | | |
 | 自動記帳那一頁（Record Payments Automatically） | 照 Settings 裡「Personal Hotspot」那一頁：最上面是一列系統開關，下面是灰色的小字說明；開著時，下面依序是三個步驟，每個自己一區，一列強調色的字，像 DATA 區塊的列，下面是灰色的小字說明（SHELL-121.1、SHELL-122.1）。執行成功時，那一列右邊有強調色的勾（系統符號 `checkmark`），離開這一頁就沒有了（SHELL-126.1）。和原廠不同：步驟的列會打開「捷徑」App，原廠那一頁的步驟只有文字。未定：還沒有在 iOS 27 上和原廠那一頁對照；375 點寬的手機上，英文的標題放不放得下 | | |
 | Manage Categories（調整順序） | Settings › General › Language & Region | 26.5 | `sim26-reorder-list-and-value-rows__settings-language-region.png` |
 | New Expense、Edit Expense、New Repayment、Edit Repayment | Calendar 的 New Event | 26.5、27.2.1 | `sim26-new-expense-form__calendar-new-event.png`、`sim26-new-expense-form__calendar-new-event-keyboard.png`、`ios27-new-expense-form__calendar-new-event-dark.jpg` |

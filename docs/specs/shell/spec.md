@@ -1828,12 +1828,12 @@ WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and 
 #### Scenario: after the first launch
 
 - **WHEN** Settings is opened after the first launch, where the phone region's currency is USD, or `XAU`, or the phone reports none
-- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "DATA", or SHELL-120.1's section where the phone has it
+- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "DATA", or SHELL-120.2's section where the phone has it
 
 #### Scenario: a phone where nothing can be scanned
 
 - **WHEN** Settings is opened on a phone with Android 8.1, on one that has not answered yet, or where the phone region's currency is JPY or KWD
-- **THEN** after "Quarter" comes "DATA", or SHELL-120.1's section where the phone has it
+- **THEN** after "Quarter" comes "DATA", or SHELL-120.2's section where the phone has it
 
 ### Requirement: SHELL-111.1 Turning the scan setting on or off
 
@@ -1877,9 +1877,9 @@ WHEN the user turns "Scan Receipts" on, the mobile app SHALL ask for the documen
 - **WHEN** "Scan Receipts" is then turned off, on the same phone
 - **THEN** the system is not asked again
 
-### Requirement: SHELL-120.1 The row for recording payments
+### Requirement: SHELL-120.2 The row for recording payments
 
-WHERE the phone has said that it has the action that records payments (ledger's LEDGER-685.1), and the build names a shortcut for each interface language, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on Android, on an iPhone before iOS 27, until the phone has answered, and in a build that names no shortcuts.
+WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on Android, while the switch is on and the access to notifications (ledger's LEDGER-750.1) is not given, it has "Not Allowed" ("未允許"). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch and, on Android, the access are.
 
 #### Scenario: an iPhone with iOS 27
 
@@ -1896,9 +1896,14 @@ WHERE the phone has said that it has the action that records payments (ledger's 
 - **WHEN** "Record Payments Automatically, Off" is tapped
 - **THEN** the Settings tab pushes a screen titled "Record Payments Automatically"; going back returns to the Settings root screen
 
+#### Scenario: an Android phone
+
+- **WHEN** Settings is opened on three Android phones, in a build that names no shortcuts: one on which the switch was never turned on, one with the switch on and the access given, and one with the switch on and without the access, in English and in Traditional Chinese
+- **THEN** right before "DATA" is "Record Payments Automatically" with "Off", with "On", and with "Not Allowed" ("未允許") on its right
+
 #### Scenario: a phone or a build without it
 
-- **WHEN** Settings is opened on an Android phone, on an iPhone with iOS 26.5, on one with iOS 27 that has not answered yet, or in a build that names no shortcuts
+- **WHEN** Settings is opened on an iPhone with iOS 26.5, on one with iOS 27 in a build that names no shortcuts, on an Android phone that can give no app the access, or on a phone that has not answered yet
 - **THEN** Settings has no "Record Payments Automatically"
 
 ### Requirement: SHELL-121.1 The recording switch
