@@ -14653,13 +14653,19 @@ WHEN an automation runs the action while the app is not running, or while the ph
 
 The domain package SHALL find an amount in a text where a number above zero stands right beside a currency's mark (LEDGER-690.1), on either side of it. This is all that makes an amount: a number without a mark is none, whatever the words around it say.
 
-- A number starts and ends with a digit: `0` to `9`, the same in full width, or a digit of Arabic, Persian, Hindi or Bengali. Between its digits may stand `.`, `,`, `'`, `’`, `٫`, `٬`, `，` and `．`, and a space before a group of three digits (`1 000,00`). A number whose digits are all zero is not above zero.
-- Between the mark and the number may stand one space and, right before the number, a minus sign: nothing else, no second space, no line break, no colon and no bracket. A space here is an ordinary one or one that does not break the line (U+00A0, U+202F). The characters that only set the direction of the writing (U+200E, U+200F, U+061C) do not count.
+- A number is made of digits: `0` to `9`, the same in full width, or those of Arabic, Persian, Hindi or Bengali. It ends with a digit and starts with one, or with a decimal mark right before its first digit (`.50`), and no other digit stands right before or behind it. The decimal marks are `.`, `,`, `٫`, `，` and `．`. Between two of its digits may stand one decimal mark or one `'`, `’` or `٬`; or, once a digit above zero has come, one space before exactly three digits (`1 000,00`), at most four times in a number. A number whose digits are all zero is not above zero.
+- Between the mark and the number may stand one space and, when the mark comes first, a minus sign right before the number (`-` or `−`, U+2212): nothing else, no second space, no line break, no colon and no bracket.
+- A space is an ordinary one or one that does not break the line (U+00A0, U+202F), and between the mark and the number also the full-width one (U+3000). The characters that only set the direction of the writing (U+200E, U+200F, U+061C) do not count between the mark and the number.
 
 #### Scenario: on either side
 
 - **WHEN** the texts are `$4.50`, `$ 4.50`, `-$4.50`, `$-4.50`, `4,50 €`, `AUD 4.50`, `4.50AUD`, `1 000,00 kr`, `₹1,20,000.00`, `CHF 1’200.00`, `刷卡120元` and `You paid $4.50 at Bean Bar.`
 - **THEN** each holds an amount
+
+#### Scenario: a number that starts with its decimal mark
+
+- **WHEN** the texts are `$.50`, `AUD .50`, `$-,50`, `$.00` and `$'50`
+- **THEN** only the first three hold an amount
 
 #### Scenario: a number without a mark
 
@@ -14676,6 +14682,11 @@ The domain package SHALL find an amount in a text where a number above zero stan
 - **WHEN** the texts are `AUD: 4.50`, `4.50 (AUD)`, `$` with two spaces and then `4.50`, `$` with a line break and then `4.50`, and `Your code is 482915. ALL codes expire.`
 - **THEN** none of them holds an amount
 
+#### Scenario: the spaces
+
+- **WHEN** the texts are `￥` with a full-width space (U+3000) and then `1,200`, `1,200` with a full-width space and then `円`, `$0 500` and `1`, a full-width space and then `000 kr`
+- **THEN** only the first two hold an amount
+
 #### Scenario: a code and an amount
 
 - **WHEN** the text is `Use code 482915 to approve $50.00`
@@ -14688,19 +14699,19 @@ The domain package SHALL find an amount in a text where a number above zero stan
 
 ### Requirement: LEDGER-690.1 The marks of a currency
 
-The domain package SHALL take the following as a currency's mark, and nothing else. A mark of letters counts only when no other letter of the Latin, Greek, Cyrillic or Arabic script touches it on its side away from the number; capitals and small letters are as written here.
+The domain package SHALL take the following as a currency's mark, and nothing else, with capitals and small letters as written here. The codes, the abbreviations, the pairs of Arabic letters and the single letters with `KM` and `Le` count only when no other letter of the Latin, Greek, Cyrillic or Arabic script touches them on their side away from the number: `A` to `Z`, `a` to `z`, and the characters U+00C0 to U+024F, U+0370 to U+052F, U+0620 to U+065F, U+066E to U+06EF, U+06FA to U+06FF and U+1E00 to U+1EFF, except `×`, `÷` and `۔`. For the other marks it does not matter what stands there (`1,200元Cafe`).
 
-- a currency sign: `$`, `¢`, `£`, `¤`, `¥`, `֏`, `؋`, `৲`, `৳`, `฿`, `៛`, `﷼`, the full-width `＄`, `￠`, `￡`, `￥` and `￦`, and every character from U+20A0 to U+20CF, such as `€`, `₩` and `₹`; up to three letters from `A` to `Z` or `a` to `z` between the sign and the number belong to it (`4.50 NZ$`, `$U 250`)
+- a currency sign: `$`, `¢`, `£`, `¤`, `¥`, `֏`, `؋`, `৲`, `৳`, `฿`, `៛`, `﷼`, the full-width `＄`, `￠`, `￡`, `￥` and `￦`, and every character from U+20A0 to U+20CF, such as `€`, `₩` and `₹`; up to three letters from `A` to `Z` or `a` to `z` right beside the sign, on its side to the number, belong to it (`4.50 NZ$`, `$U 250`)
 - the code of a currency in LEDGER-1.1's table, in capitals (`AUD`)
-- these abbreviations, also with a dot behind them: `Afl`, `Ar`, `B/`, `Br`, `Bs`, `Bs.D`, `Bs.S`, `CF`, `CFP`, `CFPF`, `Cf`, `Cg`, `DA`, `DT`, `Db`, `Dhs`, `Dkr`, `EURO`, `EUROS`, `Euro`, `Euros`, `F CFA`, `FBu`, `FC`, `FCFA`, `FCFP`, `FG`, `Fdj`, `Fr`, `Ft`, `Gs`, `Ikr`, `Kc`, `Kr`, `Ksh`, `Kz`, `Kč`, `LS`, `MK`, `MTn`, `NIS`, `NTD`, `Nfk`, `Nkr`, `Php`, `RF`, `RM`, `RMB`, `Rf`, `Rp`, `Rs`, `S/`, `SFr`, `SR`, `TL`, `TSh`, `Tk`, `UM`, `USh`, `VNĐ`, `VT`, `ZiG`, `euro`, `euros`, `kr`, `lei`, `zl`, `zł`, `đ`, `грн`, `ден`, `руб`, `сом`, `ЛСЛ`, `ТМТ` and `щ.д`
-- two Arabic letters with a dot behind the first, and with or without one behind the second (`د.إ.`)
-- `元` unless `大` follows it, `圓`, `圆`, and `幣` and `币` unless `安` follows them, each also with one or two Chinese characters between the number and it (`1,200日圓`, `500 新臺幣`): 元大 is a bank and 幣安 an exchange, whose names can stand right behind a sign-in code
+- these abbreviations, also with a dot behind them: `Afl`, `Ar`, `B/`, `Br`, `Bs`, `Bs.D`, `Bs.S`, `CF`, `CFP`, `CFPF`, `Cf`, `Cg`, `DA`, `DT`, `Db`, `Dhs`, `Dkr`, `EURO`, `EUROS`, `Euro`, `Euros`, `F CFA`, `FBu`, `FC`, `FCFA`, `FCFP`, `FG`, `Fdj`, `Fr`, `Ft`, `Gs`, `Ikr`, `Kc`, `KSh`, `Kr`, `Ksh`, `Kz`, `Kč`, `LS`, `MK`, `MTn`, `NIS`, `NT`, `NTD`, `Nfk`, `Nkr`, `Php`, `RF`, `RM`, `RMB`, `Rf`, `Rp`, `Rs`, `S/`, `SFr`, `SR`, `TL`, `TSh`, `Tk`, `UM`, `USh`, `VNĐ`, `VT`, `ZiG`, `euro`, `euros`, `kr`, `lei`, `zl`, `zł`, `đ`, `грн`, `ден`, `руб`, `сом`, `ЛСЛ`, `ТМТ` and `щ.д`; the space in `F CFA` is any of LEDGER-689.1's that may stand in a number
+- two Arabic letters (U+0621 to U+064A) with a dot behind the first, and with or without one behind the second (`د.إ.`)
+- `元` unless `大` follows it, `圓`, `圆`, and `幣` and `币` unless `安` follows them, each, behind a number, also with one or two Chinese characters (U+4E00 to U+9FFF) right before it that belong to it (`1,200日圓`, `500 新臺幣`), but in front of a number with nothing behind it (`元旦 2026` is a date): 元大 is a bank and 幣安 an exchange, whose names can stand right behind a sign-in code
 - `円`, `원`, `美金` and `บาท`
-- `D`, `E`, `G`, `K`, `KM`, `L`, `Le`, `P`, `Q` and `R`, also with a dot behind them, but only beside a number that ends with a decimal mark and two digits (`R120.00`)
+- `D`, `E`, `G`, `K`, `KM`, `L`, `Le`, `P`, `Q` and `R`, also with a dot behind them, but only beside a number that ends with a decimal mark and exactly two digits (`R120.00`)
 
 #### Scenario: signs, codes and abbreviations
 
-- **WHEN** the texts are `NT$500`, `4.50 NZ$`, `$U 250`, `TWD500`, `消費TWD500元`, `kr 120`, `99 Kč`, `Rs. 500`, `RM12.00`, `S/ 12.50`, `12,50 zł` and `د.إ 12`
+- **WHEN** the texts are `NT$500`, `NT 500`, `4.50 NZ$`, `$U 250`, `TWD500`, `消費TWD500元`, `kr 120`, `KSh 500`, `1 234 F CFA` with U+202F for each space, `99 Kč`, `Rs. 500`, `RM12.00`, `S/ 12.50`, `12,50 zł` and `د.إ 12`
 - **THEN** each holds an amount
 
 #### Scenario: capitals and other letters
@@ -14713,6 +14724,16 @@ The domain package SHALL take the following as a currency's mark, and nothing el
 - **WHEN** the texts are `消費新臺幣1,200元`, `美金 20`, `1,200日圓`, `500.00人民币`, `1,200円`, `12,500원` and `500.00 บาท`
 - **THEN** each holds an amount
 
+#### Scenario: letters behind a mark of those
+
+- **WHEN** the texts are `消費1,200元Cafe`, `1,200円Cafe`, `12,500원Cafe`, `20美金Cafe` and `500 บาทCafe`
+- **THEN** each holds an amount
+
+#### Scenario: a date with 元 in it
+
+- **WHEN** the texts are `元旦 2026` and `元月15日`
+- **THEN** neither holds an amount
+
 #### Scenario: a name behind a sign-in code
 
 - **WHEN** the texts are `您的驗證碼為 482915 元大銀行` and `驗證碼 482915 幣安`
@@ -14720,8 +14741,8 @@ The domain package SHALL take the following as a currency's mark, and nothing el
 
 #### Scenario: one letter
 
-- **WHEN** the texts are `R120.00`, `R 1 000,00`, `Q. 50.00`, `12.50 KM`, `R120`, `R2-D2`, `R-482915`, `Le 482915` and `R 12.505`
-- **THEN** only the first four hold an amount
+- **WHEN** the texts are `R120.00`, `R 1 000,00`, `Q. 50.00`, `12.50 KM`, `R120`, `R2-D2`, `R-482915`, `Le 482915`, `R 12.505` and `R120.00 500 points`
+- **THEN** only the first four and the last hold an amount
 
 ### Requirement: LEDGER-691.1 A notification without an amount is not kept
 

@@ -84,6 +84,40 @@ describe('LEDGER-689.1', () => {
     ]);
   });
 
+  test('[LEDGER-689.1] finds a number that starts with its decimal mark', () => {
+    expectAll([
+      '$.50',
+      'AUD .50',
+      '$-,50',
+      '$.05',
+      '￥．５０',
+      'Rs. .50',
+      '.50 R',
+    ]);
+    expectNone(['$.00', "$'50", '$’50', '$٬50', '$..50', '$.', 'AUD ,']);
+  });
+
+  test('[LEDGER-689.1] reads one mark or one space between two digits, and no more', () => {
+    // A number of zeros alone is what is left of them.
+    expectNone(['1..000 kr', '1.,000 kr', '1  000 kr', '1. 000 kr']);
+    // The space comes before exactly three digits, and behind a digit above zero.
+    expectAll(['$1 000', '1 000 kr', '0 500 kr']);
+    expectNone(['1 00 kr', '1 0000 kr', '$0 500', 'AUD 0 500', '$0.00 500']);
+    // Four times at most.
+    expectAll(['1 000 000 000 000 kr']);
+    expectNone(['1 000 000 000 000 000 kr']);
+  });
+
+  test('[LEDGER-689.1] takes a full-width space beside the mark, and not in the number', () => {
+    expectAll([
+      '￥\u30001,200',
+      '1,200\u3000円',
+      '￥\u3000-1,200',
+      '元\u3000500',
+    ]);
+    expectNone(['￥\u3000\u30001,200', '￥ \u30001,200', '1\u3000000 kr']);
+  });
+
   test('[LEDGER-689.1] finds none where anything but one space and a minus sign stands between', () => {
     expectAll(['$\u00A04.50', '4,50\u202F€', '$ -4.50', '$\u22124.50']);
     expectNone([
@@ -98,6 +132,11 @@ describe('LEDGER-689.1', () => {
       'AUD (4.50)',
       'AUD, 4.50',
       'AUD =4.50',
+      // A minus sign stands right before a number, and nowhere else.
+      '$- 4.50',
+      '$--4.50',
+      '4.50-€',
+      '4.50 -€',
     ]);
   });
 
@@ -185,8 +224,21 @@ describe('LEDGER-690.1', () => {
     ...['Afl', 'Ar', 'B/', 'Br', 'Bs', 'Bs.D', 'Bs.S', 'CF', 'CFP', 'CFPF'],
     ...['Cf', 'Cg', 'DA', 'DT', 'Db', 'Dhs', 'Dkr', 'EURO', 'EUROS', 'Euro'],
     ...['Euros', 'F CFA', 'FBu', 'FC', 'FCFA', 'FCFP', 'FG', 'Fdj', 'Fr'],
-    ...['Ft', 'Gs', 'Ikr', 'Kc', 'Kr', 'Ksh', 'Kz', 'Kč', 'LS', 'MK', 'MTn'],
-    ...['NIS', 'NTD', 'Nfk', 'Nkr', 'Php', 'RF', 'RM', 'RMB', 'Rf', 'Rp'],
+    ...['Ft', 'Gs', 'Ikr', 'Kc', 'KSh', 'Kr', 'Ksh', 'Kz', 'Kč', 'LS', 'MK'],
+    ...[
+      'MTn',
+      'NIS',
+      'NT',
+      'NTD',
+      'Nfk',
+      'Nkr',
+      'Php',
+      'RF',
+      'RM',
+      'RMB',
+      'Rf',
+      'Rp',
+    ],
     ...['Rs', 'S/', 'SFr', 'SR', 'TL', 'TSh', 'Tk', 'UM', 'USh', 'VNĐ', 'VT'],
     ...['ZiG', 'euro', 'euros', 'kr', 'lei', 'zl', 'zł', 'đ', 'грн', 'ден'],
     ...['руб', 'сом', 'ЛСЛ', 'ТМТ', 'щ.д'],
@@ -224,7 +276,13 @@ describe('LEDGER-690.1', () => {
   test('[LEDGER-690.1] takes the abbreviations, also with a dot behind them', () => {
     expectAll(ABBREVIATIONS.flatMap(BOTH_WAYS));
     expectAll(ABBREVIATIONS.flatMap((mark) => BOTH_WAYS(`${mark}.`)));
-    expectNone(['KR 250', '250 KR', 'rs 250', 'rm 250', 'tl 250', 'NT 250']);
+    expectNone(['KR 250', '250 KR', 'rs 250', 'rm 250', 'tl 250', 'nt 250']);
+    // The space of `F CFA` as an iPhone writes it.
+    expectAll(
+      ['\u00A0', '\u202F'].flatMap((space) => BOTH_WAYS(`F${space}CFA`)),
+    );
+    expectAll(['1\u202F234\u202FF\u202FCFA']);
+    expectNone(['250 F\u3000CFA', '250 F  CFA']);
   });
 
   test('[LEDGER-690.1] takes two Arabic letters with a dot behind the first', () => {
@@ -253,6 +311,8 @@ describe('LEDGER-690.1', () => {
     ]);
     // A letter of another script does not go on with them.
     expectAll(['消費TWD500元', '共TWD500', '500TWD元', '12 AUD，']);
+    // Nor does what is no letter, though it stands among them in Unicode.
+    expectAll(['3×AUD 5', '5 AUD×3', '5 AUD÷3', '500 Rs۔', '0AUD 10']);
   });
 
   test('[LEDGER-690.1] takes the words of Chinese, Japanese, Korean and Thai', () => {
@@ -278,6 +338,26 @@ describe('LEDGER-690.1', () => {
     expectNone(['500 份', '第 3 期', '10 分鐘', '500 一二三元']);
   });
 
+  test('[LEDGER-690.1] takes those words also where a letter touches them', () => {
+    expectAll([
+      '消費1,200元Cafe',
+      '500圓Cafe',
+      '500日圆Cafe',
+      '500新臺幣Cafe',
+      '500人民币Cafe',
+      '1,200円Cafe',
+      '12,500원Cafe',
+      '20美金Cafe',
+      '500 บาทCafe',
+      ...['Cafe元500', 'Cafe円500', 'Cafe美金20', 'Cafeบาท500'],
+    ]);
+  });
+
+  test('[LEDGER-690.1] takes no Chinese character between a mark and a number behind it', () => {
+    expectNone(['元旦 2026', '元月15日', '元旦2026', '圓山 500', '幣值 500']);
+    expectAll(['日圓500', '元 500']);
+  });
+
   test('[LEDGER-690.1] takes no bank’s and no exchange’s name for a currency', () => {
     expectNone([
       '您的驗證碼為 482915 元大銀行',
@@ -299,6 +379,9 @@ describe('LEDGER-690.1', () => {
         `120.00${mark}`,
         `1 000,00 ${mark}.`,
         `${mark}-0.05`,
+        // What stands behind the two decimals is no part of the number.
+        `${mark}120.00 500 points`,
+        `${mark}120.00.`,
       ]),
     );
     expectNone(
