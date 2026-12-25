@@ -80,7 +80,11 @@ import {
 } from './use-expense-list';
 import { NO_FILTER, hasFilter } from './list-filter';
 import { PendingPaymentCard, RepaymentCard } from './expense-card';
-import { isPendingPayment, paymentsInList } from './pending-payments';
+import {
+  isPendingPayment,
+  paymentsInList,
+  type PendingPayment,
+} from './pending-payments';
 import {
   isRepayment,
   withRows,
@@ -165,7 +169,9 @@ export function useListPeriod(
   const limit = paging.pages === pages ? paging.limit : PAGE;
   const read = useListCards(selection, order, query, limit);
   const summary = useListSummary(selection);
-  const pending = usePendingPayments(!inGroup && read.data !== undefined);
+  const { pending, isPending } = usePendingPayments(
+    !inGroup && read.data !== undefined,
+  );
   const hasPayments = paymentsInList(pending, selection, query).length > 0;
   const options = useListOptions(
     groupId,
@@ -223,7 +229,7 @@ export function useListPeriod(
   // What the cards are: a search's, once its cards are read, or else the period's.
   const searching = shown !== undefined && shown.query !== '';
   // The cards with the repayments among them on a group's screen (LEDGER-350.3), and the pending
-  // payments on the expense list (LEDGER-716.1); none while a search is typed (LEDGER-351.1).
+  // payments on the expense list (LEDGER-716.2); none while a search is typed (LEDGER-351.1).
   const count = summary?.count;
   const rows = useMemo(
     () =>
@@ -282,6 +288,7 @@ export function useListPeriod(
     summary,
     /** Whether the list has a pending payment in its period, to show with its cards or alone. */
     hasPayments,
+    isPending,
     filter,
     /** Whether the filter narrows what the list shows: not in the search a screen opens with. */
     filtered: filter.active && !unfiltered,
@@ -466,6 +473,9 @@ interface PeriodListProps extends Pick<
   card: (expense: ExpenseView) => ReactNode;
   /** A group's screen: opens the details of a repayment whose row is pressed (LEDGER-370.1). */
   onRepaymentPress?: (repayment: RepaymentRow) => void;
+  /** The expense list: what a tap on a pending payment's row does, and its "Dismiss". */
+  onPaymentPress?: (payment: PendingPayment) => void;
+  onPaymentDismiss?: (payment: PendingPayment) => void;
 }
 
 /**
@@ -490,6 +500,8 @@ function PeriodListBody({
   message,
   card,
   onRepaymentPress,
+  onPaymentPress,
+  onPaymentDismiss,
   refreshControl,
   onScroll,
   scrollEventThrottle,
@@ -764,7 +776,11 @@ function PeriodListBody({
                 onPress={() => onRepaymentPress?.(item)}
               />
             ) : isPendingPayment(item) ? (
-              <PendingPaymentCard payment={item} />
+              <PendingPaymentCard
+                payment={item}
+                onPress={() => onPaymentPress?.(item)}
+                onDismiss={() => onPaymentDismiss?.(item)}
+              />
             ) : (
               card(item)
             )}
