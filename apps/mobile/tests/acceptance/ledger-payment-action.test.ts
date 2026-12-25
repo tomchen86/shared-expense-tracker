@@ -65,7 +65,7 @@ test('[LEDGER-685.1] [LEDGER-696.3] has the action in a module that is built int
   );
 });
 
-test('[SHELL-123.1] has the recording switch in the module that has the action, by the names that the app asks for it', () => {
+test('[SHELL-123.2] has the recording switch in the module that has the action, by the names that the app asks for it', () => {
   // How the action asks it, and that it does so first, is checked by hand (LEDGER-700.1).
   const texts =
     moduleOfTheAction()?.swift.flatMap(({ literals }) => literals) ?? [];

@@ -298,12 +298,12 @@ describe('SHELL-121.2 and SHELL-122.2', () => {
   });
 });
 
-describe('SHELL-123.1 and SHELL-124.1', () => {
+describe('SHELL-123.2 and SHELL-124.1', () => {
   test.each([
     [true, 'untouched', 'Off', 'On'],
     [false, 'on', 'On', 'Off'],
   ] as const)(
-    '[SHELL-123.1] applies the switch turned to %s at once, keeps it where the action looks, and opens nothing',
+    '[SHELL-123.2] applies the switch turned to %s at once, keeps it where the action looks, and opens nothing',
     async (on, before, valueBefore, value) => {
       recordingSwitchIs(before);
       const app = await startOn(phone);

@@ -340,11 +340,19 @@ describe('SHELL-131.1 to SHELL-133.1', () => {
     expect(alertsShown()).toHaveLength(1);
   });
 
-  test('[SHELL-131.1] asks nothing and opens nothing when it is turned on again with the access there', async () => {
-    const app = await startOnPage('off', true);
+  test('[SHELL-123.2] [SHELL-131.1] asks nothing and opens nothing when it is turned off, and on again with the access there, and keeps both', async () => {
+    let app = await startOnPage('on', true);
+    await turnRecording(false);
+    expect(recordingSwitch()).toBe('off');
+    await leaveRecording();
+    expect(recordingRow('Off')).toBeTruthy();
+    await close(app);
 
+    app = await startOnPage('off', true);
     await turnRecording(true);
     expect(recordingSwitch()).toBe('on');
+    await leaveRecording();
+    expect(recordingRow('On')).toBeTruthy();
     await close(app);
 
     await startOn(phone);

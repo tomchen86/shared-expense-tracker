@@ -1951,14 +1951,19 @@ WHILE the recording screen is open on an iPhone, the mobile app SHALL show below
 - **WHEN** the interface is in Traditional Chinese, and the switch is on
 - **THEN** the buttons are "1. 取得捷徑", "2. 執行一次" and "加入銀行 App", each with its text in Traditional Chinese below it
 
-### Requirement: SHELL-123.1 Turning the recording switch
+### Requirement: SHELL-123.2 Turning the recording switch
 
-WHEN the user turns the recording switch, the mobile app SHALL apply it at once and keep it on this phone, in the one place where the action looks too (ledger's LEDGER-700.1), so that a relaunch keeps it. It opens nothing by itself, neither a step nor Shortcuts.
+WHEN the user turns the recording switch, the mobile app SHALL apply it at once and keep it on this phone, in the one place where the recorder looks too (ledger's LEDGER-700.1, LEDGER-755.1), so that a relaunch keeps it. It opens nothing by itself, neither a step nor Shortcuts nor Android's settings. Turning it on when Android's user has to be asked first is the exception: SHELL-131.1 and SHELL-132.1 say what happens then.
 
 #### Scenario: on, and off again
 
 - **WHEN** the switch is turned on, the user goes back to Settings, and the app is relaunched; and the same with the switch turned off
 - **THEN** the row on Settings has "On" on its right before the relaunch and after it, and the action finds the switch on; and it has "Off", and the action finds it off; Shortcuts was not opened
+
+#### Scenario: on Android
+
+- **WHEN** on an Android phone with the access given, the switch is turned off, and the app is relaunched; and then it is turned on, and the app is relaunched
+- **THEN** the row on Settings has "Off" on its right before the relaunch and after it, and the listener finds the switch off; and it has "On", and the listener finds it on; no page of Android's settings was opened, and nothing was asked
 
 ### Requirement: SHELL-124.1 Shows an alert when the recording switch cannot be saved
 
