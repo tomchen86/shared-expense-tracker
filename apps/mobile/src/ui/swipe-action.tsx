@@ -27,6 +27,7 @@ import {
   GestureDetector,
   GestureHandlerRootView,
   GestureStateManager,
+  State,
   useNativeGesture,
   usePanGesture,
   type NativeGesture,
@@ -337,8 +338,14 @@ export function SwipeAction({
         scheduleOnRN(release, true, 0, 0);
       }
     },
-    onTouchesMove: ({ handlerTag, allTouches }) => {
-      if (!goes(handlerTag, 'pending')) return;
+    onTouchesMove: ({ handlerTag, state, allTouches }) => {
+      if (!goes(handlerTag, 'pending')) {
+        // A finger on another row has the touch. While this pan is undecided, the list waits for it
+        // and does not scroll.
+        if (touch.value.handlerTag !== handlerTag && state !== State.ACTIVE)
+          GestureStateManager.fail(handlerTag);
+        return;
+      }
       const { fingers } = touch.value;
       const movement = movementOf(fingers, allTouches);
       if (!movement) return;

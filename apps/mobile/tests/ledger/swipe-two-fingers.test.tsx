@@ -168,6 +168,21 @@ test('an open row stays open when a second finger joins a drag on it', async () 
   expect(deleted).toEqual([]);
 });
 
+test('two fingers on two rows leave the list a scroll', async () => {
+  await renderRows();
+  const one = fingersOn(0);
+  const other = fingersOn(1);
+  await act(async () => {
+    one.down({ x: 160, y: 200 });
+    other.down({ x: 260, y: 300 });
+    one.move([{ x: 160, y: 60 }]);
+    other.move([{ x: 260, y: 160 }]);
+  });
+  // The list waits for both pans before it scrolls.
+  expect(one.hasGivenUp()).toBe(true);
+  expect(other.hasGivenUp()).toBe(true);
+});
+
 test('a second finger on another row ends the swipe of the first, and has its own', async () => {
   const deleted = await renderRows();
   const finger = fingersOn(0);

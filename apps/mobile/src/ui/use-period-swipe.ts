@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useWindowDimensions } from 'react-native';
 import {
   GestureStateManager,
+  State,
   useNativeGesture,
   usePanGesture,
   type NativeGesture,
@@ -111,8 +112,14 @@ export function usePeriodSwipe({
         scheduleOnRN(release, 0);
       }
     },
-    onTouchesMove: ({ handlerTag, allTouches }) => {
-      if (!goes(handlerTag, 'pending')) return;
+    onTouchesMove: ({ handlerTag, state, allTouches }) => {
+      if (!goes(handlerTag, 'pending')) {
+        // A finger on another view has the touch. While this pan is undecided, the page waits for
+        // it and does not scroll.
+        if (origin.value.handlerTag !== handlerTag && state !== State.ACTIVE)
+          GestureStateManager.fail(handlerTag);
+        return;
+      }
       const movement = movementOf(origin.value.fingers, allTouches);
       if (!movement) return;
       direction.value = movement === 'swipe' ? 'horizontal' : 'none';

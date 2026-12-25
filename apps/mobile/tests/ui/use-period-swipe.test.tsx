@@ -175,7 +175,8 @@ describe('with a second finger', () => {
     expect(offset()).toBe(0);
   });
 
-  test('one that comes down on another view with the same swipe ends it, and has its own', async () => {
+  /** Two views with the same swipe, as a page's header and its list, and the periods it chooses. */
+  async function twoViews() {
     resetPans();
     const chosen: string[] = [];
     await renderHook(() => {
@@ -192,8 +193,24 @@ describe('with a second finger', () => {
         )
         .usePanGesture(panConfig);
     });
-    const finger = fingersOn(0);
-    const other = fingersOn(1);
+    return { chosen, finger: fingersOn(0), other: fingersOn(1) };
+  }
+
+  test('one on each of two views with the same swipe leaves the page a scroll', async () => {
+    const { finger, other } = await twoViews();
+    await act(async () => {
+      finger.down(first);
+      other.down({ x: 300, y: 500 });
+      finger.move([{ x: 90, y: 150 }]);
+      other.move([{ x: 300, y: 350 }]);
+    });
+    // The page waits for both pans before it scrolls.
+    expect(finger.hasGivenUp()).toBe(true);
+    expect(other.hasGivenUp()).toBe(true);
+  });
+
+  test('one that comes down on another view with the same swipe ends it, and has its own', async () => {
+    const { chosen, finger, other } = await twoViews();
     await act(async () => {
       finger.down(first);
       finger.move([{ x: 110, y: 300 }]);

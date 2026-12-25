@@ -52,6 +52,9 @@ interface Point {
 
 /** Fingers on the pan that came on the screen as number `which`, from 0. */
 export function fingersOn(which = 0) {
+  const { State } = jest.requireActual<typeof GestureHandler>(
+    'react-native-gesture-handler',
+  );
   const [handlerTag, pan] = [...pans][which];
   const at: (Point & { id: number })[] = [];
   let came = 0;
@@ -60,6 +63,7 @@ export function fingersOn(which = 0) {
     fingers.map(({ id, x, y }) => ({ id, absoluteX: x, absoluteY: y }));
   const touches = (changed: typeof at) => ({
     handlerTag,
+    state: isActive() ? State.ACTIVE : State.BEGAN,
     numberOfTouches: at.length,
     allTouches: told(at),
     changedTouches: told(changed),
