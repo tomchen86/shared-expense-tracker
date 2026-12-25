@@ -15775,9 +15775,9 @@ IF the look-up answers none (LEDGER-525.1), or there is nothing to look up (LEDG
 - **WHEN** an expense "Payment" was added in Shopping, and a payment arrived today of which nothing is known but "$4.50" in its title
 - **THEN** the row says "Payment", and below "Uncategorized"
 
-### Requirement: LEDGER-726.1 Pending payments count nowhere
+### Requirement: LEDGER-726.2 Pending payments count nowhere
 
-The mobile app SHALL count no pending payment and show none anywhere but in the expense list. The total above the list and the number of items (LEDGER-35.7), whether the list has expenses and the period that "Show <name>" names (LEDGER-116.4), Insights, a group's screen and the results of a search are what they are without any.
+The mobile app SHALL count no pending payment, and show none anywhere but in the expense list and on the New Expense that a tap on its row opens (LEDGER-730.1). The total above the list and the number of items (LEDGER-35.7), whether the list has expenses and the period that "Show <name>" names (LEDGER-116.4), Insights, a group's screen and the results of a search are what they are without any.
 
 #### Scenario: the total
 
@@ -15798,6 +15798,11 @@ The mobile app SHALL count no pending payment and show none anywhere but in the 
 
 - **WHEN** Brisbane has today's "Dinner", and a payment of 4.50 USD at "Bean Bar" arrived today
 - **THEN** Brisbane's screen and Insights show nothing of the payment, and their amounts do not count it
+
+#### Scenario: while its New Expense is open
+
+- **WHEN** there are no expenses, a payment of 4.50 USD at "Bean Bar" arrived today, and its row is tapped; and then Add is tapped
+- **THEN** the form has "Bean Bar" and "4.50", and the total is "—"; and then it is "$4.50"
 
 ### Requirement: LEDGER-727.1 The rows change with what they rest on
 

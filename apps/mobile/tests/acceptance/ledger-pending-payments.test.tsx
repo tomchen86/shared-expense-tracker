@@ -918,7 +918,7 @@ describe('a payment’s category', () => {
 });
 
 describe('what does not count a payment', () => {
-  test('[LEDGER-726.1] is the total, and the number of items', async () => {
+  test('[LEDGER-726.2] is the total, and the number of items', async () => {
     await write(phone, { expenses: [expense('Lunch', { amount: '12' })] });
     record(phone, wallet('Bean Bar'));
     await open(phone);
@@ -930,7 +930,7 @@ describe('what does not count a payment', () => {
     expect(listTotal()).toEqual(['1 item']);
   });
 
-  test('[LEDGER-726.1] is the total of a phone without expenses', async () => {
+  test('[LEDGER-726.2] is the total of a phone without expenses', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'));
     await open(phone);
@@ -939,7 +939,7 @@ describe('what does not count a payment', () => {
     expect(listTotal()).toEqual(['—']);
   });
 
-  test('[LEDGER-726.1] is the way to an earlier period', async () => {
+  test('[LEDGER-726.2] is the way to an earlier period', async () => {
     await write(phone, {
       expenses: [expense('Lunch', { date: '2026-08-15' })],
     });
@@ -951,7 +951,7 @@ describe('what does not count a payment', () => {
     await expectRows(['Bean Bar']);
   });
 
-  test('[LEDGER-726.1] is a group’s screen, and Insights', async () => {
+  test('[LEDGER-726.2] is a group’s screen, and Insights', async () => {
     await write(phone, {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey'] }],
