@@ -163,6 +163,54 @@ test('a Chinese mark is that of a sign behind it only with a name', () => {
   ]);
 });
 
+test('a number of cents is no amount, whatever names a currency beside it', () => {
+  for (const text of [
+    '99¢ USD',
+    'USD 99¢',
+    '99￠ USD',
+    '€ 99 ¢',
+    'US 99¢',
+    '¢99',
+  ])
+    expect([text, numbers(text)]).toEqual([text, [null]]);
+  expect(numbers('99¢, $4.50')).toEqual([null, 450]);
+  expect(numbers('GH¢12.00')).toEqual([1200]);
+  expect(numbers('ＧＨ ￠12.00')).toEqual([1200]);
+});
+
+test('a character that makes a number larger counts at the number, or before a mark', () => {
+  for (const text of [
+    ...['3千元', '3仟元', '5百元', '5佰元', '3亿元', '2兆元', '1.5 億元'],
+    ...['NT$500百貨公司', '1萬 500元'],
+  ])
+    expect([text, numbers(text)]).toEqual([text, [null]]);
+  expect(numbers('NT$500 千葉火鍋')).toEqual([50000]);
+  expect(numbers('NT$500 萬家福')).toEqual([50000]);
+  expect(numbers('遠百 500元')).toEqual([50000]);
+});
+
+test('a time with dots is no shop, and its dots end no sentence before another at', () => {
+  expect(title('$4.50 at 6 a.m. at Bean Bar')).toBe('Bean Bar');
+  expect(title('$4.50 at 6:30 p.m. at Bean Bar')).toBe('Bean Bar');
+  expect(title('$4.50 today, 6 p.m. at Bean Bar')).toBe('Bean Bar');
+  for (const text of [
+    '$4.50 at 11 A.M.',
+    '$4.50 at 6 p.m. Find us at Bean Bar',
+  ])
+    expect(title(text)).toBe(text);
+  expect(
+    notifiedPayments(
+      [said('Example Bank', '$4.50 at Bean Bar at 6 p.m. You have $20.00.')],
+      'AUD',
+    )[0].amounts,
+  ).toEqual([{ amountMinor: 450, currency: 'AUD' }]);
+});
+
+test('a line break does not join two pieces of a number', () => {
+  expect(numbers('Card 123\n500 kr')).toEqual([50000]);
+  expect(numbers('Card 1234\n1 500 kr')).toEqual([150000]);
+});
+
 test('a state is one only before a sign', () => {
   const currency = (text: string) =>
     notificationAmounts(text, 'USD')[0]?.currency;

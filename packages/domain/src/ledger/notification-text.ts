@@ -14,7 +14,7 @@ import {
   STARTS,
   WITH_DECIMALS,
 } from './notification-amount';
-import { readMark, type Mark } from './notification-currency';
+import { isCents, readMark, type Mark } from './notification-currency';
 
 /** An amount that a notification's text holds (LEDGER-705.1). */
 export interface NotificationAmount {
@@ -59,8 +59,11 @@ const group = new RegExp(`^${DIGIT}{3}$`);
 const partOfDate = new RegExp(`${DIGIT}\\S$`);
 const separators = new RegExp(`${SEPARATOR}|${SPACE}`, 'g');
 const decimalMark = new RegExp(DECIMAL_MARK);
-const tenThousandsBefore = new RegExp(`[万萬만億]${GAP}$`);
-const tenThousandsBehind = new RegExp(`${GAP}[万萬만億]`, 'y');
+// Characters that make a number a hundred times as large, or more (LEDGER-707.1). With a space
+// between, one can also be of a name: `500 千葉火鍋`, `遠百 500`.
+const TIMES = '[百佰千仟万萬만亿億兆]';
+const timesBefore = new RegExp(`${TIMES}$|${DIGIT}${TIMES}${GAP}$`);
+const timesBehind = new RegExp(`${TIMES}|${GAP}${TIMES}${BEHIND}`, 'y');
 
 /** A mark beside a number. */
 interface Side extends Mark {
@@ -231,13 +234,16 @@ function minorUnits(number: string, currency: string): number | undefined {
 
 function amountOf(
   text: string,
-  { start, end }: Marked,
+  { start, end, front, behind }: Marked,
   currency: string | undefined,
 ): NotificationAmount | null {
   if (
     currency === undefined ||
-    tenThousandsBefore.test(text.slice(Math.max(0, start - 8), start)) ||
-    matchesAt(tenThousandsBehind, text, end)
+    [front, behind].some(
+      (mark) => mark && isCents(text.slice(mark.start, mark.end)),
+    ) ||
+    timesBefore.test(text.slice(Math.max(0, start - 8), start)) ||
+    matchesAt(timesBehind, text, end)
   )
     return null;
   const amountMinor = minorUnits(text.slice(start, end), currency);

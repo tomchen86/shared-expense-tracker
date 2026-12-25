@@ -71,7 +71,7 @@ const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?`;
 const at = /(?<=\s)at(?=\s)/giu;
 const timeOrDate = new RegExp(
   [
-    String.raw`^\s+(?:\d{1,2}(?:[:.]\d{2}(?!\d)|\s?[ap]m${WORD_ENDS})`,
+    String.raw`^\s+(?:\d{1,2}(?:[:.]\d{2}(?!\d)|\s?[ap]\.?m${WORD_ENDS})`,
     String.raw`${DAY}\s(?:${MONTH})${WORD_ENDS}`,
     String.raw`(?:${MONTH})\s${DAY}${WORD_ENDS}`,
     String.raw`\d+[/.-]\d+[/.-]\d+)`,
@@ -85,19 +85,25 @@ const nameEnds = new RegExp(
 const sentenceEnds = /[.!?](?=\s|$)|。|\r\n|[\n\r\u2028\u2029]/gu;
 /** Behind "at", a dot that belongs to a name. */
 const shortWord = /\sat\s+(?:St|Dr|Mr|Mrs)$/iu;
+/** A dot that ends a sentence unless an "at" follows. */
+const halfOfDay = /(?<!\p{L})[ap]\.m$/iu;
 
 /** Where the sentences of `text` end, from its start on. */
 const endsOfSentences = (text: string, amounts: readonly AmountInText[]) =>
   [...text.matchAll(sentenceEnds)]
-    .filter(({ 0: end, index }) =>
-      end === '.'
-        ? !shortWord.test(text.slice(Math.max(0, index - 16), index)) &&
-          !amounts.some(({ parts }) =>
+    .filter(({ 0: end, index }) => {
+      const before = text.slice(Math.max(0, index - 24), index);
+      const behind = text.slice(index + end.length);
+      if (end === '.')
+        return !(
+          shortWord.test(before) ||
+          (halfOfDay.test(before) && /^\s+at\s/i.test(behind)) ||
+          amounts.some(({ parts }) =>
             parts.some((part) => part.start <= index && index < part.end),
           )
-        : !/^[\r\n\u2028\u2029]/.test(end) ||
-          !/^at\s/i.test(text.slice(index + end.length)),
-    )
+        );
+      return !/^[\r\n\u2028\u2029]/.test(end) || !/^at\s/i.test(behind);
+    })
     .map(({ index }) => index);
 
 /** A shop behind an amount, and whether nothing else in the sentence can be what was paid there. */

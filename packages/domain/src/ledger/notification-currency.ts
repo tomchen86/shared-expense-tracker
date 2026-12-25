@@ -277,6 +277,15 @@ function signMark(text: string, at: number): Mark {
   return { start: at, end: at + 1, currencies: marks.get(own) ?? NONE };
 }
 
+/** `GH¢` is the cedi's own sign, and no `¢`. */
+const cedi = /^GH\s?¢$/;
+
+/** Whether the mark that is found in `text`, with all that belongs to it, says cents, not units. */
+export const isCents = (text: string) => {
+  const mark = plain(text);
+  return mark.includes('¢') && !cedi.test(mark);
+};
+
 /** The mark that LEDGER-690.1 finds from `start` to `end` in `text`, with all that belongs to it. */
 export function readMark(text: string, start: number, end: number): Mark {
   const found = text.slice(start, end);
