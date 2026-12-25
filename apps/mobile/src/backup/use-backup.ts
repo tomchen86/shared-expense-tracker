@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { Alert } from 'react-native';
+import { storeWaitingPaymentsQuietly } from '../ledger/waiting-payments';
 import { useLocalDatabase, useReplaceLocalData } from '../shell';
+import type { Database } from '../storage';
 import { pickFile, removePath } from '../storage/expo-files';
 import { holdUntilLoaded } from '../sync/replacements';
 import { untilInFront } from '../ui/back-in-app';
@@ -67,10 +69,14 @@ export function listed(names: string[]) {
  * Asks whether to replace all the data, for an import or a move, once the user is in the
  * app. On Android an alert that shows by itself closes this question, which then counts as
  * "Cancel".
+ *
+ * Resolves with nothing on "Cancel". On "Replace" it resolves with the function to call
+ * however the replacement ends: from the tap until then the payments that are recorded wait,
+ * and are stored in the data that the phone then has (BACKUP-122.1).
  */
-export async function confirmReplace(message: string) {
+export async function confirmReplace(database: Database, message: string) {
   await untilInFront();
-  return new Promise<boolean>((resolve) =>
+  return new Promise<(() => void) | undefined>((resolve) =>
     Alert.alert(
       currentMessage('backup.replaceTitle'),
       message,
@@ -78,15 +84,21 @@ export async function confirmReplace(message: string) {
         {
           text: currentMessage('common.cancel'),
           style: 'cancel',
-          onPress: () => resolve(false),
+          onPress: () => resolve(undefined),
         },
         {
           text: currentMessage('backup.replace'),
           style: 'destructive',
-          onPress: () => resolve(true),
+          onPress: () => {
+            const loaded = holdUntilLoaded(database);
+            resolve(() => {
+              loaded();
+              storeWaitingPaymentsQuietly(database);
+            });
+          },
         },
       ],
-      { onDismiss: () => resolve(false) },
+      { onDismiss: () => resolve(undefined) },
     ),
   );
 }
@@ -143,12 +155,15 @@ export function useBackup() {
       return;
     }
     if (summary.memberOf.length > 0) return askToLeave(summary.memberOf);
-    if (!(await confirmReplace(describe(summary, currentLocale())))) return;
-    const loaded = holdUntilLoaded(database);
+    const letGo = await confirmReplace(
+      database,
+      describe(summary, currentLocale()),
+    );
+    if (!letGo) return;
     try {
       await importData(database, file, replaceLocalData);
     } finally {
-      loaded();
+      letGo();
     }
   }
 
