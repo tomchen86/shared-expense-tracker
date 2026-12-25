@@ -40,13 +40,14 @@ export const readRecordingSetting = async (): Promise<RecordingSwitch | null> =>
 export async function listRecordedPayments(
   executor: SqlExecutor,
 ): Promise<RecordedPayment[]> {
-  const recording = await readRecordingSetting();
-  if (recording && recording !== 'on') return [];
-  return executor.all(
+  const payments = await executor.all<RecordedPayment>(
     `SELECT id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body,
        longText
      FROM recorded_payments ORDER BY arrivedAt DESC, id`,
   );
+  // Asked last, so that a read which the switch is turned off under gives none either.
+  const recording = await readRecordingSetting();
+  return recording && recording !== 'on' ? [] : payments;
 }
 
 const listeners = new WeakMap<Database, Set<() => void>>();

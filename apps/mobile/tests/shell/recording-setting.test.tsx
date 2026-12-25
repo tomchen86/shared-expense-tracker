@@ -14,6 +14,7 @@ import { resetPhone } from '../acceptance/ledger-expense-app';
 import {
   appConnection,
   bodiesIn,
+  holdNextStatement,
   notificationFiles,
   recordingSwitchIs,
   resetNotifications,
@@ -36,22 +37,26 @@ import {
   shortcutsCanBeOpened,
   steps,
   tapStep,
+  turnRecording,
 } from '../acceptance/recording-setting-app';
 import {
   forgetLinks,
   receiveLink,
 } from '../acceptance/sharing-invite-link-app';
+import { screenOf } from '../acceptance/group-details-app';
+import { iconNames } from '../acceptance/shell-actions-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
+  settle,
 } from '../acceptance/shell-appearance-app';
 import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
 
 // The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
-// how the switch is, a second run while the first one's checkmark shows, what ends the wait for a
-// run and what does not, two quick turns of the switch, and a link to the screen on a phone without
-// the setting.
+// how the switch is, a read that the switch is turned off under, the checkmark itself and a second
+// run while it shows, what ends the wait for a run and what does not, two quick turns of the switch,
+// and a link to the screen on a phone without the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
   jest.requireActual('../acceptance/recording-shortcuts-stand-in'),
@@ -125,6 +130,39 @@ test('gives the payments, and has no setting, where the phone fails to say how t
   expect(hasRecordingRow()).toBe(false);
 });
 
+test('gives no payment to a read that began before the switch was turned off', async () => {
+  writeRecord({ body: '$4.50' });
+  await startOnSteps();
+  await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+  const bodies = async () =>
+    (await listRecordedPayments(appConnection())).map(({ body }) => body);
+  expect(await bodies()).toEqual(['$4.50']);
+
+  const goOn = holdNextStatement();
+  const early = bodies();
+  await settle();
+  await turnRecording(false);
+  expect(await bodies()).toEqual([]);
+  await goOn();
+  expect(await early).toEqual([]);
+});
+
+test('draws the checkmark after a run that ended well, and takes it away after one that did not', async () => {
+  const checkmarks = () =>
+    iconNames(screenOf(TITLE), 'ios').filter((name) => name === 'checkmark')
+      .length;
+  await startOnSteps();
+  expect(checkmarks()).toBe(0);
+
+  await tapStep(RUN);
+  await comesBackWith('x-success');
+  expect(checkmarks()).toBe(1);
+
+  await tapStep(RUN_DONE);
+  await comesBackWith('x-error');
+  expect(checkmarks()).toBe(0);
+});
+
 test('keeps the checkmark while the shortcut runs again', async () => {
   await startOnSteps();
   await tapStep(RUN);
@@ -136,6 +174,19 @@ test('keeps the checkmark while the shortcut runs again', async () => {
   expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
   expect(alertsShown()).toEqual([]);
 });
+
+test.each([GET, ADD_BANK])(
+  'still waits for a run after a tap on "%s"',
+  async (step) => {
+    await startOnSteps();
+    await tapStep(RUN);
+    await tapStep(step);
+    expect(alertsShown()).toEqual([]);
+
+    await comesBackWith('x-error');
+    expect(alertsShown()).toEqual([NOT_RUN]);
+  },
+);
 
 test('waits for no run once any step could not open Shortcuts', async () => {
   await startOnSteps();
