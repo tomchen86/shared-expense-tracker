@@ -83,15 +83,34 @@ type Texts = Partial<
 const recordId = (count: number) =>
   `5b2f3c8e-1d47-4a60-9c3b-${String(count).padStart(12, '0')}`;
 
-/** The action writes a file for a notification with these texts, and has not told the app yet. */
+/** When and where the action runs. */
+interface Moment {
+  at?: number;
+  id?: string;
+  utcOffsetMinutes?: number;
+  regionCurrency?: string | null;
+}
+
+/**
+ * The action writes a file for a notification with these texts, and has not told the app yet.
+ * Unless told otherwise the phone is in Sydney in summer then. When the app reads the file it is
+ * in Los Angeles, in the United States (jest.config.cjs, ledger-expense-app's `resetPhone`).
+ */
 export function writeRecord(
   texts: Texts,
-  { at = Date.now(), id = recordId(++phone.recorded) } = {},
+  {
+    at = Date.now(),
+    id = recordId(++phone.recorded),
+    utcOffsetMinutes = 660,
+    regionCurrency = 'AUD',
+  }: Moment = {},
 ): NotificationRecord {
   const record: NotificationRecord = {
     version: 1,
     id,
     arrivedAt: at,
+    utcOffsetMinutes,
+    regionCurrency,
     app: null,
     title: null,
     subtitle: null,
@@ -111,11 +130,8 @@ export async function tellTheApp() {
 }
 
 /** The action runs for a notification with these texts: it writes the file and tells the app. */
-export async function actionRecords(
-  texts: Texts,
-  options?: Parameters<typeof writeRecord>[1],
-) {
-  const record = writeRecord(texts, options);
+export async function actionRecords(texts: Texts, moment?: Moment) {
+  const record = writeRecord(texts, moment);
   await tellTheApp();
   return record;
 }
@@ -124,6 +140,8 @@ export async function actionRecords(
 export const paymentOf = ({
   id,
   arrivedAt,
+  utcOffsetMinutes,
+  regionCurrency,
   app,
   title,
   subtitle,
@@ -131,6 +149,8 @@ export const paymentOf = ({
 }: NotificationRecord): RecordedPayment => ({
   id,
   arrivedAt,
+  utcOffsetMinutes,
+  regionCurrency,
   system: 'ios',
   app,
   title,
@@ -178,8 +198,9 @@ export function hold(step: Step) {
  * one: a payment that a notification on Android told of.
  */
 export const A_PAYMENT = `
-  INSERT INTO recorded_payments (id, arrivedAt, system, app, title, subtitle, body, longText)
-    VALUES ('5b2f3c8e-1d47-4a60-9c3b-000000000001', 1795329120250, 'android',
+  INSERT INTO recorded_payments (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app,
+      title, subtitle, body, longText)
+    VALUES ('5b2f3c8e-1d47-4a60-9c3b-000000000001', 1795329120250, 660, 'AUD', 'android',
       'com.example.bank', 'Everyday Card', 'Bean Bar', '$4.50', 'You paid $4.50 at Bean Bar')`;
 
 /** The recorded payments in the database file at `file`, the oldest first. */
