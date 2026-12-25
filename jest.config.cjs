@@ -265,7 +265,7 @@ module.exports = {
     './apps/mobile/src/groups/copy-banner.tsx': { branches: 90 },
     './apps/mobile/src/groups/members-screen.tsx': { branches: 90.56 },
     './apps/mobile/src/groups/use-group.ts': { branches: 91.3 },
-    './apps/mobile/src/backup/use-backup.ts': { branches: 95.83 },
+    './apps/mobile/src/backup/use-backup.ts': { branches: 96.15 },
     './apps/mobile/src/categories/manage-categories-screen.tsx': {
       branches: 91.86,
     },
