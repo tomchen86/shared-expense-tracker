@@ -10266,7 +10266,7 @@ WHEN the system starts the app in the background, as iOS does to run ledger's LE
 
 ### Requirement: SYNC-576.2 Recorded payments stay on the phone
 
-The mobile app SHALL send the API nothing of a recorded payment (ledger's LEDGER-694.1) or of a record that waits, except in the user's own move to a new phone, whose bundle passes through the API encrypted (SHARING-342.3): no event, no snapshot and no other request holds any of it, encrypted or not, other than what the user has added as an expense, whose title, amount, date, category and store are the expense's, also when a payment filled them in (ledger's LEDGER-738.1, SYNC-578.1), and storing a recorded payment sends no request and leaves no event to upload. Besides the move, the mobile app gives a recorded payment out only in an export file that the user makes (BACKUP-3.1). A backup that the system makes of the phone holds it as it holds the rest of the app's data. Neither the action nor the app writes anything of a notification to a log, whether it has an amount or not, and whatever goes wrong with it.
+The mobile app SHALL send the API nothing of a recorded payment (ledger's LEDGER-694.1) or of a record that waits, except in the user's own move to a new phone, whose bundle passes through the API encrypted (SHARING-342.3): no event, no snapshot and no other request holds any of it, encrypted or not, other than what the user has added as an expense, whose title, amount, date, category and store are the expense's, also when a payment filled them in (ledger's LEDGER-738.1, SYNC-578.1), and storing a recorded payment sends no request and leaves no event to upload. Besides the move, the mobile app gives a recorded payment out in two ways only: in an export file that the user makes (BACKUP-3.1); and the name of its shop alone, as the text that the map is searched for, once the user chooses "Search Stores…" on a form opened from the payment (ledger's LEDGER-733.1). A backup that the system makes of the phone holds it as it holds the rest of the app's data. Neither the action nor the app writes anything of a notification to a log, whether it has an amount or not, and whatever goes wrong with it.
 
 #### Scenario: a shared ledger that syncs
 
@@ -10287,6 +10287,11 @@ The mobile app SHALL send the API nothing of a recorded payment (ledger's LEDGER
 
 - **WHEN** on Taylor's phone Brisbane is a shared ledger; the row of a payment is tapped, with the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50", Brisbane is selected, Add is tapped, and the phone uploads the expense and a snapshot of Brisbane
 - **THEN** both hold "Bean Bar" as the expense's title and store, and 450 USD; no request holds "Everyday Card" or "Newtown", also once what it holds is decrypted
+
+#### Scenario: the map search
+
+- **WHEN** on an iPhone the row of the same payment is tapped, and a second later "Search Stores…" is chosen in the Store menu
+- **THEN** the map is searched for nothing before that, and then only for "Bean Bar"
 
 ### Requirement: SYNC-578.1 What becomes of a payment stays on the phone
 
