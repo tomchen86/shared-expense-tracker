@@ -78,7 +78,12 @@ import {
   startRemovalApi,
 } from '../acceptance/sharing-removal-app';
 import { settle } from '../acceptance/shell-appearance-app';
-import { navigationBarTitles, tab, tapTab } from '../acceptance/shell-tabs-app';
+import {
+  navigationBarTitles,
+  selectedTab,
+  tab,
+  tapTab,
+} from '../acceptance/shell-tabs-app';
 import {
   YOU,
   eachTestGetsAPhone,
@@ -169,7 +174,7 @@ afterEach(async () => {
   expect(wrong).toEqual([]);
 });
 
-const titles = () => navigationBarTitles(tab('Groups'));
+const titles = (name = 'Groups') => navigationBarTitles(tab(name));
 
 const expectSection = (lines: string[]) =>
   waitFor(() => expect(section()).toEqual(lines));
@@ -218,6 +223,28 @@ test('a leave that is answered under another screen leaves that screen as it is,
   await goBackFrom('Tokyo');
   await waitFor(() => expect(titles()).toEqual(['Groups', 'Brisbane']));
   await waitFor(() => expect(textsOn('Brisbane')).toContain(LEFT_BANNER));
+});
+
+test('a leave that is answered under another tab leaves that tab as it is, and closes Members on its own', async () => {
+  startRemovalApi();
+  await startSynced();
+  await danaJoined();
+  await showMembers('Brisbane');
+  const menu = await tapMember(YOU);
+  await menu!.choose(LEAVE_GROUP);
+  holdRemovals('leave');
+  await pressAlertButton(LEAVE);
+  await waitFor(() => expect(membersShown()).toContain(`${YOU}, ${LEAVING}`));
+  await tapTab('Expenses');
+  await settle();
+  expect(titles()).toEqual(['Groups', 'Brisbane', 'Members']);
+
+  await releaseRemovals();
+  await settle();
+
+  expect(selectedTab()).toBe('Expenses');
+  expect(titles('Expenses')).toEqual(['Expenses']);
+  expect(titles()).toEqual(['Groups', 'Brisbane']);
 });
 
 /** Members of Brisbane, which Dana has joined and `name` asks to join. */

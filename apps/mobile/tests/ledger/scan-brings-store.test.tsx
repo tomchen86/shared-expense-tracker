@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import { act } from '@testing-library/react-native';
 import type { MapCenter } from '../../src/ledger/map-search';
 import {
+  addCategory,
   chooseCategory,
   chooseDate,
   fillForm,
@@ -384,6 +385,21 @@ test('gives the store’s category in a group that a sync brought it to after th
   expect(formCategory()).toBe('Flights');
 
   await fillForm({ title: 'Lunch' });
+  expect(formCategory()).toBe('Flights');
+});
+
+// No scan here: in the test above, the look-up of the store's category would put a wrong one right.
+test('keeps the chosen category in a group that a sync gave one of that name after the form was opened', async () => {
+  await startWithGroups({ Brisbane: ['Casey'] });
+  await addCategory('Flights');
+  await openNewExpenseAtRest();
+  await chooseCategory('Flights');
+  // As a sync brings it.
+  await groupHasCategory(file, 'Brisbane', 'Flights');
+
+  await chooseGroup('Brisbane');
+  await settle();
+
   expect(formCategory()).toBe('Flights');
 });
 
