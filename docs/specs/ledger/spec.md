@@ -6,7 +6,7 @@ Bookkeeping: the amount rules (each currency's decimal places, how amount text i
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.5), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
-A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.1).
+A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2).
 
 In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title, its source and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It is not a card: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
@@ -14768,7 +14768,7 @@ The domain package SHALL take the following as a currency's mark, and nothing el
 
 ### Requirement: LEDGER-691.1 A notification without an amount is not kept
 
-IF neither the title, nor the subtitle, nor the body that the action gets holds an amount (LEDGER-689.1), THEN the mobile app SHALL keep nothing of the notification: it is mostly that of a loyalty card, or of a sign-in code, which must not lie on the phone. The app's name is not looked at. The action looks before it writes anything, with the same rule, and ends without an error; a record without an amount that waits all the same (LEDGER-696.1) is deleted and not stored.
+IF neither the title, nor the subtitle, nor the body that the action gets holds an amount (LEDGER-689.1), THEN the mobile app SHALL keep nothing of the notification: it is mostly that of a loyalty card, or of a sign-in code, which must not lie on the phone. The app's name is not looked at. The action looks before it writes anything, with the same rule, and ends without an error; a record without an amount that waits all the same (LEDGER-696.2) is deleted and not stored.
 
 #### Scenario: a sign-in code and a loyalty card
 
@@ -14856,9 +14856,9 @@ The mobile app SHALL change in each of the four texts only this, in this order: 
 - **WHEN** the title is "$4.50", and the body is NUL, "a" 5,120 times and "b"
 - **THEN** the recorded payment's body is "a" 5,120 times
 
-### Requirement: LEDGER-696.1 When a record becomes a recorded payment
+### Requirement: LEDGER-696.2 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself and shows nothing. The exception is an import or a move that is replacing the data on the phone: until it has ended, the records wait, also when the user comes back to the app meanwhile (backup's BACKUP-122.1).
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is an import or a move that is replacing the data on the phone: until it has ended, the records wait, also when the user comes back to the app meanwhile (backup's BACKUP-122.1).
 
 #### Scenario: a launch
 
@@ -14872,8 +14872,8 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 
 #### Scenario: while the app is in the foreground
 
-- **WHEN** the app shows Expenses, and the action records "$4.50"
-- **THEN** there is one recorded payment without anything being tapped, and Expenses shows what it showed before
+- **WHEN** the app shows Expenses, and the action records Wallet's "$4.50" with the subtitle "Bean Bar"
+- **THEN** there is one recorded payment without anything being tapped, and nothing new shows but Bean Bar's row and the date above it
 
 #### Scenario: while Control Center covers the app
 
@@ -14887,7 +14887,7 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 
 ### Requirement: LEDGER-697.1 No recorded payment is lost or stored twice
 
-The mobile app SHALL delete a record with an amount only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. (One without an amount has no payment: LEDGER-691.1.) Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.1 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
+The mobile app SHALL delete a record with an amount only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. (One without an amount has no payment: LEDGER-691.1.) Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.2 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
 
 #### Scenario: the local data cannot be written
 

@@ -17,6 +17,8 @@ import {
   type Phone,
 } from './backup-app';
 import { resetPhone } from './ledger-expense-app';
+import { linesIn } from './ledger-expense-list-app';
+import { expectRows, row } from './ledger-pending-payments-app';
 import {
   actionRecords,
   appConnection,
@@ -299,8 +301,8 @@ describe('LEDGER-691.1', () => {
   });
 });
 
-describe('LEDGER-696.1', () => {
-  test('[LEDGER-696.1] stores what waits when the app is launched', async () => {
+describe('LEDGER-696.2', () => {
+  test('[LEDGER-696.2] stores what waits when the app is launched', async () => {
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     writeRecord({ body: '$12.00' }, { at: ARRIVED + 60_000 });
 
@@ -312,7 +314,7 @@ describe('LEDGER-696.1', () => {
     expect(selectedTab()).toBe('Expenses');
   });
 
-  test('[LEDGER-696.1] stores what waits when the user comes back to the app', async () => {
+  test('[LEDGER-696.2] stores what waits when the user comes back to the app', async () => {
     await opens();
     await goesToBackground();
     // Nothing of the app runs while it is suspended: the action's word is lost.
@@ -324,19 +326,29 @@ describe('LEDGER-696.1', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-696.1] stores one recorded while the app is in the foreground, and shows nothing', async () => {
+  test('[LEDGER-696.2] stores one recorded while the app is in the foreground, and shows nothing but its row', async () => {
     await opens();
-    const before = JSON.stringify(screen.toJSON());
+    const before = linesIn(screen.root!);
 
-    await actionRecords({ body: '$4.50' });
+    await actionRecords({
+      app: 'Wallet',
+      title: 'Everyday Card',
+      subtitle: 'Bean Bar',
+      body: '$4.50',
+    });
 
     await expectBodies(['$4.50']);
     await expectNothingWaits();
+    await expectRows(['Bean Bar']);
+    const known = [...before, 'Nov 18, 2026', ...linesIn(row('Bean Bar'))];
+    expect(
+      linesIn(screen.root!).filter((line) => !known.includes(line)),
+    ).toEqual([]);
     expect(alertsShown()).toEqual([]);
-    expect(JSON.stringify(screen.toJSON())).toBe(before);
+    expect(selectedTab()).toBe('Expenses');
   });
 
-  test('[LEDGER-696.1] stores one recorded while Control Center covers the app', async () => {
+  test('[LEDGER-696.2] stores one recorded while Control Center covers the app', async () => {
     await opens();
     await becomesInactive();
 
@@ -345,7 +357,7 @@ describe('LEDGER-696.1', () => {
     await expectBodies(['$4.50']);
   });
 
-  test('[LEDGER-696.1] stores one recorded just after the app has looked for the first time', async () => {
+  test('[LEDGER-696.2] stores one recorded just after the app has looked for the first time', async () => {
     const answer = hold('listing');
     await opens();
     // The app is waiting for the answer to its first look, in which this one is not.
