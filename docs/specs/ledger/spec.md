@@ -15889,16 +15889,17 @@ In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone 
 - **WHEN** "Example Bank" says "You spent $4.50 today", and 5 minutes later Wallet's "$4.50" arrives, with the subtitle "Bean Bar" (LEDGER-714.1); and `/expenses/new?payment=` followed by the ID of the first of them, or of the second, is opened
 - **THEN** both times New Expense opens with the title "Bean Bar" and the amount "4.50"
 
-### Requirement: LEDGER-731.1 The shop of a payment
+### Requirement: LEDGER-731.2 The shop of a payment
 
 The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.1 or LEDGER-710.2. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
 
-An expense shows its shop to the whole group, so a title that can hold the end of a card's number, or a balance, is no shop either; it stays the payment's title. That is a title in which
+An expense shows its shop to the whole group, so a title that can hold the end of a card's number, a balance, or the card or the account whose number is cut off, is no shop either; it stays the payment's title. That is a title in which
 
-- a digit stands anywhere behind one of the words "card", "cards", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", "accounts", "acct", "a/c", "ending", "available", "avail", "avl" and "bal", as a whole word, in capitals or not;
-- two to four digits end a word right behind a `•`, a `*`, or two or more `x` that no letter or digit stands before, in capitals or not, also with a space between;
-- there is an amount (LEDGER-705.1) or a number with two decimals; or
-- the last character is a digit, and in the notification a `,` and another digit follow it: the title ends inside a number.
+- a digit stands anywhere behind one of the words "card", "cards", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", "accounts", "savings", "acct", "a/c", "ending", "available", "avail", "avl" and "bal", as a whole word, in capitals or not;
+- two to four digits end a word right behind a `•`, a `*`, a `…`, two or more `.`, or two or more `x` that no letter or digit stands before, in capitals or not, also with a space between;
+- there is an amount (LEDGER-705.1) or a number with two decimals;
+- the last character is a digit, and in the notification a `,` and another digit follow it: the title ends inside a number; or
+- the last word stands right before the "ending" or the "ending in" that ended the name (LEDGER-710.2): it belongs to the card or the account.
 
 #### Scenario: a shop
 
@@ -15922,12 +15923,17 @@ An expense shows its shop to the whole group, so a title that can hold the end o
 
 #### Scenario: the end of a card's number, or a balance
 
-- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar using Visa ending in 1234", "Bean Bar from Everyday Account 1234", "BEAN BAR Card xx1234", "BEAN BAR ••1234", "BEAN BAR Avl Bal $204.33", "BEAN BAR Balance JPY 900", "Bean Bar leaving 204.33 in Everyday Account" or "Bean Bar leaving 1,204.33 in Everyday Account"; or it is "$4.50", with the subtitle "Card ending 1234" or "Everyday Card ••1234"
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar from Everyday Account 1234", "Bean Bar from Savings 1234", "BEAN BAR Card xx1234", "BEAN BAR ••1234", "BEAN BAR …1234", "BEAN BAR ...1234", "BEAN BAR Avl Bal $204.33", "BEAN BAR Balance JPY 900", "Bean Bar leaving 204.33 in Everyday Account" or "Bean Bar leaving 1,204.33 in Everyday Account"; or it is "$4.50", with the subtitle "Card ending 1234" or "Everyday Card ••1234"
 - **THEN** there is no shop each time; the title is still what stands behind "at", in the last body "Bean Bar leaving 1", or the subtitle
+
+#### Scenario: a card or an account whose number is cut off
+
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar from Everyday Account ending in 1234" or "BEAN BAR Everyday Card ending 1234"; or it is "You spent $4.50 at Bean Bar with Visa ending in 1234"
+- **THEN** there is no shop, although the titles are "Bean Bar from Everyday Account" and "BEAN BAR Everyday Card"; or the shop is "Bean Bar"
 
 #### Scenario: a shop with a number
 
-- **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "PAY *BEAN BAR" or "Card House"
+- **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "ELM NO.1234", "PAY *BEAN BAR", "Visa Cafe", "The Credit Union Bar" or "Card House"
 - **THEN** that is the shop; but with "Card House 12" there is none
 
 ### Requirement: LEDGER-732.1 What New Expense holds when it is opened from a payment
@@ -15937,7 +15943,7 @@ WHEN New Expense is opened from a payment (LEDGER-730.1), the mobile app SHALL f
 - the amount: the payment's, written as LEDGER-5.2 says. When the payment has none, the field is empty, also when it may be one of several (LEDGER-711.1).
 - the form's currency: that of the payment's amount; when it has none, the one that all the amounts that it may be share; and when they share none, that of LEDGER-15.2.
 - the date: the payment's day (LEDGER-716.2), or today when on this phone that day is still to come, as after a flight west (LEDGER-18.1).
-- the title: the name to show (CATEGORIES-85.1) for the payment's shop (LEDGER-731.1).
+- the title: the name to show (CATEGORIES-85.1) for the payment's shop (LEDGER-731.2).
 - the store: the recent store that LEDGER-661.1 would fill in for a receipt with this shop's name and no address, with its address, short address and location; when that is none, a store with only the name to show.
 
 When the payment tells of no shop, the title is empty and the form has no store, whatever its row says: a bank's text can hold a balance or the end of a card's number, and an expense shows its title to the whole group.
@@ -15967,6 +15973,11 @@ When the payment tells of no shop, the title is empty and the form has no store,
 - **WHEN** the row of a payment that says "Purchase of $4.50 at BEAN BAR Card xx1234" is tapped, and "Search Stores…" is chosen in the Store menu
 - **THEN** the title is empty, the Store row "Store, None" and the amount "4.50", and below "NOTIFICATION" is the whole text (LEDGER-749.1); and the field in the Store sheet is empty (LEDGER-733.1)
 
+#### Scenario: a card behind the shop
+
+- **WHEN** a payment says "You spent $4.50 at Bean Bar using Visa ending in 1234", and its row, "Bean Bar", is tapped
+- **THEN** the title is "Bean Bar", and the Store row "Store, Bean Bar"
+
 #### Scenario: a store used before
 
 - **WHEN** the only expense with a store is at the deli on Mill Rd (LEDGER-660.1), and the row of a payment that says "You spent $4.50 at HARBOUR DELI" is tapped; and Add is tapped
@@ -15989,7 +16000,7 @@ When the payment tells of no shop, the title is empty and the form has no store,
 
 ### Requirement: LEDGER-733.1 The category of New Expense opened from a payment
 
-WHEN New Expense is opened from a payment, the mobile app SHALL open it with the category that the payment's row shows (LEDGER-724.1, LEDGER-725.1). That is the category the form had when it was opened (LEDGER-245.2). The payment's shop (LEDGER-731.1) counts as the store that a scan read, until a scan reads something on this form (LEDGER-660.1): LEDGER-663.1 and LEDGER-664.1 go by it. The screen reader is not asked to read anything about the category as the form opens (LEDGER-247.1, LEDGER-665.1).
+WHEN New Expense is opened from a payment, the mobile app SHALL open it with the category that the payment's row shows (LEDGER-724.1, LEDGER-725.1). That is the category the form had when it was opened (LEDGER-245.2). The payment's shop (LEDGER-731.2) counts as the store that a scan read, until a scan reads something on this form (LEDGER-660.1): LEDGER-663.1 and LEDGER-664.1 go by it. The screen reader is not asked to read anything about the category as the form opens (LEDGER-247.1, LEDGER-665.1).
 
 #### Scenario: the category of the last expense there
 

@@ -29,7 +29,7 @@ export interface NotifiedPayment {
   utcOffsetMinutes: number;
   /** The shop, or what the notification says; null when it says nothing but an amount. */
   title: string | null;
-  /** The title when a notification says that it is a shop, or null (LEDGER-731.1). */
+  /** The title when a notification says that it is a shop, or null (LEDGER-731.2). */
   shop: string | null;
   /** The payment's amount, when it is the only one here, or else those that it may be (LEDGER-711.1). */
   amounts: NotificationAmount[];
