@@ -18,16 +18,16 @@ Other ways considered:
 
 ## Decision
 
-- The local module `modules/payment-notifications` keeps the switch, in the folder where the action's records lie: the action can read it whenever it can write a record. How it is written there is the module's own business, and it is not one of the records that the module lists.
+- The local module `modules/payment-notifications` keeps the switch, in the folder where the action's records lie and with the same file protection, so that the action can read it whenever it can write a record. How it is written there is the module's own business, and it is not one of the records that the module lists.
 - `apps/mobile/src/ledger/recorded-notifications.ts`, still the only file that names the module, asks how the switch is and turns it. The answer tells a switch that was never turned from one that was turned off, and is null on a phone without the action. So the module also says which phones have the setting, and no TypeScript asks for the version of iOS.
 - The action looks at the switch before anything else. One that was never turned, or that cannot be read, is off. Only the app turns it.
 - Hiding the payments is TypeScript, in the one function that gives them to the rest of the app.
 
-For this setting this replaces ADR-0083's rule that what is not in its file is in the database, and it adds a third thing to the two that ADR-0097 lets Swift decide.
+For this setting this replaces ADR-0006's rule that settings live in the database, which ADR-0083 replaced for the periods only, and ADR-0083's rule that what is not in its file is in the database. It also replaces ADR-0059's rule that a module decides nothing that a requirement states, which ADR-0097 replaced for two things only: that nothing is kept while the switch is off is the third.
 
 ## Consequences
 
-- Export, import and the move to a new phone need no change and no exception. A new phone starts with the switch off, and hides the payments that came with the move until the user turns it on.
+- Export, import and the move to a new phone need no change and no exception. A phone that has the setting and on which it was never turned on hides the payments that an import or a move brings, until the user turns it on.
 - A backup that the system makes of the phone holds the switch, as it holds the records and the database.
 - No transaction covers the switch and the database, so nothing in the database may depend on it. A payment that is recorded at the moment of turning it off can still be stored. It is hidden like the others.
 - Deleting the app removes the switch, and the shortcut stays in Shortcuts. After the app is installed again, the action finds the switch off and keeps nothing until the user turns it on.

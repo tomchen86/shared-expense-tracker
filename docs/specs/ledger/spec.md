@@ -14912,7 +14912,7 @@ The mobile app SHALL give its other parts the recorded payments, unless they are
 
 ### Requirement: LEDGER-700.1 (manual) The action keeps nothing while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL keep nothing of what a shortcut hands the action, not even for a moment: the action looks at the switch before anything else, and then ends without an error, writes no file and writes nothing to a log. The app cannot stop a shortcut, so the action still runs. A switch that was never turned on, or that cannot be read, is off.
+WHILE the recording switch is off, the mobile app SHALL keep nothing of what a shortcut hands the action, not even for a moment: the action looks at the switch before anything else, and then ends without an error, writes no file and writes nothing to a log. LEDGER-693.1 does not apply then. The app cannot stop a shortcut, so the action still runs. A switch that was never turned on, or that cannot be read, is off.
 
 #### Scenario: never turned on
 
@@ -14926,7 +14926,7 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 
 ### Requirement: LEDGER-701.1 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. In a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -14937,6 +14937,11 @@ WHILE the recording switch is off, the mobile app SHALL give its other parts no 
 
 - **WHEN** an Android phone, an iPhone with iOS 26.5, or an iPhone with iOS 27 and a build that names no shortcuts has the recorded payments "$4.50" and "$12.00"
 - **THEN** a part of the app that reads them finds both
+
+#### Scenario: asked before the phone has answered
+
+- **WHEN** the phone has "$4.50" and "$12.00", and the switch is off; the app is opened, and a part of the app reads the recorded payments before the phone has said how the switch is
+- **THEN** that part is given nothing yet, and once the phone has answered, it finds none
 
 ### Requirement: LEDGER-702.1 Turning the recording switch is told to those who show the payments
 

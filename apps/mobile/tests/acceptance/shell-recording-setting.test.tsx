@@ -123,10 +123,10 @@ const SCAN_NOTE =
   'Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.';
 const CHINESE = '自動記帳';
 const CHINESE_NOTE =
-  '收到付款通知時自動記下，例如「錢包」的通知。通知的內容只會留在這部手機上。';
+  '收到付款通知時自動記下，例如「錢包」的通知。通知本身不會分享給任何人。';
 const CHINESE_STEPS = [
   '1. 取得捷徑',
-  '在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。沒有打開「自動化操作」就不會記錄。',
+  '在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。',
   '2. 執行一次',
   '等幾秒鐘。如果螢幕上方出現詢問，請點一下「允許」。',
   '加入銀行 App',
@@ -334,11 +334,14 @@ describe('SHELL-123.1 and SHELL-124.1', () => {
       await leaveRecording();
       expect(recordingRow(value)).toBeTruthy();
 
-      switchCanBeSaved(true);
+      // It fails once more, and is then turned without the page having been left.
       await openRecording(value);
+      await tryToTurn(on);
+      expect(alertsShown()).toEqual([CANNOT_SAVE, CANNOT_SAVE]);
+      switchCanBeSaved(true);
       await turnRecording(on);
       expect(recordingSwitch()).toBe(on ? 'on' : 'off');
-      expect(alertsShown()).toHaveLength(1);
+      expect(alertsShown()).toHaveLength(2);
     },
   );
 });
@@ -393,6 +396,9 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
     await startOnSteps();
     await tapStep(RUN);
     expect(steps()).toEqual([GET, RUN, ADD_BANK]);
+    // Another tab does not leave the screen (SHELL-128.1).
+    await tapTab('Expenses');
+    await tapTab('Settings');
 
     await comesBackWith('x-success');
     expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
@@ -415,7 +421,7 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
     expect(recordingScreens()).toBe(1);
   });
 
-  test('[SHELL-126.1] [SHELL-127.1] says the same after a run that was stopped, and marks the next one that ends well', async () => {
+  test('[SHELL-126.1] [SHELL-127.1] says the same after a run that was stopped, and marks the next one that ends well until one fails', async () => {
     await startOnSteps();
     await tapStep(RUN);
     await comesBackWith('x-cancel');
@@ -425,6 +431,11 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
     await comesBackWith('x-success');
     expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
     expect(alertsShown()).toHaveLength(1);
+
+    await tapStep(RUN_DONE);
+    await comesBackWith('x-error');
+    expect(steps()).toEqual([GET, RUN, ADD_BANK]);
+    expect(alertsShown()).toEqual([NOT_RUN, NOT_RUN]);
   });
 
   test('[SHELL-127.1] says it in Traditional Chinese', async () => {
@@ -438,7 +449,7 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
     expect(alertsShown()).toEqual([
       [
         '無法執行捷徑',
-        '請先取得捷徑，再執行一次。如果出現詢問，請點一下「允許」。',
+        '如果剛才出現詢問，請再執行一次，點一下「允許」。如果沒有，請先取得捷徑。',
       ],
     ]);
 
@@ -495,8 +506,14 @@ describe('SHELL-128.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHELL-128.1] takes none once the screen was left', async () => {
+  test('[SHELL-128.1] takes none once the switch was turned off or the screen was left', async () => {
     await startOnSteps();
+    await tapStep(RUN);
+    await turnRecording(false);
+    await comesBackWith('x-error');
+    expect(alertsShown()).toEqual([]);
+
+    await turnRecording(true);
     await tapStep(RUN);
     await leaveRecording();
 
@@ -522,14 +539,22 @@ describe('SHELL-128.1', () => {
   );
 });
 
-test('[SHELL-129.1] says so when Shortcuts cannot be opened, for each step', async () => {
+test('[SHELL-129.1] [SHELL-128.1] says so when Shortcuts is not there, but not for the link that the browser opens, and waits for no run', async () => {
   await startOnSteps();
   shortcutsCannotBeOpened();
 
-  for (const [index, step] of [GET, RUN, ADD_BANK].entries()) {
-    await tapStep(step);
-    expect(alertsShown()).toEqual(Array(index + 1).fill(NOT_OPENED));
-  }
+  await tapStep(GET);
+  expect(opened()).toEqual([RECORDING_SHORTCUTS.en.link]);
+  expect(alertsShown()).toEqual([]);
+
+  await tapStep(RUN);
+  expect(alertsShown()).toEqual([NOT_OPENED]);
+  // Nothing runs, so a link back is a stranger's.
+  await comesBackWith('x-error');
+  expect(alertsShown()).toEqual([NOT_OPENED]);
+
+  await tapStep(ADD_BANK);
+  expect(alertsShown()).toEqual([NOT_OPENED, NOT_OPENED]);
   expect(steps()).toEqual([GET, RUN, ADD_BANK]);
 });
 
@@ -540,7 +565,7 @@ test('[SHELL-129.1] says it in Traditional Chinese', async () => {
   await openRecording('開啟', CHINESE, '，');
   shortcutsCannotBeOpened();
 
-  await tapStep('1. 取得捷徑', CHINESE);
+  await tapStep('2. 執行一次', CHINESE);
   expect(alertsShown()).toEqual([
     [
       '無法打開「捷徑」',

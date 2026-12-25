@@ -17,6 +17,7 @@ import { resetPhone } from './ledger-expense-app';
 import {
   appConnection,
   bodiesIn,
+  hold,
   paymentsCanBeStored,
   recordingSwitchIs,
   resetNotifications,
@@ -27,13 +28,13 @@ import { openRecording, turnRecording } from './recording-setting-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
+  settle,
 } from './shell-appearance-app';
 
 // Runs on iOS. What the switch for recording payments does to the payments that the app has
 // recorded: each test starts the whole app on a phone of its own (backup-app), whose switch and
-// waiting files are payment-notifications-app's, in a build that names both shortcuts. A phone or a
-// build without the setting: ledger-recording-not-built-in.test.tsx. Every notification here is
-// made up.
+// waiting files are payment-notifications-app's, in a build that names both shortcuts. A build
+// that names none: ledger-recording-not-built-in.test.tsx. Every notification here is made up.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
   jest.requireActual('./recording-shortcuts-stand-in'),
@@ -130,6 +131,32 @@ test.each(['off', 'untouched'] as const)(
     expect(bodiesIn(phone.database)).toEqual(['$4.50', '$12.00']);
   },
 );
+
+test('[LEDGER-701.1] gives all payments on a phone without the action, where nobody could turn them on', async () => {
+  const app = await startWithTwoPayments();
+  await close(app);
+
+  recordingSwitchIs(null);
+  await startOn(phone);
+  expect(await found()).toEqual(['$12.00', '$4.50']);
+});
+
+test('[LEDGER-701.1] gives nothing before the phone has said how the switch is, and none once it has said off', async () => {
+  const app = await startWithTwoPayments();
+  await close(app);
+
+  recordingSwitchIs('off');
+  const answer = hold('asking for the switch');
+  await startOn(phone);
+  const given = jest.fn();
+  void found().then(given);
+  await settle();
+  expect(given).not.toHaveBeenCalled();
+
+  await answer();
+  await waitFor(() => expect(given).toHaveBeenCalledTimes(1));
+  expect(given).toHaveBeenCalledWith([]);
+});
 
 test('[LEDGER-702.1] [LEDGER-701.1] tells those who show the payments when the switch is turned, off and on', async () => {
   await startWithTwoPayments();

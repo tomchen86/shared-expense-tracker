@@ -1828,7 +1828,7 @@ WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and 
 #### Scenario: after the first launch
 
 - **WHEN** Settings is opened after the first launch, where the phone region's currency is USD, or `XAU`, or the phone reports none
-- **THEN** between "Quarter" and "DATA" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded."
+- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "DATA", or SHELL-120.1's section where the phone has it
 
 #### Scenario: a phone where nothing can be scanned
 
@@ -1903,12 +1903,12 @@ WHERE the phone has said that it has the action that records payments (ledger's 
 
 ### Requirement: SHELL-121.1 The recording switch
 
-The mobile app SHALL show at the top of the recording screen the switch "Record Payments Automatically" ("自動記帳"), which is the recording switch and off at first, and below it "Records a payment when its notification arrives, such as one from Wallet. What the notification says stays on this phone." ("收到付款通知時自動記下，例如「錢包」的通知。通知的內容只會留在這部手機上。").
+The mobile app SHALL show at the top of the recording screen the switch "Record Payments Automatically" ("自動記帳"), which is the recording switch and off at first, and below it "Records a payment when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone." ("收到付款通知時自動記下，例如「錢包」的通知。通知本身不會分享給任何人。").
 
 #### Scenario: after the first launch
 
 - **WHEN** the recording screen is opened after the first launch, in English and in Traditional Chinese
-- **THEN** it has the switch "Record Payments Automatically", off, and "Records a payment when its notification arrives, such as one from Wallet. What the notification says stays on this phone."; and the switch "自動記帳", off, and "收到付款通知時自動記下，例如「錢包」的通知。通知的內容只會留在這部手機上。"
+- **THEN** it has the switch "Record Payments Automatically", off, and "Records a payment when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone."; and the switch "自動記帳", off, and "收到付款通知時自動記下，例如「錢包」的通知。通知本身不會分享給任何人。"
 
 ### Requirement: SHELL-122.1 What the recording screen shows below the switch
 
@@ -1916,7 +1916,7 @@ WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.1'
 
 - Never turned on on this phone: nothing.
 - On: three steps in this order, each a button with a text below it. They are the same each time: the app does not keep which of them the user has done.
-  1. "1. Get the Shortcut" ("1. 取得捷徑"), with "In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”. If “Automation” is off, nothing is recorded." ("在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。沒有打開「自動化操作」就不會記錄。")
+  1. "1. Get the Shortcut" ("1. 取得捷徑"), with "In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”." ("在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。")
   2. "2. Run It Once" ("2. 執行一次"), with "Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”." ("等幾秒鐘。如果螢幕上方出現詢問，請點一下「允許」。")
   3. "Add Your Bank's App" ("加入銀行 App"), with "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app." ("「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。")
 - Turned off after it was on: "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”." ("如果加入過捷徑，它還在「捷徑」App 中，但不會記錄任何付款。如要刪除，請在那裡長按它，再點一下「刪除」。")
@@ -1924,7 +1924,7 @@ WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.1'
 #### Scenario: never turned on
 
 - **WHEN** the recording screen is opened on a phone where the switch was never turned on
-- **THEN** below "What the notification says stays on this phone." is nothing
+- **THEN** below "The notification itself is not shared with anyone." is nothing
 
 #### Scenario: turned on
 
@@ -1934,7 +1934,7 @@ WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.1'
 #### Scenario: turned off again
 
 - **WHEN** the switch is then turned off, and the app is relaunched
-- **THEN** below "What the notification says stays on this phone." is only "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.", before the relaunch and after it
+- **THEN** below "The notification itself is not shared with anyone." is only "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.", before the relaunch and after it
 
 #### Scenario: Traditional Chinese
 
@@ -1986,7 +1986,7 @@ What stands in these links behind an `=` is percent-encoded, a space as `%20`.
 
 ### Requirement: SHELL-126.1 A run that ended well
 
-WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once" was tapped (SHELL-128.1 says until when), the mobile app SHALL show a checkmark on that row, whose accessibility label is then "2. Run It Once, Done" ("2. 執行一次，已完成"), until the recording screen is left. The user is on the recording screen as they left it, and nothing of this is kept.
+WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once" was tapped (SHELL-128.1 says until when), the mobile app SHALL show a checkmark on that row, whose accessibility label is then "2. Run It Once, Done" ("2. 執行一次，已完成"), until the recording screen is left (SHELL-128.1) or a later run ends otherwise (SHELL-127.1). The user is on the recording screen as they left it, and nothing of this is kept.
 
 #### Scenario: allowed
 
@@ -1995,21 +1995,26 @@ WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once"
 
 ### Requirement: SHELL-127.1 A run that did not end well
 
-IF Shortcuts opens the app with the link of `x-error` or of `x-cancel` after "2. Run It Once" was tapped (SHELL-128.1 says until when), THEN the mobile app SHALL show an alert with the title "Unable to Run Shortcut" ("無法執行捷徑") and the message "Get the shortcut first, then run it again. If iOS asks, tap “Allow”." ("請先取得捷徑，再執行一次。如果出現詢問，請點一下「允許」。"), and no checkmark. Shortcuts itself says nothing to the user in these cases: there is no shortcut of that name, or the user tapped "Don't Allow" or stopped it.
+IF Shortcuts opens the app with the link of `x-error` or of `x-cancel` after "2. Run It Once" was tapped (SHELL-128.1 says until when), THEN the mobile app SHALL show an alert with the title "Unable to Run Shortcut" ("無法執行捷徑") and the message "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first." ("如果剛才出現詢問，請再執行一次，點一下「允許」。如果沒有，請先取得捷徑。"), and no checkmark, also when an earlier run had left one. Shortcuts itself says nothing to the user in these cases: there is no shortcut of that name, and iOS asked nothing, or the user tapped "Don't Allow" or stopped it. The app cannot tell them apart, and somebody who has the shortcut and adds it again can have each payment recorded twice.
 
 #### Scenario: not added yet
 
 - **WHEN** "2. Run It Once" is tapped without the shortcut having been added, and Shortcuts opens the app with the link of `x-error` and its `errorMessage` behind it
-- **THEN** "Unable to Run Shortcut" shows once with "Get the shortcut first, then run it again. If iOS asks, tap “Allow”.", over the recording screen, on which the row is "2. Run It Once"
+- **THEN** "Unable to Run Shortcut" shows once with "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first.", over the recording screen, on which the row is "2. Run It Once"
 
 #### Scenario: stopped, and then run again
 
 - **WHEN** "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-cancel`; it is tapped again, and Shortcuts opens the app with the link of `x-success`
 - **THEN** the alert shows after the first; after the second the row is "2. Run It Once, Done", and there is no other alert
 
+#### Scenario: a later run that fails
+
+- **WHEN** the row is "2. Run It Once, Done", it is tapped, and Shortcuts opens the app with the link of `x-error`
+- **THEN** "Unable to Run Shortcut" shows, and the row is "2. Run It Once"
+
 ### Requirement: SHELL-128.1 A link back that no run waits for
 
-IF a link of SHELL-125.1 back into the app opens it while no run waits, THEN the mobile app SHALL show neither an alert nor a checkmark and open no screen: the user stays on the screen that was open, or, when the link starts the app, is where a launch opens. Any website or app can open such a link. A run waits from the tap on "2. Run It Once" until the first of these links opens the app or the recording screen is left.
+IF a link of SHELL-125.1 back into the app opens it while no run waits, THEN the mobile app SHALL show neither an alert nor a checkmark and open no screen: the user stays on the screen that was open, or, when the link starts the app, is where a launch opens. Any website or app can open such a link. A run waits from the tap on "2. Run It Once" until the first of these links opens the app, the recording switch is turned off, SHELL-129.1's alert shows or the recording screen is left. The screen is left when the user goes back from it; another tab does not count, and neither does going to another app.
 
 #### Scenario: opened by a website
 
@@ -2026,6 +2031,16 @@ IF a link of SHELL-125.1 back into the app opens it while no run waits, THEN the
 - **WHEN** "2. Run It Once" is tapped, the user comes back to the app and goes back to Settings, and the link of `x-error` then opens the app
 - **THEN** Settings shows, with no alert, and the recording screen does not open
 
+#### Scenario: turned off meanwhile
+
+- **WHEN** "2. Run It Once" is tapped, the user comes back to the app and turns the switch off, and the link of `x-error` then opens the app
+- **THEN** there is no alert
+
+#### Scenario: another tab meanwhile
+
+- **WHEN** "2. Run It Once" is tapped, the user comes back to the app, selects Expenses and then Settings again, and the link of `x-success` then opens the app
+- **THEN** the row on the recording screen is "2. Run It Once, Done"
+
 #### Scenario: the app was ended meanwhile
 
 - **WHEN** "2. Run It Once" is tapped, the app is ended, and the link of `x-success` or of `x-error` starts it
@@ -2033,9 +2048,9 @@ IF a link of SHELL-125.1 back into the app opens it while no run waits, THEN the
 
 ### Requirement: SHELL-129.1 Shows an alert when Shortcuts cannot be opened
 
-IF the phone cannot open what a step opens (SHELL-125.1), as when the Shortcuts app was deleted, THEN the mobile app SHALL show an alert with the title "Unable to Open Shortcuts" ("無法打開「捷徑」") and the message "The Shortcuts app may not be on this phone. You can get it from the App Store." ("這部手機可能沒有「捷徑」App。你可以從 App Store 下載。").
+IF the phone cannot open what a step opens (SHELL-125.1), as with a link that starts with `shortcuts://` when the Shortcuts app was deleted, THEN the mobile app SHALL show an alert with the title "Unable to Open Shortcuts" ("無法打開「捷徑」") and the message "The Shortcuts app may not be on this phone. You can get it from the App Store." ("這部手機可能沒有「捷徑」App。你可以從 App Store 下載。").
 
-#### Scenario: each of the steps
+#### Scenario: the Shortcuts app was deleted
 
-- **WHEN** the phone cannot open Shortcuts, and the three steps are tapped one after the other
-- **THEN** after each tap "Unable to Open Shortcuts" shows once with "The Shortcuts app may not be on this phone. You can get it from the App Store."
+- **WHEN** the Shortcuts app is not on the phone, and the three steps are tapped one after the other
+- **THEN** the first opens the shortcut's iCloud link in the browser, and no alert shows; after the second and after the third "Unable to Open Shortcuts" shows once with "The Shortcuts app may not be on this phone. You can get it from the App Store."

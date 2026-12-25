@@ -5,10 +5,17 @@ import {
   waitFor,
   within,
 } from '@testing-library/react-native';
-import { expectOpen, goBackFrom, isOpen, screenOf } from './group-details-app';
+import {
+  accessibleName,
+  expectOpen,
+  goBackFrom,
+  isOpen,
+  screenOf,
+} from './group-details-app';
 import { linesIn } from './ledger-expense-list-app';
 import { setShortcut } from './ledger-list-period-app';
 import { receiveLink } from './sharing-invite-link-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { settle } from './shell-appearance-app';
 import { navigationBars, titleOfBar } from './shell-tabs-app';
 
@@ -23,11 +30,11 @@ export const RUN = '2. Run It Once';
 export const RUN_DONE = '2. Run It Once, Done';
 export const ADD_BANK = "Add Your Bank's App";
 export const NOTE =
-  'Records a payment when its notification arrives, such as one from Wallet. What the notification says stays on this phone.';
+  'Records a payment when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.';
 /** The three steps, each with the text below it. */
 export const STEPS = [
   GET,
-  'In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”. If “Automation” is off, nothing is recorded.',
+  'In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”.',
   RUN,
   'Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”.',
   ADD_BANK,
@@ -37,7 +44,7 @@ export const STILL_THERE =
   'If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.';
 export const NOT_RUN = [
   'Unable to Run Shortcut',
-  'Get the shortcut first, then run it again. If iOS asks, tap “Allow”.',
+  'If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first.',
 ];
 export const NOT_OPENED = [
   'Unable to Open Shortcuts',
@@ -91,9 +98,7 @@ export const plain = (texts: readonly string[]) =>
 
 /** The buttons of the recording screen, by their names, from top to bottom. */
 export const steps = (title = TITLE) =>
-  within(screenOf(title))
-    .queryAllByRole('button')
-    .map((button) => String(button.props.accessibilityLabel));
+  within(screenOf(title)).queryAllByRole('button').map(accessibleName);
 
 export async function tapStep(name: string, title = TITLE) {
   const step = within(screenOf(title)).queryByRole('button', { name });
@@ -109,10 +114,14 @@ export { isOpen };
 export const shortcutsCanBeOpened = () =>
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 
-/** As React Native says it when no app takes a link. */
+/**
+ * The Shortcuts app is not on the phone. React Native then rejects its own links, as it does each
+ * link that nothing opens. The browser still opens a shortcut's iCloud link.
+ */
 export const shortcutsCannotBeOpened = () =>
   jest.spyOn(Linking, 'openURL').mockImplementation(async (url) => {
-    throw new Error(`Unable to open URL: ${url}`);
+    if (url.startsWith('shortcuts://'))
+      throw new Error(`Unable to open URL: ${url}`);
   });
 
 /** What the app has opened, in order. */
@@ -151,5 +160,12 @@ export function linkBack(way: WayBack) {
     : link;
 }
 
-/** Shortcuts opens the app, which still runs, after the last run. */
-export const comesBackWith = (way: WayBack) => receiveLink(linkBack(way));
+/**
+ * Shortcuts opens the app, which still runs, after the last run. The app was in the background
+ * meanwhile: Shortcuts comes to the front for each run.
+ */
+export async function comesBackWith(way: WayBack) {
+  await goesToBackground();
+  await receiveLink(linkBack(way));
+  await comesToForeground();
+}

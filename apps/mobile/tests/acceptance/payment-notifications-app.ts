@@ -11,9 +11,10 @@ import { settle } from './shell-appearance-app';
 
 // Stands in for src/ledger/recorded-notifications on the phone the app runs on (ADR-0097): the
 // folder in which the action writes a file for each payment, the word it gives an app that runs,
-// and the recording switch, which the action asks first. The action is Swift, which no test runs. A test writes the file that the action would,
-// with the texts as the shortcut handed them over: what the app makes of a text that the action
-// did not cut, or that has no amount, is then the app's own doing.
+// and the recording switch, which the action asks first. The action is Swift, which no test runs. A
+// test writes the file that the action would, with the texts as the shortcut handed them over: what
+// the app makes of a text that the action did not cut, or that has no amount, is then the app's own
+// doing.
 //
 // It is no kinder than the phone: an answer holds the files that were there when the app asked,
 // a word that nobody listens for is lost, and files come in no useful order.
@@ -83,6 +84,8 @@ export const notificationFiles = {
     return recording;
   },
   async turnRecordingSwitch(on: boolean) {
+    // Saving takes the phone a moment, in which the switch is still as it was.
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
     if (phone.switchCannotBeSaved)
       throw new Error('The switch cannot be saved');
     phone.recording = on ? 'on' : 'off';
