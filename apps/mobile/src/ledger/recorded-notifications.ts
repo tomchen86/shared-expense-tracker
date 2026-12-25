@@ -80,7 +80,8 @@ export const readRecordingSwitch = async (): Promise<RecordingSwitch | null> =>
  * Turns the recording switch, which nothing but the app does. Once it resolves, the action or the
  * listener goes by it, also after the phone was switched off and on. On Android, `on` also asks the
  * system for the listener and `off` lets it go, and the module keeps when it was turned on, because
- * nothing that was posted before is recorded (LEDGER-755.1); neither asks the user anything. Rejects when it could not be saved: the switch is then as it was before.
+ * nothing that was posted before is recorded (LEDGER-755.1); neither asks the user anything. Rejects
+ * when it could not be saved: the switch is then as it was before.
  */
 export const turnRecordingSwitch = async (on: boolean): Promise<void> =>
   native?.setRecording(on);
