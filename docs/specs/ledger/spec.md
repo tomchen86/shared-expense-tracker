@@ -15546,14 +15546,19 @@ Of payments that arrived at the same moment, the one whose first notification ha
 - **WHEN** today is `2026-11-18`, there are 150 expenses, one on each of the last 150 days, and one payment each on the days of the 60th and the 130th expense, the period is the whole period, and the list is scrolled to its end
 - **THEN** each of the two rows is above the card of its day, and no card is missing or doubled
 
-### Requirement: LEDGER-718.1 A pending payment stays however old it is
+### Requirement: LEDGER-718.2 A pending payment stays however old it is
 
-The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.1), however long ago it arrived: no time makes it go away.
+The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.1, LEDGER-739.1) or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
 
 #### Scenario: two years later
 
 - **WHEN** a payment at "Bean Bar" arrived on `2024-11-05`, today is `2026-11-18`, and the period is changed to the whole period
 - **THEN** its row is there, below "Nov 5, 2024"
+
+#### Scenario: dismissed after two years
+
+- **WHEN** after that, the payment is dismissed (LEDGER-742.1)
+- **THEN** its row is gone, and still is after the app is relaunched
 
 ### Requirement: LEDGER-719.1 No pending payments while there is a filter or a search
 

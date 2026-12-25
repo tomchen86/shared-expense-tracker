@@ -380,7 +380,7 @@ describe('the sort orders', () => {
   }, 60_000);
 });
 
-test('[LEDGER-718.1] keeps a payment of two years ago in the list', async () => {
+test('[LEDGER-718.2] keeps a payment of two years ago in the list', async () => {
   await write(phone);
   record(phone, wallet('Bean Bar', { arrivedAt: at('12:00', '2024-11-05') }));
   await open(phone);
