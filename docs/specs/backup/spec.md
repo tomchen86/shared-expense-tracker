@@ -20,7 +20,7 @@ In scenarios with shared ledgers, T is `2026-11-18T06:32:00Z` in milliseconds; t
 
 All the data also includes each group's repayments (ledger), those in the trash included, with whether each repayment is in the trash and its last modified time. Repayment, payer, receiver and net balance are as ledger and groups define them. In scenarios with repayments, "Taylor's data with a repayment" means that besides Taylor's data, Brisbane has a repayment of 20.00 USD from Taylor to Casey on `2026-11-14`: Dinner is 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor's share is 33.34, so Taylor's net balance in Brisbane is owing 13.34 USD.
 
-All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.1, BACKUP-120.1).
+All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.1, BACKUP-120.1). It includes which of them were entered, by which expense, and which were dismissed (ledger's LEDGER-738.1, LEDGER-741.1; BACKUP-128.1).
 
 ## Requirements
 
@@ -2503,3 +2503,56 @@ WHILE an import or a move replaces the data on the phone, from the tap on "Repla
 
 - **WHEN** the same without Osaka, but the new phone has asked to take over Casey in Brisbane, and the API answers the request that cancels this with already a member, or does not answer it
 - **THEN** the alert of SHARING-517.1 or SHARING-518.1 shows, the recorded payments are "$30.00" and "$12.00", and no record waits
+
+### Requirement: BACKUP-128.1 An export file and a move take along what became of the payments
+
+The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1, LEDGER-747.1). The phone that has the data then shows the pending payments that the first one showed, and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
+
+In the scenarios from here to BACKUP-131.1, today is `2026-11-18`, and "Taylor's payments" are three that arrived on Taylor's phone today: 4.50 USD at "Bean Bar", which was dismissed; 20.00 USD at "Green Grocer", which the expense "Fruit" entered; and 6.20 USD at "Night Market", which is pending.
+
+#### Scenario: an import
+
+- **WHEN** Sam's phone has a pending payment of 9.00 USD at "Toy Shop", and imports the file that Taylor's phone exports; and Fruit is then moved to the trash there
+- **THEN** Sam's phone has Fruit's card and Night Market's row, and no row of Bean Bar, Green Grocer or Toy Shop; and then Green Grocer's row too
+
+#### Scenario: the phone's own earlier file
+
+- **WHEN** Taylor's phone exports; then Night Market's payment is dismissed there, and Bean Bar's payment, which was dismissed before the export, stays so; and the file is imported
+- **THEN** Night Market's row is there again, and no row of Bean Bar or Green Grocer
+
+#### Scenario: a move
+
+- **WHEN** Taylor moves to a new phone; and Fruit is then moved to the trash there
+- **THEN** the new phone has Fruit's card and Night Market's row, and no row of Bean Bar or Green Grocer; and then Green Grocer's row too
+
+### Requirement: BACKUP-129.1 An export file from before a payment could be entered or dismissed
+
+WHEN the user imports an export file that has recorded payments, exported by the app before a payment could be entered or dismissed, the mobile app SHALL import it as BACKUP-18.1 says, with none of its payments entered or dismissed: a payment that no expense takes off the list (ledger's LEDGER-720.2) is pending, and can be entered or dismissed as any other.
+
+#### Scenario: an older file
+
+- **WHEN** such a file has the payments at Bean Bar and Green Grocer of Taylor's payments, and "Fruit" of 20.00 USD of the same day; it is imported; and then Bean Bar's payment is dismissed
+- **THEN** there are Fruit's card and Bean Bar's row, and no row of Green Grocer; and then no row
+
+### Requirement: BACKUP-130.1 An export file in which what became of a payment breaks the rules is not written to the local data
+
+IF the export file says that a payment was entered or dismissed whose recorded payment it does not have, or if the ID of the expense that entered a payment, or of the group with which this expense left the phone (ledger's LEDGER-740.1), is not text stored as a lowercase version 4 UUID as sync's SYNC-467.1 defines one, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says.
+
+#### Scenario: an ID that breaks the rules
+
+- **WHEN** in the file with Taylor's payments, the ID of the expense that entered Green Grocer's payment is changed to `fruit`, to the same ID in capitals, to an empty text, or to its bytes as a blob; or the ID of the group with which it left the phone is `brisbane`
+- **THEN** each time "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
+
+#### Scenario: a payment that the file does not have
+
+- **WHEN** in that file, the recorded payment of Bean Bar, or that of Green Grocer, is deleted
+- **THEN** the same alert shows, and the local data does not change
+
+### Requirement: BACKUP-131.1 An export file may lack the expense that entered a payment
+
+WHEN the user imports an export file that does not have the expense that entered one of its payments, the mobile app SHALL import it like any other, and show this payment or not as the phone that made the file did (ledger's LEDGER-740.1).
+
+#### Scenario: deleted, or gone with its group
+
+- **WHEN** on Taylor's phone, Fruit was deleted on Trash, and "Coffee", an expense of Brisbane that entered Bean Bar's payment, has left the phone with "Delete Copy"; and a new phone imports the file that Taylor's phone exports
+- **THEN** on both phones there is Green Grocer's row, and none of Bean Bar

@@ -10282,3 +10282,17 @@ The mobile app SHALL send the API nothing of a recorded payment (ledger's LEDGER
 
 - **WHEN** the action records the app "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"; a record with the title "Example Bank" and the body "Your code is 482915" waits, and so does a file that breaks off in the middle; the payment cannot be stored when the app is opened, and can be the next time
 - **THEN** nothing of these texts is in the log
+
+### Requirement: SYNC-578.1 What becomes of a payment stays on the phone
+
+The mobile app SHALL send the API nothing about which payments were entered (ledger's LEDGER-738.1) or dismissed (ledger's LEDGER-742.1, LEDGER-747.1), except in the user's own move to a new phone, as SYNC-576.2 says of the recorded payments: dismissing a payment, and taking that back (ledger's LEDGER-745.1), sends no request and leaves no event to upload. An expense that entered a payment is sent as one that the user typed in: its event, and its part in a snapshot, have the same fields, and nothing in them says that there was a payment, or holds the payment's ID or a text of its notifications that is not on a field of the expense (ledger's LEDGER-749.1).
+
+#### Scenario: dismissing
+
+- **WHEN** Brisbane is a shared ledger with nothing to upload; a payment is dismissed on the expense list, "Undo" is tapped, and the payment is dismissed on New Expense
+- **THEN** the API receives no request, and no event waits to be uploaded
+
+#### Scenario: an expense that entered a payment
+
+- **WHEN** on Taylor's phone Brisbane is a shared ledger; the row of a payment is tapped, with the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50", Brisbane is selected, and Add is tapped; and then an expense with the same title, amount, date, category, store, payer and people sharing is typed in by hand; and the phone uploads both, and a snapshot of Brisbane
+- **THEN** the two events have the same fields with the same values, except for the IDs, the stamps and the times; the same holds for the two expenses in the snapshot; and no request holds "Everyday Card", "Newtown" or the ID of the recorded payment, also once what it holds is decrypted
