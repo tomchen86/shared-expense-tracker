@@ -466,7 +466,7 @@ async function writeDinnerPaidByTwo(
 }
 
 describe('an expense that takes a payment off', () => {
-  test('[LEDGER-720.1] is one that the user adds by hand', async () => {
+  test('[LEDGER-720.2] is one that the user adds by hand', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -477,7 +477,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-720.1] is one that was there before the notification', async () => {
+  test('[LEDGER-720.2] is one that was there before the notification', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -485,7 +485,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-720.1] takes one of two equal payments, and a second expense the other', async () => {
+  test('[LEDGER-720.2] takes one of two equal payments, and a second expense the other', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(
       phone,
@@ -500,7 +500,7 @@ describe('an expense that takes a payment off', () => {
     await expectRows([CONTROL]);
   });
 
-  test('[LEDGER-720.1] has the day, the amount and the currency of the payment', async () => {
+  test('[LEDGER-720.2] has the day, the amount and the currency of the payment', async () => {
     await write(phone, {
       expenses: [
         expense('Yesterday', { date: day(1) }),
@@ -514,7 +514,7 @@ describe('an expense that takes a payment off', () => {
     await expectRows(['Bean Bar']);
   });
 
-  test('[LEDGER-708.1] [LEDGER-720.1] has the currency of the region that the phone was in then', async () => {
+  test('[LEDGER-708.1] [LEDGER-720.2] has the currency of the region that the phone was in then', async () => {
     await writeWith(phone, 'Coffee', { currency: 'AUD' });
     setPhoneLanguage('en-NZ');
     setRegionCurrency('NZD');
@@ -530,7 +530,7 @@ describe('an expense that takes a payment off', () => {
     expect(linesIn(row('Green Grocer'))).toContain('$6.20');
   });
 
-  test('[LEDGER-720.1] is a group’s, by its whole amount and not your share', async () => {
+  test('[LEDGER-720.2] is a group’s, by its whole amount and not your share', async () => {
     const seed = {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
@@ -548,7 +548,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Dinner']);
   });
 
-  test('[LEDGER-720.1] is a group’s that you paid for others', async () => {
+  test('[LEDGER-720.2] is a group’s that you paid for others', async () => {
     await write(phone, {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
@@ -566,7 +566,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Dinner']);
   });
 
-  test('[LEDGER-720.1] is a group’s by what you paid of it too, and takes one payment then as well', async () => {
+  test('[LEDGER-720.2] is a group’s by what you paid of it too, and takes one payment then as well', async () => {
     await write(
       phone,
       {
@@ -586,7 +586,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Dinner']);
   });
 
-  test('[LEDGER-720.1] is not a group’s in which you have no part', async () => {
+  test('[LEDGER-720.2] is not a group’s in which you have no part', async () => {
     await write(phone, {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
@@ -605,7 +605,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar')]);
   });
 
-  test('[LEDGER-720.1] gives the payment back when it goes to the trash, and takes it again', async () => {
+  test('[LEDGER-720.2] gives the payment back when it goes to the trash, and takes it again', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -618,7 +618,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-720.1] is one of many of that day', async () => {
+  test('[LEDGER-720.2] is one of many of that day', async () => {
     // Far from the first of them, whichever end the app begins at.
     const amounts: Record<number, string> = { 10: '4.50', 140: '6.20' };
     await write(phone, {
@@ -637,7 +637,7 @@ describe('an expense that takes a payment off', () => {
     await expectRows([CONTROL]);
   });
 
-  test('[LEDGER-720.1] has one of the amounts that a payment without an amount may be', async () => {
+  test('[LEDGER-720.2] has one of the amounts that a payment without an amount may be', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(phone, bank(NO_AMOUNT), control());
     await open(phone);

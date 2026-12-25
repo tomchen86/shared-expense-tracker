@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2).
 
-In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
 An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1, LEDGER-747.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.1).
 
@@ -6973,7 +6973,7 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 #### Scenario: the last one, which had taken a payment off
 
-- **WHEN** today's "Coffee" of 4.50 USD is the only expense and has taken today's payment at "Bean Bar" off the expense list (LEDGER-720.1), and Coffee is moved to the trash
+- **WHEN** today's "Coffee" of 4.50 USD is the only expense and has taken today's payment at "Bean Bar" off the expense list (LEDGER-720.2), and Coffee is moved to the trash
 - **THEN** the expense list shows Bean Bar's row (LEDGER-716.2) and the total "—", with no cards and without LEDGER-32.4's message
 
 #### Scenario: before saving finishes
@@ -15468,7 +15468,7 @@ The domain package SHALL take a payment's title from one of its notifications: t
 
 ### Requirement: LEDGER-716.2 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1, LEDGER-739.1) and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1) and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15498,7 +15498,7 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 #### Scenario: after a flight
 
 - **WHEN** a payment of 4.50 USD arrived at `2026-11-17T22:00:00Z` in Sydney, 11 hours ahead of UTC, "Coffee" of 4.50 USD is added with the date `2026-11-18`, and the phone's time zone is then changed to `America/Los_Angeles`
-- **THEN** there is Coffee's card, and no row (LEDGER-720.1)
+- **THEN** there is Coffee's card, and no row (LEDGER-720.2)
 
 #### Scenario: only payments
 
@@ -15548,7 +15548,7 @@ Of payments that arrived at the same moment, the one whose first notification ha
 
 ### Requirement: LEDGER-718.2 A pending payment stays however old it is
 
-The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.1, LEDGER-739.1) or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
+The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1) or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
 
 #### Scenario: two years later
 
@@ -15579,9 +15579,9 @@ WHILE the expense list has a filter (LEDGER-129.2) or is searching (LEDGER-125.3
 - **WHEN** there are today's "Bean soup" of 8.75 USD and a payment today at "Bean Bar" of 200.00 USD, and "Min" is "100"
 - **THEN** the title "No Matching Expenses" shows (LEDGER-138.1), and there is no row
 
-### Requirement: LEDGER-720.1 An expense takes one payment off the list
+### Requirement: LEDGER-720.2 An expense takes one payment off the list
 
-WHILE an expense that the expense list can list fits a payment, the mobile app SHALL let it take one off the list, whose row does not show: the user has entered that payment already. Which one, LEDGER-721.1 says; one expense takes off one payment, not two, and each payment is taken off by one expense. An expense fits a payment when its date is the payment's day, its currency that of the payment's amount, and that amount its whole amount or what you paid in it, but not your share; a payment without an amount fits with any of the amounts it may be (LEDGER-711.1). This changes nothing in the recorded payments: when the expense no longer fits, or is moved to the trash, the row is there again.
+WHILE an expense that the expense list can list fits a payment, the mobile app SHALL let it take one off the list, whose row does not show: the user has entered that payment already. Which one, LEDGER-721.1 says; one expense takes off one payment, not two, and each payment is taken off by one expense. An expense fits a payment when its date is the payment's day, its currency that of the payment's amount, and that amount its whole amount or what you paid in it, but not your share; a payment without an amount fits with any of the amounts it may be (LEDGER-711.1). An expense that has entered a payment (LEDGER-739.1) takes off that one and no other, and a payment that such an expense keeps off the list, or that was dismissed (LEDGER-741.1), is taken off by no other expense. This changes nothing in the recorded payments: when the expense no longer fits, or is moved to the trash, the row is there again.
 
 #### Scenario: recorded by hand
 
@@ -15643,9 +15643,14 @@ WHILE an expense that the expense list can list fits a payment, the mobile app S
 - **WHEN** today's payment says "You spent $4.50. Available balance $1,204.33", and "Coffee" of 4.50 USD is added with today's date
 - **THEN** its row is gone
 
+#### Scenario: beside an entered and a dismissed payment
+
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar", then at "Green Grocer" and then at "Night Market"; the first is dismissed, the row of the second is tapped, and Add; and then "Coffee" of 4.50 USD is added by hand with today's date
+- **THEN** before Coffee is added there is Night Market's row, and after it no row
+
 ### Requirement: LEDGER-721.1 Which payment an expense takes off
 
-WHEN more than one payment fits an expense (LEDGER-720.1), the mobile app SHALL let the expense take off the first of these that there is, and of several the one that arrived earliest:
+WHEN more than one payment fits an expense (LEDGER-720.2), the mobile app SHALL let the expense take off the first of these that there is, and of several the one that arrived earliest:
 
 - a payment whose title names the expense's store or its title, that is, a store that the expense is at (LEDGER-521.1)
 - a payment that has an amount
