@@ -371,7 +371,7 @@ const startsToJoin = (held: (request: Sent) => boolean) =>
     await roomTells(CODE_A, REQUESTS);
   });
 
-test('[BACKUP-115.1] [BACKUP-13.4] says to leave the group that the phone joined while the confirmation was open, and changes nothing; once the phone has left it, the same file is imported', async () => {
+test('[BACKUP-115.1] [BACKUP-13.5] says to leave the group that the phone joined while the confirmation was open, and changes nothing; once the phone has left it, the same file is imported', async () => {
   const { app, phone, device, osaka, file } = await danaHasExported();
   await asksToJoin();
   const files = temporaryFiles(phone);
@@ -617,7 +617,7 @@ test.each<[string, (database: Database, osaka: string) => Promise<unknown>]>([
     },
   ],
 ])(
-  '[BACKUP-115.1] [BACKUP-13.4] replaces the data when "Replace" is tapped, if %s while the confirmation is open',
+  '[BACKUP-115.1] [BACKUP-13.5] replaces the data when "Replace" is tapped, if %s while the confirmation is open',
   async (_, happens) => {
     const { phone, osaka, file } = await danaHasExported({ since: ['Tokyo'] });
     await picks(file);

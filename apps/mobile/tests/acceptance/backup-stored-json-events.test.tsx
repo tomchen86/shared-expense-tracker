@@ -60,7 +60,7 @@ import {
 
 // As backup-stored-json.test.tsx, for the events a shared ledger stores beside its records:
 // those waiting to upload (sync_outbox) and those of this phone that were not applied
-// (sync_refusals). The import copies them as the export file holds them (BACKUP-13.4) and
+// (sync_refusals). The import copies them as the export file holds them (BACKUP-13.5) and
 // judges nothing in them. The phone uploads the text of an unsent event as it is stored,
 // and the other phones read that text with JSON.parse, as this phone does where it sends,
 // checks and takes back an event: an event that writes a key twice is the event with the
@@ -436,7 +436,7 @@ test.each<[string, (file: string) => Twice]>([
     () => [['type'], 'category'],
   ],
 ])(
-  '[BACKUP-13.4] [SYNC-351.1] takes an expense back to what its other unsent event gave it when a later change of this phone is not applied, after an import in which that unsent event writes %s',
+  '[BACKUP-13.5] [SYNC-351.1] takes an expense back to what its other unsent event gave it when a later change of this phone is not applied, after an import in which that unsent event writes %s',
   async (_, twice) => {
     const { shared } = await taylorsFiles();
     const dinner = idIn(shared, 'expenses', "title = 'Late Supper'");
