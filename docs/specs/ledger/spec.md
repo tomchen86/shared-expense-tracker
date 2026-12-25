@@ -3481,9 +3481,9 @@ The mobile app SHALL order the stored expenses by date, newest first; among thos
 - **WHEN** D and E, each dated `2025-01-01`, are added in that order, and D's date is changed to `2025-01-02`
 - **THEN** the order is D, E
 
-### Requirement: LEDGER-29.5 (manual) Today, the region's currency and dates on a phone
+### Requirement: LEDGER-29.6 (manual) Today, the region's currency and dates on a phone
 
-WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's date today in the phone's time zone and its currency the phone region's currency, show the date in the date field in the phone region's date format (LEDGER-30.3), set the date picker's upper limit as in LEDGER-18.1, and show in the date field whichever day is chosen. The field follows SHELL-84.1. A native date control can also follow the phone's explicit calendar selection.
+WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's date today in the phone's time zone and its currency the phone region's currency, unless it is opened from a payment (LEDGER-732.1), show the date in the date field in the phone region's date format (LEDGER-30.3), set the date picker's upper limit as in LEDGER-18.1, and show in the date field whichever day is chosen. The field follows SHELL-84.1. A native date control can also follow the phone's explicit calendar selection.
 
 #### Scenario: local time a day ahead of UTC
 
