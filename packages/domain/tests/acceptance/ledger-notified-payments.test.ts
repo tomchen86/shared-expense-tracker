@@ -83,6 +83,21 @@ const wallet = (
     minute,
   );
 
+/** What Google Wallet says of a payment of `$4.50`, on Android. */
+const googleWallet = (
+  texts: Partial<Omit<PaymentNotification, 'id' | 'arrivedAt'>> = {},
+  minute = 0,
+) =>
+  notification(
+    {
+      app: 'Google Wallet',
+      title: 'Bean Bar',
+      body: '$4.50 with Everyday Card',
+      ...texts,
+    },
+    minute,
+  );
+
 const bank = (body: string, minute = 0, app = 'Example Bank') =>
   notification({ app, body }, minute);
 
@@ -830,18 +845,25 @@ describe('one line', () => {
 describe('several notifications of one payment', () => {
   const SPENT = 'You spent $4.50 today';
 
-  test('[LEDGER-714.1] are the bank’s and Wallet’s, whichever comes first', () => {
+  test('[LEDGER-714.2] are the bank’s and Wallet’s, whichever comes first', () => {
     expect(together(bank(SPENT), wallet({}, 14.5))).toEqual([[0, 1]]);
     expect(together(wallet(), bank(SPENT, 14.5))).toEqual([[0, 1]]);
     // Their order in the list says nothing.
     expect(together(wallet({}, 14.5), bank(SPENT))).toEqual([[0, 1]]);
   });
 
-  test('[LEDGER-714.1] are never two of one app', () => {
+  test('[LEDGER-714.2] are the bank’s and Google Wallet’s on Android, by the moment at which they were posted', () => {
+    const list = [googleWallet({}, 8), bank(SPENT)];
+    expect(together(...list)).toEqual([[0, 1]]);
+    const [{ arrivedAt }] = byArrival(list);
+    expect(arrivedAt).toBe(list[1].arrivedAt);
+  });
+
+  test('[LEDGER-714.2] are never two of one app', () => {
     expect(together(wallet(), wallet({}, 5))).toEqual([[0], [1]]);
   });
 
-  test('[LEDGER-714.1] go to the payment told of first when two are each told of twice', () => {
+  test('[LEDGER-714.2] go to the payment told of first when two are each told of twice', () => {
     expect(
       together(
         bank(SPENT),
@@ -855,13 +877,13 @@ describe('several notifications of one payment', () => {
     ]);
   });
 
-  test('[LEDGER-714.1] leave a second payment that Wallet did not tell of', () => {
+  test('[LEDGER-714.2] leave a second payment that Wallet did not tell of', () => {
     expect(together(bank(SPENT), bank(SPENT, 5), wallet({}, 6))).toHaveLength(
       2,
     );
   });
 
-  test('[LEDGER-714.1] arrive at most 20 minutes apart', () => {
+  test('[LEDGER-714.2] arrive at most 20 minutes apart', () => {
     expect(together(bank(SPENT), wallet({}, 20))).toEqual([[0, 1]]);
     expect(together(bank(SPENT), wallet({}, 20 + 1 / MINUTE))).toEqual([
       [0],
@@ -869,7 +891,7 @@ describe('several notifications of one payment', () => {
     ]);
   });
 
-  test('[LEDGER-714.1] arrive at most 20 minutes after the first of them', () => {
+  test('[LEDGER-714.2] arrive at most 20 minutes after the first of them', () => {
     expect(
       together(bank(SPENT), wallet({}, 15), bank(SPENT, 25, 'Example Pay')),
     ).toEqual([[0, 1], [2]]);
@@ -878,7 +900,7 @@ describe('several notifications of one payment', () => {
     ).toEqual([[0, 1, 2]]);
   });
 
-  test('[LEDGER-714.1] have the same amount in the same currency', () => {
+  test('[LEDGER-714.2] have the same amount in the same currency', () => {
     expect(together(wallet(), bank('You spent $4.55 today', 1))).toEqual([
       [0],
       [1],
@@ -902,14 +924,14 @@ describe('several notifications of one payment', () => {
     ).toEqual([['4.50 AUD'], ['4.50 USD'], ['4.50 NZD']]);
   });
 
-  test('[LEDGER-714.1] count as of one app when they do not name it', () => {
+  test('[LEDGER-714.2] count as of one app when they do not name it', () => {
     expect(
       together(wallet({ app: null }), wallet({ app: '' }, 1)),
     ).toHaveLength(2);
     expect(together(wallet({ app: null }), wallet({}, 1))).toEqual([[0, 1]]);
   });
 
-  test('[LEDGER-714.1] tell the amount that one of them leaves open', () => {
+  test('[LEDGER-714.2] tell the amount that one of them leaves open', () => {
     const open = bank('You spent $4.50. Available balance $1,204.33');
     expect(payment(open, wallet({}, 3)).amounts).toEqual(['4.50 AUD']);
     expect(
@@ -917,7 +939,7 @@ describe('several notifications of one payment', () => {
     ).toBe('Bean Bar');
   });
 
-  test('[LEDGER-714.1] do not include one with an amount that another has ruled out', () => {
+  test('[LEDGER-714.2] do not include one with an amount that another has ruled out', () => {
     expect(
       together(
         bank('You spent $4.50. Available balance $1,204.33'),
@@ -927,7 +949,7 @@ describe('several notifications of one payment', () => {
     ).toEqual([[0, 1], [2]]);
   });
 
-  test('[LEDGER-714.1] are not told by an amount that no expense can hold', () => {
+  test('[LEDGER-714.2] are not told by an amount that no expense can hold', () => {
     expect(
       together(
         bank('50¢ at Bean Bar'),

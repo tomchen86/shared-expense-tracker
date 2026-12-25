@@ -37,7 +37,7 @@ This replaces two sentences of ADR-0097, that there is nothing on Android and th
 
 - A payment that only an app outside the list tells of is missed, and only the recording screen tells the user, by naming the apps that it reads. An app is added with a new version of this app.
 - What no app tells of is missed too. Wallets do not show a notification for every payment.
-- Whoever has the phone's bank app and a wallet gets two notifications for one payment, which are two recorded payments and one payment in the list (LEDGER-714.1).
+- Whoever has the phone's bank app and a wallet gets two notifications for one payment, which are two recorded payments and one payment in the list (LEDGER-714.2).
 - Android warns the user, in its own words, that the app can read all notifications. The list cannot be seen there.
 - The class of the listener can never be renamed or moved, or the users who have given the access record nothing from then on.
 - Google Play's form on the data that an app handles, and the privacy policy, have to name this reading before a release.

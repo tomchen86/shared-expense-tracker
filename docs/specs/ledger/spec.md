@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.3). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.3). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
+In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
 
 ## Requirements
 
@@ -15409,9 +15409,9 @@ The domain package SHALL give a payment's title without control characters and a
 - **WHEN** the app is "Wallet", the subtitle is U+0007 and a space, and the body is "$4.50"; or the app is U+0007 too
 - **THEN** the title is "Wallet"; or there is none
 
-### Requirement: LEDGER-714.1 Several notifications of one payment
+### Requirement: LEDGER-714.2 Several notifications of one payment
 
-The domain package SHALL make payments of the recorded payments by going through them in the order in which they arrived, that is, in which the action ran for them, and by their IDs in ascending order at the same moment. Each one joins the earliest payment so far
+The domain package SHALL make payments of the recorded payments by going through them in the order in which they arrived, on Android that in which they were posted, and by their IDs in ascending order at the same moment. Each one joins the earliest payment so far
 
 - whose first notification arrived at most 20 minutes before it, exactly 20 included,
 - that has no notification of the same app, and
@@ -15425,6 +15425,11 @@ So a payment that a bank and Wallet both tell of is one, and two equal payments 
 
 - **WHEN** "Example Bank" says "You spent $4.50 today", and Wallet's "$4.50" arrives 14 minutes and 30 seconds later; or Wallet's is first
 - **THEN** there is one payment, of 4.50
+
+#### Scenario: a bank and Google Wallet on Android
+
+- **WHEN** "Example Bank" posts "You spent $4.50 today" while the listener is away, and 8 minutes later "Google Wallet" posts "$4.50 with Everyday Card" with the title "Bean Bar"; the listener records the second first
+- **THEN** there is one payment, of 4.50, and it arrived when the bank's notification was posted
 
 #### Scenario: twice from one app
 
@@ -15512,7 +15517,7 @@ The domain package SHALL take a payment's title from one of its notifications: t
 
 ### Requirement: LEDGER-716.1 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.3), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.2 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.3), wherever the phone is now.
 
 #### Scenario: among the cards
 
