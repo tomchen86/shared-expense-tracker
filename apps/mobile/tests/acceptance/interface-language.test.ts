@@ -114,10 +114,33 @@ test('[SHELL-84.1] Traditional Chinese falls back to Taiwan when the base date f
   }
 });
 
-// Only the injected arguments, the QR abbreviation and platform names are
-// allowed Latin text here. A different English sentence is still a leak.
+// Only the injected arguments and these names are allowed Latin text here. A
+// different English sentence is still a leak, and so is a part of a name.
+const LATIN_NAMES = [
+  // An abbreviation that Chinese has no other word for.
+  'QR',
+  // The phones and their systems.
+  'iPhone',
+  'iOS',
+  'Android',
+  // Chinese calls a phone's program an App, as Apple does.
+  'App',
+  // Apple's own names, which it does not translate.
+  'App Store',
+  'Apple Pay',
+];
+// The name of one country's card network belongs only in the message that explains it.
+const LATIN_NAMES_IN: Readonly<Record<string, readonly string[]>> = {
+  'recording.addBankNote': ['eftpos'],
+};
+
 function expectTraditional(key: string, text: string) {
-  const prose = text.replace(/«[^»]+»|\b(?:QR|iPhone|iOS|Android)\b/gu, '');
+  // The longest first: "App" would leave the "Store" of "App Store" behind.
+  const names = [...LATIN_NAMES, ...(LATIN_NAMES_IN[key] ?? [])].sort(
+    (a, b) => b.length - a.length,
+  );
+  const allowed = new RegExp(`«[^»]+»|\\b(?:${names.join('|')})\\b`, 'gu');
+  const prose = text.replace(allowed, '');
   expect({ key, residue: prose.match(/[A-Za-z]+/gu) ?? [] }).toEqual({
     key,
     residue: [],
