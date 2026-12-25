@@ -25,7 +25,8 @@ export const listRecordedPayments = (
   executor: SqlExecutor,
 ): Promise<RecordedPayment[]> =>
   executor.all(
-    `SELECT id, arrivedAt, system, app, title, subtitle, body, longText
+    `SELECT id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body,
+       longText
      FROM recorded_payments ORDER BY arrivedAt DESC, id`,
   );
 

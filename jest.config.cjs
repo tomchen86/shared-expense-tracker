@@ -319,7 +319,7 @@ module.exports = {
     // replaces the data (ADR-0097, BACKUP-120.1 to BACKUP-122.1). No acceptance test taps
     // "Replace" while the files of what was just stored are deleted:
     // tests/ledger/waiting-payments.test.ts does.
-    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 95.83 },
+    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 96.55 },
     // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
     // share, a group's room and the routes that connect to it, what a request tells the
     // room, and the phone's connections and what starts them. Left are guards no
