@@ -298,7 +298,7 @@ export function periodName(
   }
 }
 
-/** What a period with no expense is called (LEDGER-116.3): a custom range by its two days. */
+/** What a period with no expense is called (LEDGER-116.4): a custom range by its two days. */
 export function emptyPeriodName(
   list: ShownDates,
   day: string,
@@ -354,7 +354,7 @@ export function insightsParams(
 }
 
 /**
- * The period to offer in place of one that holds no expense (LEDGER-116.3): the year, from a
+ * The period to offer in place of one that holds no expense (LEDGER-116.4): the year, from a
  * year, or else the month of the latest expense dated before `first`. `dates` are the dates of
  * the list's expenses, latest first.
  */

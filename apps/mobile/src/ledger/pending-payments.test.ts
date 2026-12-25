@@ -1,0 +1,132 @@
+import {
+  ensureDefaultCategories,
+  listCategories,
+} from '../categories/repository';
+import { ensureLocalIdentity, type LocalIdentity } from '../shell/identity';
+import { appMigrations } from '../shell/migrations';
+import { initializeDatabase, type Database } from '../storage';
+import { openNodeDatabase } from '../storage/node';
+import { saveExpense } from './expenses';
+import { NO_FILTER } from './list-filter';
+import {
+  paymentsInList,
+  readPayments,
+  readPendingPayments,
+  withoutEntered,
+} from './pending-payments';
+
+// Every notification, card and shop here is made up.
+
+let database: Database;
+let identity: LocalIdentity;
+
+beforeEach(async () => {
+  database = openNodeDatabase(':memory:');
+  identity = await initializeDatabase(
+    database,
+    appMigrations,
+    false,
+    async (tx) => {
+      const local = await ensureLocalIdentity(tx);
+      await ensureDefaultCategories(tx, local.personalSpaceId);
+      return { ...local, name: 'Taylor' };
+    },
+  );
+});
+afterEach(async () => database.close());
+
+/** Records Wallet's $4.50 at `shop`, `minute` minutes into a day. */
+const record = (shop: string, minute: number) =>
+  database.run(
+    `INSERT INTO recorded_payments (id, arrivedAt, system, app, title, subtitle, body)
+     VALUES (?, ?, 'ios', 'Wallet', 'Everyday Card', ?, '$4.50')`,
+    [
+      `5b2f3c8e-1d47-4a60-9c3b-${String(minute).padStart(12, '0')}`,
+      Date.UTC(2026, 10, 18, 9, minute),
+      shop,
+    ],
+  );
+
+/** The pending payments, and how many times the database was asked for them. */
+async function pendingPayments() {
+  const all = jest.spyOn(database, 'all');
+  const pending = await readPendingPayments(
+    database,
+    identity,
+    await readPayments(database, 'USD'),
+  );
+  const { length } = all.mock.calls;
+  all.mockRestore();
+  return { pending, reads: length };
+}
+
+test('the categories of all payments are looked up at once', async () => {
+  const [shopping, travel] = (
+    await listCategories(database, identity.personalSpaceId)
+  ).filter(({ name }) => ['Shopping', 'Travel'].includes(name));
+  for (const [title, { id }] of [
+    ['Bean Bar', shopping],
+    ['Green Grocer', travel],
+  ] as const)
+    await saveExpense(database, identity, {
+      title,
+      amountMinor: 1000,
+      currency: 'USD',
+      date: '2026-10-01',
+      categoryId: id,
+    });
+  await record('Bean Bar', 0);
+  const { reads } = await pendingPayments();
+  await record('GREEN GROCER', 1);
+  await record('Starbucks 123', 2);
+  await record('BEAN BAR', 3);
+  await record('Night Market', 4);
+  const more = await pendingPayments();
+
+  expect(
+    more.pending.map(({ title, category }) => [title, category.name]),
+  ).toEqual([
+    ['Bean Bar', shopping.name],
+    ['GREEN GROCER', travel.name],
+    ['Starbucks 123', 'Food & Dining'],
+    ['BEAN BAR', shopping.name],
+    ['Night Market', 'Uncategorized'],
+  ]);
+  expect(more.reads).toBe(reads);
+});
+
+test('a phone without recorded payments is asked for nothing else', async () => {
+  expect(await pendingPayments()).toEqual({ pending: [], reads: 1 });
+});
+
+test('an expense that others paid takes a payment off by its whole amount alone', async () => {
+  await record('Bean Bar', 0);
+  const payments = await readPayments(database, 'USD');
+  const expense = {
+    title: 'Coffee',
+    store: null,
+    date: payments[0].date,
+    currency: 'USD',
+    yourPaid: 0,
+  };
+
+  expect(withoutEntered(payments, [{ ...expense, amountMinor: 450 }])).toEqual(
+    [],
+  );
+  expect(withoutEntered(payments, [{ ...expense, amountMinor: 900 }])).toEqual(
+    payments,
+  );
+});
+
+test('a search has no pending payment, whatever it looks for', async () => {
+  await record('Bean Bar', 0);
+  const { pending } = await pendingPayments();
+  const selection = {
+    groupId: undefined,
+    dates: undefined,
+    filter: NO_FILTER,
+  };
+
+  expect(paymentsInList(pending, selection, '')).toEqual(pending);
+  expect(paymentsInList(pending, selection, 'Bean')).toEqual([]);
+});
