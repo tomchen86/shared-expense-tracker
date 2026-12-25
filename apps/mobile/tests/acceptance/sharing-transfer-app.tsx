@@ -1573,7 +1573,7 @@ interface Made {
 
 /**
  * What Dana's phone sends: Dana's phone, the export file its app makes at T, and that
- * file bundled with the keys of the shared ledgers the phone is in, as SHARING-342.2 has
+ * file bundled with the keys of the shared ledgers the phone is in, as SHARING-342.3 has
  * the phone do it. Then the secure store is emptied: the next phone is another one.
  * `change` alters the bundle.
  */

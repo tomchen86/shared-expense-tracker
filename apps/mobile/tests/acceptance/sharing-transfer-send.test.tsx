@@ -1073,8 +1073,8 @@ describe('SHARING-341.3', () => {
   });
 });
 
-describe('SHARING-342.2', () => {
-  test('[SHARING-342.2] says the phone has too much data, and does not connect, when the bundle is over 256 chunks', async () => {
+describe('SHARING-342.3', () => {
+  test('[SHARING-342.3] says the phone has too much data, and does not connect, when the bundle is over 256 chunks', async () => {
     const dana = await danasPhone({
       // One note of 68 MB: more than 256 chunks hold.
       then: (database) =>
@@ -1095,7 +1095,7 @@ describe('SHARING-342.2', () => {
     expect(temporaryFiles(dana.phone)).toEqual([]);
   }, 120_000);
 
-  test('[SHARING-342.2] says something went wrong, and does not connect, when the secure store has no key of the ledger’s key epoch', async () => {
+  test('[SHARING-342.3] says something went wrong, and does not connect, when the secure store has no key of the ledger’s key epoch', async () => {
     const dana = await startDana();
     await openMove();
     const before = alertsShown().length;
@@ -1108,7 +1108,7 @@ describe('SHARING-342.2', () => {
     expect(connections()).toEqual([]);
   });
 
-  test('[SHARING-342.2] leaves the local data as it was, besides what the sync writes', async () => {
+  test('[SHARING-342.3] leaves the local data as it was, besides what the sync writes', async () => {
     const dana = await startDana();
     await openMove();
     const before = besidesTheSync(dana.phone);

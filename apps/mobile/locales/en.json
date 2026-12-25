@@ -1,6 +1,12 @@
 {
   "ios": {
     "NSCameraUsageDescription": "The camera scans your receipts, and the QR code on your new phone when you move your data to it.",
-    "NSPhotoLibraryAddUsageDescription": "Save the invite QR code to your photos."
+    "NSPhotoLibraryAddUsageDescription": "Save the invite QR code to your photos.",
+    "Localizable.strings": {
+      "Record Payment Notification": "Record Payment Notification",
+      "Title": "Title",
+      "Subtitle": "Subtitle",
+      "Body": "Body"
+    }
   }
 }

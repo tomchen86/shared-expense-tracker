@@ -307,6 +307,11 @@ module.exports = {
     './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
     './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
+    // Payments that a Shortcuts automation recorded, stored also around an import or a move that
+    // replaces the data (ADR-0097, BACKUP-120.1 to BACKUP-122.1). No acceptance test taps
+    // "Replace" while the files of what was just stored are deleted:
+    // tests/ledger/waiting-payments.test.ts does.
+    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 96.55 },
     // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
     // share, a group's room and the routes that connect to it, what a request tells the
     // room, and the phone's connections and what starts them. Left are guards no

@@ -20,11 +20,13 @@ In scenarios with shared ledgers, T is `2026-11-18T06:32:00Z` in milliseconds; t
 
 All the data also includes each group's repayments (ledger), those in the trash included, with whether each repayment is in the trash and its last modified time. Repayment, payer, receiver and net balance are as ledger and groups define them. In scenarios with repayments, "Taylor's data with a repayment" means that besides Taylor's data, Brisbane has a repayment of 20.00 USD from Taylor to Casey on `2026-11-14`: Dinner is 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor's share is 33.34, so Taylor's net balance in Brisbane is owing 13.34 USD.
 
+All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.1, BACKUP-120.1).
+
 ## Requirements
 
-### Requirement: BACKUP-1.1 Makes an export file and opens the share sheet when Export Data is tapped
+### Requirement: BACKUP-1.2 Makes an export file and opens the share sheet when Export Data is tapped
 
-WHEN the user taps "Export Data" on the Settings root screen, the mobile app SHALL write all of this phone's data to one export file, then open the share sheet to share this file; the local data does not change.
+WHEN the user taps "Export Data" on the Settings root screen, the mobile app SHALL write all of this phone's data to one export file, then open the share sheet to share this file; the local data does not change, except for the payments that BACKUP-120.1 stores.
 
 #### Scenario: exporting
 
@@ -130,9 +132,9 @@ WHEN the app launches, or the user taps "Export Data", the mobile app SHALL firs
 - **WHEN** while the earlier temporary files cannot be deleted, the app is opened, then "Export Data" is tapped
 - **THEN** the app shows its screens as usual, the share sheet opens as usual, and there is no alert
 
-### Requirement: BACKUP-7.1 Shows an alert when an export fails, and leaves no temporary files
+### Requirement: BACKUP-7.2 Shows an alert when an export fails, and leaves no temporary files
 
-IF the export file cannot be written, or the share sheet cannot be opened, THEN the mobile app SHALL show an alert with the title "Unable to Export Data" and the message "Your data could not be exported. Please try again.", and delete this export's temporary files; the local data does not change.
+IF the export file cannot be written, or the share sheet cannot be opened, THEN the mobile app SHALL show an alert with the title "Unable to Export Data" and the message "Your data could not be exported. Please try again.", and delete this export's temporary files; the local data does not change, except for the payments that BACKUP-120.1 stores.
 
 #### Scenario: no space on the phone
 
@@ -143,6 +145,11 @@ IF the export file cannot be written, or the share sheet cannot be opened, THEN 
 
 - **WHEN** the export file is written, but the share sheet cannot be opened
 - **THEN** "Unable to Export Data" shows with "Your data could not be exported. Please try again.", and no temporary files are left on the phone
+
+#### Scenario: a payment that still waits, and the share sheet cannot be opened
+
+- **WHEN** a record of "$4.50" waits (ledger's LEDGER-696.1), "Export Data" is tapped, and the share sheet cannot be opened
+- **THEN** "Unable to Export Data" shows, "$4.50" is a recorded payment, no record waits, and the rest of the local data is the same as before the tap
 
 #### Scenario: trying again
 
@@ -2404,3 +2411,95 @@ IF a category in an export has an invalid template name or a template on the res
 
 - **WHEN** a pending deletion hides a received category whose template says "Books" and the destination already has Coffee
 - **THEN** import shows "Unable to Import Data" and the destination still holds Coffee
+
+### Requirement: BACKUP-120.1 Payments that still wait go into the export file
+
+WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.3), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.1 and LEDGER-698.1 say, so that the file holds every payment recorded until then. Where another requirement says that the local data does not change, the payments stored in this way do not count.
+
+#### Scenario: Export Data
+
+- **WHEN** the app is open, the action has recorded "$4.50" at Bean Bar, the app has not stored it yet, and "Export Data" is tapped
+- **THEN** the export file has one recorded payment, "$4.50" at Bean Bar; the phone has the same one, and no record waits
+
+#### Scenario: the file on another phone
+
+- **WHEN** Sam's phone, which has a recorded payment "$30.00", imports that file
+- **THEN** its only recorded payment is "$4.50" at Bean Bar, with the same texts, moment, offset from UTC, region's currency and ID as on the first phone
+
+#### Scenario: a move
+
+- **WHEN** Dana's phone has a recorded payment "$12.00", another, "$4.50", still waits, and Dana moves to a new phone
+- **THEN** the new phone has both recorded payments; Dana's old phone has both too, and no record waits there
+
+#### Scenario: a move that writes its file twice
+
+- **WHEN** Dana's phone has written the export file of a move, the action records "$4.50", and the API refuses the approval request with the reason move stale, so that the phone writes the file again (SHARING-381.1)
+- **THEN** the bundle that the new phone receives has "$4.50"
+
+### Requirement: BACKUP-121.1 No export file without a payment that waits
+
+IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. Neither is stopped by a record that the app cannot read (ledger's LEDGER-698.1), or by one that cannot be deleted, whether its payment is stored or it has no amount (LEDGER-691.1).
+
+#### Scenario: Export Data
+
+- **WHEN** "$4.50" waits and cannot be stored, and "Export Data" is tapped; it is tapped again once the payment can be stored
+- **THEN** the first time "Unable to Export Data" shows with "Your data could not be exported. Please try again.", the share sheet does not open, and the record still waits; the second time the share sheet opens with a file that has the payment
+
+#### Scenario: a move
+
+- **WHEN** Dana's old phone has read the new phone's pairing code, and the records that wait cannot be looked for
+- **THEN** "Unable to Move Data" shows with "Something went wrong. Try again.", and the old phone does not connect to the new one
+
+#### Scenario: a record that the app cannot read
+
+- **WHEN** a record of a later version of the app and "$4.50" wait, and "Export Data" is tapped
+- **THEN** the share sheet opens with a file that has "$4.50", and the other record still waits
+
+#### Scenario: a record without an amount that cannot be deleted
+
+- **WHEN** a record with the body "Your code is 482915" and one with "$4.50" wait, no record can be deleted, and "Export Data" is tapped
+- **THEN** the share sheet opens with a file whose only recorded payment is "$4.50"
+
+### Requirement: BACKUP-122.1 A payment recorded while the data is replaced stays on the phone
+
+WHILE an import or a move replaces the data on the phone, from the tap on "Replace" until the new data is there or it is clear that nothing is replaced, the mobile app SHALL let the records that the action leaves wait, also when the user leaves the app and comes back meanwhile, and store them right after that, in the data that the phone then has. What was stored before the tap is replaced with the rest of the data; but a payment whose record could not be deleted (ledger's LEDGER-697.1) still waits, and is stored again. Where another requirement says that the local data does not change, or is exactly the file's, the payments stored in this way do not count.
+
+#### Scenario: during an import
+
+- **WHEN** Sam's phone has the recorded payment "$30.00", "Replace" is tapped for an export file that has the recorded payment "$4.50", and the action records "$12.00" before the data is replaced
+- **THEN** after the import the recorded payments are "$4.50" and "$12.00", and no record waits
+
+#### Scenario: during a move
+
+- **WHEN** the new phone has received Dana's data, which has the recorded payment "$4.50", "Replace" is tapped, and the action records "$12.00" on the new phone before its data is replaced
+- **THEN** after the move the new phone's recorded payments are "$4.50" and "$12.00", and no record waits
+
+#### Scenario: leaving the app and coming back
+
+- **WHEN** during an import, or during a move, "Replace" is tapped, the user leaves the app, the action records "$12.00", and the user comes back to the app before the data is replaced
+- **THEN** afterwards the phone has the payments of the new data and "$12.00", and no record waits
+
+#### Scenario: a payment whose record could not be deleted
+
+- **WHEN** Sam's phone has stored the payment "$30.00", but could not delete its record; an export file with the recorded payment "$4.50" is imported, and the record can be deleted again
+- **THEN** the recorded payments are "$30.00" and "$4.50", each once, and no record waits
+
+#### Scenario: an import that fails
+
+- **WHEN** Sam's phone has the recorded payment "$30.00", "Replace" is tapped, the action records "$12.00", and the data cannot be written
+- **THEN** "Unable to Import Data" shows with "Your data could not be imported. Your data was not changed.", and the recorded payments are "$30.00" and "$12.00"
+
+#### Scenario: an import that is stopped
+
+- **WHEN** Sam's phone has the recorded payment "$30.00" and the group Osaka, which the export file does not have; while the confirmation is open, Osaka becomes a shared ledger; "Replace" is tapped, and the action records "$12.00"
+- **THEN** "Leave Shared Groups First" shows (BACKUP-115.1), and the recorded payments are "$30.00" and "$12.00"
+
+#### Scenario: a move that is stopped
+
+- **WHEN** the new phone has the recorded payment "$30.00" and the group Osaka, and asks whether to replace its data with Dana's; while the confirmation is open, Osaka becomes a shared ledger; "Replace" is tapped, and the action records "$12.00"
+- **THEN** "Leave Shared Groups First" shows (sharing's SHARING-394.1), the recorded payments are "$30.00" and "$12.00", and no record waits
+
+#### Scenario: a move whose request to take over a member is not cancelled
+
+- **WHEN** the same without Osaka, but the new phone has asked to take over Casey in Brisbane, and the API answers the request that cancels this with already a member, or does not answer it
+- **THEN** the alert of SHARING-517.1 or SHARING-518.1 shows, the recorded payments are "$30.00" and "$12.00", and no record waits

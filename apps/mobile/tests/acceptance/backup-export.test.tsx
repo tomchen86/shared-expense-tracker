@@ -163,7 +163,7 @@ test.each(['Export Data', 'Import Data'] as const)(
   },
 );
 
-test('[BACKUP-1.1] hands an export file to the share sheet and leaves the local data as it was', async () => {
+test('[BACKUP-1.2] hands an export file to the share sheet and leaves the local data as it was', async () => {
   await startWithTaylorsData();
   const before = dataIn(phone.database);
 
@@ -174,7 +174,7 @@ test('[BACKUP-1.1] hands an export file to the share sheet and leaves the local 
   expect(dataIn(phone.database)).toEqual(before);
 });
 
-test('[BACKUP-1.1] exports on a phone that has recorded nothing yet', async () => {
+test('[BACKUP-1.2] exports on a phone that has recorded nothing yet', async () => {
   await startOn(phone);
 
   const shared = await exportData();
@@ -444,7 +444,7 @@ test.each([
   ['there is no room for a temporary file', leaveNoRoomForTemporaryFiles],
   ['the file cannot be written', failWrites],
 ])(
-  '[BACKUP-7.1] reports a failed export and leaves nothing behind when %s',
+  '[BACKUP-7.2] reports a failed export and leaves nothing behind when %s',
   async (_reason, fail) => {
     await startWithTaylorsData();
     const before = dataIn(phone.database);
@@ -459,7 +459,7 @@ test.each([
   },
 );
 
-test('[BACKUP-7.1] reports a failed export and leaves nothing behind when the share sheet cannot open', async () => {
+test('[BACKUP-7.2] reports a failed export and leaves nothing behind when the share sheet cannot open', async () => {
   await startWithTaylorsData();
   shareSheet('cannot open');
 
@@ -469,7 +469,7 @@ test('[BACKUP-7.1] reports a failed export and leaves nothing behind when the sh
   expect(temporaryFiles(phone)).toEqual([]);
 });
 
-test('[BACKUP-7.1] deletes what it had written when a later write of the export fails', async () => {
+test('[BACKUP-7.2] deletes what it had written when a later write of the export fails', async () => {
   await startWithTaylorsData();
   const before = dataIn(phone.database);
 
@@ -494,7 +494,7 @@ test('[BACKUP-7.1] deletes what it had written when a later write of the export 
   }
 }, 60_000);
 
-test('[BACKUP-7.1] exports when Export Data is pressed again after a failed export', async () => {
+test('[BACKUP-7.2] exports when Export Data is pressed again after a failed export', async () => {
   await startWithTaylorsData();
   leaveNoRoomForTemporaryFiles();
   failWrites();

@@ -39,6 +39,14 @@ import type { Database } from '../../src/storage';
 //
 // State lives on `globalThis`: starting a phone resets Jest's modules, this one included.
 
+// No payment waits on a phone here. The file that names the app's own module for them loads
+// `expo`, which puts Expo's `fetch` in place of the tests' as often as a phone loads its modules.
+jest.mock('../../src/ledger/recorded-notifications', () => ({
+  listWaitingRecords: async () => [],
+  removeWaitingRecord: async () => undefined,
+  onNotificationRecorded: () => () => undefined,
+}));
+
 /** 2026-10-30T04:00:00Z, when the groups become shared ledgers. */
 export const T = Date.parse('2026-10-30T04:00:00Z');
 export const MINUTE = 60_000;

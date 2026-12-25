@@ -38,6 +38,7 @@ import {
   recordRepayment,
   storedRepayments,
 } from './ledger-repayment-app';
+import { A_PAYMENT } from './payment-notifications-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -1184,6 +1185,11 @@ const WITH_ROWS: Record<string, [string, () => Promise<string>, string]> = {
       ],
     ]),
   ),
+  recorded_payments: [
+    "Taylor's file, with a recorded payment",
+    taylorsExport,
+    A_PAYMENT,
+  ],
   sync_own_money: [
     'the shared file, with an own money change of Dinner',
     sharedExport,
