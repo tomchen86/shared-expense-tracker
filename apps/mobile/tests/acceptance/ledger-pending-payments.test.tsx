@@ -1164,7 +1164,7 @@ describe('recorded payments that are not there', () => {
     record(phone, wallet('Bean Bar'));
   });
 
-  test('[LEDGER-728.1] are not waited for by the cards and the total', async () => {
+  test('[LEDGER-728.2] are not waited for by the cards and the total', async () => {
     const answer = holdPayments();
     await open(phone);
 
@@ -1175,7 +1175,7 @@ describe('recorded payments that are not there', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
 
-  test('[LEDGER-728.1] leave the list as it is when they cannot be read', async () => {
+  test('[LEDGER-728.2] leave the list as it is when they cannot be read', async () => {
     failPayments();
     const app = await open(phone);
 
@@ -1190,7 +1190,7 @@ describe('recorded payments that are not there', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
 
-  test('[LEDGER-728.1] stay as they were last read when they cannot be read again', async () => {
+  test('[LEDGER-728.2] stay as they were last read when they cannot be read again', async () => {
     await open(phone);
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
     const [{ id }] = await inTheApp(listExpenses);

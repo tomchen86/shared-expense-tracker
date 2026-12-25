@@ -15833,9 +15833,9 @@ WHILE the expense list shows, the mobile app SHALL keep the rows of the pending 
 - **WHEN** Expenses shows, "Fruit" of the shared ledger Brisbane has entered a payment at "Green Grocer", and an event of another phone that permanently deletes Fruit is applied
 - **THEN** Fruit's card is gone, and Green Grocer's row shows, without anything being tapped
 
-### Requirement: LEDGER-728.1 The expense list does not wait for the recorded payments
+### Requirement: LEDGER-728.2 The expense list does not wait for the recorded payments
 
-WHILE the recorded payments have not been read yet, also when they cannot be, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list. IF a later read fails, the rows SHALL stay as the last one that succeeded gave them, also without an error, until one succeeds again.
+WHILE the recorded payments have not been read yet, also when they cannot be, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list. IF a later read fails, the rows SHALL stay as the last one that succeeded gave them, also without an error, until one succeeds again. Even then the row of a payment that is dismissed or entered leaves the list (LEDGER-739.1, LEDGER-741.1), and Undo brings it back (LEDGER-745.1).
 
 #### Scenario: a late answer
 
@@ -15851,6 +15851,11 @@ WHILE the recorded payments have not been read yet, also when they cannot be, th
 
 - **WHEN** Expenses shows today's "Lunch" and the row of "Bean Bar", the recorded payments can no longer be read, the action records a payment at "Green Grocer", and Lunch is renamed "Brunch"; then they can be read, and Brunch is renamed "Lunch"
 - **THEN** the list has Bean Bar's row and Brunch's card, and no error; then the rows of Green Grocer and Bean Bar, and Lunch's card
+
+#### Scenario: dismissed, and entered, without an answer
+
+- **WHEN** the rows of "Bean Bar" and "Green Grocer" show, Green Grocer's is tapped, the recorded payments can no longer be read, the action records a payment at "Night Market", and Add is tapped; then Bean Bar's payment is dismissed, and then "Undo" is tapped
+- **THEN** there is only Bean Bar's row; then none; then Bean Bar's again
 
 ### Requirement: LEDGER-730.1 A tap on a pending payment's row opens New Expense from it
 
