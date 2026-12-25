@@ -13,6 +13,7 @@ type Texts = Partial<
 
 const asked = (texts: Texts) =>
   tellsOfNoPayment({
+    regionCurrency: 'AUD',
     app: 'Example Bank',
     title: null,
     subtitle: null,
@@ -149,4 +150,12 @@ test('[LEDGER-759.1] does not look at the app’s name, also where a text has it
   );
   for (const app of [null, ''])
     expect(asked({ app, body: 'Refund of $12.00' })).toBe(true);
+});
+
+test('[LEDGER-759.1] takes what is in Wallet’s form for a payment, whatever its shop is called', () => {
+  const app = 'Google Wallet';
+  const title = 'TRANSFER STATION CAFE';
+  expect(asked({ app, title, body: '$4.50 with Everyday Card' })).toBe(false);
+  // The same shop in a bank's sentence that has no word of a payment.
+  expect(asked({ title, body: '$4.50, Everyday Card' })).toBe(true);
 });

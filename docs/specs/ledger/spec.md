@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.3). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.3). The recording switch is shell's (SHELL-121.2): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
+In LEDGER-705.1 to LEDGER-728.1 and in LEDGER-763.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
 
 ## Requirements
 
@@ -15985,7 +15985,7 @@ WHEN Android connects the listener again, as after an update of the app, a resta
 
 ### Requirement: LEDGER-759.1 Words that say that a notification tells of no payment
 
-The domain package SHALL say that a notification tells of no payment when its title, subtitle, body and longer text together have a word of the first list below and none of the second. When they have words of both, or of neither, it does not say so: a payment that is lost is worse than one that the user has to dismiss.
+The domain package SHALL say that a notification tells of no payment when its title, subtitle, body and longer text together have a word of the first list below and none of the second, and it is not in Wallet's form (LEDGER-709.2). When they have words of both, or of neither, it does not say so: a payment that is lost is worse than one that the user has to dismiss. What is in Wallet's form is a payment, and its shop's name can have such a word in it.
 
 - No payment: `refund`, `refunds`, `refunded`, `reversal`, `reversed`, `credited`, `direct credit`, `deposit`, `deposits`, `deposited`, `received`, `transfer`, `transfers`, `transferred`, `paid you`, `paid into`, `paid to your account`, `you've been paid`, `you have been paid`, `you were paid`; `退款`, `退費`, `退刷`, `刷退`, `退貨`, `退回`, `退還`, `入帳`, `存入`, `收到`, `收款` unless `人`, `方`, `店`, `商`, `特`, `帳` or `戶` follows, `轉帳`, `轉入`, `轉出`, `匯入`, `匯出`, `匯款`, `付款給你`, `付款給您`, `消費回饋`, `刷卡回饋`, and `刷卡金` unless `額` follows.
 - A payment: `paid`, `spent`, `purchase`, `purchases`, `purchased`, `payment`, `payments`, `charged`, `bought`; `付款` unless `人` or `方` follows, `消費`, `刷卡`, `扣款`, `支付`, `繳費`, `購買`.
@@ -16012,6 +16012,11 @@ Capitals and small letters are the same. An English word counts when no letter f
 
 - **WHEN** the bodies are "$4.50 at Bean Bar", "You sent $20.00 to Sam", "Your balance is $100.00" and "交易成功 收款方：範例咖啡 NT$95"
 - **THEN** none of them is said to tell of no payment
+
+#### Scenario: a shop with such a word
+
+- **WHEN** the app is "Google Wallet", the title "TRANSFER STATION CAFE" and the body "$4.50 with Everyday Card"
+- **THEN** it is not said to tell of no payment
 
 #### Scenario: another text, and the app's name
 
@@ -16054,3 +16059,32 @@ WHEN the app is opened or comes to the foreground while the recording switch is 
 
 - **WHEN** the switch is turned on and off with the access given, the access is taken away, the switch is turned on, and the user gives the access as the app asks and comes back; and a listed app then posts "$12.00"
 - **THEN** there is one recorded payment, "$12.00"
+
+### Requirement: LEDGER-763.1 The longer text in the body's place
+
+WHERE a notification's longer text (LEDGER-754.1) holds an amount, and its body holds none or has the same ones (LEDGER-705.1), equal ones counted once, the domain package SHALL read the longer text in the body's place, in all that LEDGER-709.2 to LEDGER-715.1 say of the body: on Android the sentence with the amount, or the shop's name in it, can show only once the notification is expanded. When the longer text has other amounts than the body, such as a balance too, only the body is read.
+
+#### Scenario: a body without an amount
+
+- **WHEN** the app is "Example Bank", the title "Example Bank", the body "Card purchase" and the longer text "You spent $4.50 at Bean Bar"
+- **THEN** the payment's title is "Bean Bar" and its amount 4.50
+
+#### Scenario: more in the longer text
+
+- **WHEN** the body is "You spent $4.50" and the longer text "You spent $4.50 at Bean Bar using your Everyday Card"
+- **THEN** the title is "Bean Bar" and the amount 4.50
+
+#### Scenario: a balance in the longer text
+
+- **WHEN** the body is "You spent $4.50" and the longer text "You spent $4.50. Available balance $1,204.33"
+- **THEN** the title is "You spent $4.50" and the amount 4.50
+
+#### Scenario: no amount in the longer text
+
+- **WHEN** the body is "You spent $4.50" and the longer text "Tap to see your card"
+- **THEN** the title is "You spent $4.50" and the amount 4.50
+
+#### Scenario: a payment told twice
+
+- **WHEN** "Example Bank" posts the body "Card purchase" with the longer text "You spent $4.50 today", and 3 minutes later "Google Wallet" posts "$4.50 with Everyday Card" with the title "Bean Bar"
+- **THEN** there is one payment, with the title "Bean Bar" and the amount 4.50

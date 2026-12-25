@@ -891,6 +891,46 @@ describe('one line', () => {
   });
 });
 
+describe('the longer text', () => {
+  const SPENT = 'You spent $4.50';
+  const told = (body: string | null, longText: string) =>
+    payment(
+      notification({ app: 'Example Bank', title: 'Card', body, longText }),
+    );
+
+  test('[LEDGER-763.1] is read where the body has no amount', () => {
+    const shown = { title: 'Bean Bar', amounts: ['4.50 AUD'] };
+    const longText = 'You spent $4.50 at Bean Bar';
+    expect(told('Card purchase', longText)).toEqual(shown);
+    expect(told(null, longText)).toEqual(shown);
+  });
+
+  test('[LEDGER-763.1] is read where it says more of the same amount', () => {
+    expect(
+      told(SPENT, `${SPENT} at Bean Bar using your Everyday Card`),
+    ).toEqual({ title: 'Bean Bar', amounts: ['4.50 AUD'] });
+  });
+
+  test('[LEDGER-763.1] is not read where it has another amount, or none', () => {
+    const shown = { title: SPENT, amounts: ['4.50 AUD'] };
+    expect(told(SPENT, `${SPENT}. Available balance $1,204.33`)).toEqual(shown);
+    expect(told(SPENT, 'Tap to see your card')).toEqual(shown);
+  });
+
+  test('[LEDGER-763.1] [LEDGER-714.2] [LEDGER-715.1] has the amount by which a bank’s notification joins Google Wallet’s', () => {
+    expect(
+      payment(
+        notification({
+          app: 'Example Bank',
+          body: 'Card purchase',
+          longText: `${SPENT} today`,
+        }),
+        googleWallet({}, 3),
+      ),
+    ).toEqual({ title: 'Bean Bar', amounts: ['4.50 AUD'] });
+  });
+});
+
 describe('several notifications of one payment', () => {
   const SPENT = 'You spent $4.50 today';
 
