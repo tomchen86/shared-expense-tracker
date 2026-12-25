@@ -1,9 +1,6 @@
 import type { Database, SqlExecutor } from '../storage';
 import { phoneSystem } from '../ui/phone-system';
-import {
-  readRecordingSwitch,
-  type RecordingSwitch,
-} from './recorded-notifications';
+import type { RecordingSwitch } from './recorded-notifications';
 import { RECORDING_SHORTCUTS } from './recording-shortcuts';
 
 /** A payment, as the notification that told of it came in (LEDGER-694.3). */
@@ -31,11 +28,20 @@ export interface RecordedPayment {
  * in a build that names no shortcuts, which Android does not need, and on a phone that can record
  * no payment or cannot say. Never rejects.
  */
-export const readRecordingSetting =
-  async (): Promise<RecordingSwitch | null> =>
-    phoneSystem === 'android' || RECORDING_SHORTCUTS
-      ? readRecordingSwitch().catch(() => null)
-      : null;
+export async function readRecordingSetting(): Promise<RecordingSwitch | null> {
+  if (phoneSystem !== 'android' && !RECORDING_SHORTCUTS) return null;
+  try {
+    // Loaded only here, since it loads `expo`, which puts its own `fetch` in place: whatever loads the
+    // ledger, sharing and sync too, loads this file. Not with `import()`, which in a development
+    // build may fetch a bundle first; `require` finds it in the app's own bundle in every build.
+    const { readRecordingSwitch } =
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('./recorded-notifications') as typeof import('./recorded-notifications');
+    return await readRecordingSwitch();
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The recorded payments, the newest first (LEDGER-699.3). None while the user has recording off,
