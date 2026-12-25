@@ -1,6 +1,7 @@
-import { act, render } from '@testing-library/react-native';
+import { act, render, renderHook } from '@testing-library/react-native';
 import { DeviceEventEmitter, TextInput } from 'react-native';
 import { StoreSheet } from '../../src/ledger/store-field';
+import { useKeyboardOnOpen } from '../../src/ui/use-keyboard-on-open';
 
 // Android gives the Store sheet's field no keyboard while the sheet opens, so the app asks for it
 // until it shows. An ask takes the focus from the field and gives it back.
@@ -72,6 +73,19 @@ test('leaves the field alone while the keyboard of the form still shows', async 
   await keyboard('keyboardDidHide');
   await wait(400);
   expect(calls).toEqual(asks(1));
+});
+
+test.each([
+  ['before the first ask', 100, 0],
+  ['between two asks', 200, 1],
+])('asks no more once the sheet has closed %s', async (_when, open, asked) => {
+  // Without the sheet, whose field is gone as it closes, so that a late ask would show.
+  const field = { current: TextInput.prototype };
+  const { unmount } = await renderHook(() => useKeyboardOnOpen(field));
+  await wait(open);
+  await unmount();
+  await wait(60_000);
+  expect(calls).toEqual(asks(asked));
 });
 
 test('stops asking after eight times when no keyboard comes, as with a hardware keyboard', async () => {
