@@ -22,7 +22,8 @@ import { comesToForeground } from '../acceptance/sharing-refresh-app';
 
 // How waiting payments are stored, beyond the acceptance tests: "Replace" is tapped just as a
 // round deletes its files, where no screen can stop the app; a stored payment has changed, or
-// the watch ends while the app runs, which nothing does yet; and what a round leaves alone.
+// the watch ends while the app runs, which nothing does yet; and what a round leaves alone or
+// takes for no value.
 
 jest.mock(
   '../../src/ledger/recorded-notifications',
@@ -127,6 +128,32 @@ test('leaves a file that lacks one of the texts, and stores the others', async (
 
   expect(await bodies()).toEqual(['$4.50']);
   expect(Object.keys(stillWaiting())).toEqual([file]);
+});
+
+test.each([
+  ['three characters that are no letters alone', { regionCurrency: 'AU$' }],
+  ['a list with a code', { regionCurrency: ['AUD'] }],
+])('leaves a damaged record with %s, and stores the others', async (_, not) => {
+  const damaged = { ...writeRecord({ body: '$12.00' }), ...not };
+  const file = `${damaged.id}.json`;
+  leaveFile(file, JSON.stringify(damaged));
+  writeRecord({ body: '$4.50' });
+
+  await storeWaitingPayments(database);
+
+  expect(await bodies()).toEqual(['$4.50']);
+  expect(Object.keys(stillWaiting())).toEqual([file]);
+});
+
+test('takes the code for no currency as none', async () => {
+  writeRecord({ body: '$4.50' }, { regionCurrency: 'XXX' });
+
+  await storeWaitingPayments(database);
+
+  expect(await listRecordedPayments(database)).toMatchObject([
+    { body: '$4.50', regionCurrency: null },
+  ]);
+  expect(stillWaiting()).toEqual({});
 });
 
 test('stores nothing once the watch has ended', async () => {
