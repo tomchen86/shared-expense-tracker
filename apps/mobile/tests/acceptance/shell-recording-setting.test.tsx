@@ -482,7 +482,7 @@ describe('SHELL-128.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHELL-128.1] does nothing for one while an expense is being typed', async () => {
+  test('[SHELL-128.1] [SHARING-74.2] does nothing for one while an expense is being typed', async () => {
     const links = await knownLinks();
     await tapTab('Expenses');
     await openNewExpense();
@@ -492,6 +492,7 @@ describe('SHELL-128.1', () => {
       await receiveLink(link);
       expect(titleField().props.value).toBe('Bean Bar');
       expect(isOpen('New Expense')).toBe(true);
+      expect(isOpen('Join Group')).toBe(false);
     }
     expect(alertsShown()).toEqual([]);
   });
@@ -524,7 +525,7 @@ describe('SHELL-128.1', () => {
   });
 
   test.each(['x-success', 'x-error'] as const)(
-    '[SHELL-128.1] opens as usual when the link of %s starts the app',
+    '[SHELL-128.1] [SHARING-74.2] opens as usual when the link of %s starts the app',
     async (way) => {
       const app = await startOnSteps();
       await tapStep(RUN);
