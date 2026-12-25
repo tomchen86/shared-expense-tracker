@@ -1,7 +1,7 @@
 # ADR-0097: A payment's notification comes in through one App Intent that writes a file for each
 
 - Date: 2026-12-25
-- Status: Accepted
+- Status: Accepted; parts are superseded by ADR-0098
 
 ## Context
 

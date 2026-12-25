@@ -25,10 +25,13 @@ import {
   paymentOf,
   paymentsCanBeStored,
   paymentsIn,
+  recordingSwitch,
+  recordingSwitchIs,
   resetNotifications,
   stillWaiting,
   writeRecord,
 } from './payment-notifications-app';
+import { recordingRow } from './recording-setting-app';
 import {
   API,
   T,
@@ -78,6 +81,7 @@ import {
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
+import { tapTab } from './shell-tabs-app';
 import { startEventApi } from './sync-screens-app';
 
 // Runs on iOS. What a move to a new phone does with the payments that the action of
@@ -86,6 +90,10 @@ import { startEventApi } from './sync-screens-app';
 // it plays Dana's and the app replaces the data of the new one. An export and an import do
 // the same: see backup-payment-notifications.test.tsx. Every notification, card and shop
 // here is made up.
+
+jest.mock('../../src/ledger/recording-shortcuts', () =>
+  jest.requireActual('./recording-shortcuts-stand-in'),
+);
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -208,13 +216,13 @@ const expectNothingWaits = () =>
 async function danaOpensMove() {
   const stored = writeRecord({ body: '$12.00' }, { at: T - 60_000 });
   const dana = await danasPhone();
-  await startOn(dana.phone);
+  const app = await startOn(dana.phone);
   await waitFor(() =>
     expect(bodiesIn(dana.phone.database)).toEqual(['$12.00']),
   );
   await settle();
   await openMove();
-  return { ...dana, stored };
+  return { ...dana, app, stored };
 }
 
 /** Dana's phone reads the new phone's pairing code. */
@@ -476,5 +484,57 @@ describe('BACKUP-122.1', () => {
       expect(bodiesIn(phone.database)).toEqual(['$30.00', '$12.00']),
     );
     await expectNothingWaits();
+  });
+});
+
+describe('BACKUP-127.1', () => {
+  test.each([
+    ['on', 'untouched', 'Off'],
+    ['off', 'on', 'On'],
+  ] as const)(
+    '[BACKUP-127.1] a move from a phone where the recording switch is %s leaves the new phone’s, %s, as it was',
+    async (theirs, ours, value) => {
+      recordingSwitchIs(theirs);
+      writeRecord(COFFEE, { at: T - 60_000 });
+      const dana = await danasBundle();
+      recordingSwitchIs(ours);
+      const { phone, app } = await startNewPhone();
+      await openMove();
+      await pressInMove(SHOW);
+      await until(() => qrCodes().length === 1, 'the QR code');
+      await danaSendsData(dana);
+      expect((await alertNumber(1))[0]).toBe(REPLACE);
+
+      await pressAlertButton('Replace');
+
+      await waitFor(() => expect(finishes()).toHaveLength(1));
+      await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+      expect(recordingSwitch()).toBe(ours);
+      await app.unmount();
+      await settle();
+      await startOn(phone);
+      await tapTab('Settings');
+      await waitFor(() => expect(recordingRow(value)).toBeTruthy());
+    },
+  );
+
+  test('[BACKUP-127.1] a move leaves the old phone’s recording switch as it was', async () => {
+    const dana = await danaOpensMove();
+    const peer = newPhoneShowsQr();
+    await read(peer.pairing);
+    await waitFor(() => expect(moveField(CODE_FIELD)).toBeDefined());
+    await typeIn(CODE_FIELD, peer.code);
+    await pressInMove(MOVE);
+    await until(
+      () => peer.count !== undefined && peer.chunks.length === peer.count,
+      'every chunk',
+    );
+    expect(bodiesIn(dana.phone.database)).toEqual(['$12.00']);
+    expect(recordingSwitch()).toBe('on');
+
+    await dana.app.unmount();
+    await settle();
+    await startOn(dana.phone);
+    await waitFor(() => expect(recordingRow('On')).toBeTruthy());
   });
 });

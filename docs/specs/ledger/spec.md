@@ -6,7 +6,7 @@ Bookkeeping: the amount rules (each currency's decimal places, how amount text i
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.5), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
-A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space, counts in no total and shows on no screen. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.1).
+A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.1). It is no expense, belongs to no space, counts in no total and shows on no screen. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.1). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
 ## Requirements
 
@@ -14909,3 +14909,49 @@ The mobile app SHALL give its other parts the recorded payments newest first, by
 
 - **WHEN** a part of the app has read the recorded payments, and the action records "$4.50" while the app is in the foreground
 - **THEN** that part is told, and finds "$4.50" when it reads them again
+
+### Requirement: LEDGER-700.1 (manual) The action keeps nothing while the recording switch is off
+
+WHILE the recording switch is off, the mobile app SHALL keep nothing of what a shortcut hands the action, not even for a moment: the action looks at the switch before anything else, and then ends without an error, writes no file and writes nothing to a log. The app cannot stop a shortcut, so the action still runs. A switch that was never turned on, or that cannot be read, is off.
+
+#### Scenario: never turned on
+
+- **WHEN** an iPhone with iOS 27 has the shortcut, the recording switch was never turned on, and with the app closed, the automation hands the action the body "$4.50"
+- **THEN** the shortcut ends without an error, none of the app's files holds "$4.50", and after the switch is turned on, a file that "Export Data" makes has no such payment
+
+#### Scenario: turned off again, with the phone locked
+
+- **WHEN** the switch is turned on, the app is closed, the phone is locked, and the automation hands the action "$12.00"; then the switch is turned off, the phone is locked again, and it hands the action "$4.50"
+- **THEN** a file that "Export Data" makes afterwards has "$12.00" and not "$4.50"
+
+### Requirement: LEDGER-701.1 Recorded payments are hidden while the recording switch is off
+
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there.
+
+#### Scenario: off
+
+- **WHEN** the phone has the recorded payments "$4.50" and "$12.00", and the app is opened with the switch turned off; and on another phone, on which it was never turned on
+- **THEN** a part of the app that reads the recorded payments finds none on either phone, and the local data has both
+
+#### Scenario: a phone without the setting
+
+- **WHEN** an Android phone, an iPhone with iOS 26.5, or an iPhone with iOS 27 and a build that names no shortcuts has the recorded payments "$4.50" and "$12.00"
+- **THEN** a part of the app that reads them finds both
+
+### Requirement: LEDGER-702.1 Turning the recording switch is told to those who show the payments
+
+WHEN the user has turned the recording switch, the mobile app SHALL tell the parts of the app that read the recorded payments, as it does when it has stored one, and give them from then on what LEDGER-701.1 says.
+
+#### Scenario: off and on
+
+- **WHEN** a part of the app reads the recorded payments each time it is told, the phone has "$4.50" and "$12.00", and the switch is turned off, and then on again
+- **THEN** after the first turn that part has found none, and after the second "$12.00" and "$4.50"
+
+### Requirement: LEDGER-703.1 The recording switch loses no recorded payment
+
+The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.1 and LEDGER-697.1 say, whether the recording switch is on or off.
+
+#### Scenario: one that still waited
+
+- **WHEN** the action has recorded "$4.50" with the switch on, the phone could not write to the local data, the switch is turned off, and the app is opened again once the phone can
+- **THEN** "$4.50" is a recorded payment in the local data, no record waits, and a part of the app that reads the recorded payments finds none; after the switch is turned on it finds "$4.50"

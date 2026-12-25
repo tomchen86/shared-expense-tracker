@@ -1,7 +1,10 @@
 import { Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import { listGroups } from '../../src/groups';
-import { subscribeToRecordedPayments } from '../../src/ledger';
+import {
+  listRecordedPayments,
+  subscribeToRecordedPayments,
+} from '../../src/ledger';
 import { shareGroup } from '../../src/sync';
 import {
   EXPORT_FAILED,
@@ -41,21 +44,34 @@ import {
   paymentOf,
   paymentsCanBeStored,
   paymentsIn,
+  recordingSwitch,
+  recordingSwitchIs,
   resetNotifications,
   stillWaiting,
   writeRecord,
 } from './payment-notifications-app';
+import {
+  leaveRecording,
+  openRecording,
+  recordingRow,
+  turnRecording,
+} from './recording-setting-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
+import { tapTab } from './shell-tabs-app';
 
 // Runs on iOS. What Export Data and Import Data do with the payments that the action of
 // LEDGER-685.1 has recorded: those that the app has stored, and those that still wait
 // (payment-notifications-app). Moving to a new phone does the same: see
 // sharing-transfer-payments.test.tsx. Every notification, card and shop here is made up.
+
+jest.mock('../../src/ledger/recording-shortcuts', () =>
+  jest.requireActual('./recording-shortcuts-stand-in'),
+);
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -464,4 +480,65 @@ describe('BACKUP-122.1', () => {
     await settle();
     expect(alertsShown()).toHaveLength(1);
   });
+});
+
+describe('BACKUP-125.1', () => {
+  test('[BACKUP-125.1] writes the same file with the recording switch on and off, with the payments that are hidden', async () => {
+    writeRecord(COFFEE, { at: ARRIVED });
+    recordingSwitchIs('untouched');
+    await startOn(phone);
+    await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+    // Turned by the user both times, so that whatever the app keeps of it is there.
+    await openRecording('Off');
+    await turnRecording(true);
+    await leaveRecording();
+    const on = (await exportData()).copy;
+
+    await openRecording('On');
+    await turnRecording(false);
+    await leaveRecording();
+    expect(await listRecordedPayments(appConnection())).toEqual([]);
+    const off = (await exportData()).copy;
+
+    expect(bodiesIn(on)).toEqual(['$4.50']);
+    expect(bodiesIn(off)).toEqual(['$4.50']);
+    // Only the time at which each was made may differ.
+    const { _export: onTime, ...dataOn } = dataIn(on);
+    const { _export: offTime, ...dataOff } = dataIn(off);
+    expect(dataOff).toEqual(dataOn);
+    expect(offTime).toHaveLength(onTime.length);
+  });
+});
+
+describe('BACKUP-126.1', () => {
+  test.each([
+    ['on', 'untouched', 'Off', []],
+    ['untouched', 'on', 'On', ['$4.50']],
+    ['off', 'on', 'On', ['$4.50']],
+  ] as const)(
+    '[BACKUP-126.1] an import from a phone where the recording switch is %s leaves this phone’s, %s, as it was',
+    async (theirs, ours, value, shown) => {
+      recordingSwitchIs(theirs);
+      const { file } = await exportWithCoffee();
+      recordingSwitchIs(ours);
+      const sams = newPhone();
+      await writeSamsData(sams);
+      let app = await startOn(sams);
+
+      await importFile(file);
+      for (const relaunch of [false, true]) {
+        if (relaunch) {
+          await close(app);
+          app = await startOn(sams);
+        }
+        await tapTab('Settings');
+        await settle();
+        expect(recordingRow(value)).toBeTruthy();
+        expect(recordingSwitch()).toBe(ours);
+        const payments = await listRecordedPayments(appConnection());
+        expect(payments.map(({ body }) => body)).toEqual(shown);
+      }
+      expect(bodiesIn(sams.database)).toEqual(['$4.50']);
+    },
+  );
 });
