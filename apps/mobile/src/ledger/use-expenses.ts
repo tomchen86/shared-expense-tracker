@@ -153,7 +153,8 @@ const NONE: readonly string[] = [];
  * this one (after the screen in sight), and whenever `key` changes. A later read wins over one started before it. With
  * each read, `placed`: the IDs of the expenses the user added in New Expense or put back from the
  * trash on this phone since the read before (LEDGER-117.2); `read` gets them too. Every read brings
- * a new array. `key` is the one the data was read for. While `enabled` is false nothing is read,
+ * a new array. A read that gives the very data of the one before draws nothing. `key` is the one the
+ * data was read for. While `enabled` is false nothing is read,
  * and the last read stays.
  */
 export function useExpenseRead<T>(
@@ -199,7 +200,11 @@ export function useExpenseRead<T>(
           ifCurrent(() => {
             setError(undefined);
             waiting.current = [];
-            setState({ data, key, placed });
+            setState((current) =>
+              current?.data === data && (current?.key ?? key) === key
+                ? current
+                : { data, key, placed },
+            );
           }),
         (failure: unknown) =>
           ifCurrent(() => {

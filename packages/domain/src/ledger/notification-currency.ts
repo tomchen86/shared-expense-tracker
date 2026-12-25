@@ -1,5 +1,5 @@
 import { currencyDecimals } from './money';
-import { LETTER, SIGN } from './notification-amount';
+import { ANY_SPACE, LETTER, SIGN } from './notification-amount';
 
 // The currency that a mark of LEDGER-690.1 names (LEDGER-708.1). Each table has the marks of a
 // currency, or of the currencies that share them: one of these is the phone region's when that is
@@ -207,19 +207,18 @@ export interface Mark {
 }
 
 const NONE: readonly string[] = [];
-const SPACE = String.raw`[ \u00A0\u202F\u3000]`;
 const LATIN = 'A-Za-z\uFF21-\uFF3A\uFF41-\uFF5A';
 const CAPITALS = '[A-Z\uFF21-\uFF3A]{2,}';
 const sign = new RegExp(SIGN);
 // The letters on either side of a sign: all that touch it, or capitals with a space between.
 const lettersBefore = new RegExp(
-  `(?:([${LATIN}]+)|(?<![${LATIN}])(${CAPITALS})${SPACE})$`,
+  `(?:([${LATIN}]+)|(?<![${LATIN}])(${CAPITALS})${ANY_SPACE})$`,
 );
 const lettersBehind = new RegExp(
-  `^(?:([${LATIN}]+)|${SPACE}(${CAPITALS})(?![${LATIN}]))`,
+  `^(?:([${LATIN}]+)|${ANY_SPACE}(${CAPITALS})(?![${LATIN}]))`,
 );
 const chinese = /[元圓圆幣币]$/;
-const chineseBefore = new RegExp(`(?:[元圓圆幣币]|美金)(?=${SPACE}?$)`);
+const chineseBefore = new RegExp(`(?:[元圓圆幣币]|美金)(?=${ANY_SPACE}?$)`);
 const canHaveDot = new RegExp(`(?:${LETTER}|/)$`);
 
 /** More characters than anything has that says more of a mark beside it. */
@@ -285,6 +284,12 @@ export const isCents = (text: string) => {
   const mark = plain(text);
   return mark.includes('¢') && !cedi.test(mark);
 };
+
+/** The currencies that the sign in `mark` names when nothing stands beside it; none without a sign. */
+export function currenciesOfSign(mark: string): readonly string[] | undefined {
+  const found = sign.exec(mark);
+  return found ? (marks.get(plain(found[0])) ?? NONE) : undefined;
+}
 
 /** The mark that LEDGER-690.1 finds from `start` to `end` in `text`, with all that belongs to it. */
 export function readMark(text: string, start: number, end: number): Mark {
