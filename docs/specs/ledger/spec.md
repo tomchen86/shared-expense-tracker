@@ -15468,7 +15468,7 @@ The domain package SHALL take a payment's title from one of its notifications: t
 
 ### Requirement: LEDGER-716.2 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1) and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15548,7 +15548,7 @@ Of payments that arrived at the same moment, the one whose first notification ha
 
 ### Requirement: LEDGER-718.2 A pending payment stays however old it is
 
-The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1) or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
+The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1), also one that has left the phone with its group (LEDGER-740.1), or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
 
 #### Scenario: two years later
 
@@ -15806,7 +15806,7 @@ The mobile app SHALL count no pending payment, and show none anywhere but in the
 
 ### Requirement: LEDGER-727.2 The rows change with what they rest on
 
-WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.1), when an expense is added, edited, moved to the trash, restored or permanently deleted, here or by a received event, when a payment is dismissed or that is taken back (LEDGER-741.1, LEDGER-745.1), when a read-only copy is deleted (groups' GROUPS-158.2), and when a category's name or color changes.
+WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.1), when an expense is added, edited, moved to the trash, restored or permanently deleted, here or by a received event or a snapshot, when the event that adds one is not applied (SYNC-351.1), when the phone has joined a group again (LEDGER-740.1), when a payment is dismissed or that is taken back (LEDGER-741.1, LEDGER-745.1), when a read-only copy is deleted (groups' GROUPS-158.2), and when a category's name or color changes.
 
 #### Scenario: a payment comes in
 
@@ -16030,7 +16030,7 @@ WHEN a receipt or an invoice is scanned on New Expense opened from a payment, th
 
 ### Requirement: LEDGER-736.1 New Expense opened with a payment that is not pending
 
-IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, with "Cancel" (LEDGER-13.3), and show no alert. This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.1 gives no recorded payments. It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
+IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, with "Cancel" (LEDGER-13.3), and show no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.1 gives no recorded payments. It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
 
 #### Scenario: no such payment
 
@@ -16046,6 +16046,11 @@ IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending pay
 
 - **WHEN** New Expense is opened with the ID of Bean Bar's payment, and the reading of the recorded payments fails; or it is held back, and the answer comes after 3 seconds
 - **THEN** 2 seconds after the opening at the latest, New Expense shows with an empty title and amount and "Cancel", and no alert; it is still so after the answer
+
+#### Scenario: a slow answer
+
+- **WHEN** New Expense is opened with the ID of Bean Bar's payment, and the reading of the recorded payments is held back for 1.5 seconds
+- **THEN** New Expense shows with "Bean Bar" and "4.50", and "Dismiss Payment" is on the header
 
 ### Requirement: LEDGER-737.1 The form keeps the payment that it was opened from
 
@@ -16085,6 +16090,11 @@ WHEN the user taps Add on New Expense opened from a payment, the mobile app SHAL
 - **WHEN** Green Grocer's row is tapped, and Add; of the writes that save the expense and that it has entered the payment, the earlier ones succeed and a later one fails, whichever it is; and then the database recovers, and Add is tapped again
 - **THEN** "Unable to Save Expense" shows with "Your expense could not be saved. Please try again.", the form is still open with "Green Grocer" and "20.00", no expense is saved, and the payment is still pending; and then one expense is saved, the form closes, and Green Grocer's row is gone
 
+#### Scenario: failing for a group's expense
+
+- **WHEN** Brisbane is a shared ledger, Green Grocer's row is tapped, Brisbane is selected, and Add is tapped while it cannot be saved that the expense has entered the payment
+- **THEN** the same alert shows, no expense is saved, no event waits to be uploaded, and the payment is still pending
+
 ### Requirement: LEDGER-739.1 An expense that entered a payment takes off this payment and no other
 
 WHILE an expense that entered a payment (LEDGER-738.1) is stored and not in the trash, the mobile app SHALL keep this payment off the expense list and let the expense take no other payment off it (LEDGER-720.2), whatever the expense's title, store, date, amount and space are or become, and also when the expense list cannot list it, since it does not involve you (LEDGER-64.5).
@@ -16104,9 +16114,14 @@ WHILE an expense that entered a payment (LEDGER-738.1) is stored and not in the 
 - **WHEN** after that, the same expense is changed into a Brisbane expense paid by Casey and shared only by Blake
 - **THEN** the expense list has no card of it, and still the rows of Bean Bar and Night Market, and none of Green Grocer
 
+#### Scenario: an earlier notification that is stored late
+
+- **WHEN** Wallet's "$4.50" with the subtitle "Bean Bar" arrived today at 12:05, its row is tapped, the title is changed to "Snack" and the amount to "4.80", and Add is tapped; and "You spent $4.50 today" from "Example Bank", which arrived at 12:00, is stored only when the app is opened again
+- **THEN** there is Snack's card, and no row of this payment
+
 ### Requirement: LEDGER-740.1 When an entered payment shows again
 
-WHILE the expense that entered a payment is in the trash or has been permanently deleted, the mobile app SHALL treat the payment as if it had not been entered: its row shows, another expense can take it off (LEDGER-720.2), and a tap on the row opens New Expense from it. An expense has been permanently deleted when it was deleted on Trash (LEDGER-80.2, LEDGER-81.3), or by another phone, of which an event or a snapshot tells (SYNC-30.1, SYNC-164.2), or when its own event was not applied (SYNC-351.1). Once the expense is restored, LEDGER-739.1 holds for it again, also when another expense has entered the payment meanwhile: both have then, and neither takes off another payment.
+WHILE the expense that entered a payment is in the trash or has been permanently deleted, the mobile app SHALL treat the payment as if it had not been entered: unless it was dismissed (LEDGER-741.1), its row shows, another expense can take it off (LEDGER-720.2), and a tap on the row opens New Expense from it. An expense has been permanently deleted when it was deleted on Trash (LEDGER-80.2, LEDGER-81.3), or by another phone, of which an event or a snapshot tells (SYNC-30.1, SYNC-164.2), or when its own event was not applied (SYNC-351.1). Once the expense is restored, LEDGER-739.1 holds for it again, also when another expense has entered the payment meanwhile: both have then, and neither takes off another payment.
 
 An expense that has left the phone with its group has not been permanently deleted: after "Delete Copy" (GROUPS-158.2) its payment stays off the list, unless the expense was in the trash. Once this phone has joined the group again (SHARING-219.2, SHARING-289.6), the payment is off the list only while the group has the expense, not in the trash.
 
@@ -16177,6 +16192,11 @@ WHILE a payment is dismissed (LEDGER-742.1, LEDGER-747.1), the mobile app SHALL 
 #### Scenario: a notification that comes later
 
 - **WHEN** "Example Bank" says "You spent $4.50 today", this payment is dismissed, and Wallet's "$4.50" with the subtitle "Bean Bar" arrives 14 minutes after the bank's
+- **THEN** there is no row
+
+#### Scenario: an earlier notification that is stored late
+
+- **WHEN** Wallet's "$4.50" with the subtitle "Bean Bar" arrived today at 12:05, and this payment is dismissed; and "You spent $4.50 today" from "Example Bank", which arrived at 12:00, is stored only when the app is opened again
 - **THEN** there is no row
 
 #### Scenario: as the app opens
