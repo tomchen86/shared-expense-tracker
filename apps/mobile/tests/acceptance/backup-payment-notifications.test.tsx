@@ -17,6 +17,7 @@ import {
   pressRow,
   removePhones,
   resetPhones,
+  shareSheet,
   sharedFiles,
   startOn,
   temporaryFiles,
@@ -203,6 +204,23 @@ describe('BACKUP-120.1', () => {
         body: '  You paid $4.50 ☕️ 👩‍👩‍👧\n\nThank you! ありがとう ',
       },
     ]);
+  });
+});
+
+describe('BACKUP-7.2', () => {
+  test('[BACKUP-7.2] keeps the payment that it stored for an export whose share sheet cannot open, and changes nothing else', async () => {
+    await startOn(phone);
+    const before = dataBesidePayments();
+    const record = writeRecord(COFFEE, { at: ARRIVED });
+    shareSheet('cannot open');
+
+    await pressRow('Export Data');
+
+    expect(await nextAlert(1)).toEqual(EXPORT_FAILED);
+    expect(paymentsIn(phone.database)).toEqual([paymentOf(record)]);
+    expect(dataBesidePayments()).toEqual(before);
+    expect(temporaryFiles(phone)).toEqual([]);
+    await expectNothingWaits();
   });
 });
 

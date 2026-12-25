@@ -132,9 +132,9 @@ WHEN the app launches, or the user taps "Export Data", the mobile app SHALL firs
 - **WHEN** while the earlier temporary files cannot be deleted, the app is opened, then "Export Data" is tapped
 - **THEN** the app shows its screens as usual, the share sheet opens as usual, and there is no alert
 
-### Requirement: BACKUP-7.1 Shows an alert when an export fails, and leaves no temporary files
+### Requirement: BACKUP-7.2 Shows an alert when an export fails, and leaves no temporary files
 
-IF the export file cannot be written, or the share sheet cannot be opened, THEN the mobile app SHALL show an alert with the title "Unable to Export Data" and the message "Your data could not be exported. Please try again.", and delete this export's temporary files; the local data does not change.
+IF the export file cannot be written, or the share sheet cannot be opened, THEN the mobile app SHALL show an alert with the title "Unable to Export Data" and the message "Your data could not be exported. Please try again.", and delete this export's temporary files; the local data does not change, except for the payments that BACKUP-120.1 stores.
 
 #### Scenario: no space on the phone
 
@@ -145,6 +145,11 @@ IF the export file cannot be written, or the share sheet cannot be opened, THEN 
 
 - **WHEN** the export file is written, but the share sheet cannot be opened
 - **THEN** "Unable to Export Data" shows with "Your data could not be exported. Please try again.", and no temporary files are left on the phone
+
+#### Scenario: a payment that still waits, and the share sheet cannot be opened
+
+- **WHEN** a record of "$4.50" waits (ledger's LEDGER-696.1), "Export Data" is tapped, and the share sheet cannot be opened
+- **THEN** "Unable to Export Data" shows, "$4.50" is a recorded payment, no record waits, and the rest of the local data is the same as before the tap
 
 #### Scenario: trying again
 
@@ -2364,7 +2369,7 @@ WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for 
 
 ### Requirement: BACKUP-121.1 No export file without a payment that waits
 
-IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.1 says for "Export Data", and as SHARING-342.2 says for a move. A record that the app cannot read (ledger's LEDGER-698.1), and one that is stored but cannot be deleted, stop neither.
+IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.2 says for a move. A record that the app cannot read (ledger's LEDGER-698.1), and one that is stored but cannot be deleted, stop neither.
 
 #### Scenario: Export Data
 
