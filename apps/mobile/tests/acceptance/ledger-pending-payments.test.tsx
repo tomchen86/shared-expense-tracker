@@ -1112,7 +1112,7 @@ test('[LEDGER-122.6] puts the sort button on the date above a payment that start
 });
 
 describe('a list that shows', () => {
-  test('[LEDGER-727.1] takes in a payment as it is recorded', async () => {
+  test('[LEDGER-727.2] takes in a payment as it is recorded', async () => {
     await write(phone, { expenses: [expense('Lunch', { amount: '12' })] });
     await open(phone);
     await expectListed(['Nov 18, 2026', 'Lunch']);
@@ -1125,7 +1125,7 @@ describe('a list that shows', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
 
-  test('[LEDGER-727.1] follows an expense that is edited', async () => {
+  test('[LEDGER-727.2] follows an expense that is edited', async () => {
     await write(phone, { expenses: [expense('Coffee', { amount: '4.60' })] });
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -1139,7 +1139,7 @@ describe('a list that shows', () => {
     await expectRows(['Bean Bar', CONTROL]);
   });
 
-  test('[LEDGER-727.1] follows a category that is renamed', async () => {
+  test('[LEDGER-727.2] follows a category that is renamed', async () => {
     await write(phone, {
       expenses: [expense('Bean Bar', { category: 'Shopping', date: day(17) })],
     });

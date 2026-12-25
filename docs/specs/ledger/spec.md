@@ -14905,7 +14905,7 @@ The mobile app SHALL change in each of the four texts only this, in this order: 
 
 ### Requirement: LEDGER-696.2 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is that of backup's BACKUP-122.1: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.2). The exception is that of backup's BACKUP-122.1: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
 
 #### Scenario: a launch
 
@@ -15804,9 +15804,9 @@ The mobile app SHALL count no pending payment, and show none anywhere but in the
 - **WHEN** there are no expenses, a payment of 4.50 USD at "Bean Bar" arrived today, and its row is tapped; and then Add is tapped
 - **THEN** the form has "Bean Bar" and "4.50", and the total is "—"; and then it is "$4.50"
 
-### Requirement: LEDGER-727.1 The rows change with what they rest on
+### Requirement: LEDGER-727.2 The rows change with what they rest on
 
-WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.1), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
+WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.1), when an expense is added, edited, moved to the trash, restored or permanently deleted, here or by a received event, when a payment is dismissed or that is taken back (LEDGER-741.1, LEDGER-745.1), when a read-only copy is deleted (groups' GROUPS-158.1), and when a category's name or color changes.
 
 #### Scenario: a payment comes in
 
@@ -15822,6 +15822,16 @@ WHILE the expense list shows, the mobile app SHALL keep the rows of the pending 
 
 - **WHEN** a payment's row says "Shopping", and Shopping is renamed "Errands"
 - **THEN** the row says "Errands", and its emoji is 🏷️ in place of 🛍️
+
+#### Scenario: dismissed on New Expense
+
+- **WHEN** the rows of payments at "Bean Bar" and "Green Grocer" show, Bean Bar's is tapped, and the payment is dismissed there (LEDGER-747.1)
+- **THEN** once the form has closed, only Green Grocer's row shows, without anything else being tapped
+
+#### Scenario: the expense that entered it is deleted for good
+
+- **WHEN** Expenses shows, "Fruit" of the shared ledger Brisbane has entered a payment at "Green Grocer", and an event of another phone that permanently deletes Fruit is applied
+- **THEN** Fruit's card is gone, and Green Grocer's row shows, without anything being tapped
 
 ### Requirement: LEDGER-728.1 The expense list does not wait for the recorded payments
 
