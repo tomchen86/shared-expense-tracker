@@ -26,6 +26,7 @@ import {
   addExpense,
   editCategory,
   editExpense,
+  expectForm,
   inTreeOrder,
   nameOf,
   resetPhone,
@@ -96,7 +97,7 @@ import {
   fakePhoneAppearance,
   fakeReduceTransparency,
 } from './shell-appearance-app';
-import { nativeViews, selectedTab, tab, tapTab } from './shell-tabs-app';
+import { nativeViews, tab, tapTab } from './shell-tabs-app';
 
 // Runs on iOS. Each test writes expenses and recorded payments to a phone of its own, starts the
 // app on it (ledger-pending-payments-app) and reads the expense list. A test of what does not show
@@ -800,7 +801,7 @@ describe('a row', () => {
 });
 
 describe('a row for a screen reader', () => {
-  test('[LEDGER-723.2] is one element with its texts and its day, without the emoji', async () => {
+  test('[LEDGER-723.2] [LEDGER-722.2] is one button with its texts and its day, without the emoji', async () => {
     await write(phone, {
       expenses: [
         expense('Bean Bar', { category: 'Shopping', date: '2026-10-01' }),
@@ -815,10 +816,11 @@ describe('a row for a screen reader', () => {
     expect(asRead(nameOf(shown))).toBe(
       'Bean Bar, $4.50, Pending, Shopping, Nov 18, 2026',
     );
-    expect(shown.props.accessibilityHint).toBeFalsy();
-    expect(shown.props.accessibilityRole).not.toBe('button');
-    expect(within(shown).queryAllByRole('button')).toEqual([]);
-    expect(actionLabels(shown)).toEqual([]);
+    expect(
+      within(expensesRoot()).getAllByRole('button', { name: /Pending/ }),
+    ).toEqual([shown]);
+    expect(shown.props.accessibilityHint).toBe('Opens New Expense');
+    expect(actionLabels(shown)).toEqual(['Dismiss payment']);
     expect(
       shown
         .queryAll((view) => view.props.accessible === true)
@@ -837,17 +839,15 @@ describe('a row for a screen reader', () => {
     );
   });
 
-  test('[LEDGER-723.2] does nothing when it is tapped', async () => {
+  test('[LEDGER-723.2] opens New Expense when it is tapped', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'));
     await open(phone);
     await expectRows(['Bean Bar']);
-    const before = JSON.stringify(screen.toJSON());
 
     await fireEvent.press(textIn(row('Bean Bar'), 'Bean Bar'));
 
-    expect(selectedTab()).toBe('Expenses');
-    expect(JSON.stringify(screen.toJSON())).toBe(before);
+    await expectForm('New Expense');
   });
 });
 

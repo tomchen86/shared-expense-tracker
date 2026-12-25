@@ -1,0 +1,86 @@
+import {
+  notifiedPayments,
+  type PaymentNotification,
+} from '@shared-expense/domain';
+
+// Which shop a payment was at, as far as its notifications say that a text is one. Every
+// notification, card and shop here is made up.
+
+type Texts = Partial<Omit<PaymentNotification, 'id' | 'arrivedAt'>>;
+
+/** The payments that notifications with these texts tell of, each a minute after the one before. */
+const paymentsOf = (...notifications: Texts[]) =>
+  notifiedPayments(
+    notifications.map((texts, index) => ({
+      id: `00000000-0000-4000-8000-00000000000${index + 1}`,
+      arrivedAt: Date.UTC(2026, 10, 18, 1, index),
+      utcOffsetMinutes: 660,
+      regionCurrency: 'AUD',
+      app: null,
+      title: null,
+      subtitle: null,
+      body: null,
+      ...texts,
+    })),
+    'AUD',
+  );
+
+/** The shop of each of them. */
+const shopsOf = (...notifications: Texts[]) =>
+  paymentsOf(...notifications).map(({ shop }) => shop);
+
+const bank = (body: string, title: string | null = null): Texts => ({
+  app: 'Example Bank',
+  title,
+  body,
+});
+const pay = (body: string): Texts => ({ app: 'Example Pay', body });
+
+test('[LEDGER-731.1] is the shop that the notification says is one', () => {
+  expect(
+    shopsOf({
+      app: 'Wallet',
+      title: 'Everyday Card',
+      subtitle: 'Bean Bar, Newtown',
+      body: '$4.50',
+    }),
+  ).toEqual(['Bean Bar']);
+  expect(
+    shopsOf(bank('You spent $18.40 at Green Grocer using your Everyday Card.')),
+  ).toEqual(['Green Grocer']);
+});
+
+test('[LEDGER-731.1] is none for a title that only happens to be there', () => {
+  const read = [
+    bank('You spent $4.50 today'),
+    bank('您的卡片於 12/21 在阿明麵店消費新臺幣1,200元'),
+    // The name of a shop, but nothing says so.
+    bank('$4.50', 'Green Grocer'),
+    bank('$4.50'),
+  ].flatMap((notification) => paymentsOf(notification));
+
+  expect(read.map(({ title, shop }) => ({ title, shop }))).toEqual([
+    { title: 'You spent $4.50 today', shop: null },
+    { title: '您的卡片於 12/21 在阿明麵店消費新臺幣1,200元', shop: null },
+    { title: 'Green Grocer', shop: null },
+    { title: 'Example Bank', shop: null },
+  ]);
+});
+
+test('[LEDGER-731.1] is what any of a payment’s notifications says', () => {
+  expect(
+    shopsOf(pay('You spent $4.50 today'), bank('You spent $4.50 at Bean Bar')),
+  ).toEqual(['Bean Bar']);
+  expect(
+    shopsOf(pay('You spent $4.50 today'), bank('Purchase of $4.50')),
+  ).toEqual([null]);
+});
+
+test('[LEDGER-731.1] is told without the amount, but not when two shops are named', () => {
+  expect(shopsOf(bank('You spent $4.50 and earned $0.45 at Bean Bar'))).toEqual(
+    ['Bean Bar'],
+  );
+  expect(
+    shopsOf(bank('Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer')),
+  ).toEqual([null]);
+});

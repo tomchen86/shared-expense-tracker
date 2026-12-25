@@ -418,8 +418,11 @@ export async function expectFormClosed() {
   expect(screen.queryByLabelText('Expense title')).toBeNull();
 }
 
+/** What the buttons at the left and the right of the form's navigation bar can be called. */
+type FormButton = 'Cancel' | 'Dismiss Payment' | 'Add' | 'Save';
+
 /** A button in the form's navigation bar. */
-export function formButton(name: 'Cancel' | 'Add' | 'Save'): Control {
+export function formButton(name: FormButton): Control {
   const control = barControl(formBar(), name);
   if (control === undefined)
     throw new Error(`No ${name} in the expense form's navigation bar`);
@@ -427,7 +430,7 @@ export function formButton(name: 'Cancel' | 'Add' | 'Save'): Control {
 }
 
 /** Presses a button in the form's navigation bar and lets the save, if any, finish. */
-export async function press(name: 'Cancel' | 'Add' | 'Save') {
+export async function press(name: FormButton) {
   await formButton(name).press();
   await settle();
 }

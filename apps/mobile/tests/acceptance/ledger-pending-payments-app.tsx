@@ -24,9 +24,9 @@ import { nativeViews } from './shell-tabs-app';
 
 // The pending payments of the expense list. A test writes the recorded payments that they come
 // from into the phone database (LEDGER-694.1), before the app starts on it, and reads the rows as
-// a screen reader finds them: a row is the one element that says Pending (LEDGER-723.2), and it
-// is no card, which is a button (LEDGER-33.6). The phone is in Los Angeles, on 2026-11-18 at
-// 15:00, in a region whose currency is USD, and was there when the payments were recorded.
+// a screen reader finds them: a row is the one element that says Pending (LEDGER-723.2), which
+// no card does. The phone is in Los Angeles, on 2026-11-18 at 15:00, in a region whose currency
+// is USD, and was there when the payments were recorded.
 
 type HostView = ReturnType<typeof nativeViews>[number];
 
@@ -59,6 +59,8 @@ export interface Notification {
   title?: string | null;
   subtitle?: string | null;
   body?: string | null;
+  /** The longer text that only a phone with Android records, which this one was then. */
+  longText?: string | null;
 }
 
 /** What Wallet says of a payment of `amount` at `shop`, `$4.50` today at noon unless given. */
@@ -85,31 +87,41 @@ export const NO_AMOUNT = 'You spent $4.50. Available balance $1,204.33';
 
 let written = 0;
 
-/** Writes to `phone`, whose app has opened its database and is closed, that these were recorded. */
+/**
+ * Writes to `phone`, whose app has opened its database and is closed, that these were recorded.
+ * Gives the ID of each.
+ */
 export function record(phone: Phone, ...notifications: Notification[]) {
   const database = new DatabaseSync(phone.database);
+  // Later ones have smaller IDs, so that an order by ID is not the order of arrival.
+  const ids = notifications.map(
+    () =>
+      `5b2f3c8e-1d47-4a60-9c3b-${String(999_999 - ++written).padStart(12, '0')}`,
+  );
   try {
     const insert = database.prepare(
       `INSERT INTO recorded_payments (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body, longText)
-        VALUES (?, ?, ?, ?, 'ios', ?, ?, ?, ?, NULL)`,
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     );
-    for (const notification of notifications)
+    for (const [index, notification] of notifications.entries())
       insert.run(
-        // Later ones have smaller IDs, so that an order by ID is not the order of arrival.
-        `5b2f3c8e-1d47-4a60-9c3b-${String(999_999 - ++written).padStart(12, '0')}`,
+        ids[index],
         notification.arrivedAt ?? at('12:00'),
         notification.utcOffsetMinutes ?? UTC_OFFSET,
         notification.regionCurrency === undefined
           ? phoneLocales()[0].currencyCode
           : notification.regionCurrency,
+        notification.longText === undefined ? 'ios' : 'android',
         notification.app ?? null,
         notification.title ?? null,
         notification.subtitle ?? null,
         notification.body ?? null,
+        notification.longText ?? null,
       );
   } finally {
     database.close();
   }
+  return ids;
 }
 
 // Expenses
@@ -161,9 +173,13 @@ export const writeWith = (
 
 let beforePayments: () => Promise<void> = () => Promise.resolve();
 
+/** What each thing that the app asks of the phone's database waits for first. */
+let beforeAnything: () => Promise<void> = () => Promise.resolve();
+
 /** Call from beforeEach: the recorded payments can be read, at once. */
 export function resetPaymentReads() {
   beforePayments = () => Promise.resolve();
+  beforeAnything = () => Promise.resolve();
 }
 
 /** The phone's database, in which the reads of the recorded payments can be held or fail. */
@@ -172,6 +188,7 @@ export async function openPhoneDatabaseWithPayments(): Promise<Database> {
   const behindGate = <E extends SqlExecutor>(executor: E): E => ({
     ...executor,
     all: async <T,>(sql: string, parameters?: readonly SqlValue[]) => {
+      await beforeAnything();
       if (/\bfrom\s+recorded_payments\b/i.test(sql)) await beforePayments();
       return executor.all<T>(sql, parameters);
     },
@@ -201,6 +218,18 @@ export function holdPayments() {
 export function failPayments() {
   beforePayments = () =>
     Promise.reject(new Error('database disk image is malformed'));
+}
+
+// renderRouter fakes the global timers; Node's own module keeps the real ones.
+const { setImmediate: nextTurn } =
+  jest.requireActual<typeof import('node:timers')>('node:timers');
+
+/** From now on, each read of the database takes several turns of the event loop, as on a slow phone. */
+export function slowDownReads(turns = 5) {
+  beforeAnything = async () => {
+    for (let turn = 0; turn < turns; turn += 1)
+      await new Promise<void>((resolve) => nextTurn(resolve));
+  };
 }
 
 // The rows
@@ -264,6 +293,22 @@ export function listed() {
 /** Waits until the expense list lists exactly `expected`, from top to bottom. */
 export const expectListed = (expected: readonly string[]) =>
   waitFor(() => expect(listed()).toEqual(expected));
+
+/**
+ * The titles of the rows that the list has had until those of `titles` show and well after, each
+ * list of them once, looked at after every turn of the event loop.
+ */
+export async function rowsUntil(titles: readonly string[]) {
+  const seen: string[][] = [];
+  for (let after = 0, turn = 0; after < 60; turn += 1) {
+    await settle();
+    const now = rows().map(titleOf);
+    if (String(now) !== String(seen.at(-1))) seen.push(now);
+    if (after > 0 || String(now) === String(titles)) after += 1;
+    if (turn > 1000) throw new Error(`The rows were ${JSON.stringify(seen)}`);
+  }
+  return seen;
+}
 
 /** Waits until the rows of the list are those of `titles`, from top to bottom. */
 export const expectRows = (titles: readonly string[]) =>
