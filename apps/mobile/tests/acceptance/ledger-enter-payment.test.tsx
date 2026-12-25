@@ -21,6 +21,7 @@ import {
   formHolds,
   greenGrocer,
   leaveFormAndComeBack,
+  notificationLines,
   openByUrl,
   openFrom,
   startWith,
@@ -77,6 +78,7 @@ import {
 import { MILL_RD, QUAY_ST, addressesShown } from './ledger-scan-store-app';
 import {
   cancelStoreSheet,
+  mapSearches,
   openStoreSheet,
   removeStore,
   resetMap,
@@ -585,6 +587,35 @@ describe('the category of the form', () => {
   );
 });
 
+test('[LEDGER-732.1] [LEDGER-731.1] [LEDGER-733.1] holds no title and no store, and searches for none, when the shop’s name can hold the end of a card’s number', async () => {
+  const row = 'BEAN BAR Card xx1234';
+  const text = `Purchase of $4.50 at ${row}`;
+  await startWith(phone, [row], [bank(text)]);
+
+  await openFrom(row);
+
+  expect(formHolds()).toEqual({ ...BEAN_BAR, title: '', store: 'None' });
+  expect(notificationLines()).toEqual([text]);
+  await openStoreSheet();
+  expect(storeSearchField()!.props.value).toBe('');
+  await cancelStoreSheet();
+});
+
+test('[SYNC-576.2] [LEDGER-733.1] has the map searched for the shop, and only once the user chooses Search Stores', async () => {
+  await startWith(phone);
+  await openFrom('Bean Bar');
+  await wait(1000);
+  await settle();
+  expect(mapSearches()).toEqual([]);
+
+  await openStoreSheet();
+  await wait(1000);
+  await settle();
+
+  expect(mapSearches().map(({ text }) => text)).toEqual(['Bean Bar']);
+  await cancelStoreSheet();
+});
+
 describe('a form that the user has not changed', () => {
   test('[LEDGER-734.1] closes at once, and leaves the payment pending', async () => {
     await startWith(phone);
@@ -707,6 +738,23 @@ describe('a URL whose payment is not pending', () => {
     expect(drawnTexts(formScreen(), 'NOTIFICATION')).toEqual([]);
     expect(alerts.shown()).toEqual([]);
   });
+});
+
+test('[LEDGER-736.1] waits for the payments when they come within 2 seconds', async () => {
+  await write(phone);
+  const [id] = record(phone, beanBar(), greenGrocer());
+  await open(phone);
+  await expectRows(BOTH);
+  const answer = holdPayments();
+
+  await push(`/expenses/new?payment=${id}`);
+  await settle();
+  await wait(1500);
+  await answer();
+
+  await expectForm('New Expense');
+  expect(formHolds()).toEqual(BEAN_BAR);
+  expect(formBarSides().left).toEqual(['Dismiss Payment']);
 });
 
 describe('a payment whose form is open', () => {

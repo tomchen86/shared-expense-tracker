@@ -16030,7 +16030,7 @@ WHEN a receipt or an invoice is scanned on New Expense opened from a payment, th
 
 ### Requirement: LEDGER-736.1 New Expense opened with a payment that is not pending
 
-IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, with "Cancel" (LEDGER-13.3), and show no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.1 gives no recorded payments. It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
+IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, with "Cancel" (LEDGER-13.3), and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.1 gives no recorded payments. It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
 
 #### Scenario: no such payment
 

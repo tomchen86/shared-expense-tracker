@@ -84,3 +84,99 @@ test('[LEDGER-731.1] is told without the amount, but not when two shops are name
     shopsOf(bank('Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer')),
   ).toEqual([null]);
 });
+
+describe('a title that can hold the end of a card’s number, or a balance', () => {
+  test.each([
+    'Bean Bar using Visa ending in 1234',
+    'Bean Bar on Visa 1234',
+    'Bean Bar ending in 1234',
+    'Bean Bar from Everyday Account 1234',
+    'Bean Bar (Visa 1234)',
+    'Bean Bar with Visa ••1234',
+    'BEAN BAR Card xx1234',
+    'BEAN BAR ••1234',
+    'BEAN BAR * 1234',
+    'BEAN BAR XX 1234',
+    'BEAN BAR *12',
+    'BEAN BAR Avl Bal $204.33',
+    'BEAN BAR Balance JPY 900',
+    'Bean Bar leaving 204.33 in Everyday Account',
+    'Card House 12',
+  ])('[LEDGER-731.1] is no shop behind "at": %s', (title) => {
+    expect(paymentsOf(bank(`You spent $4.50 at ${title}`))).toMatchObject([
+      { title, shop: null },
+    ]);
+  });
+
+  test.each([
+    ['BEAN BAR Avl Bal $1,204.33', 'BEAN BAR Avl Bal $1'],
+    ['Bean Bar leaving $1,204.33', 'Bean Bar leaving $1'],
+    ['Bean Bar leaving 1,204.33 in Everyday Account', 'Bean Bar leaving 1'],
+  ])(
+    '[LEDGER-731.1] is no shop when it ends inside a number: %s',
+    (text, title) => {
+      expect(paymentsOf(bank(`You spent $4.50 at ${text}`))).toMatchObject([
+        { title, shop: null },
+      ]);
+    },
+  );
+
+  test.each([
+    'card',
+    'cards',
+    'Visa',
+    'MASTERCARD',
+    'Amex',
+    'EFTPOS',
+    'debit',
+    'credit',
+    'account',
+    'accounts',
+    'Acct',
+    'A/C',
+    'ending',
+    'available',
+    'avail',
+    'Avl',
+    'bal',
+  ])('[LEDGER-731.1] is no shop with a digit behind the word %s', (word) => {
+    const title = `BEAN BAR ${word} no 1234`;
+
+    expect(shopsOf(bank(`You spent $4.50 at ${title}`))).toEqual([null]);
+    expect(shopsOf(bank(`You spent $4.50 at BEAN BAR ${word}`))).toEqual([
+      `BEAN BAR ${word}`,
+    ]);
+  });
+
+  test.each([
+    'Card ending 1234',
+    'Everyday Card ••1234',
+    'Everyday Card *1234',
+  ])('[LEDGER-731.1] is no shop as the subtitle %s', (subtitle) => {
+    expect(paymentsOf({ subtitle, body: '$4.50' })).toMatchObject([
+      { title: subtitle, shop: null },
+    ]);
+  });
+
+  test.each([
+    '7-Eleven',
+    'STARBUCKS 45678',
+    'GREEN GROCER 1234 SYDNEY',
+    'BALANCE YOGA 1234 SYDNEY',
+    'MAXX CAFE 1234',
+    'ELM MAXX 1234',
+    'ELM MAXX1234',
+    'ELM ORDERS US*2K4AB1',
+    'ELM ORDERS *12345',
+    'PAY *BEAN BAR',
+    'PAY *7 STARS',
+    '1234 Card House',
+    'Card House',
+    'Pier 9',
+  ])('[LEDGER-731.1] is not what a shop’s own name is: %s', (name) => {
+    expect(shopsOf(bank(`You spent $4.50 at ${name}`))).toEqual([name]);
+    expect(shopsOf({ subtitle: `${name}, Newtown`, body: '$4.50' })).toEqual([
+      name,
+    ]);
+  });
+});

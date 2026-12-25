@@ -33,9 +33,11 @@ import {
 } from './ledger-group-expense-app';
 import {
   at,
+  bank,
   expectListed,
   open,
   pending,
+  record,
   resetPaymentReads,
   wallet,
 } from './ledger-pending-payments-app';
@@ -205,6 +207,25 @@ describe('an expense that entered a payment', () => {
       YESTERDAY,
       pending('Night Market'),
     ]);
+  });
+
+  test('[LEDGER-739.1] keeps its payment off the list when an earlier notification of it is stored late', async () => {
+    const app = await startWith(phone, BOTH, [
+      wallet('Bean Bar', { arrivedAt: at('12:05') }),
+      greenGrocer(),
+    ]);
+    await openFrom('Bean Bar');
+    await fillForm({ title: 'Snack', amount: '4.80' });
+    await press('Add');
+    await expectFormClosed();
+    const left = [TODAY, pending('Green Grocer'), 'Snack'];
+    await expectListed(left);
+    await close(app);
+
+    record(phone, bank('You spent $4.50 today', { arrivedAt: at('12:00') }));
+    await open(phone);
+
+    await expectListed(left);
   });
 
   test('[LEDGER-716.2] keeps its payment off the list with another amount, beside a dismissed one', async () => {

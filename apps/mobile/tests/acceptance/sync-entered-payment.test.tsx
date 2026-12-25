@@ -1,6 +1,6 @@
 import { Buffer } from 'node:buffer';
-import { act, fireEvent } from '@testing-library/react-native';
-import { listRecordedPayments } from '../../src/ledger';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { listExpenses, listRecordedPayments } from '../../src/ledger';
 import {
   applySyncEvents,
   makeReadOnlyCopy,
@@ -15,14 +15,17 @@ import {
   pressUndoDismissal,
 } from './ledger-enter-payment-app';
 import {
+  SAVE_FAILED,
   chooseCategory,
   expectFormClosed,
   fillForm,
   openNewExpense,
   press,
+  swipeFormDown,
   titleField,
   amountField,
   formTitle,
+  watchAlerts,
 } from './ledger-expense-app';
 import { chooseGroup } from './ledger-group-expense-app';
 import {
@@ -290,6 +293,32 @@ describe('LEDGER-740.1', () => {
     await tapTab('Expenses');
 
     await expectListed([TODAY, pending('Bean Bar')]);
+  });
+});
+
+describe('LEDGER-738.1', () => {
+  test('[LEDGER-738.1] [LEDGER-26.1] saves nothing of a group’s expense, and leaves nothing to upload, when it cannot be saved that the expense has entered the payment', async () => {
+    const alerts = watchAlerts();
+    await startShared();
+    await twoPayments();
+    const before = await listExpenses(appDatabase());
+    const toUpload = await unsent();
+    await appDatabase().run(
+      "CREATE TRIGGER disk_full BEFORE INSERT ON entered_payments BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+
+    await openFrom('Green Grocer');
+    await chooseGroup('Brisbane');
+    await press('Add');
+    await waitFor(() => expect(alerts.shown()).toEqual([SAVE_FAILED]));
+
+    expect(formTitle()).toBe('New Expense');
+    expect(await listExpenses(appDatabase())).toEqual(before);
+    expect(await unsent()).toEqual(toUpload);
+    await swipeFormDown();
+    await alerts.choose('Discard');
+    await expectFormClosed();
+    await expectRows(BOTH);
   });
 });
 

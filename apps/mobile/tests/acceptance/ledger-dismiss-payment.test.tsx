@@ -57,6 +57,7 @@ import {
   failPayments,
   open,
   pending,
+  record,
   resetPaymentReads,
   row,
   rows,
@@ -239,6 +240,21 @@ describe('a dismissed payment', () => {
     await arrives('12:14', wallet('Bean Bar'));
     // The list has read the payments again: one that is new shows.
     await arrives('14:00', greenGrocer());
+
+    await expectRows(['Green Grocer']);
+  });
+
+  test('[LEDGER-741.1] stays off the list when an earlier notification of it is stored late', async () => {
+    const app = await startWith(phone, BOTH, [
+      wallet('Bean Bar', { arrivedAt: at('12:05') }),
+      greenGrocer(),
+    ]);
+    await dismissByAction('Bean Bar');
+    await expectRows(['Green Grocer']);
+    await close(app);
+
+    record(phone, bank(TODAY_AT_NOON, { arrivedAt: at('12:00') }));
+    await open(phone);
 
     await expectRows(['Green Grocer']);
   });
