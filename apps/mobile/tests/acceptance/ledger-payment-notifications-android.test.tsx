@@ -106,7 +106,7 @@ beforeEach(async () => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   resetPhones();
   resetPhone();
-  resetNotifications();
+  resetNotifications('android');
   recordingSwitchIs('on');
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);

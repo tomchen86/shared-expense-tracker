@@ -143,7 +143,7 @@ beforeEach(() => {
   resetPhone();
   // No amount can be scanned in yen, so this row stands right behind the periods.
   setRegionCurrency('JPY');
-  resetNotifications();
+  resetNotifications('android');
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
   phone = newPhone();

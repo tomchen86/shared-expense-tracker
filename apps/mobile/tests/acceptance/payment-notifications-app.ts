@@ -1,5 +1,4 @@
 import { DatabaseSync } from 'node:sqlite';
-import { Platform } from 'react-native';
 import { act } from '@testing-library/react-native';
 import type { RecordedPayment } from '../../src/ledger/recorded-payments';
 import type {
@@ -21,7 +20,10 @@ import { settle } from './shell-appearance-app';
 // It is no kinder than the phone: an answer holds the files that were there when the app asked,
 // a word that nobody listens for is lost, and files come in no useful order.
 
+type System = 'ios' | 'android';
+
 interface Phone {
+  system: System;
   files: Map<string, string | null>;
   listeners: Set<() => void>;
   cannotBeListed: boolean;
@@ -46,15 +48,14 @@ interface Phone {
 export type Step =
   'listing' | 'deleting' | 'asking for the switch' | 'asking for the access';
 
-const isAndroid = Platform.OS === 'android';
-
-const newPhone = (): Phone => ({
+const newPhone = (system: System): Phone => ({
+  system,
   files: new Map(),
   listeners: new Set(),
   cannotBeListed: false,
   cannotBeDeleted: false,
-  recording: isAndroid ? 'untouched' : 'on',
-  access: isAndroid ? false : null,
+  recording: system === 'android' ? 'untouched' : 'on',
+  access: system === 'android' ? false : null,
   accessCannotBeOpened: false,
   accessOpened: 0,
   listedApps: [],
@@ -65,14 +66,15 @@ const newPhone = (): Phone => ({
   recorded: 0,
 });
 
-let phone = newPhone();
+let phone = newPhone('ios');
 
 /**
  * Call from beforeEach: a phone that has recorded nothing. An iPhone's switch is on. On Android it was
- * never turned on, the access is not given, and no app on the list is there.
+ * never turned on, the access is not given, and no app on the list is there. A file that runs on
+ * Android says so here.
  */
-export function resetNotifications() {
-  phone = newPhone();
+export function resetNotifications(system: System = 'ios') {
+  phone = newPhone(system);
   connection = undefined;
 }
 
@@ -168,7 +170,7 @@ export function writeRecord(
     subtitle: null,
     body: null,
     // Only the listener writes this one.
-    ...(isAndroid && { longText: null }),
+    ...(phone.system === 'android' && { longText: null }),
     ...texts,
   };
   phone.files.set(`${id}.json`, JSON.stringify(record));
@@ -209,7 +211,7 @@ export const paymentOf = ({
   arrivedAt,
   utcOffsetMinutes,
   regionCurrency,
-  system: isAndroid ? 'android' : 'ios',
+  system: phone.system,
   app,
   title,
   subtitle,
