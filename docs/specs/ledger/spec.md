@@ -14953,12 +14953,12 @@ The domain package SHALL read the amounts of a notification's text from left to 
 
 A mark between two numbers belongs to the one it touches when a space parts it from the other: in `1234 $4.50` the only amount is 4.50, and in `1234 $0.00` it is one that no expense can hold. When it touches both or neither, it belongs to both.
 
-What belongs to a sign by LEDGER-708.1 is one mark with it here too, also a code or a name that would be a mark of its own (LEDGER-690.1): `新臺幣$`, `AUD $`, `$ CAD`. So in `1234 AUD $45.00` the mark touches 45.00, and 1234 is no amount. A mark that touches neither number belongs to only one of them in two cases:
+What belongs to a sign by LEDGER-708.1 is one mark with it here too. That goes even for what would be a mark of its own (LEDGER-690.1), such as a code, if the sign alone can name its currency:
 
-- one with a space in it, to the number on its sign's side: in `4,50 $ CAD 1234`, to 4.50
-- a code, to the number before it when that has a sign in front: in `$45.00 AUD 1234`, to 45.00
-
-But no number loses a code or a name by this when the sign alone cannot name its currency (LEDGER-708.1), as in `1,200 JPY $12.34`, or when the number ends with a decimal mark and exactly two digits, as in `12.00 USD $18.40` and `$18.40 USD 12.00`. It is then an amount too, and the mark belongs to both. Letters that touch a sign (`NT$`) are no such code.
+- In `1234 AUD $45.00` the mark touches 45.00, and 1234 is no amount. `1,200 JPY $12.34` has two marks, and two amounts.
+- When it touches neither number and has a space in it, it belongs to the one on the sign's side: `4,50 $ CAD 1234` is 4.50.
+- A code between two numbers belongs to the first when such a sign stands in front of that one: `$45.00 AUD 1234` is 45.00.
+- But it belongs to both when the number that would lose a mark of its own by this ends with a decimal mark and exactly two digits: `12.00 USD $18.40` and `$18.40 USD 12.00` have two amounts. Letters that touch the sign are no mark of that number's own: `100.00 NT$4.50` is 4.50.
 
 #### Scenario: from left to right
 
@@ -14977,8 +14977,8 @@ But no number loses a code or a name by this when the sign alone cannot name its
 
 #### Scenario: a sign with a code or a name, between two numbers
 
-- **WHEN** the phone region's currency is AUD, and the texts are `12/21 新臺幣$1,200`, `Card 1234 美金$20.00`, `Card ending 1234 AUD $45.00 at Bean Bar`, `$45.00 AUD 1234` and `4,50 $ CAD 1234`
-- **THEN** each has one amount: 1,200.00 TWD, 20.00 USD, 45.00 AUD, 45.00 AUD and 4.50 CAD
+- **WHEN** the phone region's currency is AUD, and the texts are `12/21 新臺幣$1,200`, `Card 1234 美金$20.00`, `Card 1234 NT $350`, `12/21 USD $12.00`, `Card ending 1234 AUD $45.00 at Bean Bar`, `4.50$ USD 1234`, `$45.00 AUD 1234` and `4,50 $ CAD 1234`
+- **THEN** each has one amount: 1,200.00 TWD, 20.00 USD, 350.00 TWD, 12.00 USD, 45.00 AUD, 4.50 USD, 45.00 AUD and 4.50 CAD
 
 #### Scenario: two amounts around a code
 
@@ -15764,7 +15764,7 @@ WHILE the expense list shows, the mobile app SHALL keep the rows of the pending 
 
 ### Requirement: LEDGER-728.1 The expense list does not wait for the recorded payments
 
-WHILE the recorded payments have not been read yet, or IF they cannot be read, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list.
+WHILE the recorded payments have not been read yet, also when they cannot be, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list. IF a later read fails, the rows SHALL stay as the last one that succeeded gave them, also without an error, until one succeeds again.
 
 #### Scenario: a late answer
 
@@ -15775,3 +15775,8 @@ WHILE the recorded payments have not been read yet, or IF they cannot be read, t
 
 - **WHEN** the app is opened with today's "Lunch" and a payment today at "Bean Bar", and the recorded payments cannot be read
 - **THEN** Lunch's card and the total show, without a row and without the message of SHELL-4.1
+
+#### Scenario: no answer any more
+
+- **WHEN** Expenses shows today's "Lunch" and the row of "Bean Bar", the recorded payments can no longer be read, the action records a payment at "Green Grocer", and Lunch is renamed "Brunch"; then they can be read, and Brunch is renamed "Lunch"
+- **THEN** the list has Bean Bar's row and Brunch's card, and no error; then the rows of Green Grocer and Bean Bar, and Lunch's card
