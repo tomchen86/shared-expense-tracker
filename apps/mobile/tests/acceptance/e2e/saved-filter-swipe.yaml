@@ -55,7 +55,7 @@ tags:
 - tapOn: Done
 - waitForAnimationToEnd
 - tapOn: Filters.*
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 # None of the swipes applied the filter.
 - assertVisible:
     text: Apply saved filter 111 or more.*

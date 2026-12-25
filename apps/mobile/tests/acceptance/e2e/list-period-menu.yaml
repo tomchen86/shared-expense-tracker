@@ -53,7 +53,7 @@ tags:
 - assertVisible: Today, .*
 # LEDGER-109.3: the Date row of Filters is the same setting.
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - assertVisible: Date, Last 3 Months
 - tapOn: Done
 - waitForAnimationToEnd
@@ -78,7 +78,7 @@ tags:
 - assertNotVisible: Last month, .*
 - assertNotVisible: Previous period
 - tapOn: Filters
-- waitForAnimationToEnd
+- runFlow: common/filters-open.yaml
 - assertVisible: Date, Custom Range
 - assertVisible: From
 - assertVisible: To
