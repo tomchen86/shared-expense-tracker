@@ -112,7 +112,7 @@ test('[LEDGER-716.2] [LEDGER-722.2] shows a pending payment among the cards on A
   expectOneFadingLine(textIn(shown, 'Bean Bar'));
 });
 
-test('[LEDGER-723.1] reads a pending payment out as one element that does nothing on Android', async () => {
+test('[LEDGER-723.2] reads a pending payment out as one element that does nothing on Android', async () => {
   await write(phone);
   record(phone, wallet('Bean Bar'));
   await open(phone);

@@ -24,7 +24,7 @@ import { nativeViews } from './shell-tabs-app';
 
 // The pending payments of the expense list. A test writes the recorded payments that they come
 // from into the phone database (LEDGER-694.1), before the app starts on it, and reads the rows as
-// a screen reader finds them: a row is the one element that says Pending (LEDGER-723.1), and it
+// a screen reader finds them: a row is the one element that says Pending (LEDGER-723.2), and it
 // is no card, which is a button (LEDGER-33.6). The phone is in Los Angeles, on 2026-11-18 at
 // 15:00, in a region whose currency is USD, and was there when the payments were recorded.
 

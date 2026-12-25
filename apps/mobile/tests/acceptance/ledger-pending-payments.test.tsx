@@ -800,7 +800,7 @@ describe('a row', () => {
 });
 
 describe('a row for a screen reader', () => {
-  test('[LEDGER-723.1] is one element with its texts and its day, without the emoji', async () => {
+  test('[LEDGER-723.2] is one element with its texts and its day, without the emoji', async () => {
     await write(phone, {
       expenses: [
         expense('Bean Bar', { category: 'Shopping', date: '2026-10-01' }),
@@ -826,7 +826,7 @@ describe('a row for a screen reader', () => {
     ).toEqual([]);
   });
 
-  test('[LEDGER-723.1] leaves out an amount that the row does not show', async () => {
+  test('[LEDGER-723.2] leaves out an amount that the row does not show', async () => {
     await write(phone);
     record(phone, { title: NO_AMOUNT });
     await open(phone);
@@ -837,7 +837,7 @@ describe('a row for a screen reader', () => {
     );
   });
 
-  test('[LEDGER-723.1] does nothing when it is tapped', async () => {
+  test('[LEDGER-723.2] does nothing when it is tapped', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'));
     await open(phone);

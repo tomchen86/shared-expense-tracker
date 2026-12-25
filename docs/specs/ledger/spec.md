@@ -15721,16 +15721,16 @@ Each line stays one line. When it does not fit, the amount and "Pending" show in
 #### Scenario: a button
 
 - **WHEN** a payment of 4.50 USD at "Bean Bar" arrived today
-- **THEN** its row is one button, as a card is (LEDGER-723.1)
+- **THEN** its row is one button, as a card is (LEDGER-723.2)
 
-### Requirement: LEDGER-723.1 A pending payment's row is one element that does nothing
+### Requirement: LEDGER-723.2 A pending payment's row is one button
 
-The mobile app SHALL make the row of a pending payment one element for the screen reader, which reads, in this order, the title, the amount, "Pending", the category's name (LEDGER-722.2) and the payment's day, and, as on a card, not the emoji or the dot. Without an amount, it leaves that out. The row is no button, has no hint and offers no action, and a tap or a swipe on it does nothing.
+The mobile app SHALL make the row of a pending payment one button for the screen reader, which reads, in this order, the title, the amount, "Pending", the category's name (LEDGER-722.2) and the payment's day, and, as on a card, not the emoji or the dot. Without an amount, it leaves that out. Its hint is "Opens New Expense", which a tap does (LEDGER-730.1), and its only accessibility action is "Dismiss payment" (LEDGER-742.1).
 
 #### Scenario: the screen reader
 
 - **WHEN** a payment arrived on `2026-11-18` with the title "Everyday Card", the subtitle "Bean Bar" and the body "$4.50", and its category is Food & Dining
-- **THEN** the screen reader reads "Bean Bar, $4.50, Pending, Food & Dining, Nov 18, 2026", without the 🍽️, as one element that is no button and has no hint and no action
+- **THEN** the screen reader reads "Bean Bar, $4.50, Pending, Food & Dining, Nov 18, 2026", without the 🍽️, as one button with the hint "Opens New Expense" and the accessibility action "Dismiss payment"
 
 #### Scenario: without an amount
 
@@ -15740,7 +15740,7 @@ The mobile app SHALL make the row of a pending payment one element for the scree
 #### Scenario: a tap
 
 - **WHEN** the row is tapped
-- **THEN** Expenses still shows, with the row as it was
+- **THEN** New Expense opens (LEDGER-730.1)
 
 ### Requirement: LEDGER-724.1 A pending payment's category
 
