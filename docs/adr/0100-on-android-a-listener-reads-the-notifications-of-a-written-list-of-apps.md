@@ -12,7 +12,7 @@ A trial on an emulator with Android 17 showed:
 - A listener that connects can ask for everything that still stands among the notifications, also what was posted before the access was given, and also the ongoing ones that its manifest declines.
 - Android posts summaries of its own once an app has several notifications.
 - The app cannot learn another app's name unless its manifest says that it wants to see that app.
-- After a restart of the phone Android starts the listener again, also when the app had asked to let it go. Without one it does not, even when the user takes the access away and gives it again, until the app asks for the listener.
+- After a restart of the phone Android starts the listener again, also when the app had asked to let it go. Without one it does not until the app asks for the listener; that the user takes the access away and gives it again does not bring it back.
 - What was posted while the listener was let go is handed over once it is back.
 
 Not tried there: Android keeps the access for one listener, by the name of the app's package and of the listener's class, so under another name it has none.
