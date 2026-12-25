@@ -121,6 +121,42 @@ test('a shop may start like a time, and ends with its line', () => {
   expect(title('$4.50 at , at Bean Bar')).toBe('Bean Bar');
 });
 
+test('the words that end a shop’s name can have several spaces between', () => {
+  expect(title('Paid $4.50 at Bean Bar using  Visa 1234')).toBe('Bean Bar');
+  expect(title('Paid $4.50 at Bean Bar ENDING  IN  1234')).toBe('Bean Bar');
+});
+
+test('whether a title is a shop goes by the title as it is shown', () => {
+  const payment = (body: string, subtitle: string | null = null) =>
+    notifiedPayments([said('Wallet', body, { subtitle })], 'AUD')[0];
+
+  expect(payment('Paid $4.50 at BEAN BAR ****  1234')).toMatchObject({
+    title: 'BEAN BAR **** 1234',
+    shop: null,
+  });
+  expect(payment('$4.50', 'Visa\n1234')).toMatchObject({
+    title: 'Visa 1234',
+    shop: null,
+  });
+});
+
+test('a subtitle that is cut inside a number is no shop', () => {
+  const shop = (subtitle: string) =>
+    notifiedPayments([said('Wallet', '$4.50', { subtitle })], 'AUD')[0].shop;
+
+  expect(shop('Bean Bar 1,204 left')).toBeNull();
+  expect(shop('Bean Bar 1, 204 Mill Rd')).toBe('Bean Bar 1');
+});
+
+test('a subtitle with nothing before its comma is a shop as a whole', () => {
+  const [payment] = notifiedPayments(
+    [said('Wallet', '$4.50', { subtitle: ', Newtown' })],
+    'AUD',
+  );
+
+  expect(payment.shop).toBe(', Newtown');
+});
+
 test('a sentence goes on behind the dot of a mark, and ends at a 。', () => {
   expect(title('You paid 500 kr. at Bean Bar')).toBe('Bean Bar');
   const other = 'Paid $4.50。at noon we meet at Bean Bar';

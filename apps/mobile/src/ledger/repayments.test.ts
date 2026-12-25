@@ -112,6 +112,7 @@ const payment = (
   utcOffsetMinutes: 0,
   date: '2026-10-30',
   title: id,
+  shop: id,
   amounts: amountMinor === undefined ? [] : [{ amountMinor, currency: 'USD' }],
   category: {
     id: 'category',
