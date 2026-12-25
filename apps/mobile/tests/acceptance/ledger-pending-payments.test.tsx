@@ -1189,4 +1189,28 @@ describe('recorded payments that are not there', () => {
     await open(phone);
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
+
+  test('[LEDGER-728.1] stay as they were last read when they cannot be read again', async () => {
+    await open(phone);
+    await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
+    const [{ id }] = await inTheApp(listExpenses);
+
+    failPayments();
+    await actionRecords(wallet('Green Grocer'), {
+      at: at('15:01'),
+      utcOffsetMinutes: UTC_OFFSET,
+    });
+    await editExpense(id, { title: 'Brunch' });
+    await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Brunch']);
+    expect(screen.queryByRole('button', { name: 'Try Again' })).toBeNull();
+
+    resetPaymentReads();
+    await editExpense(id, { title: 'Lunch' });
+    await expectListed([
+      'Nov 18, 2026',
+      pending('Green Grocer'),
+      pending('Bean Bar'),
+      'Lunch',
+    ]);
+  });
 });
