@@ -6,9 +6,9 @@ Bookkeeping: the amount rules (each currency's decimal places, how amount text i
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.5), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
-A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.2). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
+A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.2). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment, unless it is hidden (LEDGER-701.1). The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title, its source and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It is not a card: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title, its source and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.1) tell of no payment, so while they are, there is no pending payment. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It is not a card: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
 ## Requirements
 
@@ -14980,6 +14980,16 @@ WHILE the recording switch is off, the mobile app SHALL give its other parts no 
 - **WHEN** the phone has "$4.50" and "$12.00", and the switch is off; the app is opened, and a part of the app reads the recorded payments before the phone has said how the switch is
 - **THEN** that part is given nothing yet, and once the phone has answered, it finds none
 
+#### Scenario: the expense list after a launch
+
+- **WHEN** today is `2026-11-18`, there are today's "Lunch" of 12.00 USD and recorded payments at "Bean Bar" of today and at "Green Grocer" of `2026-11-17`, the switch is off, and the app is opened, with the phone taking a while to say how the switch is
+- **THEN** both before the phone has answered and after, the expense list has "$12.00" as the total, "Nov 18, 2026" and Lunch's card, and nothing of the two payments: no row and no "Nov 17, 2026"
+
+#### Scenario: nothing but hidden payments
+
+- **WHEN** there are no expenses, a payment at "Bean Bar" arrived today, and the app is opened with the switch off
+- **THEN** the expense list has no row, and says "No expenses to display. Add a personal expense or get involved in a group expense." (LEDGER-32.4)
+
 ### Requirement: LEDGER-702.1 Turning the recording switch is told to those who show the payments
 
 WHEN the user has turned the recording switch, the mobile app SHALL tell the parts of the app that read the recorded payments, as it does when it has stored one, and give them from then on what LEDGER-701.1 says.
@@ -14989,9 +14999,19 @@ WHEN the user has turned the recording switch, the mobile app SHALL tell the par
 - **WHEN** a part of the app reads the recorded payments each time it is told, the phone has "$4.50" and "$12.00", and the switch is turned off, and then on again
 - **THEN** after the first turn that part has found none, and after the second "$12.00" and "$4.50"
 
+#### Scenario: the expense list behind the recording screen
+
+- **WHEN** today is `2026-11-18`, Expenses shows today's "Lunch" of 12.00 USD and the rows of two payments, at "Bean Bar" of today and at "Green Grocer" of `2026-11-17`, and the switch is turned off on the recording screen, and then on again
+- **THEN** after the first turn Expenses has "$12.00" as the total, "Nov 18, 2026" and Lunch's card, and nothing of the two payments: no row and no "Nov 17, 2026"; after the second both rows are there again, each below its date
+
+#### Scenario: the payments cannot be read after the turn
+
+- **WHEN** Expenses shows the rows of two payments, the switch is turned off on the recording screen, and the phone cannot read the recorded payments from then on
+- **THEN** Expenses has no row of a payment
+
 ### Requirement: LEDGER-703.1 The recording switch loses no recorded payment
 
-The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.2 and LEDGER-697.1 say, whether the recording switch is on or off.
+The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.2 and LEDGER-697.1 say, whether the recording switch is on or off. While it is off, a payment stored that way is hidden like the others (LEDGER-701.1), so the expense list does not change.
 
 #### Scenario: one that still waited
 

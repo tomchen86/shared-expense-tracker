@@ -353,6 +353,10 @@ describe('SHELL-123.1 and SHELL-124.1', () => {
   );
 });
 
+/** A link's query of which each value holds nothing that is not percent-encoded. */
+const ENCODED =
+  /^[\w-]+=([\w.!~*'()-]|%[\dA-F]{2})*(&[\w-]+=([\w.!~*'()-]|%[\dA-F]{2})*)*$/i;
+
 describe('SHELL-125.1', () => {
   test.each([
     ['en', TITLE, 'On', ', ', [GET, RUN, ADD_BANK]],
@@ -386,6 +390,7 @@ describe('SHELL-125.1', () => {
         'x-cancel': back,
         'x-error': back,
       });
+      expect(opened()[1].split('?').slice(1).join('?')).toMatch(ENCODED);
 
       await tapStep(addBank, title);
       expect(opened()).toHaveLength(3);
