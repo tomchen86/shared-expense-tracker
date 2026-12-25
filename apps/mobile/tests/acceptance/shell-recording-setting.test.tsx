@@ -29,6 +29,7 @@ import { resetScanner } from './receipt-scanner-stand-in';
 import {
   ADD_BANK,
   GET,
+  HIDDEN,
   NOTE,
   NOT_OPENED,
   NOT_RUN,
@@ -39,6 +40,7 @@ import {
   TITLE,
   comesBackWith,
   hasRecordingRow,
+  hasText,
   isOpen,
   leaveRecording,
   linkBack,
@@ -123,7 +125,7 @@ const SCAN_NOTE =
   'Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.';
 const CHINESE = '自動記帳';
 const CHINESE_NOTE =
-  '收到付款通知時自動記下，例如「錢包」的通知。通知本身不會分享給任何人。';
+  '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。';
 const CHINESE_STEPS = [
   '1. 取得捷徑',
   '在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。',
@@ -132,6 +134,7 @@ const CHINESE_STEPS = [
   '加入銀行 App',
   '「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。',
 ];
+const CHINESE_HIDDEN = '之前記下的付款只是隱藏，沒有刪除。';
 const CHINESE_STILL_THERE =
   '如果加入過捷徑，它還在「捷徑」App 中，但不會記錄任何付款。如要刪除，請在那裡長按它，再點一下「刪除」。';
 const CANNOT_SAVE = [
@@ -252,18 +255,22 @@ describe('SHELL-121.1 and SHELL-122.1', () => {
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
-  test('[SHELL-122.1] says that the shortcut is still there once it was turned off, also after a relaunch', async () => {
+  test('[SHELL-122.1] says that the payments are hidden and the shortcut is still there once it was turned off, also after a relaunch, and not once it is on again', async () => {
     recordingSwitchIs('on');
     const app = await startOn(phone);
     await openRecording('On');
     await turnRecording(false);
-    expect(said()).toBe(plain([TITLE, NOTE, STILL_THERE]));
+    expect(said()).toBe(plain([TITLE, NOTE, HIDDEN, STILL_THERE]));
+    expect(hasText(HIDDEN)).toBe(true);
     expect(steps()).toEqual([]);
     await close(app);
 
     await startOn(phone);
     await openRecording('Off');
-    expect(said()).toBe(plain([TITLE, NOTE, STILL_THERE]));
+    expect(said()).toBe(plain([TITLE, NOTE, HIDDEN, STILL_THERE]));
+
+    await turnRecording(true);
+    expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
   test('[SHELL-121.1] [SHELL-122.1] says all of it in Traditional Chinese', async () => {
@@ -286,7 +293,7 @@ describe('SHELL-121.1 and SHELL-122.1', () => {
     await startOn(phone);
     await openRecording('關閉', CHINESE, '，');
     expect(said(CHINESE)).toBe(
-      plain([CHINESE, CHINESE_NOTE, CHINESE_STILL_THERE]),
+      plain([CHINESE, CHINESE_NOTE, CHINESE_HIDDEN, CHINESE_STILL_THERE]),
     );
   });
 });

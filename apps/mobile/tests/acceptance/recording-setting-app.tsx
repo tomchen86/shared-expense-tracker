@@ -30,7 +30,7 @@ export const RUN = '2. Run It Once';
 export const RUN_DONE = '2. Run It Once, Done';
 export const ADD_BANK = "Add Your Bank's App";
 export const NOTE =
-  'Records a payment when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.';
+  'Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.';
 /** The three steps, each with the text below it. */
 export const STEPS = [
   GET,
@@ -40,6 +40,8 @@ export const STEPS = [
   ADD_BANK,
   "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app.",
 ];
+export const HIDDEN =
+  'Payments that were recorded before are hidden, not deleted.';
 export const STILL_THERE =
   'If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.';
 export const NOT_RUN = [
@@ -92,6 +94,10 @@ export const recordingScreens = () =>
  */
 export const said = (title = TITLE) =>
   plain(linesIn(screenOf(title)).filter((line) => /[\p{L}\p{N}]/u.test(line)));
+
+/** Whether `text` stands on the recording screen as a text of its own. */
+export const hasText = (text: string, title = TITLE) =>
+  linesIn(screenOf(title)).includes(text);
 
 export const plain = (texts: readonly string[]) =>
   texts.join('').replace(/\s/g, '');
