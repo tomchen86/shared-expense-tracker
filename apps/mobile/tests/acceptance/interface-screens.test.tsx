@@ -906,7 +906,7 @@ test('[SHELL-79.2] [GROUPS-61.7] the three-payer sentence is translated on the g
   expect(spoken.join(' ')).not.toMatch(/Paid by|people/);
 });
 
-test('[SYNC-510.1] [GROUPS-158.1] discarding a read-only copy removes every reference to the group’s category', async () => {
+test('[SYNC-510.1] [GROUPS-158.2] discarding a read-only copy removes every reference to the group’s category', async () => {
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');

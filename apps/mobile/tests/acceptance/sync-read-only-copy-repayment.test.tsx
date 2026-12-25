@@ -556,7 +556,7 @@ test('[LEDGER-413.2] [GROUPS-180.1] takes the Undo notice of a repayment away at
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-413.2] [GROUPS-158.1] takes the Undo notice of an expense away at once when Delete Copy deletes the expense with the copy', async () => {
+test('[LEDGER-413.2] [GROUPS-158.2] takes the Undo notice of an expense away at once when Delete Copy deletes the expense with the copy', async () => {
   await startSynced(GROUPS);
   await withLunch();
   await tapTab('Expenses');
