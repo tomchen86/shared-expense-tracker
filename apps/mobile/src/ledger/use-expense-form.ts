@@ -446,8 +446,9 @@ export function useExpenseForm({
       givenBy: {} as {
         [field in TextField | 'items']?: 'user' | 'scan';
       } & { store?: 'user' },
-      // How many times a scan has given each of these. Its field is a new one each time, for on a
-      // busy phone a key pressed before the scan can arrive after it, with the old text.
+      // How many times a scan has given each of these. The fields of the title, the amount and the
+      // items are new ones each time, for on a busy phone a key pressed before the scan can arrive
+      // after it, with the old text. The date's stays: it says by itself what was chosen.
       scans: {} as { [field in TextField | 'items']?: number },
     };
   });
