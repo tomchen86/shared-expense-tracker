@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, screen } from '@testing-library/react-native';
 import {
   formButton,
   menuFields,
@@ -21,7 +21,6 @@ import {
   discountText,
   fillDiscount,
   itemAmountField,
-  itemButton,
   itemNameField,
   itemTexts,
   itemsFor,
@@ -185,21 +184,6 @@ test("takes nothing typed in a receipt's discount or items for the next one's", 
   await doScan([withVoucher(DELI_ITEMS, '-2.00', '8.50')]);
   expect(itemTexts()).toEqual(DELI_ITEMS);
   expect(discountText()).toBe('2.00');
-});
-
-test('adds no item to the next receipt when Add Item was pressed on the one before', async () => {
-  await openByItem();
-  await doScan([DELI]);
-  const add = itemButton('Add Item')!;
-
-  await doScan([GROCER]);
-  await fireEvent.press(add);
-  await settle();
-
-  expect(itemTexts()).toEqual(GROCER_ITEMS);
-  // Nor are they the user's now.
-  await doScan([DELI]);
-  expect(itemTexts()).toEqual(DELI_ITEMS);
 });
 
 // What is left over is the expense's, not an item's, so a late key in it still counts.

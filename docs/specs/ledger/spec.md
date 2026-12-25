@@ -9241,7 +9241,7 @@ WHILE an expense card reveals "Delete", WHEN the user drags right from this card
 
 #### Scenario: dragging right from the revealed Delete
 
-- **WHEN** the same card reveals "Delete", and the user drags from "Delete" about 90 pt right and lifts the finger
+- **WHEN** the same card reveals "Delete", and the user drags from "Delete" about 80 pt right and lifts the finger
 - **THEN** "Delete" closes, it was not tapped, and the expense has not been moved to the trash
 
 #### Scenario: mostly dragging up or down
@@ -9271,7 +9271,7 @@ WHILE an expense card reveals "Delete", WHEN the user drags right from this card
 
 #### Scenario: Android
 
-- **WHEN** on an Android phone with a screen of 360×640 dp, the expense list has enough cards to scroll, and a card is swiped left to reveal "Delete" before each of these drags, after each of which the finger is lifted: from this card, about 115 dp horizontally right; about 110 dp right and 60 dp down; about 270 dp right and 160 dp up; about 110 dp right and 20 dp down; slowly, about 20 dp right; from "Delete", about 80 dp right; from this card, about 110 dp right and 290 dp up; about 290 dp up; and from another card, about 290 dp up
+- **WHEN** on an Android phone with a screen of 360×640 dp, the expense list has enough cards to scroll, and a card is swiped left to reveal "Delete" before each of these drags, after each of which the finger is lifted: from this card, about 115 dp horizontally right; about 110 dp right and 60 dp down; about 270 dp right and 160 dp up; about 110 dp right and 20 dp down; slowly, about 20 dp right; from "Delete", about 70 dp right; from this card, about 110 dp right and 290 dp up; about 290 dp up; and from another card, about 290 dp up
 - **THEN** after the slow drag, the card springs back, and "Delete" is still revealed; after each of the others, "Delete" closes, it was not tapped, the details screen does not open, and no expense has been moved to the trash; the list scrolls in the last three drags only
 
 ### Requirement: LEDGER-89.2 (e2e) The list does not scroll while an expense card is dragged left

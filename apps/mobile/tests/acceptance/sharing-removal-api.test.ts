@@ -2289,6 +2289,8 @@ describe('SYNC-304.1', () => {
     await setEpoch(brisbane, 2);
     await saveKey(a, brisbane, 2, key2);
     await uploadAs(b, key2, [await created(b, 'Taxi', stamp(2))], { epoch: 2 });
+    // The highest epoch has to last from one sync to the next.
+    await sync(a);
     // The API takes no upload under an old epoch; the test puts one in as it could not.
     await setEpoch(brisbane, 1);
     const [coffee] = await uploadAs(b, key, [
