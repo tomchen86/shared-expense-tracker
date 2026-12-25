@@ -26,6 +26,11 @@ import {
 import { revealPlacedRepayment } from './list-filter-storage';
 import type { Dates } from './list-period';
 import type { ListOrder } from './list-order';
+import {
+  amountPaid,
+  isPendingPayment,
+  type PendingPayment,
+} from './pending-payments';
 
 /** A repayment as the phone stores it: one member of a group pays another back (ADR-0058). */
 export interface Repayment {
@@ -548,21 +553,49 @@ export async function readRepayment(
       };
 }
 
-/** What an item of a group's list is ordered by: a card's expense or a repayment row. */
-type Listed =
-  | RepaymentRow
-  | {
-      date: string;
-      amountMinor: number;
-      currency: string;
-      addedOrder: number;
-      changedAt: number | null;
-    };
+/** What a list has among its cards: a group's repayments, the expense list's pending payments. */
+export type RowAmongCards = RepaymentRow | PendingPayment;
+
+/** What a card is ordered by. */
+interface ListedCard {
+  date: string;
+  amountMinor: number;
+  currency: string;
+  addedOrder: number;
+  changedAt: number | null;
+}
 
 export const isRepayment = (item: object): item is RepaymentRow =>
   'receiver' in item;
 
-function sortKey(item: Listed) {
+/** In the currency's whole units, as the cards' order divides it. */
+const inUnits = (amountMinor: number, currency: string) =>
+  amountMinor / 10 ** (currencyDecimals(currency) ?? 0);
+
+interface SortKey {
+  date: string;
+  saved: [number, number, number];
+  edited: number;
+  /** Left out for a payment whose amount is not told. */
+  units?: number;
+}
+
+/** Where a pending payment stands: before every card of its day (LEDGER-717.1). */
+function paymentKey(payment: PendingPayment): SortKey {
+  const amount = amountPaid(payment);
+  return {
+    date: payment.date,
+    saved: [Infinity, payment.arrivedAt, -payment.arrivedOrder],
+    edited: payment.arrivedAt,
+    units: amount && inUnits(amount.amountMinor, amount.currency),
+  };
+}
+
+function sortKey(
+  item: RowAmongCards | ListedCard,
+  cardAmount?: number,
+): SortKey {
+  if (isPendingPayment(item)) return paymentKey(item);
   const repayment = isRepayment(item);
   return {
     date: item.date,
@@ -572,22 +605,18 @@ function sortKey(item: Listed) {
       ? [item.addedAfter, 1, item.addedOrder]
       : [item.addedOrder, 0, 0],
     edited: item.changedAt ?? -Infinity,
-    // In the currency's whole units, as the cards' order divides it.
-    units: item.amountMinor / 10 ** (currencyDecimals(item.currency) ?? 0),
+    units: inUnits(cardAmount ?? item.amountMinor, item.currency),
   };
 }
 
 /** Negative when `a` comes before `b` in `order`, as the cards' own order has it (LEDGER-121.1). */
-function compare(
-  a: ReturnType<typeof sortKey>,
-  b: ReturnType<typeof sortKey>,
-  order: ListOrder,
-) {
+function compare(a: SortKey, b: SortKey, order: ListOrder) {
   const later =
     b.saved[0] - a.saved[0] ||
     b.saved[1] - a.saved[1] ||
     b.saved[2] - a.saved[2];
   const newest = (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) || later;
+  const untold = Number(a.units === undefined) - Number(b.units === undefined);
   switch (order) {
     case 'newest':
       return newest;
@@ -597,30 +626,32 @@ function compare(
       // Two with no time compare as NaN, which is no difference.
       return b.edited - a.edited || later;
     case 'highest':
-      return b.units - a.units || newest;
+      return untold || b.units! - a.units! || newest;
     case 'lowest':
-      return a.units - b.units || newest;
+      return untold || a.units! - b.units! || newest;
   }
 }
 
 /**
- * `cards`, which are in `order`, with each of `repayments` where that order puts it among them
- * (LEDGER-350.3). While more cards are still to be read (`complete` false), the repayments that
- * come after the last card read wait for them.
+ * `cards`, which are in `order`, with each of `listRows` where that order puts it among them
+ * (LEDGER-350.3, LEDGER-717.1). While more cards are still to be read (`complete` false), the rows
+ * that come after the last card read wait for them. `cardAmount` is what a card shows when that is
+ * not the whole amount.
  */
-export function withRepayments<Card extends Exclude<Listed, RepaymentRow>>(
+export function withRows<Card extends ListedCard, Row extends RowAmongCards>(
   cards: readonly Card[],
-  repayments: readonly RepaymentRow[],
+  listRows: readonly Row[],
   order: ListOrder,
   complete: boolean,
-): (Card | RepaymentRow)[] {
-  const rows = repayments
+  cardAmount?: (card: Card) => number,
+): (Card | Row)[] {
+  const rows = listRows
     .map((row) => ({ row, key: sortKey(row) }))
     .sort((a, b) => compare(a.key, b.key, order));
-  const merged: (Card | RepaymentRow)[] = [];
+  const merged: (Card | Row)[] = [];
   let next = 0;
   for (const card of cards) {
-    const key = sortKey(card);
+    const key = sortKey(card, cardAmount?.(card));
     while (next < rows.length && compare(rows[next].key, key, order) < 0)
       merged.push(rows[next++].row);
     merged.push(card);

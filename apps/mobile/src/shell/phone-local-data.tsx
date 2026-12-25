@@ -5,6 +5,7 @@ import { giveBack } from '../ledger/receipt-scanner';
 import type { Database } from '../storage';
 import { openPhoneDatabase } from '../storage/expo';
 import { removeTemporaryFiles } from '../storage/expo-files';
+import { untilInFront } from '../ui/back-in-app';
 import { seedFromLaunch } from './e2e-seed';
 import { LocalDataGate } from './local-data-gate';
 
@@ -50,7 +51,10 @@ export function PhoneLocalData({ children }: { children: ReactNode }) {
       activate: () => {
         active = true;
       },
-      open: () => (opening ??= openPhoneDatabase()),
+      // The system can start the app in the background, as iOS does to record a payment. What
+      // a launch does with the data, the API or the user then waits until the user opens the
+      // app (SYNC-575.1). All of it but the cleaning up below begins with the database.
+      open: () => (opening ??= untilInFront().then(openPhoneDatabase)),
       close: () => {
         active = false;
         // React Strict Mode immediately replays effects. Keep its one connection;
@@ -67,13 +71,13 @@ export function PhoneLocalData({ children }: { children: ReactNode }) {
     lifetime.activate();
     return lifetime.close;
   }, [lifetime]);
-  // What an earlier export or import left behind goes when the app starts (BACKUP-25.1).
+  // What an earlier export or import left behind goes when the app starts (BACKUP-25.1), and
+  // so do the copies that an earlier scan of a receipt left (LEDGER-553.2).
   useEffect(() => {
-    void Promise.resolve()
-      .then(removeTemporaryFiles)
-      .catch(() => undefined);
-    // So do the copies that an earlier scan of a receipt left (LEDGER-553.2).
-    giveBack().catch(() => undefined);
+    for (const cleanUp of [removeTemporaryFiles, giveBack])
+      void untilInFront()
+        .then(cleanUp)
+        .catch(() => undefined);
   }, []);
   return (
     <LocalDataGate

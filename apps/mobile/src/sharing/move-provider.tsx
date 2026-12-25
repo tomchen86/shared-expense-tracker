@@ -15,7 +15,6 @@ import {
 } from '@shared-expense/domain/crypto';
 import { confirmReplace, exportedWhen, listed } from '../backup/use-backup';
 import { useLocalDatabase, useReloadLocalData } from '../shell';
-import { holdUntilLoaded } from '../sync/replacements';
 import { untilInFront } from '../ui/back-in-app';
 import type { LabelKey } from '../ui/i18n';
 import { currentLocale } from '../ui/i18n/current';
@@ -190,9 +189,10 @@ export function MoveProvider({ children }: { children: ReactNode }) {
             groups,
             expenses,
           });
-        // What there is to tell of the replacement is told once the app is back as it
-        // loads (SHARING-356.2, SHARING-520.1).
-        let loaded: (() => void) | undefined;
+        // What there is to tell of the replacement is told, and what the phone recorded
+        // meanwhile is stored, once the app is back as it loads (SHARING-356.2,
+        // SHARING-520.1, BACKUP-122.1).
+        let letGo: (() => void) | undefined;
         try {
           const result = await receiveMove(database, {
             showPairing: (pairing) => setStage({ at: 'qr', pairing }),
@@ -205,11 +205,11 @@ export function MoveProvider({ children }: { children: ReactNode }) {
                     ? { at: 'finishing' }
                     : { at: 'receiving', ...at },
               ),
-            confirm: (summary) => confirmReplace(describe(summary)),
-            replaceLocalData: (replace) => {
-              loaded = holdUntilLoaded(database);
-              return database.transaction(replace);
+            confirm: async (summary) => {
+              letGo = await confirmReplace(database, describe(summary));
+              return letGo !== undefined;
             },
+            replaceLocalData: (replace) => database.transaction(replace),
             cancelled,
           });
           if (result.outcome === 'cancelled') return;
@@ -221,7 +221,7 @@ export function MoveProvider({ children }: { children: ReactNode }) {
           if (result.outcome !== 'failed') return await reloadData();
           return () => alertFailure(...RECEIVE_FAILURES[result.reason]);
         } finally {
-          loaded?.();
+          letGo?.();
           showTransferRefusal(database);
         }
       }),

@@ -16,6 +16,7 @@ import {
   saveListOrder,
   type ListOrder,
 } from '../ledger/list-order';
+import { watchWaitingPayments } from '../ledger/waiting-payments';
 import {
   initializeDatabase,
   type Database,
@@ -215,6 +216,10 @@ export function LocalDataGate({
   );
   useEffect(
     () => readyDatabase && watchReceivedRequests(readyDatabase),
+    [readyDatabase],
+  );
+  useEffect(
+    () => readyDatabase && watchWaitingPayments(readyDatabase),
     [readyDatabase],
   );
 

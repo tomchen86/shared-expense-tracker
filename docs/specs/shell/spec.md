@@ -1017,7 +1017,7 @@ WHILE a screen has not finished rereading, the mobile app SHALL keep showing the
 #### Scenario: an expense moved to the trash in another tab
 
 - **WHEN** while the details screen of Brisbane's Dinner is open on the Groups tab, Dinner is moved to the trash on the Expenses tab, the Groups tab is switched back to, and "Edit" is tapped before rereading finishes
-- **THEN** after rereading finishes, Edit Expense has not opened, and the details screen shows only "Expense not found." (LEDGER-71.3)
+- **THEN** after rereading finishes, Edit Expense has not opened, and the details screen shows only "Expense not found." (LEDGER-71.4)
 
 #### Scenario: the expense form
 

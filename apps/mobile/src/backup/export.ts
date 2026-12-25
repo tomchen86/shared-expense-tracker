@@ -1,4 +1,5 @@
 import { toLocalDate } from '@shared-expense/domain';
+import { storeWaitingPayments } from '../ledger/waiting-payments';
 import type { Database } from '../storage';
 import {
   createTemporaryDirectory,
@@ -34,12 +35,14 @@ function fileName(instant: Date): string {
 
 /**
  * Writes all the local data, as of one moment, to an export file in `directory`, and
- * resolves with its path (BACKUP-3.1, BACKUP-4.1).
+ * resolves with its path (BACKUP-3.1, BACKUP-4.1). The payments that still wait are stored
+ * first: without them there is no file (BACKUP-120.1, BACKUP-121.1).
  */
 export async function writeExportFile(
   database: Database,
   directory: string,
 ): Promise<string> {
+  await storeWaitingPayments(database);
   const now = new Date();
   const path = `${directory}/${fileName(now)}`;
   // One statement reads one snapshot, so a change saved meanwhile is in the copy

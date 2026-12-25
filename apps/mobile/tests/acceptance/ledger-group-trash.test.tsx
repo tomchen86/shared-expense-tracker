@@ -228,7 +228,7 @@ async function deleteFromList(title: string) {
 
 // Delete on a group expense's card and details
 
-test("[LEDGER-71.3] offers Delete expense on a group expense's card on the group's screen", async () => {
+test("[LEDGER-71.4] offers Delete expense on a group expense's card on the group's screen", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
 
@@ -241,7 +241,7 @@ test("[LEDGER-71.3] offers Delete expense on a group expense's card on the group
   );
 });
 
-test('[LEDGER-71.3] moves group expenses to the trash from their cards without asking, also one you have no part in, and keeps them there after a restart', async () => {
+test('[LEDGER-71.4] moves group expenses to the trash from their cards without asking, also one you have no part in, and keeps them there after a restart', async () => {
   const app = await startWithGroups(BRISBANE);
   await addDinner();
   await addTaxi();
@@ -279,7 +279,7 @@ test('[LEDGER-64.5] leaves a group expense in the trash off the expense list', a
   await expectCards(['Coffee run']);
 });
 
-test("[LEDGER-71.3] shows only Expense not found. at the Groups tab's URL of a group expense in the trash", async () => {
+test("[LEDGER-71.4] shows only Expense not found. at the Groups tab's URL of a group expense in the trash", async () => {
   const app = await startWithGroups(BRISBANE);
   await addDinner();
   const { id } = await idOf('Dinner');
@@ -294,7 +294,7 @@ test("[LEDGER-71.3] shows only Expense not found. at the Groups tab's URL of a g
   expect(hasExpenseActions('Groups')).toBe(false);
 });
 
-test('[LEDGER-71.3] shows only Expense not found. on details left open on another tab once their group expense moves to the trash', async () => {
+test('[LEDGER-71.4] shows only Expense not found. on details left open on another tab once their group expense moves to the trash', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await showGroup('Brisbane');

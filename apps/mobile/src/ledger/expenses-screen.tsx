@@ -69,6 +69,7 @@ export function ExpensesScreen() {
         }
         message={
           summary?.any === false &&
+          !periods.hasPayments &&
           periods.groupMatches.length === 0 && (
             <Text style={[styles.empty, { color: colors.textMuted }]}>
               {t('ledger.empty')}
