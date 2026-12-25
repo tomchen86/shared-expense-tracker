@@ -7,7 +7,7 @@ enum WaitingRecords {
   static let added = Notification.Name("WaitingRecords.added")
 
   /// Writes a notification that holds an amount into a file, whole or not at all, and nothing of any
-  /// other: the texts are those of a sign-in code just as well (LEDGER-691.1). Throws when it cannot
+  /// other: the texts are those of a sign-in code just as well (LEDGER-691.2). Throws when it cannot
   /// write.
   static func add(app: String?, title: String?, subtitle: String?, body: String?) throws {
     let now = Date()
@@ -59,7 +59,7 @@ enum WaitingRecords {
     return folder
   }
 
-  /// How far the phone's time zone is from UTC, more than zero east of it (LEDGER-694.2). A process
+  /// How far the phone's time zone is from UTC, more than zero east of it (LEDGER-694.3). A process
   /// keeps the zone that it read first, and this one can live in the background through a flight.
   private static func utcOffsetMinutes(at moment: Date) -> Int {
     NSTimeZone.resetSystemTimeZone()
@@ -76,7 +76,7 @@ enum WaitingRecords {
     return code
   }
 
-  /// What is kept of a text (LEDGER-695.1). The limit is packages/domain's NOTIFICATION_TEXT_LIMIT.
+  /// What is kept of a text (LEDGER-695.2). The limit is packages/domain's NOTIFICATION_TEXT_LIMIT.
   private static func kept(_ text: String?) -> String? {
     text.map { text in
       String(String.UnicodeScalarView(text.unicodeScalars.lazy.filter { $0 != "\0" }.prefix(5120)))

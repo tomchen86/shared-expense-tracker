@@ -28,7 +28,7 @@ public class PaymentNotificationsModule: Module {
     }
 
     AsyncFunction("recording") { () -> String? in
-      // Before iOS 27 there is no action, and so no switch (SHELL-120.1).
+      // Before iOS 27 there is no action, and so no switch (SHELL-120.2).
       guard #available(iOS 27.0, *) else { return nil }
       return RecordingSwitch.state
     }
