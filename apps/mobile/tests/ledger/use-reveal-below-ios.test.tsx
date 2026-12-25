@@ -88,6 +88,13 @@ test('reveals above the keyboard', async () => {
   expect(scrollTo).toHaveBeenCalledWith({ y: 200 + (620 - (500 - 62)) });
 });
 
+test('reveals above a keyboard that was open before the form opened', async () => {
+  const { scroll, scrollTo } = setup();
+  keyboardOpen(500);
+  await revealed(scroll, at(300, 50), at(620, 0));
+  expect(scrollTo).toHaveBeenCalledWith({ y: 200 + (620 - (500 - 62)) });
+});
+
 test('measures against where a closing keyboard is going, not where it still is', async () => {
   const { scroll, scrollTo } = setup();
   await revealed(scroll, at(300, 50), at(800, 0), 'bottom', 200, () => {

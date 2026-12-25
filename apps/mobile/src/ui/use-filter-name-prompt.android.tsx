@@ -88,7 +88,7 @@ function FilterNameDialog({
     if (hasName(name)) onSave(name);
   }
   return (
-    <MaterialHost style={StyleSheet.absoluteFill} pointerEvents="none">
+    <MaterialHost style={StyleSheet.absoluteFill}>
       <BasicAlertDialog onDismissRequest={onClose}>
         <Column>
           <RNHostView modifiers={[fillMaxWidth(), height(gap)]}>

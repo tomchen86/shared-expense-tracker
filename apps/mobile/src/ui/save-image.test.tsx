@@ -61,53 +61,19 @@ test.each(['load', 'error', 'unmount'])(
 );
 
 // iOS subscribes to the image request before it reports loadStart, so a request that is already
-// complete reports its result first. "resize" is a tap on the code, which loads a new size there.
+// complete reports its result first. Neither platform loads the logo again at a new size.
 test.each<[string, string[], boolean | 'waiting']>([
   ['a finished first load', ['load', 'loadStart'], true],
-  [
-    'a finished load after a resize',
-    ['load', 'loadStart', 'resize', 'load', 'loadStart'],
-    true,
-  ],
-  [
-    'a slow load after a resize',
-    ['load', 'loadStart', 'resize', 'loadStart'],
-    true,
-  ],
-  [
-    'a slow load after a resize in the usual order',
-    ['loadStart', 'load', 'resize', 'loadStart'],
-    true,
-  ],
   ['a failed first load', ['error', 'loadStart'], false],
-  [
-    'a load that works after a failed one',
-    ['error', 'loadStart', 'resize', 'load', 'loadStart'],
-    true,
-  ],
-  [
-    'a resize that fails after a load',
-    ['load', 'loadStart', 'resize', 'error', 'loadStart'],
-    false,
-  ],
   ['a first load in flight', ['loadStart'], 'waiting'],
-  [
-    'a resize while the first load is in flight',
-    ['loadStart', 'resize', 'loadStart'],
-    'waiting',
-  ],
-])('a save after %s', async (_, steps, expected) => {
+])('a save after %s', async (_, events, expected) => {
   const { result } = await renderHook(useInvitePaper);
   const paper = result.current;
-  const code = (enlarged: boolean) => (
-    <QrCode value="sample" invite={{ paper, enlarged }} />
+  const { root } = await render(
+    <QrCode value="sample" invite={{ paper, enlarged: false }} />,
   );
-  const { root, rerender } = await render(code(false));
   const [logo] = root!.queryAll((node) => node.type === 'Image');
-  for (const step of steps) {
-    if (step === 'resize') await rerender(code(true));
-    else await fireEvent(logo, step);
-  }
+  for (const event of events) await fireEvent(logo, event);
   await expect(
     Promise.race([paper.logo.current, Promise.resolve('waiting')]),
   ).resolves.toBe(expected);
@@ -124,7 +90,6 @@ test('a save that waits for the first load gets the logo after a resize', async 
   const pending = paper.logo.current;
   await rerender(<QrCode value="sample" invite={{ paper, enlarged: true }} />);
   await fireEvent(logo, 'load');
-  await fireEvent(logo, 'loadStart');
   await expect(pending).resolves.toBe(true);
 });
 
