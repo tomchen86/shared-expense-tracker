@@ -146,6 +146,39 @@ describe('LEDGER-694.3', () => {
   });
 });
 
+describe('LEDGER-695.2', () => {
+  test('[LEDGER-695.2] takes out half a character, but keeps one whose halves only a NUL parts', async () => {
+    writeRecord(
+      {
+        title: '\uDF5CCard',
+        body: 'Bean Bar 🍜 $4.50 \uD83C',
+        longText: 'Paid $4.50 \uD83C\u0000\uDF5C',
+      },
+      { at: ARRIVED },
+    );
+
+    await opens();
+
+    await expectBodies(['Bean Bar 🍜 $4.50 ']);
+    expect(paymentsIn(phone.database)).toMatchObject([
+      { title: 'Card', longText: 'Paid $4.50 🍜' },
+    ]);
+  });
+
+  test('[LEDGER-695.2] cuts the longer text off after 5,120 characters too, and looks for an amount in what is left', async () => {
+    const longest = '🍜'.repeat(5120);
+    writeRecord({ body: '$4.50', longText: `${longest}🍜` }, { at: ARRIVED });
+    writeRecord({ body: 'Paid', longText: `${longest}$12.00` });
+
+    await opens();
+
+    await expectBodies(['$4.50']);
+    // Not toBe on the whole texts: a difference of 10,240 units is not readable.
+    expect(paymentsIn(phone.database)[0].longText === longest).toBe(true);
+    await expectNothingWaits();
+  });
+});
+
 describe('LEDGER-691.2', () => {
   test('[LEDGER-691.2] keeps an amount that only the longer text has, and nothing without one', async () => {
     writeRecord(

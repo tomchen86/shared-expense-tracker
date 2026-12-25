@@ -230,8 +230,8 @@ describe('LEDGER-694.3', () => {
   });
 });
 
-describe('LEDGER-695.1', () => {
-  test('[LEDGER-695.1] cuts each text off after 5,120 characters, an emoji being one', async () => {
+describe('LEDGER-695.2', () => {
+  test('[LEDGER-695.2] cuts each text off after 5,120 characters, an emoji being one', async () => {
     expect(NOTIFICATION_TEXT_LIMIT).toBe(5120);
     const longest = '🍜'.repeat(5120);
     writeRecord({ title: '$4.50', body: longest }, { at: ARRIVED });
@@ -254,7 +254,7 @@ describe('LEDGER-695.1', () => {
     expect(others.subtitle === amount).toBe(true);
   });
 
-  test('[LEDGER-695.1] looks for an amount in what is left of a text that is cut', async () => {
+  test('[LEDGER-695.2] looks for an amount in what is left of a text that is cut', async () => {
     writeRecord({ body: `${'a'.repeat(5120)}$4.50` }, { at: ARRIVED });
     writeRecord({ body: `${'a'.repeat(5115)}$4.50b` }, { at: ARRIVED + 1 });
 
@@ -265,7 +265,7 @@ describe('LEDGER-695.1', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-695.1] takes every NUL out, and looks for an amount without them', async () => {
+  test('[LEDGER-695.2] takes every NUL out, and looks for an amount without them', async () => {
     writeRecord(
       {
         app: '\u0000Wallet',
@@ -284,7 +284,7 @@ describe('LEDGER-695.1', () => {
     ]);
   });
 
-  test('[LEDGER-695.1] takes the NULs out before it cuts', async () => {
+  test('[LEDGER-695.2] takes the NULs out before it cuts', async () => {
     writeRecord(
       { title: '$4.50', body: `\u0000${'a'.repeat(5120)}b` },
       { at: ARRIVED },

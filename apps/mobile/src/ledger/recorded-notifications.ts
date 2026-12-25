@@ -27,7 +27,7 @@ export interface NotificationRecord {
    */
   regionCurrency: string | null;
   /**
-   * The texts, as LEDGER-695.1 leaves them. One that the shortcut left out, or that the notification
+   * The texts, as LEDGER-695.2 leaves them. One that the shortcut left out, or that the notification
    * does not have, is null. LEDGER-754.1 says which text is which on Android, and that `app` is the
    * name that the phone shows, never the package.
    */

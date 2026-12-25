@@ -107,7 +107,7 @@ test('[LEDGER-691.2] the action holds the domain package’s rule for an amount,
   ).toHaveLength(1);
 });
 
-test('[LEDGER-695.1] the action holds the same limit for a text', () => {
+test('[LEDGER-695.2] the action holds the same limit for a text', () => {
   const numbers =
     moduleOfTheAction()?.swift.flatMap(({ code }) =>
       [...code.matchAll(/\b\d[\d_]*\b/g)].map(([number]) =>

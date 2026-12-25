@@ -86,7 +86,7 @@ test('[LEDGER-691.2] the listener holds the domain package’s rule for an amoun
   expect(moduleOfTheListener().literals).toContain(NOTIFICATION_AMOUNT_PATTERN);
 });
 
-test('[LEDGER-695.1] the listener holds the same limit for a text', () => {
+test('[LEDGER-695.2] the listener holds the same limit for a text', () => {
   const numbers = moduleOfTheListener().code.match(/\b\d[\d_]*/g) ?? [];
 
   expect(numbers.map((number) => Number(number.replaceAll('_', '')))).toContain(

@@ -14852,9 +14852,9 @@ WHEN the recorder gets a notification with an amount while the recording switch 
 - **WHEN** the action gets the title "Everyday Card" and the body "$4.50" twice
 - **THEN** there are two recorded payments, with two IDs
 
-### Requirement: LEDGER-695.1 What is changed in a notification's texts
+### Requirement: LEDGER-695.2 What is changed in a notification's texts
 
-The mobile app SHALL change in each of the four texts only this, in this order: it takes out every NUL (U+0000), and it cuts off what comes after the first 5,120 characters, counted as Unicode code points. LEDGER-691.2 looks for an amount in what is left.
+The mobile app SHALL change in each text of a notification (LEDGER-694.3) only this, in this order: it takes out every NUL (U+0000); it takes out each half of a surrogate pair (U+D800 to U+DFFF) that stands without its other half, which is no character and which Android can hand over where an app has cut a text; and it cuts off what comes after the first 5,120 characters, counted as Unicode code points. LEDGER-691.2 looks for an amount in what is left.
 
 #### Scenario: as long as it may be
 
@@ -14875,6 +14875,11 @@ The mobile app SHALL change in each of the four texts only this, in this order: 
 
 - **WHEN** the title is "$4.50", and the body is NUL, "a" 5,120 times and "b"
 - **THEN** the recorded payment's body is "a" 5,120 times
+
+#### Scenario: half a character
+
+- **WHEN** the listener gets the body "Bean Bar 🍜 $4.50 " with the first half of another "🍜" behind it, the title with the second half of one and then "Card", and the longer text "Paid $4.50 " with the first half of "🍜", a NUL and its second half behind it
+- **THEN** the recorded payment has the body "Bean Bar 🍜 $4.50 ", the title "Card" and the longer text "Paid $4.50 🍜"
 
 ### Requirement: LEDGER-696.2 When a record becomes a recorded payment
 
