@@ -14,7 +14,7 @@ import {
 // The listener that Android hands the notifications, in the Kotlin and the manifest of the app's
 // own module (kotlin-listener-app): Jest runs no Kotlin, and before a merge nothing else does.
 // What the listener does on a phone is checked by hand (LEDGER-752.1 to LEDGER-758.1,
-// LEDGER-761.1, LEDGER-762.1). What the app makes of the files that it writes is in
+// LEDGER-761.1, LEDGER-762.1, LEDGER-764.1). What the app makes of the files that it writes is in
 // ledger-payment-notifications-android.test.tsx.
 
 const LISTENER =
