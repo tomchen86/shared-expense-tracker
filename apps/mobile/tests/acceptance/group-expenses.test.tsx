@@ -373,7 +373,7 @@ test("[GROUPS-61.7] [LEDGER-33.6] draws the category's emoji and dot on the grou
   expect(dotColors(groupCard('Brisbane', 'Dinner'))).toEqual(['#D81B60']);
 });
 
-test("[LEDGER-102.1] puts the date above each run of cards of that day on the group's screen", async () => {
+test("[LEDGER-102.2] puts the date above each run of cards of that day on the group's screen", async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',

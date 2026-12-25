@@ -72,7 +72,7 @@ export function DeletedExpensesScreen({
             {t('trash.empty')}
           </Text>
         )}
-        {recent && <DatedCards expenses={recent} card={card} />}
+        {recent && <DatedCards items={recent} card={card} />}
         {older && older.length > 0 && (
           <>
             <Pressable
@@ -100,7 +100,7 @@ export function DeletedExpensesScreen({
               />
             </Pressable>
             {/* The cards under it start their own dates (LEDGER-244.4). */}
-            {olderOpen && <DatedCards expenses={older} card={card} />}
+            {olderOpen && <DatedCards items={older} card={card} />}
           </>
         )}
       </ScrollView>

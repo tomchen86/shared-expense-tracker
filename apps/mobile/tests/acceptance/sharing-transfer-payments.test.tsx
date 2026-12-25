@@ -377,7 +377,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] [LEDGER-696.1] a move keeps a payment recorded with the app in the background', async () => {
+  test('[BACKUP-122.1] [LEDGER-696.2] a move keeps a payment recorded with the app in the background', async () => {
     const { phone, record } = await asksToReplace();
     const goOn = holdNextStatement();
 

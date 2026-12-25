@@ -255,14 +255,14 @@ test('[LEDGER-31.5] keeps the cards after the app restarts', async () => {
   await waitFor(() => expect(cardTitles()).toEqual(['Lunch', 'Coffee run']));
 });
 
-test('[LEDGER-32.3] shows the empty list text and no cards on the first start', async () => {
+test('[LEDGER-32.4] shows the empty list text and no cards on the first start', async () => {
   await startExpenses();
 
   await waitFor(() => expect(linesIn(expensesRoot())).toContain(EMPTY_LIST));
   expect(cards()).toEqual([]);
 });
 
-test('[LEDGER-32.3] replaces the empty list text with the first card', async () => {
+test('[LEDGER-32.4] replaces the empty list text with the first card', async () => {
   await startExpenses();
 
   await addExpense();
@@ -493,7 +493,7 @@ test('[LEDGER-34.2] shows the title on one line, cut at its end with no ellipsis
 
 // The date above the cards
 
-test('[LEDGER-102.1] puts the date above each run of cards of that day, once, as a heading', async () => {
+test('[LEDGER-102.2] puts the date above each run of cards of that day, once, as a heading', async () => {
   await startExpenses();
   await addExpense({ title: 'Taxi', date: '2026-10-29' });
   await addExpense({ title: 'Coffee run' });

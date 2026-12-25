@@ -119,7 +119,7 @@ export const storeWaitingPaymentsQuietly = (database: Database) =>
 
 /**
  * Stores what waits now, each time the user comes back to the app, and each time the action
- * has recorded a notification (LEDGER-696.1). Returns the function that ends it.
+ * has recorded a notification (LEDGER-696.2). Returns the function that ends it.
  */
 export function watchWaitingPayments(database: Database): () => void {
   const store = () => storeWaitingPaymentsQuietly(database);

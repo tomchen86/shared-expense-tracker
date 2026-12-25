@@ -184,7 +184,7 @@ export async function pressTotal(root: HostView) {
 
 // A period with no expense
 
-/** The No Expenses in <period> heading of the list in `root`, if it shows one (LEDGER-116.3). */
+/** The No Expenses in <period> heading of the list in `root`, if it shows one (LEDGER-116.4). */
 export const emptyPeriodTitle = (root: HostView) =>
   within(root)
     .queryAllByRole('header')

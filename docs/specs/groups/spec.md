@@ -353,7 +353,7 @@ WHILE the group has no expenses that are not in the trash, the mobile app SHALL 
 
 #### Scenario: the only expense moved to the trash
 
-- **WHEN** while Brisbane has only Dinner, Dinner is moved to the trash on Brisbane's screen (LEDGER-71.3)
+- **WHEN** while Brisbane has only Dinner, Dinner is moved to the trash on Brisbane's screen (LEDGER-71.4)
 - **THEN** Brisbane's screen has no cards, and shows "No expenses in this group yet."
 
 ### Requirement: GROUPS-21.1 Shows "Group not found." when the group cannot be found
@@ -3156,7 +3156,7 @@ WHERE an iPhone or an Android phone, WHILE a group has expenses deleted by anoth
 
 ### Requirement: GROUPS-177.2 The messages on a group's screen are below your net
 
-The mobile app SHALL put the messages on a group's screen in one place, arranged from top to bottom in their own order: the two sentences of SYNC-75.2 and SYNC-83.2, the sentence of SYNC-317.2 (sync), the buttons of GROUPS-107.3, GROUPS-197.1, GROUPS-170.3 and GROUPS-130.2, the read-only copy's banner and "Delete Copy" (GROUPS-155.6, GROUPS-157.2), and the archived group's message and "Restore Group" (GROUPS-55.3). When the screen has your net, the messages are below it; when it does not, that is, when the group has no expenses that are not in the trash and no repayments that are not in the trash, or the screen is searching (GROUPS-69.7), the messages are below the large title (GROUPS-100.1). The messages are all above the capsule row (LEDGER-133.3), the first date line (LEDGER-122.5) and the cards; when there are no cards, they are also above the explanation in the cards' place, that is, LEDGER-116.3's "No Expenses in <period>", the messages of LEDGER-138.1 and LEDGER-127.3, and GROUPS-20.2's "No expenses in this group yet."; the repayment rows (ledger's LEDGER-350.3) are below the messages too. The messages scroll together with the cards. Between the large title and the period row (GROUPS-68.10) there SHALL be nothing else.
+The mobile app SHALL put the messages on a group's screen in one place, arranged from top to bottom in their own order: the two sentences of SYNC-75.2 and SYNC-83.2, the sentence of SYNC-317.2 (sync), the buttons of GROUPS-107.3, GROUPS-197.1, GROUPS-170.3 and GROUPS-130.2, the read-only copy's banner and "Delete Copy" (GROUPS-155.6, GROUPS-157.2), and the archived group's message and "Restore Group" (GROUPS-55.3). When the screen has your net, the messages are below it; when it does not, that is, when the group has no expenses that are not in the trash and no repayments that are not in the trash, or the screen is searching (GROUPS-69.7), the messages are below the large title (GROUPS-100.1). The messages are all above the capsule row (LEDGER-133.3), the first date line (LEDGER-122.6) and the cards; when there are no cards, they are also above the explanation in the cards' place, that is, LEDGER-116.4's "No Expenses in <period>", the messages of LEDGER-138.1 and LEDGER-127.3, and GROUPS-20.2's "No expenses in this group yet."; the repayment rows (ledger's LEDGER-350.3) are below the messages too. The messages scroll together with the cards. Between the large title and the period row (GROUPS-68.10) there SHALL be nothing else.
 
 #### Scenario: a group with expenses
 

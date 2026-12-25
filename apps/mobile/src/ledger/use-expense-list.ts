@@ -1,3 +1,5 @@
+import { useEffect, useReducer, useRef } from 'react';
+import { useLocalDatabase } from '../shell';
 import { useLocale } from '../ui/i18n/provider';
 import {
   listPage,
@@ -12,8 +14,16 @@ import {
 import { hasFilter } from './list-filter';
 import type { ListOrder } from './list-order';
 import { matchesByGroup, matchingExpenses } from './list-search';
-import { readRepaymentRows, withRepayments } from './repayments';
+import {
+  readPayments,
+  readPendingPayments,
+  type DatedPayment,
+  type PendingPayment,
+} from './pending-payments';
+import { subscribeToRecordedPayments } from './recorded-payments';
+import { readRepaymentRows, withRows } from './repayments';
 import { listExpensesForCards } from './expenses';
+import { defaultCurrency } from './use-expense-form';
 import {
   expenseViews,
   readExpenseContext,
@@ -68,6 +78,7 @@ export function useListCards(
       const placedDates = new Map(dates.map(({ id, date }) => [id, date]));
       if (page) {
         return {
+          selection,
           query,
           cards: page.expenses,
           matches: undefined,
@@ -94,6 +105,7 @@ export function useListCards(
       });
       const at = new Map(shown.map((id, index) => [id, index]));
       return {
+        selection,
         query,
         cards: expenses.sort((a, b) => at.get(a.id)! - at.get(b.id)!),
         matches: ids.length,
@@ -106,6 +118,58 @@ export function useListCards(
       };
     },
   );
+}
+
+/** One array, so that a list without payments is given the same one each time. */
+const NO_PAYMENTS: readonly PendingPayment[] = [];
+
+/**
+ * The payments that no expense has yet, of any date, for the expense list (LEDGER-716.1): none
+ * until they have been read, and those read last when they cannot be read again (LEDGER-728.1).
+ * With `enabled` once the cards are there, the first read comes after theirs, since the database
+ * reads one at a time (ADR-0006). A list that is never `enabled` does not hear of new payments.
+ */
+export function usePendingPayments(
+  enabled: boolean,
+): readonly PendingPayment[] {
+  const database = useLocalDatabase();
+  const [changes, changed] = useReducer((count: number) => count + 1, 0);
+  useEffect(
+    () =>
+      enabled ? subscribeToRecordedPayments(database, changed) : undefined,
+    [database, enabled],
+  );
+  const region = defaultCurrency();
+  const key = JSON.stringify(['pending', changes, region]);
+  // The texts are read into payments once for each change of them, not of the ledger.
+  const payments = useRef<{ key: string; read: DatedPayment[] }>(undefined);
+  // Undefined without any, as before the first read: that one then draws nothing either.
+  const last = useRef<PendingPayment[]>(undefined);
+  const { data } = useExpenseRead(
+    key,
+    async (database, identity) => {
+      try {
+        if (payments.current?.key !== key)
+          payments.current = {
+            key,
+            read: await readPayments(database, region),
+          };
+        const read = await readPendingPayments(
+          database,
+          identity,
+          payments.current.read,
+        );
+        const next = read.length > 0 ? read : undefined;
+        if (JSON.stringify(next) !== JSON.stringify(last.current))
+          last.current = next;
+      } catch {
+        // The list says nothing of it, and the next read tries again.
+      }
+      return last.current;
+    },
+    { enabled },
+  );
+  return data ?? NO_PAYMENTS;
 }
 
 /**
@@ -167,7 +231,7 @@ export function useRepaymentsToReview(groupId: string) {
   return useExpenseRead(
     JSON.stringify(['repayments-to-review', groupId]),
     async (database) =>
-      withRepayments(
+      withRows(
         [],
         (await readRepaymentRows(database, groupId, undefined)).filter(
           (repayment) => repayment.yours,

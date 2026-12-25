@@ -239,14 +239,14 @@ test('[LEDGER-31.5] leaves an expense in the trash off the list, also after the 
 
 // Moving an expense to the trash
 
-test('[LEDGER-71.3] offers Delete expense on every card', async () => {
+test('[LEDGER-71.4] offers Delete expense on every card', async () => {
   await startWithTwo();
 
   expect(actionLabels(card('Coffee run'))).toContain('Delete expense');
   expect(actionLabels(card('Lunch'))).toContain('Delete expense');
 });
 
-test('[LEDGER-71.3] moves an expense to the trash without asking, and leaves it out of the list and its total', async () => {
+test('[LEDGER-71.4] moves an expense to the trash without asking, and leaves it out of the list and its total', async () => {
   await startWithTwo();
 
   await deleteByAction('Lunch');
@@ -256,7 +256,7 @@ test('[LEDGER-71.3] moves an expense to the trash without asking, and leaves it 
   expect(listTotal()).toEqual(['$8.75']);
 });
 
-test('[LEDGER-71.3] shows the empty list text once the last card moves to the trash, also after the app restarts', async () => {
+test('[LEDGER-71.4] shows the empty list text once the last card moves to the trash, also after the app restarts', async () => {
   const app = await startExpenses();
   await addExpense();
 
@@ -271,7 +271,7 @@ test('[LEDGER-71.3] shows the empty list text once the last card moves to the tr
   expect(listTotal()).toEqual(['—']);
 });
 
-test('[LEDGER-71.3] keeps the card on the list until the move to the trash is saved', async () => {
+test('[LEDGER-71.4] keeps the card on the list until the move to the trash is saved', async () => {
   await startWithTwo();
   const writes = holdWrites();
 
@@ -286,7 +286,7 @@ test('[LEDGER-71.3] keeps the card on the list until the move to the trash is sa
   await expectCards(['Coffee run']);
 });
 
-test('[LEDGER-71.3] moves the expense once when Delete expense is used again before the move is saved', async () => {
+test('[LEDGER-71.4] moves the expense once when Delete expense is used again before the move is saved', async () => {
   await startWithTwo();
   const writes = holdWrites();
 
@@ -301,7 +301,7 @@ test('[LEDGER-71.3] moves the expense once when Delete expense is used again bef
   await expectTrash(['Lunch']);
 });
 
-test('[LEDGER-71.3] keeps an expense in the trash after the app restarts', async () => {
+test('[LEDGER-71.4] keeps an expense in the trash after the app restarts', async () => {
   const app = await startWithTwo();
   await deleteByAction('Lunch');
 
@@ -312,7 +312,7 @@ test('[LEDGER-71.3] keeps an expense in the trash after the app restarts', async
   await expectTrash(['Lunch']);
 });
 
-test('[LEDGER-71.3] shows only Expense not found. at the URL of an expense in the trash', async () => {
+test('[LEDGER-71.4] shows only Expense not found. at the URL of an expense in the trash', async () => {
   const app = await startWithTwo();
   const lunch = await idOf('Lunch');
   await deleteByAction('Lunch');
@@ -327,7 +327,7 @@ test('[LEDGER-71.3] shows only Expense not found. at the URL of an expense in th
   expect(hasExpenseActions('Expenses')).toBe(false);
 });
 
-test('[LEDGER-71.3] still counts an expense in the trash as using its category', async () => {
+test('[LEDGER-71.4] still counts an expense in the trash as using its category', async () => {
   await startExpenses();
   await addGymExpense();
 
@@ -336,7 +336,7 @@ test('[LEDGER-71.3] still counts an expense in the trash as using its category',
   expect(await removeCategory('Gym')).toEqual(ARCHIVE_GYM);
 });
 
-test('[LEDGER-71.3] lets Move Expenses… move an expense in the trash out of its category', async () => {
+test('[LEDGER-71.4] lets Move Expenses… move an expense in the trash out of its category', async () => {
   await startExpenses();
   await addGymExpense();
   await deleteByAction('Squat rack');
@@ -759,7 +759,7 @@ test('[LEDGER-77.4] shows the cards on Trash as the expense list does, without D
   ).toBeNull();
 });
 
-test('[LEDGER-102.1] puts the date above each run of cards of that day on Trash, in the order they were moved', async () => {
+test('[LEDGER-102.2] puts the date above each run of cards of that day on Trash, in the order they were moved', async () => {
   await startExpenses();
   await addExpense({ title: 'A' });
   await addExpense({ title: 'B', date: '2026-10-29' });
