@@ -8,6 +8,7 @@ import {
   alertsShown,
   chooseFile,
   close,
+  dataIn,
   exportData,
   importFile,
   newPhone,
@@ -145,9 +146,16 @@ async function exportWithCoffee() {
 const expectNothingWaits = () =>
   waitFor(() => expect(stillWaiting()).toEqual({}));
 
+/** The local data of `phone` without its recorded payments. */
+const dataBesidePayments = () => ({
+  ...dataIn(phone.database),
+  recorded_payments: [],
+});
+
 describe('BACKUP-120.1', () => {
-  test('[BACKUP-120.1] exports a payment that the app has not stored yet, and stores it', async () => {
+  test('[BACKUP-120.1] [BACKUP-1.2] exports a payment that the app has not stored yet, stores it and changes nothing else', async () => {
     await startOn(phone);
+    const before = dataBesidePayments();
     // The app has not heard of it: the tap comes first.
     const record = writeRecord(COFFEE, { at: ARRIVED });
 
@@ -155,6 +163,7 @@ describe('BACKUP-120.1', () => {
 
     expect(paymentsIn(copy)).toEqual([paymentOf(record)]);
     expect(paymentsIn(phone.database)).toEqual([paymentOf(record)]);
+    expect(dataBesidePayments()).toEqual(before);
     await expectNothingWaits();
     expect(alertsShown()).toEqual([]);
   });

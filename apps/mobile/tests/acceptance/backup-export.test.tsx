@@ -163,7 +163,7 @@ test.each(['Export Data', 'Import Data'] as const)(
   },
 );
 
-test('[BACKUP-1.1] hands an export file to the share sheet and leaves the local data as it was', async () => {
+test('[BACKUP-1.2] hands an export file to the share sheet and leaves the local data as it was', async () => {
   await startWithTaylorsData();
   const before = dataIn(phone.database);
 
@@ -174,7 +174,7 @@ test('[BACKUP-1.1] hands an export file to the share sheet and leaves the local 
   expect(dataIn(phone.database)).toEqual(before);
 });
 
-test('[BACKUP-1.1] exports on a phone that has recorded nothing yet', async () => {
+test('[BACKUP-1.2] exports on a phone that has recorded nothing yet', async () => {
   await startOn(phone);
 
   const shared = await exportData();

@@ -24,9 +24,9 @@ All the data also includes the recorded payments, and an export file and a move 
 
 ## Requirements
 
-### Requirement: BACKUP-1.1 Makes an export file and opens the share sheet when Export Data is tapped
+### Requirement: BACKUP-1.2 Makes an export file and opens the share sheet when Export Data is tapped
 
-WHEN the user taps "Export Data" on the Settings root screen, the mobile app SHALL write all of this phone's data to one export file, then open the share sheet to share this file; the local data does not change.
+WHEN the user taps "Export Data" on the Settings root screen, the mobile app SHALL write all of this phone's data to one export file, then open the share sheet to share this file; the local data does not change, except for the payments that BACKUP-120.1 stores.
 
 #### Scenario: exporting
 
@@ -2345,7 +2345,7 @@ IF a category in an export has an invalid template name or a template on the res
 
 ### Requirement: BACKUP-120.1 Payments that still wait go into the export file
 
-WHEN it is about to write an export file, for "Export Data" (BACKUP-1.1) or for a move (sharing's SHARING-342.2), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.1 and LEDGER-698.1 say, so that the file holds every payment recorded until then.
+WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.2), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.1 and LEDGER-698.1 say, so that the file holds every payment recorded until then.
 
 #### Scenario: Export Data
 

@@ -1180,7 +1180,7 @@ The mobile app SHALL make the action a left swipe reveals a red circle with a wh
 
 ### Requirement: SHELL-71.3 The DATA section of the Settings root screen
 
-The mobile app SHALL show the DATA section after the APP section of the Settings root screen: the three rows "Export Data", "Import Data" and "Move to a New Phone", which the screen reader reads as buttons named "Export Data", "Import Data" and "Move to a New Phone"; below the section is the description "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."; tapping the first two rows pushes no screen, and what they do is in BACKUP-1.1 and BACKUP-10.1; tapping "Move to a New Phone" pushes its screen (sharing's SHARING-340.2).
+The mobile app SHALL show the DATA section after the APP section of the Settings root screen: the three rows "Export Data", "Import Data" and "Move to a New Phone", which the screen reader reads as buttons named "Export Data", "Import Data" and "Move to a New Phone"; below the section is the description "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."; tapping the first two rows pushes no screen, and what they do is in BACKUP-1.2 and BACKUP-10.1; tapping "Move to a New Phone" pushes its screen (sharing's SHARING-340.2).
 
 #### Scenario: opening Settings
 
