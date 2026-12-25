@@ -32,7 +32,7 @@ import {
   type Phone,
 } from './backup-app';
 import { rowsIn, type Stored } from './backup-stored-json-app';
-import { A_PAYMENT } from './payment-notifications-app';
+import { A_PAYMENT, WHAT_BECAME_OF_IT } from './payment-notifications-app';
 import { settle } from './shell-appearance-app';
 import { MINUTE, PHONE, at, changed, created, relayed } from './sync-app';
 import { HOUR } from './sync-unapplied-app';
@@ -487,6 +487,7 @@ export function withARowInEachTable(file: string) {
      INSERT INTO personal_expense_discounts (expenseId, discountMinor)
        SELECT id, 50 FROM expenses WHERE title = 'Snack';
      ${A_PAYMENT};
+     ${WHAT_BECAME_OF_IT};
      INSERT INTO sync_uploaded_events (eventId)
        SELECT id FROM sync_outbox WHERE content LIKE '%"type":"repayment"%'`,
   );

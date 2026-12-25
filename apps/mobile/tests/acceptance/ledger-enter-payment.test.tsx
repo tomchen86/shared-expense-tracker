@@ -207,6 +207,23 @@ describe('a tap on the row of a pending payment', () => {
     expect(await storedNow()).toEqual([]);
   });
 
+  test('[LEDGER-730.1] shows no field before the form holds what the payment says', async () => {
+    await startWith(phone);
+    const answer = holdPayments();
+
+    await fireEvent.press(row('Bean Bar'));
+    await settle();
+    // Either the form has the payment already, or it shows no field yet: not an empty one.
+    const titles = screen
+      .queryAllByLabelText('Expense title')
+      .map(({ props }) => String(props.value));
+    expect(titles.filter((title) => title !== 'Bean Bar')).toEqual([]);
+
+    await answer();
+    await expectForm('New Expense');
+    expect(formHolds()).toEqual(BEAN_BAR);
+  });
+
   test.each([
     ['the same row', 'Green Grocer'],
     ['another row right after it', 'Bean Bar'],
