@@ -8,7 +8,7 @@ A repayment is a record of one member of a group paying money back to another: i
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.2). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment, unless it is hidden (LEDGER-701.1). The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title, its source and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.1) tell of no payment, so while they are, there is no pending payment. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It is not a card: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.1) tell of no payment, so while they are, there is no pending payment. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
 ## Requirements
 
@@ -15024,6 +15024,13 @@ The domain package SHALL read the amounts of a notification's text from left to 
 
 A mark between two numbers belongs to the one it touches when a space parts it from the other: in `1234 $4.50` the only amount is 4.50, and in `1234 $0.00` it is one that no expense can hold. When it touches both or neither, it belongs to both.
 
+What belongs to a sign by LEDGER-708.1 is one mark with it here too. That goes even for what would be a mark of its own (LEDGER-690.1), such as a code, if the sign alone can name its currency:
+
+- In `1234 AUD $45.00` the mark touches 45.00, and 1234 is no amount. `1,200 JPY $12.34` has two marks, and two amounts.
+- When it touches neither number and has a space in it, it belongs to the one on the sign's side: `4,50 $ CAD 1234` is 4.50.
+- A code between two numbers belongs to the first when such a sign stands in front of that one: `$45.00 AUD 1234` is 45.00.
+- But it belongs to both when the number that would lose a mark of its own by this ends with a decimal mark and exactly two digits: `12.00 USD $18.40` and `$18.40 USD 12.00` have two amounts. Letters that touch the sign are no mark of that number's own: `100.00 NT$4.50` is 4.50.
+
 #### Scenario: from left to right
 
 - **WHEN** the phone region's currency is AUD, and the text is `Available balance $100.00. Paid $4.50 at Bean Bar`
@@ -15038,6 +15045,16 @@ A mark between two numbers belongs to the one it touches when a space parts it f
 
 - **WHEN** the phone region's currency is AUD, and the texts are `Card 1234 $4.50`, `12/21 $4.50` and `4.50 AUD 12 Dec`
 - **THEN** the first two have one amount, 4.50 AUD, and the third has two, 4.50 AUD and 12.00 AUD
+
+#### Scenario: a sign with a code or a name, between two numbers
+
+- **WHEN** the phone region's currency is AUD, and the texts are `12/21 新臺幣$1,200`, `Card 1234 美金$20.00`, `Card 1234 NT $350`, `12/21 USD $12.00`, `Card ending 1234 AUD $45.00 at Bean Bar`, `4.50$ USD 1234`, `$45.00 AUD 1234` and `4,50 $ CAD 1234`
+- **THEN** each has one amount: 1,200.00 TWD, 20.00 USD, 350.00 TWD, 12.00 USD, 45.00 AUD, 4.50 USD, 45.00 AUD and 4.50 CAD
+
+#### Scenario: two amounts around a code
+
+- **WHEN** the texts are `12.00 USD $18.40`, `$18.40 USD 12.00`, `1,200 JPY $12.34`, `€45.00 AUD 1234` and `Card 1234 AUD 4.50`
+- **THEN** each has two amounts
 
 #### Scenario: a mark between a number and zero
 
@@ -15207,27 +15224,22 @@ When a number has a mark on both sides, the one in front names the currency, exc
 
 ### Requirement: LEDGER-709.1 A notification in Wallet's form
 
-WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and its subtitle shows something, the domain package SHALL read it as Wallet's notification of a payment, whatever app it names: its title is the name of the card, and its subtitle the shop's, up to the first `,` when something stands before one; what follows is the place. In what the notification tells of the payment (LEDGER-715.1), the title is the shop, and the source is the card or, without a title, the app's name.
+WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and its subtitle shows something, the domain package SHALL read it as Wallet's notification of a payment, whatever app it names: its subtitle is the name of the shop, up to the first `,` when something stands before one; what follows is the place. The shop is the title that it gives the payment (LEDGER-715.1).
 
 #### Scenario: Wallet
 
 - **WHEN** the app is "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown, NSW" and the body "$4.50"
-- **THEN** the title is "Bean Bar", the source "Everyday Card" and the amount 4.50
+- **THEN** the title is "Bean Bar" and the amount 4.50
 
 #### Scenario: a sign with letters, and no place
 
 - **WHEN** the phone region's currency is AUD, the app is "錢包", the title "日常卡", the subtitle "阿明麵店" and the body "NT$1,200"
-- **THEN** the title is "阿明麵店", the source "日常卡" and the amount 1,200.00 TWD
+- **THEN** the title is "阿明麵店" and the amount 1,200.00 TWD
 
 #### Scenario: letters behind a sign
 
 - **WHEN** the title is "Everyday Card", the subtitle "Bean Bar", and the body `4,50 $US`, `12,00 $ US` or `USD $12.00`
-- **THEN** the title is "Bean Bar" and the source "Everyday Card" each time, and the amount 4.50, 12.00 or 12.00 USD
-
-#### Scenario: without a card, or without the app
-
-- **WHEN** two notifications have the subtitle "Bean Bar" and the body "$4.50"; one has the app "Wallet" and no title, the other the title "Everyday Card" and no app
-- **THEN** the sources are "Wallet" and "Everyday Card"
+- **THEN** the title is "Bean Bar" each time, and the amount 4.50, 12.00 or 12.00 USD
 
 #### Scenario: a comma first
 
@@ -15237,7 +15249,7 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 #### Scenario: not this form
 
 - **WHEN** the app is "Example Bank", the title "Card purchase" and the subtitle "Bean Bar, Newtown", and the body is "$4.50 paid"; or the subtitle is empty and the body "$4.50"
-- **THEN** neither is read this way: the titles are "$4.50 paid" and "Card purchase" (LEDGER-712.1), and the source is "Example Bank"
+- **THEN** neither is read this way: the titles are "$4.50 paid" and "Card purchase" (LEDGER-712.1)
 
 ### Requirement: LEDGER-710.1 The shop behind "at"
 
@@ -15330,7 +15342,7 @@ An amount that no expense can hold (LEDGER-707.1) is not among them, and equal o
 
 ### Requirement: LEDGER-712.1 What any other notification says of a payment
 
-WHEN a notification is not in Wallet's form (LEDGER-709.1), the domain package SHALL take as the payment's source the app's name, and as its title the first of these that there is:
+WHEN a notification is not in Wallet's form (LEDGER-709.1), the domain package SHALL take as the payment's title the first of these that there is:
 
 - the shop behind "at" (LEDGER-710.1): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
 - the first of the body, the subtitle and the title that holds a letter or a digit besides the numbers of its amounts and what belongs to their marks
@@ -15341,12 +15353,12 @@ No shop is guessed from any other sentence, so a payment in another language has
 #### Scenario: another language
 
 - **WHEN** the app is "範例銀行", the title "消費通知" and the body "您的卡片於 12/21 在阿明麵店消費新臺幣1,200元"
-- **THEN** the title is the body, the source "範例銀行" and the amount 1,200.00 TWD
+- **THEN** the title is the body and the amount 1,200.00 TWD
 
 #### Scenario: the first text that says more
 
 - **WHEN** three notifications of the app "Example Bank" have no body: one with the title "Card purchase $4.50" and the subtitle "Bean Bar", one with the title "Green Grocer" and the subtitle "$4.50", and one with only the title "$4.50"
-- **THEN** the titles are "Bean Bar", "Green Grocer" and "Example Bank", and the source is "Example Bank" each time
+- **THEN** the titles are "Bean Bar", "Green Grocer" and "Example Bank"
 
 #### Scenario: two shops
 
@@ -15366,16 +15378,16 @@ No shop is guessed from any other sentence, so a payment in another language has
 #### Scenario: nothing but an amount
 
 - **WHEN** the only text is "$4.50", in the title, and there is no app's name
-- **THEN** the payment has neither a title nor a source
+- **THEN** the payment has no title
 
-### Requirement: LEDGER-713.1 A payment's title and source are one line
+### Requirement: LEDGER-713.1 A payment's title is one line
 
-The domain package SHALL give a payment's title and source without control characters and as one line: each run of spaces, the full-width one (U+3000) too, line breaks and control characters (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029) as one space, none at either end, and at most the first 200 characters, counted in Unicode code points. A text of which nothing is left is none.
+The domain package SHALL give a payment's title without control characters and as one line: each run of spaces, the full-width one (U+3000) too, line breaks and control characters (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029) as one space, none at either end, and at most the first 200 characters, counted in Unicode code points. A text of which nothing is left is none.
 
 #### Scenario: several lines
 
-- **WHEN** the title is "Everyday", a tab and "Card", the subtitle is "Bean", a line break, two spaces and "Bar", and the body is "$4.50"; or the subtitle is "阿明", U+3000 and "麵店"
-- **THEN** the title is "Bean Bar" and the source "Everyday Card"; or the title is "阿明 麵店"
+- **WHEN** the body is "$4.50", and the subtitle is "Bean", a line break, two spaces and "Bar", or "阿明", U+3000 and "麵店"
+- **THEN** the title is "Bean Bar", or "阿明 麵店"
 
 #### Scenario: a long text
 
@@ -15384,8 +15396,8 @@ The domain package SHALL give a payment's title and source without control chara
 
 #### Scenario: nothing to see
 
-- **WHEN** the app is "Wallet", the title is U+0007 and a space, the subtitle "Bean Bar" and the body "$4.50"
-- **THEN** the source is "Wallet"
+- **WHEN** the app is "Wallet", the subtitle is U+0007 and a space, and the body is "$4.50"; or the app is U+0007 too
+- **THEN** the title is "Wallet"; or there is none
 
 ### Requirement: LEDGER-714.1 Several notifications of one payment
 
@@ -15456,32 +15468,32 @@ So a payment that a bank and Wallet both tell of is one, and two equal payments 
 
 ### Requirement: LEDGER-715.1 What a payment of several notifications shows
 
-The domain package SHALL take a payment's title and source together from one of its notifications: the first in Wallet's form (LEDGER-709.1), else the first with a shop behind the payment's amount, else the first with any shop for its title (LEDGER-712.1), else the first. The payment's amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
+The domain package SHALL take a payment's title from one of its notifications: the first in Wallet's form (LEDGER-709.1), else the first with a shop behind the payment's amount, else the first with any shop for its title (LEDGER-712.1), else the first. The payment's amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
 
 #### Scenario: Wallet's shop
 
 - **WHEN** "Example Bank" says "You spent $4.50 at BEAN BAR 1234 SYDNEY", and 14 minutes later Wallet's notification arrives, with the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"
-- **THEN** the payment's title is "Bean Bar", its source is "Everyday Card", and it arrived when the bank's notification did
+- **THEN** the payment's title is "Bean Bar", and it arrived when the bank's notification did
 
 #### Scenario: no Wallet
 
 - **WHEN** "Example Pay" says "You spent $4.50 today", and a minute later "Example Bank" says "You spent $4.50 at Bean Bar"
-- **THEN** the title is "Bean Bar" and the source "Example Bank"
+- **THEN** the title is "Bean Bar"
 
 #### Scenario: two shops, until the amount is known
 
 - **WHEN** "Example Bank" says "Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer", and a minute later "Example Pay" says "You spent $4.50 today"
-- **THEN** the title is "Bean Bar" and the source "Example Bank"
+- **THEN** the title is "Bean Bar"
 
 #### Scenario: a shop behind another amount
 
 - **WHEN** "Example Bank" says "You spent $4.50 and earned $0.45 at Rewards Club", and a minute later "Example Pay" says "You spent $4.50 at Bean Bar"
-- **THEN** the title is "Bean Bar" and the source "Example Pay"
+- **THEN** the title is "Bean Bar"
 
 #### Scenario: no shop
 
 - **WHEN** "Example Pay" says "You spent $4.50 today", and a minute later "Example Bank" says "Purchase of $4.50"
-- **THEN** the title is "You spent $4.50 today" and the source "Example Pay"
+- **THEN** the title is "You spent $4.50 today"
 
 #### Scenario: two amounts in common
 
@@ -15692,48 +15704,50 @@ When there are several such expenses, the one added first goes first, and each t
 
 ### Requirement: LEDGER-722.1 The row of a pending payment
 
-The mobile app SHALL give the row of a pending payment the look of a card (LEDGER-33.6) without the emoji, its lines starting at the card's edge:
+The mobile app SHALL show the row of a pending payment as a card (LEDGER-33.6) of the payment's title (LEDGER-715.1), its amount and its category (LEDGER-724.1), with that category's emoji and dot. Only this differs:
 
-- the upper line is the payment's title (LEDGER-715.1), or "Payment" when it has none, with its amount on the right, in the secondary text color, formatted as LEDGER-40.3 formats a card's amount
-- the lower line is a dot in the current color of the payment's category (LEDGER-724.1), as on a card, the category's name, " · " and the payment's source, with "Pending" on the right, in the secondary text color
+- a payment without a title has "Payment" in its place
+- the amount, formatted as LEDGER-40.3 formats a card's, is in the secondary text color; for a payment without an amount there is nothing in its place
+- the lower line has "Pending" on the right, in the secondary text color
+- the row is no button (LEDGER-723.1)
 
-Without a source, " · " is not there either; without an amount, there is nothing in its place. Each line stays one line. When it does not fit, the amount and "Pending" show in full, and the title, or the category's name with the source, fades out at its end (SHELL-68.1).
+Each line stays one line. When it does not fit, the amount and "Pending" show in full, and the title or the category's name fades out at its end (SHELL-68.1). The row does not say which card was used or which app told of the payment, except where the app's name is the title (LEDGER-712.1).
 
 #### Scenario: Wallet's payment
 
 - **WHEN** a payment arrived today with the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50", and its category is Food & Dining
-- **THEN** the row says "Bean Bar" and "$4.50", and below "Food & Dining · Everyday Card" and "Pending"; the amount is in the secondary text color, the dot in the color of Food & Dining, and there is no emoji
+- **THEN** the row says "Bean Bar" and "$4.50", and below "Food & Dining" and "Pending", and nothing else; 🍽️ stands before them, the amount is in the secondary text color, and the dot in the color of Food & Dining
 
 #### Scenario: without an amount
 
 - **WHEN** a payment arrived today with the body "You spent $4.50. Available balance $1,204.33", from "Example Bank"
-- **THEN** the row says "You spent $4.50. Available balance $1,204.33", and below "Uncategorized · Example Bank" and "Pending", and nothing else
+- **THEN** the row says "You spent $4.50. Available balance $1,204.33", and below "Uncategorized" and "Pending", and nothing else; 🏷️ stands before them
 
-#### Scenario: neither title nor source
+#### Scenario: without a title
 
 - **WHEN** a payment arrived today of which nothing is known but "$4.50" in its title
 - **THEN** the row says "Payment" and "$4.50", and below "Uncategorized" and "Pending"
 
 #### Scenario: long texts
 
-- **WHEN** the shop's name and the card's name are 60 letters each
-- **THEN** the shop's name, and the category's name with the card's, take one line each and fade out at the end; "$4.50" and "Pending" show in full
+- **WHEN** the shop's name and the category's are too long for their lines
+- **THEN** each takes one line and fades out at the end; "$4.50" and "Pending" show in full
 
 #### Scenario: Chinese
 
 - **WHEN** the app's language is Traditional Chinese, and a payment arrived today of which nothing is known but "$4.50" in its title
-- **THEN** the row says "付款" in place of "Payment" and "待處理" in place of "Pending"
+- **THEN** the row says "付款" in place of "Payment" and "待確認" in place of "Pending"
 
 ### Requirement: LEDGER-723.1 A pending payment's row is one element that does nothing
 
-The mobile app SHALL make the row of a pending payment one element for the screen reader, which reads what the row shows (LEDGER-722.1) and its day, in this order: title, amount, "Pending", the category's name, the source and the date; what the row does not show, it leaves out. The row is no button, has no hint and offers no action, and a tap or a swipe on it does nothing.
+The mobile app SHALL make the row of a pending payment one element for the screen reader, which reads, in this order, the title, the amount, "Pending", the category's name (LEDGER-722.1) and the payment's day, and, as on a card, not the emoji or the dot. Without an amount, it leaves that out. The row is no button, has no hint and offers no action, and a tap or a swipe on it does nothing.
 
 #### Scenario: the screen reader
 
 - **WHEN** a payment arrived on `2026-11-18` with the title "Everyday Card", the subtitle "Bean Bar" and the body "$4.50", and its category is Food & Dining
-- **THEN** the screen reader reads "Bean Bar, $4.50, Pending, Food & Dining, Everyday Card, Nov 18, 2026", as one element that is no button and has no hint and no action
+- **THEN** the screen reader reads "Bean Bar, $4.50, Pending, Food & Dining, Nov 18, 2026", without the 🍽️, as one element that is no button and has no hint and no action
 
-#### Scenario: without an amount and a source
+#### Scenario: without an amount
 
 - **WHEN** a payment arrived on `2026-11-18` with the title "You spent $4.50. Available balance $1,204.33" and nothing else
 - **THEN** the screen reader reads "You spent $4.50. Available balance $1,204.33, Pending, Uncategorized, Nov 18, 2026"
@@ -15817,11 +15831,11 @@ WHILE the expense list shows, the mobile app SHALL keep the rows of the pending 
 #### Scenario: a category renamed
 
 - **WHEN** a payment's row says "Shopping", and Shopping is renamed "Errands"
-- **THEN** the row says "Errands"
+- **THEN** the row says "Errands", and its emoji is 🏷️ in place of 🛍️
 
 ### Requirement: LEDGER-728.1 The expense list does not wait for the recorded payments
 
-WHILE the recorded payments have not been read yet, or IF they cannot be read, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list.
+WHILE the recorded payments have not been read yet, also when they cannot be, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list. IF a later read fails, the rows SHALL stay as the last one that succeeded gave them, also without an error, until one succeeds again.
 
 #### Scenario: a late answer
 
@@ -15832,3 +15846,8 @@ WHILE the recorded payments have not been read yet, or IF they cannot be read, t
 
 - **WHEN** the app is opened with today's "Lunch" and a payment today at "Bean Bar", and the recorded payments cannot be read
 - **THEN** Lunch's card and the total show, without a row and without the message of SHELL-4.1
+
+#### Scenario: no answer any more
+
+- **WHEN** Expenses shows today's "Lunch" and the row of "Bean Bar", the recorded payments can no longer be read, the action records a payment at "Green Grocer", and Lunch is renamed "Brunch"; then they can be read, and Brunch is renamed "Lunch"
+- **THEN** the list has Bean Bar's row and Brunch's card, and no error; then the rows of Green Grocer and Bean Bar, and Lunch's card
