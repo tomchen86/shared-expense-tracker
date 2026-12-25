@@ -19,6 +19,8 @@ struct RecordPaymentNotificationIntent: AppIntent {
   @Parameter(title: LocalizedStringResource("Body")) var body: String?
 
   func perform() async throws -> some IntentResult {
+    // Before it looks at a text: the app cannot stop a shortcut (LEDGER-700.1).
+    guard RecordingSwitch.isOn else { return .result() }
     try WaitingRecords.add(app: app, title: title, subtitle: subtitle, body: body)
     return .result()
   }

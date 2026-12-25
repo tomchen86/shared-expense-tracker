@@ -225,7 +225,7 @@ test('[SHARING-73.2] shows what the second link gets in the one Join Group on An
   expect(exitApp).not.toHaveBeenCalled();
 });
 
-test('[SHARING-74.1] selects Groups, without Join Group, when shared-expense-tracker://groups starts the app on Android', async () => {
+test('[SHARING-74.2] selects Groups, without Join Group, when shared-expense-tracker://groups starts the app on Android', async () => {
   await startAppFromLink('shared-expense-tracker://groups');
 
   await waitFor(() => expect(selectedTab()).toBe('Groups'));
@@ -233,7 +233,7 @@ test('[SHARING-74.1] selects Groups, without Join Group, when shared-expense-tra
 });
 
 test.each(NOT_INVITE_LINKS)(
-  '[SHARING-74.1] does not open Join Group when %s, which is not an invite link, starts the app on Android',
+  '[SHARING-74.2] does not open Join Group when %s, which is not an invite link, starts the app on Android',
   async (link) => {
     await startAppFromLink(link);
 

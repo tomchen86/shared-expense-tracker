@@ -1,7 +1,9 @@
 import {
   listWaitingRecords,
   onNotificationRecorded,
+  readRecordingSwitch,
   removeWaitingRecord,
+  turnRecordingSwitch,
 } from '../../src/ledger/recorded-notifications';
 
 // The real ledger/recorded-notifications on the app's own module, modules/payment-notifications,
@@ -11,6 +13,8 @@ import {
 const mockList = jest.fn();
 const mockRemove = jest.fn();
 const mockAddListener = jest.fn();
+const mockRecording = jest.fn();
+const mockSetRecording = jest.fn();
 
 jest.mock('expo', () => ({
   requireOptionalNativeModule: (name: string) =>
@@ -19,6 +23,8 @@ jest.mock('expo', () => ({
           list: (...asked: unknown[]) => mockList(...asked),
           remove: (...asked: unknown[]) => mockRemove(...asked),
           addListener: (...asked: unknown[]) => mockAddListener(...asked),
+          recording: (...asked: unknown[]) => mockRecording(...asked),
+          setRecording: (...asked: unknown[]) => mockSetRecording(...asked),
         }
       : null,
 }));
@@ -60,7 +66,23 @@ test('passes on the word that a file was written until nobody listens any more',
   expect(remove).toHaveBeenCalledTimes(1);
 });
 
-test('has nothing that waits where the module is not built in, as on Android', async () => {
+test('says how the recording switch is as the module does, null included', async () => {
+  for (const recording of ['untouched', 'on', 'off', null]) {
+    mockRecording.mockResolvedValueOnce(recording);
+    await expect(readRecordingSwitch()).resolves.toBe(recording);
+  }
+});
+
+test('turns the recording switch, and says so when the module cannot', async () => {
+  mockSetRecording.mockResolvedValueOnce(undefined);
+  await turnRecordingSwitch(true);
+  expect(mockSetRecording.mock.calls).toEqual([[true]]);
+
+  mockSetRecording.mockRejectedValueOnce(new Error('No space'));
+  await expect(turnRecordingSwitch(false)).rejects.toThrow('No space');
+});
+
+test('has nothing that waits, and no switch, where the module is not built in, as on Android', async () => {
   jest.resetModules();
   jest.doMock('expo', () => ({ requireOptionalNativeModule: () => null }));
   const without = jest.requireActual<
@@ -70,4 +92,5 @@ test('has nothing that waits where the module is not built in, as on Android', a
   await expect(without.listWaitingRecords()).resolves.toEqual([]);
   await expect(without.removeWaitingRecord('a.json')).resolves.toBeUndefined();
   expect(without.onNotificationRecorded(jest.fn())).not.toThrow();
+  await expect(without.readRecordingSwitch()).resolves.toBeNull();
 });

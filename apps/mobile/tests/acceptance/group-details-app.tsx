@@ -137,7 +137,8 @@ const textOf = (view: HostView): string =>
     .map((child) => (typeof child === 'string' ? child : textOf(child)))
     .join('');
 
-const accessibleName = (view: HostView): string =>
+/** What a screen reader calls `view`: its label, or the text in it. */
+export const accessibleName = (view: HostView): string =>
   view.props.accessibilityLabel ?? view.props['aria-label'] ?? textOf(view);
 
 const isDisabled = (view: HostView) =>
