@@ -94,7 +94,7 @@ test('[LEDGER-695.1] the listener holds the same limit for a text', () => {
   );
 });
 
-test('[LEDGER-694.2] the listener writes what the app reads, by the same names', () => {
+test('[LEDGER-694.3] the listener writes what the app reads, by the same names', () => {
   const { code, literals } = moduleOfTheListener();
   // As the key of a text, or as a property of what is written as one.
   const properties = [...code.matchAll(/\bva[lr]\s+(\w+)/g)].map(

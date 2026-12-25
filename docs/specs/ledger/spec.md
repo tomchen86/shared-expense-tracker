@@ -6,7 +6,7 @@ Bookkeeping: the amount rules (each currency's decimal places, how amount text i
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.5), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
-A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.2). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
+A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.3). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment. The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
 In LEDGER-705.1 to LEDGER-728.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
 
@@ -14818,14 +14818,19 @@ IF the action cannot write the record of a notification with an amount, THEN the
 - **WHEN** an iPhone with iOS 27 has no space left, and an automation hands the action the body "$4.50"
 - **THEN** Shortcuts tells the user that the automation failed
 
-### Requirement: LEDGER-694.2 What is kept of a payment's notification
+### Requirement: LEDGER-694.3 What is kept of a payment's notification
 
-WHEN the action gets a notification with an amount while the recording switch is on, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, the moment at which the action ran, that it came in on iOS, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. While the switch is off it keeps nothing (LEDGER-700.1). A text that the shortcut left out is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
+WHEN the recorder gets a notification with an amount while the recording switch is on, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, on Android also the longer text (LEDGER-754.1), the moment at which it arrived, whether it came in on iOS or on Android, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. While the switch is off it keeps nothing (LEDGER-700.1, LEDGER-755.1). A text that the shortcut left out, or that the notification does not have, is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
 
 #### Scenario: opened an hour and a half later
 
 - **WHEN** at `2026-11-18T06:32:00.250Z`, with the app closed, the action gets the app "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"; the app is opened at `2026-11-18T08:00:00Z`
 - **THEN** there is one recorded payment with these four texts, the moment `2026-11-18T06:32:00.250Z` and iOS
+
+#### Scenario: on Android
+
+- **WHEN** at `2026-11-18T06:32:00.250Z`, with the app closed, "Example Bank" posts a notification with the title "Card purchase", the body "You spent $4.50", the longer text "You spent $4.50 at Bean Bar, Newtown" and no subtitle, and the listener records it; the app is opened at `2026-11-18T08:00:00Z`
+- **THEN** there is one recorded payment with the app "Example Bank", these three texts and no subtitle, the moment `2026-11-18T06:32:00.250Z` and Android
 
 #### Scenario: where the phone was
 
@@ -14926,7 +14931,7 @@ The mobile app SHALL delete a record with an amount only once its payment is sto
 
 ### Requirement: LEDGER-698.1 A record that the app cannot read
 
-IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing. In that form, the offset from UTC (LEDGER-694.2) is a whole number of minutes, less than a day (1,440 minutes) either way, and the region's currency is three letters from `A` to `Z`, in capitals, whether LEDGER-1.1's table has it or not, or the record says that there is none. No time zone is a day from UTC and every ISO 4217 code is such three letters, so what a phone says always has this form, on iOS as on Android: a record with anything else, or that lacks one of the two, is damaged.
+IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing. In that form, the offset from UTC (LEDGER-694.3) is a whole number of minutes, less than a day (1,440 minutes) either way, and the region's currency is three letters from `A` to `Z`, in capitals, whether LEDGER-1.1's table has it or not, or the record says that there is none. No time zone is a day from UTC and every ISO 4217 code is such three letters, so what a phone says always has this form, on iOS as on Android: a record with anything else, or that lacks one of the two, is damaged.
 
 #### Scenario: between two others
 
@@ -14940,7 +14945,7 @@ IF a record that waits cannot be read, or does not have the form that this versi
 
 ### Requirement: LEDGER-699.2 Reading the recorded payments
 
-The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.1), each with all that LEDGER-694.2 keeps of it, newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.1), each with all that LEDGER-694.3 keeps of it, newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
 
 #### Scenario: three payments
 
@@ -15146,7 +15151,7 @@ These name one currency:
 - single letters, with `KM` and `Le`: `D` GMD, `E` SZL, `G` HTG, `KM` BAM, `Le` SLE, `Q` GTQ, `R` ZAR
 - pairs of Arabic letters: `د.إ` AED, `د.ب` BHD, `د.ج` DZD, `ج.م` EGP, `د.ع` IQD, `ر.إ` IRR, `د.أ` JOD, `د.ك` KWD, `ل.ل` LBP, `د.ل` LYD, `د.م` MAD, `أ.م` MRU, `ر.ع` OMR, `ر.ق` QAR, `ر.س` SAR, `ج.س` SDG, `ل.س` SYP, `د.ت` TND, `ر.ي` YER
 
-These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.2); only when none was, it is that of the phone's region now.
+These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.3); only when none was, it is that of the phone's region now.
 
 - `$` USD, ARS, AUD, BBD, BMD, BND, BSD, BZD, CAD, CLP, COP, CUP, DOP, FJD, GYD, HKD, JMD, KYD, LRD, MOP, MXN, NAD, NZD, SBD, SGD, SRD, TTD, TWD, UYU, XCD
 - `£` GBP, EGP, FKP, GIP, LBP, SDG, SHP, SSP, SYP
@@ -15487,7 +15492,7 @@ The domain package SHALL take a payment's title from one of its notifications: t
 
 ### Requirement: LEDGER-716.1 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.2), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.3), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15852,7 +15857,7 @@ The mobile app SHALL hold a written list of the apps whose notifications it read
 
 ### Requirement: LEDGER-752.1 (manual) A listed app's payment is recorded with the app closed
 
-WHEN an app on the list (LEDGER-751.1) posts a notification with an amount while the recording switch is on and the user has given the access (LEDGER-750.1), the mobile app SHALL record it as LEDGER-694.2 says, also while the app is not running or the phone is locked, and show nothing.
+WHEN an app on the list (LEDGER-751.1) posts a notification with an amount while the recording switch is on and the user has given the access (LEDGER-750.1), the mobile app SHALL record it as LEDGER-694.3 says, also while the app is not running or the phone is locked, and show nothing.
 
 #### Scenario: the app closed
 
@@ -15870,7 +15875,7 @@ IF a notification comes from an app that is not on the list (LEDGER-751.1), THEN
 
 ### Requirement: LEDGER-754.1 (manual) Which text of an Android notification is which
 
-The mobile app SHALL take from a notification on Android these texts: Android's title as the title, its sub text as the subtitle, its text as the body, and as the longer text the one that shows when the notification is expanded or, when it has none but the lines of an inbox, these lines, one below the other. The app is the name that the phone shows for the app that posted it. One that the notification does not have, or that the phone does not give, is missing (LEDGER-694.2); a package name never stands in for the app's.
+The mobile app SHALL take from a notification on Android these texts: Android's title as the title, its sub text as the subtitle, its text as the body, and as the longer text the one that shows when the notification is expanded or, when it has none but the lines of an inbox, these lines, one below the other. The app is the name that the phone shows for the app that posted it. One that the notification does not have, or that the phone does not give, is missing (LEDGER-694.3); a package name never stands in for the app's.
 
 #### Scenario: an expanded notification
 

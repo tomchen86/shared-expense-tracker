@@ -13,6 +13,7 @@ import { resetPhone } from './ledger-expense-app';
 import {
   bodiesIn,
   listenerRecords,
+  paymentsIn,
   recordingSwitchIs,
   resetNotifications,
   stillWaiting,
@@ -110,6 +111,40 @@ const expectBodies = (bodies: (string | null)[]) =>
 
 const expectNothingWaits = () =>
   waitFor(() => expect(stillWaiting()).toEqual({}));
+
+describe('LEDGER-694.3', () => {
+  test('[LEDGER-694.3] keeps the longer text beside the others, the moment and place it was posted in, and Android', async () => {
+    const record = writeRecord(
+      {
+        app: 'Example Bank',
+        title: 'Card purchase',
+        body: 'You spent $4.50',
+        longText: 'You spent $4.50 at Bean Bar, Newtown',
+      },
+      { at: ARRIVED, utcOffsetMinutes: 660, regionCurrency: 'AUD' },
+    );
+    // Without a longer text, as most are.
+    writeRecord({ title: 'Bean Bar', body: '$12.00' }, { at: ARRIVED + 1 });
+
+    await opens();
+
+    await expectBodies(['You spent $4.50', '$12.00']);
+    const [first, second] = paymentsIn(phone.database);
+    expect(first).toEqual({
+      id: record.id,
+      arrivedAt: ARRIVED,
+      utcOffsetMinutes: 660,
+      regionCurrency: 'AUD',
+      system: 'android',
+      app: 'Example Bank',
+      title: 'Card purchase',
+      subtitle: null,
+      body: 'You spent $4.50',
+      longText: 'You spent $4.50 at Bean Bar, Newtown',
+    });
+    expect(second).toMatchObject({ system: 'android', longText: null });
+  });
+});
 
 describe('LEDGER-691.2', () => {
   test('[LEDGER-691.2] keeps an amount that only the longer text has, and nothing without one', async () => {

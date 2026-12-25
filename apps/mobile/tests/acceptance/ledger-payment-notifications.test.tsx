@@ -127,8 +127,8 @@ const expectBodies = (bodies: (string | null)[]) =>
 const expectNothingWaits = () =>
   waitFor(() => expect(stillWaiting()).toEqual({}));
 
-describe('LEDGER-694.2', () => {
-  test('[LEDGER-694.2] keeps the four texts, the moment and place the action ran in and the system, however late the app opens', async () => {
+describe('LEDGER-694.3', () => {
+  test('[LEDGER-694.3] keeps the four texts, the moment and place the action ran in and the system, however late the app opens', async () => {
     const record = writeRecord(
       {
         app: 'Wallet',
@@ -158,7 +158,7 @@ describe('LEDGER-694.2', () => {
     ]);
   });
 
-  test('[LEDGER-694.2] keeps the offset from UTC and the currency of the region that the phone had when the action ran', async () => {
+  test('[LEDGER-694.3] keeps the offset from UTC and the currency of the region that the phone had when the action ran', async () => {
     const places: [number, string | null][] = [
       [-300, 'USD'],
       [330, 'INR'],
@@ -189,7 +189,7 @@ describe('LEDGER-694.2', () => {
     );
   });
 
-  test('[LEDGER-694.2] keeps the texts as they came', async () => {
+  test('[LEDGER-694.3] keeps the texts as they came', async () => {
     const body = '  You paid $4.50 ☕️ 👩‍👩‍👧\n\nThank you! ありがとう ';
     const texts = {
       app: ' Example Bank ',
@@ -205,7 +205,7 @@ describe('LEDGER-694.2', () => {
     expect(paymentsIn(phone.database)).toMatchObject([texts]);
   });
 
-  test('[LEDGER-694.2] keeps a missing text apart from an empty one', async () => {
+  test('[LEDGER-694.3] keeps a missing text apart from an empty one', async () => {
     writeRecord({ title: '', body: '$4.50' }, { at: ARRIVED });
 
     await opens();
@@ -216,7 +216,7 @@ describe('LEDGER-694.2', () => {
     ]);
   });
 
-  test('[LEDGER-694.2] keeps two payments with the same texts as two', async () => {
+  test('[LEDGER-694.3] keeps two payments with the same texts as two', async () => {
     const texts = { title: 'Everyday Card', body: '$4.50' };
     const records = [
       writeRecord(texts, { at: ARRIVED }),
