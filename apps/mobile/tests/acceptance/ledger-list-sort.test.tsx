@@ -460,7 +460,7 @@ test("[GROUPS-61.7] [LEDGER-121.1] lists a group's cards in the order chosen on 
   expect(groupCardTitles('Brisbane')).toEqual(['Taxi', 'Dinner', 'Hotel']);
 });
 
-test('[LEDGER-102.1] [LEDGER-121.1] shows a date over each run of cards of one day when the order is not by date', async () => {
+test('[LEDGER-102.2] [LEDGER-121.1] shows a date over each run of cards of one day when the order is not by date', async () => {
   await startExpenses();
   await spend('A', '2026-10-30', '5.00');
   await spend('B', '2026-10-29', '20.00');

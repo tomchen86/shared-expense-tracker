@@ -45,6 +45,7 @@ import {
 } from './ledger-list-filter-app';
 import {
   chooseSort,
+  dateHeadings,
   endSearch,
   listCount,
   typeSearch,
@@ -835,6 +836,54 @@ test('[LEDGER-32.4] says that there are no expenses only while the list shows no
   );
   await chooseLastMonth('Expenses');
   await waitFor(() => expect(shown()).toEqual({ message: true, listed: [] }));
+});
+
+test('[LEDGER-102.2] puts the date above each run of payments and cards of that day', async () => {
+  await write(phone, {
+    expenses: [
+      expense('Taxi', { amount: '30', date: day(2) }),
+      expense('Lunch', { amount: '12' }),
+    ],
+  });
+  record(
+    phone,
+    wallet('Bean Bar', { arrivedAt: at('09:00') }),
+    wallet('Green Grocer', { amount: '$35.00', arrivedAt: at('13:00') }),
+    wallet('Night Market', {
+      amount: '$40.00',
+      arrivedAt: at('12:00', day(1)),
+    }),
+  );
+  await open(phone);
+
+  await expectListed([
+    'Nov 18, 2026',
+    pending('Green Grocer'),
+    pending('Bean Bar'),
+    'Lunch',
+    'Nov 17, 2026',
+    pending('Night Market'),
+    'Nov 16, 2026',
+    'Taxi',
+  ]);
+  expect(dateHeadings(expensesRoot())).toEqual([
+    'Nov 18, 2026',
+    'Nov 17, 2026',
+    'Nov 16, 2026',
+  ]);
+
+  await chooseSort(expensesRoot(), 'Lowest Amount');
+  await expectListed([
+    'Nov 18, 2026',
+    pending('Bean Bar'),
+    'Lunch',
+    'Nov 16, 2026',
+    'Taxi',
+    'Nov 18, 2026',
+    pending('Green Grocer'),
+    'Nov 17, 2026',
+    pending('Night Market'),
+  ]);
 });
 
 describe('a list that shows', () => {
