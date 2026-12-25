@@ -13259,9 +13259,9 @@ IF the store's name looked up for a category (LEDGER-520.1) is empty or only spa
 - **WHEN** Brisbane is a shared ledger that has "Lunch" in Shopping, with no store, "Dinner" in Travel, at a store whose name is one space, and an expense in Health whose title another phone changed to one space (SYNC-5.3), and an empty name, one of one space, one of three spaces, and one of a tab and a line break (CATEGORIES-86.1) are looked up for Brisbane
 - **THEN** each answer is none
 
-### Requirement: LEDGER-252.2 On iOS, the expense form's Store row
+### Requirement: LEDGER-252.3 On iOS, the expense form's Store row
 
-A store is where an expense was spent: a store name, and optionally an address and a location, a location being a latitude and a longitude; a store is optional, and expenses with no store and the other fields work as usual. For the short address a store with an address can also have, see LEDGER-483.1. WHERE iOS, the mobile app SHALL place a row labeled "Store" below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a system menu (LEDGER-100.3): on its right is the store name of the store on the form, or "None" when there is no store, and its accessibility label is "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense opens, the form has no store. For the Store row on Android, see LEDGER-273.1.
+A store is where an expense was spent: a store name, and optionally an address and a location, a location being a latitude and a longitude; a store is optional, and expenses with no store and the other fields work as usual. For the short address a store with an address can also have, see LEDGER-483.1. WHERE iOS, the mobile app SHALL place a row labeled "Store" below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a system menu (LEDGER-100.3): on its right is the store name of the store on the form, or "None" when there is no store, and its accessibility label is "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense opens, the form has no store, unless the payment that it is opened from tells of a shop (LEDGER-732.1). For the Store row on Android, see LEDGER-273.1.
 
 #### Scenario: New Expense
 
@@ -13277,6 +13277,11 @@ A store is where an expense was spent: a store name, and optionally an address a
 
 - **WHEN** the store has only the store name "Night market stall"
 - **THEN** this row is "Store, Night market stall", with no address below it
+
+#### Scenario: opened from a payment
+
+- **WHEN** on iOS, the row of a payment of 4.50 USD at "Bean Bar" is tapped
+- **THEN** this row is "Store, Bean Bar", with no address below it
 
 ### Requirement: LEDGER-253.7 The Store menu lists the recent stores, branches of one name apart
 
@@ -13452,7 +13457,7 @@ IF options of the Store menu with the same store name, letter for letter, would 
 
 ### Requirement: LEDGER-482.1 A short address shows only in the Store menu
 
-The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.2, LEDGER-273.1), in the Store sheet's rows (LEDGER-254.2, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
+The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.3, LEDGER-273.1), in the Store sheet's rows (LEDGER-254.2, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
 
 #### Scenario: the form and the Store sheet
 
@@ -13859,7 +13864,7 @@ WHEN a sync changes the recent stores (LEDGER-253.7) while New Expense or Edit E
 
 ### Requirement: LEDGER-262.2 Saving the expense's store
 
-WHEN the user taps Add or Save, the mobile app SHALL save the store on the form in the local data together with the expense, on iOS and Android and for personal and group expenses alike, still there after the app relaunches; when Edit Expense is opened, the Store row is the store this expense has stored (LEDGER-252.2, LEDGER-273.1).
+WHEN the user taps Add or Save, the mobile app SHALL save the store on the form in the local data together with the expense, on iOS and Android and for personal and group expenses alike, still there after the app relaunches; when Edit Expense is opened, the Store row is the store this expense has stored (LEDGER-252.3, LEDGER-273.1).
 
 #### Scenario: adding
 
@@ -13980,7 +13985,7 @@ WHERE iOS, WHEN the user taps the Store row (LEDGER-263.2) or the store map (LED
 
 ### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
 
-WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.4), a store changed or removed when it is edited is written to that save's event (SYNC-23.6), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.2), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.2), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.2, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.7) show it (SYNC-390.4), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.4). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
+WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.4), a store changed or removed when it is edited is written to that save's event (SYNC-23.6), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.2), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.2), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.2, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.3, LEDGER-273.1) and the recent stores (LEDGER-253.7) show it (SYNC-390.4), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.4). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
 
 #### Scenario: adding a group expense with a store
 
@@ -14014,7 +14019,7 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 
 ### Requirement: LEDGER-266.6 (manual) Choosing a store and opening the map on a phone
 
-WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.2 to LEDGER-264.5 and LEDGER-480.1 to LEDGER-484.1 say: the Store menu is a system menu, in which a store's option shows a text under its name only when another store's option has the same store name (LEDGER-253.7), the short address Apple Maps gives for the store, or the one built from what it gives before iOS 26, wrapping onto more lines, as the system lays it out, when it does not fit on one, two branches with one store name are two options, and only the one on the form has the menu's mark; the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network; on the details screen the Store row shows the store name in gray with the system's chevron after it, like a row of iOS Settings that shows a value, with nothing in the accent color, the row fades while held down anywhere on it, and tapping it shows that store's place card where the phone can show one (LEDGER-269.3), and opens the Maps app at that store where it cannot (LEDGER-264.5).
+WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.3 to LEDGER-264.5 and LEDGER-480.1 to LEDGER-484.1 say: the Store menu is a system menu, in which a store's option shows a text under its name only when another store's option has the same store name (LEDGER-253.7), the short address Apple Maps gives for the store, or the one built from what it gives before iOS 26, wrapping onto more lines, as the system lays it out, when it does not fit on one, two branches with one store name are two options, and only the one on the form has the menu's mark; the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network; on the details screen the Store row shows the store name in gray with the system's chevron after it, like a row of iOS Settings that shows a value, with nothing in the accent color, the row fades while held down anywhere on it, and tapping it shows that store's place card where the phone can show one (LEDGER-269.3), and opens the Maps app at that store where it cannot (LEDGER-264.5).
 
 #### Scenario: all in one go
 
@@ -14320,7 +14325,7 @@ WHILE the user opens, on an iPhone, the details screen of an expense whose store
 
 ### Requirement: LEDGER-273.1 On Android, the expense form's Store row
 
-WHERE Android, the mobile app SHALL put a row below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a sheet (LEDGER-101.3): "Store" on the left, and on the right the store name of the store on the form (LEDGER-252.2), or "None" when there is no store, with the accessibility label "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense is opened, the form has no store.
+WHERE Android, the mobile app SHALL put a row below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a sheet (LEDGER-101.3): "Store" on the left, and on the right the store name of the store on the form (LEDGER-252.3), or "None" when there is no store, with the accessibility label "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense is opened, the form has no store.
 
 #### Scenario: New Expense
 
