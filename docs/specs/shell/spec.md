@@ -1903,12 +1903,12 @@ WHERE the phone has said that it has the action that records payments (ledger's 
 
 ### Requirement: SHELL-121.1 The recording switch
 
-The mobile app SHALL show at the top of the recording screen the switch "Record Payments Automatically" ("自動記帳"), which is the recording switch and off at first, and below it "Records a payment when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone." ("收到付款通知時自動記下，例如「錢包」的通知。通知本身不會分享給任何人。").
+The mobile app SHALL show at the top of the recording screen the switch "Record Payments Automatically" ("自動記帳"), which is the recording switch and off at first, and below it "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone." ("收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。").
 
 #### Scenario: after the first launch
 
 - **WHEN** the recording screen is opened after the first launch, in English and in Traditional Chinese
-- **THEN** it has the switch "Record Payments Automatically", off, and "Records a payment when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone."; and the switch "自動記帳", off, and "收到付款通知時自動記下，例如「錢包」的通知。通知本身不會分享給任何人。"
+- **THEN** it has the switch "Record Payments Automatically", off, and "Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone."; and the switch "自動記帳", off, and "收到付款通知時，例如「錢包」的通知，會先在支出清單列為待處理。通知本身不會分享給任何人。"
 
 ### Requirement: SHELL-122.1 What the recording screen shows below the switch
 
@@ -1919,7 +1919,7 @@ WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.1'
   1. "1. Get the Shortcut" ("1. 取得捷徑"), with "In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”." ("在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。")
   2. "2. Run It Once" ("2. 執行一次"), with "Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”." ("等幾秒鐘。如果螢幕上方出現詢問，請點一下「允許」。")
   3. "Add Your Bank's App" ("加入銀行 App"), with "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app." ("「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。")
-- Turned off after it was on: "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”." ("如果加入過捷徑，它還在「捷徑」App 中，但不會記錄任何付款。如要刪除，請在那裡長按它，再點一下「刪除」。")
+- Turned off after it was on: "Payments that were recorded before are hidden, not deleted." ("之前記下的付款只是隱藏，沒有刪除。"), and below it, as a text of its own, "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”." ("如果加入過捷徑，它還在「捷徑」App 中，但不會記錄任何付款。如要刪除，請在那裡長按它，再點一下「刪除」。")
 
 #### Scenario: never turned on
 
@@ -1934,7 +1934,7 @@ WHILE the recording screen is open, the mobile app SHALL show below SHELL-121.1'
 #### Scenario: turned off again
 
 - **WHEN** the switch is then turned off, and the app is relaunched
-- **THEN** below "The notification itself is not shared with anyone." is only "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.", before the relaunch and after it
+- **THEN** below "The notification itself is not shared with anyone." are only "Payments that were recorded before are hidden, not deleted." and, below it, "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”.", before the relaunch and after it
 
 #### Scenario: Traditional Chinese
 
