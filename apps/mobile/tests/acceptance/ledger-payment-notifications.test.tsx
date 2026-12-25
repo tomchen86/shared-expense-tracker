@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { Alert } from 'react-native';
 import { screen, waitFor } from '@testing-library/react-native';
 import { NOTIFICATION_TEXT_LIMIT } from '@shared-expense/domain';
@@ -506,6 +507,12 @@ describe('LEDGER-698.1', () => {
       'a list': '[]',
       'no ID': JSON.stringify({ ...one, id: undefined }),
       'an ID in capitals': JSON.stringify({ ...one, id: id.toUpperCase() }),
+      // What only a damaged file has. The table takes neither: one of them must not stop the rest.
+      'an ID of another version': JSON.stringify({
+        ...one,
+        id: '9f8b7c6d-5e4f-7a3b-8c2d-1e0f9a8b7c6d',
+      }),
+      'a moment past every date': JSON.stringify({ ...one, arrivedAt: 1e20 }),
       'no moment': JSON.stringify({ ...one, arrivedAt: 'now' }),
       'half a millisecond': JSON.stringify({ ...one, arrivedAt: 1.5 }),
       'a number as text': JSON.stringify({ ...one, title: 7 }),
@@ -569,5 +576,43 @@ describe('LEDGER-699.1', () => {
     await actionRecords({ body: '$30.00' }, { at: ARRIVED + 2 });
     await expectBodies(['$4.50', '$12.00', '$30.00']);
     expect(found).toEqual(['$12.00', '$4.50']);
+  });
+});
+
+describe('SYNC-576.1', () => {
+  test('[SYNC-576.1] writes nothing of a notification to the log, whatever becomes of it', async () => {
+    const levels = ['debug', 'info', 'log', 'warn', 'error'] as const;
+    const log = levels.map((level) =>
+      jest.spyOn(console, level).mockImplementation(() => undefined),
+    );
+    writeRecord({
+      app: 'Wallet',
+      title: 'Everyday Card',
+      subtitle: 'Bean Bar, Newtown',
+      body: '$4.50',
+    });
+    const code = { title: 'Example Bank', body: 'Your code is 482915' };
+    writeRecord(code);
+    leaveFile(
+      'broken off',
+      JSON.stringify({ ...code, version: 1 }).slice(0, -2),
+    );
+    paymentsCanBeStored(phone.database, false);
+    await close(await opens());
+    expect(paymentsIn(phone.database)).toEqual([]);
+
+    paymentsCanBeStored(phone.database, true);
+    await opens();
+    await expectBodies(['$4.50']);
+    await waitFor(() =>
+      expect(Object.keys(stillWaiting())).toEqual(['broken off']),
+    );
+
+    const logged = inspect(
+      log.flatMap(({ mock }) => mock.calls),
+      { depth: Infinity, maxStringLength: Infinity, maxArrayLength: Infinity },
+    );
+    const words = ['Wallet', 'Everyday', 'Bean Bar', '4.50', 'Bank', '482915'];
+    expect(words.filter((word) => logged.includes(word))).toEqual([]);
   });
 });

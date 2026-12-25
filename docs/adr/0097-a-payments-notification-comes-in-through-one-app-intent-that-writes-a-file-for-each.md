@@ -12,7 +12,7 @@ ADR-0059 puts native code of the app's own into local Expo modules that decide n
 A trial on a simulator with iOS 27.2 showed:
 
 - Xcode finds an App Intent that lies in a local module, and Shortcuts lists it as soon as the app is installed, before it is first opened.
-- A shortcut finds the action by the app and by the intent's identifier, which is the name of its type. The module can be renamed. When a parameter is renamed, the shortcut goes on without an error and hands over nothing for it.
+- A shortcut finds the action by the app's bundle identifier and the intent's identifier, which is the name of its type. The module can be renamed. When a parameter is renamed, the shortcut goes on without an error and hands over nothing for it.
 - With the app closed, `perform` ran about 0.3 seconds after the system had started the app. React Native started as well, opened the database, connected to the API and synced, with nobody looking at the app. Once in four times JavaScript was up before `perform` ran.
 - A simulator shows neither a locked phone nor an automation that a real notification starts.
 
@@ -40,6 +40,6 @@ This replaces ADR-0006 where it keeps all data in the database, for a record tha
 - A payment is recorded with the app closed, and becomes part of the data the next time the user opens the app or the app writes an export file.
 - What the rule does not take for a payment is gone, and nobody is told. What it takes by mistake lies on the phone like a payment.
 - A change to the rule or the limit, or a new currency code, changes the Swift too and needs a new native build. The test that compares them fails until then.
-- Before a merge nothing runs the Swift. What only Swift does (it looks before it writes, a file is whole, two runs lose nothing, a run that cannot write fails) is checked by hand on a phone (LEDGER-687.1, LEDGER-688.1, LEDGER-692.1, LEDGER-693.1).
+- Before a merge nothing runs the Swift. Of what only Swift does, four checks by hand show that Shortcuts lists the action, that it runs with the phone locked and two runs lose nothing, that it writes nothing without an amount, and that a run that cannot write fails (LEDGER-687.1, LEDGER-688.1, LEDGER-692.1, LEDGER-693.1). None of them shows that a file is there whole or not at all, or that the module tells an app that runs of a new file (`onRecorded`). When that word does not come, the payment is stored the next time the user comes back to the app.
 - A file that a version of the app cannot read stays where it is, for a version that can.
 - An iPhone before iOS 27 has the module and no action, and Android has neither, so nothing is recorded there.

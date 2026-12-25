@@ -10266,7 +10266,7 @@ WHEN the system starts the app in the background, as iOS does to run ledger's LE
 
 ### Requirement: SYNC-576.1 Recorded payments stay on the phone
 
-The mobile app SHALL send the API nothing of a recorded payment (ledger's LEDGER-694.1) or of a record that waits, except in the user's own move to a new phone, whose bundle passes through the API encrypted (SHARING-342.3): no event, no snapshot and no other request holds any of it, encrypted or not, and storing a recorded payment sends no request and leaves no event to upload. Besides the move, the mobile app gives a recorded payment out only in an export file that the user makes (BACKUP-3.1). A backup that the system makes of the phone holds it as it holds the rest of the app's data.
+The mobile app SHALL send the API nothing of a recorded payment (ledger's LEDGER-694.1) or of a record that waits, except in the user's own move to a new phone, whose bundle passes through the API encrypted (SHARING-342.3): no event, no snapshot and no other request holds any of it, encrypted or not, and storing a recorded payment sends no request and leaves no event to upload. Besides the move, the mobile app gives a recorded payment out only in an export file that the user makes (BACKUP-3.1). A backup that the system makes of the phone holds it as it holds the rest of the app's data. Neither the action nor the app writes anything of a notification to a log, whether it has an amount or not, and whatever goes wrong with it.
 
 #### Scenario: a shared ledger that syncs
 
@@ -10277,3 +10277,8 @@ The mobile app SHALL send the API nothing of a recorded payment (ledger's LEDGER
 
 - **WHEN** the app is in the foreground, Brisbane has nothing to upload, and the action records "$4.50"
 - **THEN** there is one recorded payment, the API receives no request, and no event waits to be uploaded
+
+#### Scenario: the log
+
+- **WHEN** the action records the app "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"; a record with the title "Example Bank" and the body "Your code is 482915" waits, and so does a file that breaks off in the middle; the payment cannot be stored when the app is opened, and can be the next time
+- **THEN** nothing of these texts is in the log

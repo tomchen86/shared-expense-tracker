@@ -33,6 +33,7 @@ import {
   handOvers,
   promptsShown,
   resetPush,
+  systemSays,
   tapsNotification,
 } from './sharing-push-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
@@ -222,6 +223,8 @@ async function startedForAPayment() {
 describe('SYNC-575.1', () => {
   test('[SYNC-575.1] leaves everything as it is while nobody opens the app that iOS started in the background', async () => {
     const { from, attempts } = await closedWithTwoLedgers();
+    // The system would show its prompt if the app asked for notifications.
+    systemSays('undetermined');
 
     const record = await startedForAPayment();
     await msPass(2 * HOUR);

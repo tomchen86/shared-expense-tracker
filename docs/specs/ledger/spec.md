@@ -14600,7 +14600,7 @@ IF a current or saved Store selection has the wrong form, THEN the mobile app SH
 
 ### Requirement: LEDGER-685.1 The action that records a payment's notification
 
-WHERE the iPhone has iOS 27 or later, the mobile app SHALL offer Shortcuts one action, and no other, that records the notification of a payment. Its identifier is `RecordPaymentNotificationIntent`, and its parameters are `app`, `title`, `subtitle` and `body`, each a text that a shortcut may leave out. These names and types stay the same in every later version: the shortcuts that users made or imported find the action and its parameters by them, and a parameter that got another name loses its text without an error. The action runs in the background: it opens no screen, asks nothing, does not need the phone to be unlocked and gives the shortcut nothing back.
+WHERE the iPhone has iOS 27 or later, the mobile app SHALL offer Shortcuts one action, and no other, that records the notification of a payment. Its identifier is `RecordPaymentNotificationIntent`, and its parameters are `app`, `title`, `subtitle` and `body`, each a text that a shortcut may leave out. These names and types stay the same in every later version: the shortcuts that users made or imported find the action and its parameters by them, and a parameter that got another name loses its text without an error. The action runs in the background: it opens no screen, asks nothing, gives the shortcut nothing back and, once the phone was unlocked after it was switched on, does not need it to be unlocked (LEDGER-688.1).
 
 #### Scenario: what Shortcuts finds
 
@@ -14889,7 +14889,7 @@ The mobile app SHALL delete a record with an amount only once its payment is sto
 
 ### Requirement: LEDGER-698.1 A record that the app cannot read
 
-IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it, THEN the mobile app SHALL leave it as it is, store the other records and show nothing.
+IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing.
 
 #### Scenario: between two others
 

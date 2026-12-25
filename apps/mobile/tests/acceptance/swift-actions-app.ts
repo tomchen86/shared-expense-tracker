@@ -133,7 +133,7 @@ const DECLARATION =
   /\b(struct|class|actor|enum|extension|protocol)\s+([\w.]+)[^:{}()=]*:\s*([^{}]+)\{/g;
 /** What stands before a declaration and belongs to it. */
 const ATTRIBUTES =
-  /(?:@\w+(?:\s*\((?:[^()]|\([^()]*\))*\))?\s*|\b(?:public|package|internal|private|fileprivate|final)\s+)*$/;
+  /(?:@[\w.]+(?:\s*\((?:[^()]|\([^()]*\))*\))?\s*|\b(?:public|package|internal|private|fileprivate|final)\s+)*$/;
 const HOLDS_ON_IPHONES = ['canImport(AppIntents)', 'os(iOS)'];
 const OTHERWISE =
   /\b(?:persistentIdentifier|isDiscoverable|openAppWhenRun|continueInForeground|needsToContinueInForegroundError|requestValue|needsValueError|requestConfirmation|requestDisambiguation|requestChoice|authenticationPolicy)\b[^\n]*/g;
@@ -176,10 +176,19 @@ function staticMember(body: string, name: string): string | undefined {
   return value === undefined ? undefined : squeezed(value);
 }
 
+const DECLARES_EXTENSION = /\bextension\s+([\w.]+)[^{}]*\{/g;
+
+/** What the `perform` in `body` hands back. */
+function resultOfPerform(body: string): string | undefined {
+  const [, result] =
+    /\bfunc\s+perform\s*\(\s*\)[^{]*?->\s*([^{]+)\{/.exec(body) ?? [];
+  return result && squeezed(result);
+}
+
 function parametersIn(body: string, literals: string[]) {
   const parameters: OfferedAction['parameters'] = {};
   for (const [, options, name, type] of body.matchAll(
-    /@(?:Intent)?Parameter\b\s*(\((?:[^()]|\([^()]*\))*\))?\s*(?:(?:public|package|internal|private|fileprivate)\s+)*var\s+(\w+)\s*:\s*([^\n={]+)/g,
+    /@(?:AppIntents\.)?(?:Intent)?Parameter\b\s*(\((?:[^()]|\([^()]*\))*\))?\s*(?:(?:public|package|internal|private|fileprivate)\s+)*var\s+(\w+)\s*:\s*([^\n={]+)/g,
   )) {
     const title = /^\(\s*title:\s*([^,]+)\)$/.exec(
       squeezed(options ?? ''),
@@ -200,6 +209,18 @@ export function actionsIn(files: readonly Swift[]): OfferedAction[] {
     .flatMap(({ code }) => code.match(OTHERWISE) ?? [])
     .map(squeezed)
     .filter((line) => !HARMLESS.some((harmless) => harmless.test(line)));
+  /** What `perform` hands back where the type's own body does not have it: in an extension. */
+  const resultInAnExtension = (type: string) =>
+    read
+      .flatMap(({ code }) =>
+        [...code.matchAll(DECLARES_EXTENSION)]
+          .filter(([, name]) => name === type)
+          .map(({ 0: all, index }) => {
+            const start = index + all.length - 1;
+            return resultOfPerform(code.slice(start, endOf(code, start)));
+          }),
+      )
+      .find((result) => result !== undefined);
   return read.flatMap(({ code, literals }) => {
     const actions: OfferedAction[] = [];
     const strange = (identifier: string, conformsTo: string) =>
@@ -214,9 +235,13 @@ export function actionsIn(files: readonly Swift[]): OfferedAction[] {
         result: undefined,
         otherwise,
       });
-    for (const [all] of code.matchAll(/\btypealias\b[^\n]+/g))
+    // The name and what it stands for, which can begin on the next line.
+    for (const [all] of code.matchAll(
+      /\btypealias\s+[^=]+=\s*[\w.]+(?:[ \t]+[\w.]+)*(?:\s*&\s*[\w.]+)*/g,
+    ))
       if (INTENT.test(all)) strange(squeezed(all), 'a typealias');
-    for (const [all] of code.matchAll(/@\w*Intent\b/g)) strange(all, 'a macro');
+    for (const [all] of code.matchAll(/@(?:AppIntents\.)?\w*Intent\b/g))
+      strange(all, 'a macro');
     for (const found of code.matchAll(DECLARATION)) {
       const [all, kind, name, clause] = found;
       if (!INTENT.test(clause)) continue;
@@ -226,8 +251,6 @@ export function actionsIn(files: readonly Swift[]): OfferedAction[] {
       const body = code.slice(start, endOf(code, start));
       const depth =
         (before.match(/\{/g)?.length ?? 0) - (before.match(/\}/g)?.length ?? 0);
-      const [, result] =
-        /\bfunc\s+perform\s*\(\s*\)[^{]*?->\s*([^{]+)\{/.exec(code) ?? [];
       actions.push({
         identifier: `${kind === 'struct' ? '' : `${kind} `}${depth === 0 ? '' : 'inner '}${name}`,
         conformsTo: squeezed(clause).replace(/^AppIntents\./, ''),
@@ -248,7 +271,7 @@ export function actionsIn(files: readonly Swift[]): OfferedAction[] {
           /^(?:IntentModes)?\.background$|^\[\s*\.background\s*\]$/,
           '.background',
         ),
-        result: result && squeezed(result),
+        result: resultOfPerform(body) ?? resultInAnExtension(name),
         otherwise,
       });
     }
@@ -296,7 +319,11 @@ export function moduleOfTheAction() {
         ? null
         : (JSON.parse(
             fs.readFileSync(path.join(directory, config), 'utf8'),
-          ) as { platforms?: string[]; apple?: { modules?: string[] } }),
+          ) as {
+            platforms?: string[];
+            apple?: { modules?: string[] };
+            ios?: { modules?: string[] };
+          }),
     hasPodspec: files.some((file) => file.endsWith('.podspec')),
   };
 }

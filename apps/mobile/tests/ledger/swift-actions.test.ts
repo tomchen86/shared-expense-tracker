@@ -64,6 +64,29 @@ test.each([
     ],
   ],
   [
+    'with its module’s name before what is its module’s',
+    () => [
+      changed(': AppIntent', ': AppIntents.AppIntent').replace(
+        '@Parameter',
+        '@AppIntents.Parameter',
+      ),
+    ],
+  ],
+  [
+    'behind another type that performs something',
+    () => [`struct Work {\n  func perform() -> Bool { true }\n}\n\n${SWIFT}`],
+  ],
+  [
+    'that performs in an extension',
+    () => [
+      'struct Work {\n  func perform() -> Bool { true }\n}\n',
+      changed(
+        '  func perform',
+        '}\n\nextension RecordIntent {\n  func perform',
+      ),
+    ],
+  ],
+  [
     'with what would hold without it',
     () => [
       `#if canImport(AppIntents)\n${inTheType('static let openAppWhenRun = false')}#endif\n`,
@@ -94,7 +117,15 @@ test.each([
     () => [SWIFT, 'protocol Action: AppIntent {}', another('AppI', 'I')],
   ],
   ['by a typealias', () => [SWIFT, 'typealias Action = AppIntent\n']],
+  [
+    'by a typealias on two lines',
+    () => [SWIFT, 'typealias Action =\n  Sendable &\n  AppIntent\n'],
+  ],
   ['by a macro', () => [SWIFT, '@AppIntent(schema: .mail.send)\nstruct A {}']],
+  [
+    'by a macro with its module’s name',
+    () => [SWIFT, '@AppIntents.AppIntent(schema: .mail.send)\nstruct A {}'],
+  ],
 ])('finds a second action %s', (_, sources) => {
   expect(read(...sources()).length).toBeGreaterThan(1);
 });
@@ -137,6 +168,21 @@ test.each([
   [
     'what it hands back',
     () => [changed('IntentResult', 'IntentResult & ReturnsValue<Bool>')],
+  ],
+  [
+    'what it hands back, behind another type that performs something',
+    () => [
+      `struct Work {\n  func perform() -> some IntentResult { true }\n}\n${changed('IntentResult', 'IntentResult & ReturnsValue<Bool>')}`,
+    ],
+  ],
+  [
+    'a parameter’s type, with its module’s name before it',
+    () => [
+      changed('@Parameter', '@AppIntents.Parameter').replace(
+        'String?',
+        'String',
+      ),
+    ],
   ],
   ['its title', () => [changed('"Record"', '"Keep"')]],
 ])('sees another value for %s', (_, sources) => {

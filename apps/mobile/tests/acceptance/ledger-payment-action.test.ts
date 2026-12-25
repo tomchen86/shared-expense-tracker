@@ -46,6 +46,13 @@ test('[LEDGER-685.1] [LEDGER-696.1] has the action in a module that is built int
     expect.arrayContaining([expect.stringMatching(/^(apple|ios)$/)]),
   );
   expect(found?.hasPodspec).toBe(true);
+  // Expo makes the modules whose classes this list names, and no other.
+  const listed = (found?.config?.apple ?? found?.config?.ios)?.modules ?? [];
+  expect(listed).not.toEqual([]);
+  const classes = found?.swift.flatMap(({ code }) =>
+    [...code.matchAll(/\bclass\s+(\w+)\s*:/g)].map(([, name]) => name),
+  );
+  expect(classes).toEqual(expect.arrayContaining(listed));
   // By this name and these the app finds the module (src/ledger/recorded-notifications.ts).
   const texts = found?.swift.flatMap(({ literals }) => literals);
   expect(texts).toEqual(
