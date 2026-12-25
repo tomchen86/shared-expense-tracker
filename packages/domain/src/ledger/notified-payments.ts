@@ -6,7 +6,7 @@ import {
 
 export type { NotificationAmount } from './notification-text';
 
-/** What a phone's automation handed over of one notification (LEDGER-694.1). */
+/** What a phone's automation handed over of one notification (LEDGER-694.2). */
 export interface PaymentNotification {
   id: string;
   /** When it arrived, in milliseconds since 1970. */

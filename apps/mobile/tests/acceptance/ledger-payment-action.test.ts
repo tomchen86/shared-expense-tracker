@@ -13,7 +13,7 @@ import {
 // The action that the app offers Shortcuts, in the Swift of the app's own modules
 // (swift-actions-app): Jest runs no Swift, and before a merge nothing else does. What the
 // action does on a phone is checked by hand (LEDGER-687.1, LEDGER-688.1, LEDGER-692.1,
-// LEDGER-693.1). What the app makes of the files that it writes is in
+// LEDGER-693.1, LEDGER-700.1). What the app makes of the files that it writes is in
 // ledger-payment-notifications.test.tsx.
 
 const NAMES = ['app', 'title', 'subtitle', 'body'] as const;
@@ -63,6 +63,14 @@ test('[LEDGER-685.1] [LEDGER-696.2] has the action in a module that is built int
       'onRecorded',
     ]),
   );
+});
+
+test('[SHELL-123.1] has the recording switch in the module that has the action, by the names that the app asks for it', () => {
+  // How the action asks it, and that it does so first, is checked by hand (LEDGER-700.1).
+  const texts =
+    moduleOfTheAction()?.swift.flatMap(({ literals }) => literals) ?? [];
+
+  expect(texts).toEqual(expect.arrayContaining(['recording', 'setRecording']));
 });
 
 test('[LEDGER-686.1] names the action and its parameters in English and in Traditional Chinese', () => {

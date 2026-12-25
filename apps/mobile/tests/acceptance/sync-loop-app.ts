@@ -45,6 +45,8 @@ jest.mock('../../src/ledger/recorded-notifications', () => ({
   listWaitingRecords: async () => [],
   removeWaitingRecord: async () => undefined,
   onNotificationRecorded: () => () => undefined,
+  readRecordingSwitch: async () => null,
+  turnRecordingSwitch: async () => undefined,
 }));
 
 /** 2026-10-30T04:00:00Z, when the groups become shared ledgers. */

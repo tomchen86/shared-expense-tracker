@@ -51,7 +51,7 @@ enum WaitingRecords {
 
   /// Made when it is not there yet. The app reads it and its files whenever the phone was unlocked
   /// once since it was switched on, and an automation runs while it is locked.
-  private static func folder() throws -> URL {
+  static func folder() throws -> URL {
     let folder = URL.applicationSupportDirectory.appending(path: "payment-notifications")
     try FileManager.default.createDirectory(
       at: folder, withIntermediateDirectories: true,
@@ -59,7 +59,7 @@ enum WaitingRecords {
     return folder
   }
 
-  /// How far the phone's time zone is from UTC, more than zero east of it (LEDGER-694.1). A process
+  /// How far the phone's time zone is from UTC, more than zero east of it (LEDGER-694.2). A process
   /// keeps the zone that it read first, and this one can live in the background through a flight.
   private static func utcOffsetMinutes(at moment: Date) -> Int {
     NSTimeZone.resetSystemTimeZone()

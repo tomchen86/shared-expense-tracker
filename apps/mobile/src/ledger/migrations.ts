@@ -277,7 +277,7 @@ const notificationText = (column: string) =>
   `${column} TEXT CHECK (${column} IS NULL OR (typeof(${column}) = 'text' AND length(${column}) <= 5120 AND instr(${column}, char(0)) = 0))`;
 
 /**
- * The payments that phones' notifications told of, as they came in (LEDGER-694.1, ADR-0097):
+ * The payments that phones' notifications told of, as they came in (LEDGER-694.2, ADR-0097):
  * what each comes to, where and with which card is worked out when it is read, not kept. The
  * offset from UTC and the currency of the phone's region are those of the moment it arrived;
  * LEDGER-698.1 says why every phone's pass their checks. The moment itself is one that a

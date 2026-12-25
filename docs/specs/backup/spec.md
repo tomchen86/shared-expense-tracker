@@ -20,7 +20,7 @@ In scenarios with shared ledgers, T is `2026-11-18T06:32:00Z` in milliseconds; t
 
 All the data also includes each group's repayments (ledger), those in the trash included, with whether each repayment is in the trash and its last modified time. Repayment, payer, receiver and net balance are as ledger and groups define them. In scenarios with repayments, "Taylor's data with a repayment" means that besides Taylor's data, Brisbane has a repayment of 20.00 USD from Taylor to Casey on `2026-11-14`: Dinner is 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor's share is 33.34, so Taylor's net balance in Brisbane is owing 13.34 USD.
 
-All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.1, BACKUP-120.1). It includes which of them were entered, by which expense, and which were dismissed (ledger's LEDGER-738.1, LEDGER-741.1; BACKUP-128.1).
+All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.2, BACKUP-120.1). It includes which of them were entered, by which expense, and which were dismissed (ledger's LEDGER-738.1, LEDGER-741.1; BACKUP-128.1). It does not include the recording switch, which belongs to the phone (shell's SHELL-123.1).
 
 ## Requirements
 
@@ -2504,9 +2504,41 @@ WHILE an import or a move replaces the data on the phone, from the tap on "Repla
 - **WHEN** the same without Osaka, but the new phone has asked to take over Casey in Brisbane, and the API answers the request that cancels this with already a member, or does not answer it
 - **THEN** the alert of SHARING-517.1 or SHARING-518.1 shows, the recorded payments are "$30.00" and "$12.00", and no record waits
 
+### Requirement: BACKUP-125.1 An export file is the same whatever the recording switch is
+
+WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write the same file whether the recording switch (shell's SHELL-121.1) is on or off: it holds the recorded payments also while they are hidden (ledger's LEDGER-701.1), and nothing in it says how the switch is.
+
+#### Scenario: on and off
+
+- **WHEN** the phone has the recorded payment "$4.50", the switch is turned on, and "Export Data" is tapped; and then the switch is turned off, and "Export Data" is tapped again
+- **THEN** both files have "$4.50", and apart from the time at which each was made, their data is the same
+
+### Requirement: BACKUP-126.1 An import leaves the recording switch as it is
+
+WHEN an import replaces the data on the phone, the mobile app SHALL leave the phone's recording switch as it was, whatever it was on the phone that made the file.
+
+#### Scenario: from on to off, and from off to on
+
+- **WHEN** a phone with the switch on exports the recorded payment "$4.50", and a phone on which it was never turned on imports the file; and a phone with it off exports, and one with it on imports
+- **THEN** on the second phone the row on Settings has "Off", also after a relaunch, and the recorded payment is hidden; and on the fourth it has "On"
+
+### Requirement: BACKUP-127.1 A move leaves the recording switch of both phones as it is
+
+WHEN the user moves to a new phone, the mobile app SHALL leave the recording switch as it was, on the new phone and on the old one: the shortcut does not move with the data.
+
+#### Scenario: from on to off, and from off to on
+
+- **WHEN** Dana moves from a phone with the switch on to a new phone on which it was never turned on; and from a phone with it off to one with it on
+- **THEN** the switch is off on the new phone; and it is on
+
+#### Scenario: the old phone
+
+- **WHEN** Dana's old phone, with the switch on, has sent its data
+- **THEN** its switch is still on
+
 ### Requirement: BACKUP-128.1 An export file and a move take along what became of the payments
 
-The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1, LEDGER-747.1). The phone that has the data then shows the pending payments that the first one showed, and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
+The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1, LEDGER-747.1). The phone that has the data then shows the pending payments that the first one showed, where the recording switch of neither hides them (ledger's LEDGER-701.1, BACKUP-126.1, BACKUP-127.1), and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
 
 In the scenarios from here to BACKUP-131.1, today is `2026-11-18`, and "Taylor's payments" are three that arrived on Taylor's phone today: 4.50 USD at "Bean Bar", which was dismissed; 20.00 USD at "Green Grocer", which the expense "Fruit" entered; and 6.20 USD at "Night Market", which is pending.
 
@@ -2550,7 +2582,7 @@ IF the export file says that a payment was entered or dismissed whose recorded p
 
 ### Requirement: BACKUP-131.1 An export file may lack the expense that entered a payment
 
-WHEN the user imports an export file that does not have the expense that entered one of its payments, the mobile app SHALL import it like any other, and show this payment or not as the phone that made the file did (ledger's LEDGER-740.1).
+WHEN the user imports an export file that does not have the expense that entered one of its payments, the mobile app SHALL import it like any other. Whether this payment is off the expense list then goes by the same rule as on the phone that made the file (ledger's LEDGER-740.1).
 
 #### Scenario: deleted, or gone with its group
 

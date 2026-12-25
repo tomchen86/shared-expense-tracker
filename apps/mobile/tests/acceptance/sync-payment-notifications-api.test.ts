@@ -11,7 +11,7 @@ import {
 } from './sync-snapshot-app';
 
 // Runs in Node against the real API (sync-loop-app, sync-snapshot-app): what a phone that has a
-// recorded payment (LEDGER-694.1) puts in the snapshot of a shared ledger. What its events and
+// recorded payment (LEDGER-694.2) puts in the snapshot of a shared ledger. What its events and
 // its other requests hold is in sync-payment-notifications.test.tsx, and in
 // sync-entered-payment.test.tsx for a payment that was entered or dismissed. No screen runs here,
 // so what became of a payment is written with SQL.

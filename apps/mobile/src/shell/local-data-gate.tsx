@@ -48,6 +48,7 @@ import {
 } from './identity';
 import { appMigrations } from './migrations';
 import { PeriodPreferencesProvider } from './period-preferences';
+import { RecordingSettingProvider } from './recording-setting';
 
 interface LocalData {
   database: Database;
@@ -350,8 +351,10 @@ export function LocalDataGate({
           }}
         >
           <PeriodPreferencesProvider database={database}>
-            {/* Everything inside keeps no state from the data that was replaced. */}
-            <Fragment key={startup.starts}>{children}</Fragment>
+            <RecordingSettingProvider database={database}>
+              {/* Everything inside keeps no state from the data that was replaced. */}
+              <Fragment key={startup.starts}>{children}</Fragment>
+            </RecordingSettingProvider>
           </PeriodPreferencesProvider>
         </LocalDataContext.Provider>
       </ReduceTransparencyProvider>
