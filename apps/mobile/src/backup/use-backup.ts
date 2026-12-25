@@ -11,6 +11,7 @@ import { message as currentMessage } from '../ui/i18n/provider';
 import { exportData } from './export';
 import {
   importData,
+  LeaveGroupsFirst,
   NewerExportFile,
   readExportFile,
   type ExportFileSummary,
@@ -90,6 +91,21 @@ export async function confirmReplace(message: string) {
   );
 }
 
+/**
+ * Says that the file is not imported while the phone is in `groups`: the API would go on
+ * counting it in groups its data no longer holds (BACKUP-28.1, BACKUP-115.1).
+ */
+function askToLeave(groups: string[]) {
+  Alert.alert(
+    currentMessage('backup.leaveFirst'),
+    currentMessage(
+      groups.length === 1 ? 'backup.leaveOne' : 'backup.leaveMany',
+      { names: listed(groups) },
+    ),
+    [{ text: currentMessage('common.ok') }],
+  );
+}
+
 /** Export Data and Import Data of the Settings root; `busy` while either is in progress. */
 export function useBackup() {
   const database = useLocalDatabase();
@@ -111,7 +127,7 @@ export function useBackup() {
     }
   }
 
-  /** Checks the picked file, asks, and replaces the local data; rejects when the writes fail. */
+  /** Checks the picked file, asks, and replaces the local data; rejects when that is stopped or fails. */
   async function importPicked(file: string) {
     let summary: ExportFileSummary;
     try {
@@ -126,20 +142,7 @@ export function useBackup() {
       );
       return;
     }
-    // The API would go on counting this phone in a group its data no longer holds
-    // (BACKUP-28.1).
-    const { memberOf } = summary;
-    if (memberOf.length > 0) {
-      Alert.alert(
-        currentMessage('backup.leaveFirst'),
-        currentMessage(
-          memberOf.length === 1 ? 'backup.leaveOne' : 'backup.leaveMany',
-          { names: listed(memberOf) },
-        ),
-        [{ text: currentMessage('common.ok') }],
-      );
-      return;
-    }
+    if (summary.memberOf.length > 0) return askToLeave(summary.memberOf);
     if (!(await confirmReplace(describe(summary, currentLocale())))) return;
     const loaded = holdUntilLoaded(database);
     try {
@@ -171,7 +174,9 @@ export function useBackup() {
           } finally {
             await removePath(file).catch(() => undefined);
           }
-        } catch {
+        } catch (error) {
+          if (error instanceof LeaveGroupsFirst)
+            return askToLeave(error.groups);
           Alert.alert(
             currentMessage(CANNOT_IMPORT),
             currentMessage('backup.importFailed'),
