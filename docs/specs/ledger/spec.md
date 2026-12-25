@@ -14991,7 +14991,7 @@ WHEN the user has turned the recording switch, the mobile app SHALL tell the par
 
 ### Requirement: LEDGER-703.1 The recording switch loses no recorded payment
 
-The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.1 and LEDGER-697.1 say, whether the recording switch is on or off.
+The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.2 and LEDGER-697.1 say, whether the recording switch is on or off.
 
 #### Scenario: one that still waited
 
@@ -15124,7 +15124,7 @@ These name one currency:
 - single letters, with `KM` and `Le`: `D` GMD, `E` SZL, `G` HTG, `KM` BAM, `Le` SLE, `Q` GTQ, `R` ZAR
 - pairs of Arabic letters: `د.إ` AED, `د.ب` BHD, `د.ج` DZD, `ج.م` EGP, `د.ع` IQD, `ر.إ` IRR, `د.أ` JOD, `د.ك` KWD, `ل.ل` LBP, `د.ل` LYD, `د.م` MAD, `أ.م` MRU, `ر.ع` OMR, `ر.ق` QAR, `ر.س` SAR, `ج.س` SDG, `ل.س` SYP, `د.ت` TND, `ر.ي` YER
 
-These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.1); only when none was, it is that of the phone's region now.
+These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.2); only when none was, it is that of the phone's region now.
 
 - `$` USD, ARS, AUD, BBD, BMD, BND, BSD, BZD, CAD, CLP, COP, CUP, DOP, FJD, GYD, HKD, JMD, KYD, LRD, MOP, MXN, NAD, NZD, SBD, SGD, SRD, TTD, TWD, UYU, XCD
 - `£` GBP, EGP, FKP, GIP, LBP, SDG, SHP, SSP, SYP
@@ -15470,7 +15470,7 @@ The domain package SHALL take a payment's title and source together from one of 
 
 ### Requirement: LEDGER-716.1 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.1), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.2), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15782,7 +15782,7 @@ The mobile app SHALL count no pending payment and show none anywhere but in the 
 
 ### Requirement: LEDGER-727.1 The rows change with what they rest on
 
-WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.1), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
+WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.2), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
 
 #### Scenario: a payment comes in
 
