@@ -14883,7 +14883,7 @@ The mobile app SHALL change in each text of a notification (LEDGER-694.3) only t
 
 ### Requirement: LEDGER-696.3 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the recorder records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is that of backup's BACKUP-122.1: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the recorder records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is that of backup's BACKUP-122.2: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
 
 #### Scenario: a launch
 

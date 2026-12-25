@@ -2460,13 +2460,18 @@ IF the records that wait cannot be looked for, or cannot be stored in the local 
 - **WHEN** a record with the body "Your code is 482915" and one with "$4.50" wait, no record can be deleted, and "Export Data" is tapped
 - **THEN** the share sheet opens with a file whose only recorded payment is "$4.50"
 
-### Requirement: BACKUP-122.1 A payment recorded while the data is replaced stays on the phone
+### Requirement: BACKUP-122.2 A payment recorded while the data is replaced stays on the phone
 
-WHILE an import or a move replaces the data on the phone, from the tap on "Replace" until the new data is there or it is clear that nothing is replaced, the mobile app SHALL let the records that the action leaves wait, also when the user leaves the app and comes back meanwhile, and store them right after that, in the data that the phone then has. What was stored before the tap is replaced with the rest of the data; but a payment whose record could not be deleted (ledger's LEDGER-697.1) still waits, and is stored again. Where another requirement says that the local data does not change, or is exactly the file's, the payments stored in this way do not count.
+WHILE an import or a move replaces the data on the phone, from the tap on "Replace" until the new data is there or it is clear that nothing is replaced, the mobile app SHALL let the records that the action or, on Android, the listener leaves (ledger's LEDGER-696.3) wait, also when the user leaves the app and comes back meanwhile, and store them right after that, in the data that the phone then has. What was stored before the tap is replaced with the rest of the data; but a payment whose record could not be deleted (ledger's LEDGER-697.1) still waits, and is stored again. Where another requirement says that the local data does not change, or is exactly the file's, the payments stored in this way do not count.
 
 #### Scenario: during an import
 
 - **WHEN** Sam's phone has the recorded payment "$30.00", "Replace" is tapped for an export file that has the recorded payment "$4.50", and the action records "$12.00" before the data is replaced
+- **THEN** after the import the recorded payments are "$4.50" and "$12.00", and no record waits
+
+#### Scenario: during an import on Android
+
+- **WHEN** the same happens on an Android phone, where the listener records "$12.00"
 - **THEN** after the import the recorded payments are "$4.50" and "$12.00", and no record waits
 
 #### Scenario: during a move

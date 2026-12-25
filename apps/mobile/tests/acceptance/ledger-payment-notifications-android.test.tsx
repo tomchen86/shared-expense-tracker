@@ -2,12 +2,18 @@ import { Alert } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import { listRecordedPayments } from '../../src/ledger';
 import {
+  REPLACE,
   alertsShown,
+  chooseFile,
   close,
+  exportData,
   newPhone,
+  nextAlert,
+  pressAlertButton,
   removePhones,
   resetPhones,
   startOn,
+  writeSamsData,
   writeTaylorsData,
   type Phone,
 } from './backup-app';
@@ -16,6 +22,7 @@ import {
   appConnection,
   bodiesIn,
   hold,
+  holdNextStatement,
   listenerRecords,
   paymentsIn,
   recordingSwitchIs,
@@ -279,6 +286,32 @@ describe('LEDGER-701.2', () => {
     await answer();
     await waitFor(() => expect(given).toHaveBeenCalledWith([]));
   });
+});
+
+test('[BACKUP-122.2] keeps a payment that the listener records between the tap on Replace and the new data', async () => {
+  writeRecord({ body: '$4.50' }, { at: ARRIVED });
+  const taylors = await startOn(phone);
+  await expectBodies(['$4.50']);
+  const { copy } = await exportData();
+  await close(taylors);
+  const sams = newPhone();
+  await writeSamsData(sams);
+  writeRecord({ body: '$30.00' }, { at: ARRIVED });
+  await startOn(sams);
+  await waitFor(() => expect(bodiesIn(sams.database)).toEqual(['$30.00']));
+  await chooseFile(copy);
+  expect((await nextAlert(1))[0]).toBe(REPLACE);
+  const goOn = holdNextStatement();
+
+  await pressAlertButton('Replace');
+  await listenerRecords({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+  expect(bodiesIn(sams.database)).toEqual(['$30.00']);
+  await goOn();
+
+  await waitFor(() =>
+    expect(bodiesIn(sams.database)).toEqual(['$4.50', '$12.00']),
+  );
+  await expectNothingWaits();
 });
 
 describe('LEDGER-760.1', () => {
