@@ -92,8 +92,8 @@ const byArrival = (list: readonly PaymentNotification[], region = 'AUD') =>
 function payment(...list: PaymentNotification[]) {
   const payments = byArrival(list);
   expect(payments).toHaveLength(1);
-  const [{ title, source, amounts }] = payments;
-  return { title, source, amounts: amounts.map(written).sort() };
+  const [{ title, amounts }] = payments;
+  return { title, amounts: amounts.map(written).sort() };
 }
 
 const titleOf = (one: PaymentNotification) => payment(one).title;
@@ -132,6 +132,32 @@ describe('the amounts in a text', () => {
       '4.50AUD 12': ['4.50 AUD'],
       '4.50 AUD 12 Dec': ['4.50 AUD', '12.00 AUD'],
       'Card 1234 $0.00': [NO_EXPENSE],
+    });
+  });
+
+  test('[LEDGER-705.1] gives a sign with its code or its name to one of two numbers', () => {
+    expectAmounts({
+      '12/21 新臺幣$1,200': ['1200.00 TWD'],
+      'Card 1234 美金$20.00': ['20.00 USD'],
+      'Card ending 1234 AUD $45.00 at Bean Bar': ['45.00 AUD'],
+      'Card 1234 AUD $ 45.00': ['45.00 AUD'],
+      '$45.00 AUD 1234': ['45.00 AUD'],
+      '4,50 $ CAD 1234': ['4.50 CAD'],
+      'Card 1234 AUD $0.00': [NO_EXPENSE],
+    });
+  });
+
+  test('[LEDGER-705.1] keeps two amounts when a number has two decimals, or its code is not one of the sign beside it', () => {
+    expect(
+      [
+        ...['12.00 USD $18.40', '$18.40 USD 12.00', '4,50 $ CAD 12.00'],
+        ...['1,200 JPY $12.34', '5,000 日圓 $1,050'],
+      ].map((text) => amountsIn(text).length),
+    ).toEqual([2, 2, 2, 2, 2]);
+    expectAmounts({
+      'Card 1234 AUD 4.50': ['1234.00 AUD', '4.50 AUD'],
+      '100.00 NT$4.50': ['4.50 TWD'],
+      '€45.00 AUD 1234': ['45.00 EUR', '1234.00 AUD'],
     });
   });
 
@@ -494,7 +520,6 @@ describe('a notification in Wallet’s form', () => {
   test('[LEDGER-709.1] has the shop in its subtitle and the card in its title', () => {
     expect(payment(wallet())).toEqual({
       title: 'Bean Bar',
-      source: 'Everyday Card',
       amounts: ['4.50 AUD'],
     });
   });
@@ -511,17 +536,15 @@ describe('a notification in Wallet’s form', () => {
       ),
     ).toEqual({
       title: '阿明麵店',
-      source: '日常卡',
       amounts: ['1200.00 TWD'],
     });
-    expect(payment(wallet({ body: '-US$4.50 USD\u200F ' })).title).toBe(
-      'Bean Bar',
-    );
+    expect(titleOf(wallet({ app: null, title: null }))).toBe('Bean Bar');
+    expect(titleOf(wallet({ body: '-US$4.50 USD\u200F ' }))).toBe('Bean Bar');
   });
 
   test('[LEDGER-709.1] may have the letters of its currency on either side of the sign', () => {
     const read = (body: string) => payment(wallet({ body }));
-    const shown = { title: 'Bean Bar', source: 'Everyday Card' };
+    const shown = { title: 'Bean Bar' };
     expect([
       read('4,50 $US'),
       read('12,00 $ US'),
@@ -537,29 +560,16 @@ describe('a notification in Wallet’s form', () => {
     ]);
   });
 
-  test('[LEDGER-709.1] has the app’s name as its source when it names no card', () => {
-    expect([
-      payment(wallet({ title: null })).source,
-      payment(wallet({ title: ' ' })).source,
-      payment(wallet({ app: null })).source,
-      payment(wallet({ app: null, title: null })).source,
-    ]).toEqual(['Wallet', 'Wallet', 'Everyday Card', null]);
-  });
-
   test('[LEDGER-709.1] keeps a subtitle whole that starts with a comma', () => {
     expect(titleOf(wallet({ subtitle: ', Newtown' }))).toBe(', Newtown');
   });
 
   test('[LEDGER-709.1] has nothing but an amount in its body, and has a subtitle', () => {
     const texts = { app: 'Example Bank', title: 'Card purchase' };
-    expect(payment(wallet({ ...texts, body: '$4.50 paid' }))).toMatchObject({
-      title: '$4.50 paid',
-      source: 'Example Bank',
-    });
-    expect(payment(wallet({ ...texts, subtitle: '' }))).toMatchObject({
-      title: 'Card purchase',
-      source: 'Example Bank',
-    });
+    expect(titleOf(wallet({ ...texts, body: '$4.50 paid' }))).toBe(
+      '$4.50 paid',
+    );
+    expect(titleOf(wallet({ ...texts, subtitle: '' }))).toBe('Card purchase');
     expect(titleOf(wallet({ ...texts, body: '$4.50 $5.00' }))).toBe(
       'Bean Bar, Newtown, NSW',
     );
@@ -744,7 +754,7 @@ describe('what any other notification says', () => {
     const body = '您的卡片於 12/21 在阿明麵店消費新臺幣1,200元';
     expect(
       payment(notification({ app: '範例銀行', title: '消費通知', body })),
-    ).toEqual({ title: body, source: '範例銀行', amounts: ['1200.00 TWD'] });
+    ).toEqual({ title: body, amounts: ['1200.00 TWD'] });
   });
 
   test('[LEDGER-712.1] is the first of the body, the subtitle and the title that says more than an amount', () => {
@@ -755,16 +765,8 @@ describe('what any other notification says', () => {
         { app, title: 'Green Grocer', subtitle: '$4.50' },
         { app, title: 'Green Grocer', body: '($4.50)' },
         { app, title: '$4.50' },
-      ].map((texts) => {
-        const { title, source } = payment(notification(texts));
-        return [title, source];
-      }),
-    ).toEqual([
-      ['Bean Bar', app],
-      ['Green Grocer', app],
-      ['Green Grocer', app],
-      [app, app],
-    ]);
+      ].map((texts) => titleOf(notification(texts))),
+    ).toEqual(['Bean Bar', 'Green Grocer', 'Green Grocer', app]);
   });
 
   test('[LEDGER-712.1] is the whole text when it names two shops', () => {
@@ -790,25 +792,20 @@ describe('what any other notification says', () => {
   test('[LEDGER-712.1] is nothing when there is only an amount', () => {
     expect(payment(notification({ title: '$4.50' }))).toEqual({
       title: null,
-      source: null,
       amounts: ['4.50 AUD'],
     });
   });
 });
 
 describe('one line', () => {
-  test('[LEDGER-713.1] is what a title and a source are, without control characters', () => {
-    expect(
-      payment(
-        wallet({
-          title: 'Everyday\tCard',
-          subtitle: '\u0007Bean\n  Bar\u0085',
-        }),
-      ),
-    ).toMatchObject({ title: 'Bean Bar', source: 'Everyday Card' });
-    expect(
-      payment(wallet({ app: 'Example\u2028Bank', body: 'Paid\r\n$4.50' })),
-    ).toMatchObject({ title: 'Paid $4.50', source: 'Example Bank' });
+  test('[LEDGER-713.1] is what a title is, without control characters', () => {
+    expect(titleOf(wallet({ subtitle: '\u0007Bean\n  Bar\u0085' }))).toBe(
+      'Bean Bar',
+    );
+    expect(titleOf(bank('Paid\r\n$4.50'))).toBe('Paid $4.50');
+    expect(titleOf(bank('$4.50', 0, 'Example\u2028\tBank'))).toBe(
+      'Example Bank',
+    );
     expect(titleOf(wallet({ subtitle: '阿明\u3000麵店\u3000' }))).toBe(
       '阿明 麵店',
     );
@@ -822,7 +819,10 @@ describe('one line', () => {
   });
 
   test('[LEDGER-713.1] is none when there is nothing to see', () => {
-    expect(payment(wallet({ title: '\u0007 ' })).source).toBe('Wallet');
+    const nothing = '\u0007 ';
+    const texts = { title: null, subtitle: nothing };
+    expect(titleOf(wallet(texts))).toBe('Wallet');
+    expect(titleOf(wallet({ ...texts, app: nothing }))).toBeNull();
   });
 });
 
@@ -937,12 +937,11 @@ describe('several notifications of one payment', () => {
 });
 
 describe('what a payment of several notifications shows', () => {
-  test('[LEDGER-715.1] is Wallet’s shop and card, at the time of the first', () => {
+  test('[LEDGER-715.1] is Wallet’s shop, at the time of the first', () => {
     const first = bank('You spent $4.50 at BEAN BAR 1234 SYDNEY');
     const list = [first, wallet({}, 14)];
     expect(payment(...list)).toEqual({
       title: 'Bean Bar',
-      source: 'Everyday Card',
       amounts: ['4.50 AUD'],
     });
     expect(byArrival(list)[0].arrivedAt).toBe(first.arrivedAt);
@@ -965,7 +964,7 @@ describe('what a payment of several notifications shows', () => {
         bank('You spent $4.50 today', 0, 'Example Pay'),
         bank('You spent $4.50 at Bean Bar', 1),
       ),
-    ).toMatchObject({ title: 'Bean Bar', source: 'Example Bank' });
+    ).toMatchObject({ title: 'Bean Bar' });
   });
 
   test('[LEDGER-715.1] is the shop behind the amount that they have in common', () => {
@@ -979,8 +978,8 @@ describe('what a payment of several notifications shows', () => {
         bank('You spent $4.50 at Bean Bar', 1, 'Example Pay'),
       ),
     ]).toEqual([
-      { title: 'Bean Bar', source: 'Example Bank', amounts: ['4.50 AUD'] },
-      { title: 'Bean Bar', source: 'Example Pay', amounts: ['4.50 AUD'] },
+      { title: 'Bean Bar', amounts: ['4.50 AUD'] },
+      { title: 'Bean Bar', amounts: ['4.50 AUD'] },
     ]);
   });
 
@@ -990,7 +989,7 @@ describe('what a payment of several notifications shows', () => {
         bank('You spent $4.50 today', 0, 'Example Pay'),
         bank('Purchase of $4.50', 1),
       ),
-    ).toMatchObject({ title: 'You spent $4.50 today', source: 'Example Pay' });
+    ).toMatchObject({ title: 'You spent $4.50 today' });
   });
 
   test('[LEDGER-715.1] has no amount when they have two in common', () => {
