@@ -106,10 +106,8 @@ test('[LEDGER-716.1] [LEDGER-722.1] shows a pending payment among the cards on A
     'Lunch',
   ]);
   const shown = row('Bean Bar');
-  expect(linesIn(shown).join(' ')).toBe(
-    'Bean Bar $6.20 Uncategorized · Everyday Card Pending',
-  );
-  expect(emojiIn(shown)).toEqual([]);
+  expect(linesIn(shown).join(' ')).toBe('Bean Bar $6.20 Uncategorized Pending');
+  expect(emojiIn(shown)).toEqual(['🏷️']);
   expect(dotColors(shown)).toHaveLength(1);
   expectOneFadingLine(textIn(shown, 'Bean Bar'));
 });
@@ -122,7 +120,7 @@ test('[LEDGER-723.1] reads a pending payment out as one element that does nothin
 
   const shown = row('Bean Bar');
   expect(asRead(nameOf(shown))).toBe(
-    'Bean Bar, $4.50, Pending, Uncategorized, Everyday Card, Nov 18, 2026',
+    'Bean Bar, $4.50, Pending, Uncategorized, Nov 18, 2026',
   );
   expect(shown.props.accessibilityRole).not.toBe('button');
   expect(shown.props.accessibilityHint).toBeFalsy();

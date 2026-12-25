@@ -38,7 +38,7 @@ export const at = (time: string, date = TODAY) =>
   Date.parse(`${date}T${time}:00-08:00`);
 
 /** The phone's offset from UTC in `at`'s winter time, in minutes. */
-const UTC_OFFSET = -480;
+export const UTC_OFFSET = -480;
 
 /** Starts the app on `phone`, on Expenses, at 15:00 on 2026-11-18. */
 export const open = (phone: Phone, now = at('15:00'), timeZone = TIME_ZONE) =>
