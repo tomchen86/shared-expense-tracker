@@ -50,7 +50,7 @@ module.exports = {
     // of two that arrived at the same moment, which the reader's own tests have.
     './packages/domain/src/ledger/notification-currency.ts': { branches: 100 },
     './packages/domain/src/ledger/notification-text.ts': { branches: 100 },
-    './packages/domain/src/ledger/notified-payments.ts': { branches: 98.63 },
+    './packages/domain/src/ledger/notified-payments.ts': { branches: 98.64 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
     // The characters no text of an event may hold, and what takes them out of a text field
     // as they are typed (SYNC-468.1, SHELL-76.1).
