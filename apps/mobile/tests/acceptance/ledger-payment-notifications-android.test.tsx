@@ -202,6 +202,19 @@ describe('LEDGER-691.2', () => {
   });
 });
 
+describe('LEDGER-696.3', () => {
+  test('[LEDGER-696.3] stores what waits when the app is opened, and what comes while it is in the foreground', async () => {
+    writeRecord({ body: '$4.50' }, { at: ARRIVED });
+    await opens();
+    await expectBodies(['$4.50']);
+
+    await listenerRecords({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+
+    await expectBodies(['$4.50', '$12.00']);
+    await expectNothingWaits();
+  });
+});
+
 describe('LEDGER-760.1', () => {
   test('[LEDGER-760.1] keeps nothing of a refund, money that came in or a transfer, and shows no alert', async () => {
     writeRecord({ body: 'Refund of $12.00 from Bean Bar' }, { at: ARRIVED });

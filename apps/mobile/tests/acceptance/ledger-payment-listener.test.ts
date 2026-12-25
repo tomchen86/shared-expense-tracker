@@ -36,7 +36,7 @@ test('[LEDGER-750.1] offers Android one listener, for the system alone, which de
   });
 });
 
-test('[LEDGER-750.1] [LEDGER-696.2] has the listener in a module that is built into the Android app and that the app asks for its files', () => {
+test('[LEDGER-750.1] [LEDGER-696.3] has the listener in a module that is built into the Android app and that the app asks for its files', () => {
   const { config, classes, literals } = moduleOfTheListener();
 
   expect(config?.platforms ?? []).toContain('android');

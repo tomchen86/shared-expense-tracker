@@ -39,7 +39,7 @@ test('[LEDGER-685.1] offers Shortcuts one action, by the names that shortcuts kn
   ]);
 });
 
-test('[LEDGER-685.1] [LEDGER-696.2] has the action in a module that is built into the iOS app and that the app asks for its files', () => {
+test('[LEDGER-685.1] [LEDGER-696.3] has the action in a module that is built into the iOS app and that the app asks for its files', () => {
   const found = moduleOfTheAction();
 
   expect(found?.config?.platforms).toEqual(

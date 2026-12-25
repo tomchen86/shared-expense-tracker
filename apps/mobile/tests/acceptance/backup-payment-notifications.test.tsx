@@ -360,7 +360,7 @@ describe('BACKUP-122.1', () => {
     expect(alertsShown()).toHaveLength(1);
   });
 
-  test('[BACKUP-122.1] [LEDGER-696.2] keeps a payment recorded during an import with the app in the background', async () => {
+  test('[BACKUP-122.1] [LEDGER-696.3] keeps a payment recorded during an import with the app in the background', async () => {
     const { file, record } = await exportWithCoffee();
     const sams = await samsPhone();
     await chooseFile(file);

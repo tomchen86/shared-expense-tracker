@@ -342,8 +342,8 @@ describe('LEDGER-691.2', () => {
   });
 });
 
-describe('LEDGER-696.2', () => {
-  test('[LEDGER-696.2] stores what waits when the app is launched', async () => {
+describe('LEDGER-696.3', () => {
+  test('[LEDGER-696.3] stores what waits when the app is launched', async () => {
     writeRecord({ body: '$4.50' }, { at: ARRIVED });
     writeRecord({ body: '$12.00' }, { at: ARRIVED + 60_000 });
 
@@ -355,7 +355,7 @@ describe('LEDGER-696.2', () => {
     expect(selectedTab()).toBe('Expenses');
   });
 
-  test('[LEDGER-696.2] stores what waits when the user comes back to the app', async () => {
+  test('[LEDGER-696.3] stores what waits when the user comes back to the app', async () => {
     await opens();
     await goesToBackground();
     // Nothing of the app runs while it is suspended: the action's word is lost.
@@ -367,7 +367,7 @@ describe('LEDGER-696.2', () => {
     await expectNothingWaits();
   });
 
-  test('[LEDGER-696.2] stores one recorded while the app is in the foreground, and shows nothing but its row', async () => {
+  test('[LEDGER-696.3] stores one recorded while the app is in the foreground, and shows nothing but its row', async () => {
     await opens();
     const before = linesIn(screen.root!);
 
@@ -389,7 +389,7 @@ describe('LEDGER-696.2', () => {
     expect(selectedTab()).toBe('Expenses');
   });
 
-  test('[LEDGER-696.2] stores one recorded while Control Center covers the app', async () => {
+  test('[LEDGER-696.3] stores one recorded while Control Center covers the app', async () => {
     await opens();
     await becomesInactive();
 
@@ -398,7 +398,7 @@ describe('LEDGER-696.2', () => {
     await expectBodies(['$4.50']);
   });
 
-  test('[LEDGER-696.2] stores one recorded just after the app has looked for the first time', async () => {
+  test('[LEDGER-696.3] stores one recorded just after the app has looked for the first time', async () => {
     const answer = hold('listing');
     await opens();
     // The app is waiting for the answer to its first look, in which this one is not.

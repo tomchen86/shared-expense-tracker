@@ -148,7 +148,7 @@ IF the export file cannot be written, or the share sheet cannot be opened, THEN 
 
 #### Scenario: a payment that still waits, and the share sheet cannot be opened
 
-- **WHEN** a record of "$4.50" waits (ledger's LEDGER-696.2), "Export Data" is tapped, and the share sheet cannot be opened
+- **WHEN** a record of "$4.50" waits (ledger's LEDGER-696.3), "Export Data" is tapped, and the share sheet cannot be opened
 - **THEN** "Unable to Export Data" shows, "$4.50" is a recorded payment, no record waits, and the rest of the local data is the same as before the tap
 
 #### Scenario: trying again
