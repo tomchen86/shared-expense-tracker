@@ -21,7 +21,7 @@ export MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=tru
 export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 # CocoaPods fails without a UTF-8 locale
 # Only a bundle made with this writes the data a flow passes at launch (ADR-0018).
 export EXPO_PUBLIC_E2E=1
-app=SharedExpenseTracker
+app=SharedExpenseTracker app_id=com.tomchen.sharedexpensetracker
 products=$PWD/apps/mobile/ios/build/Build/Products/Release-iphonesimulator
 rm -rf reports/e2e && mkdir -p reports/e2e/junit
 
@@ -67,16 +67,70 @@ if [ -z "$udid" ] && [ -z "$built" ]; then
 fi
 if [ -n "$build_only" ]; then exit 0; fi
 
-if [ -z "$udid" ]; then
-  # A simulator of its own, so a run never disturbs one that someone else is using.
-  udid=$(xcrun simctl create e2e "iPhone 17")
-  trap 'xcrun simctl shutdown "$udid" 2>/dev/null; xcrun simctl delete "$udid"' EXIT
-  xcrun simctl boot "$udid"
-  xcrun simctl bootstatus "$udid" >/dev/null
+# sim <seconds> <simctl arguments>: simctl, ended after that time while the simulator is started
+# again: on a broken simulator a call can hang for good, and macOS has no timeout command. A
+# first start has no `deadline` and so no limit, which is what alarm makes of 0.
+sim() {
+  local limit=$1 left
+  shift
+  if [ -n "$deadline" ]; then
+    left=$((deadline - SECONDS))
+    if [ $left -le 0 ]; then return 1; fi
+    if [ $left -lt "$limit" ]; then limit=$left; fi
+  else
+    limit=0
+  fi
+  perl -e 'alarm shift; exec @ARGV' "$limit" xcrun simctl "$@"
+}
+
+start() {
+  sim 60 boot "$udid" && sim 150 bootstatus "$udid" >/dev/null || return 1
   # On a CI runner, a new simulator's push daemon retries Apple's servers without pause and logs
   # thousands of lines a second for as long as it runs, on a runner with three cores. The app
   # uses no push notifications.
-  xcrun simctl spawn "$udid" launchctl bootout user/foreground/com.apple.apsd || echo "Could not stop apsd" >&2
+  sim 60 spawn "$udid" launchctl bootout user/foreground/com.apple.apsd || echo "Could not stop apsd" >&2
+}
+
+# Shuts the simulator down, starts it and waits until it starts the app quickly, all within five
+# minutes. Each round installs the app, as Maestro does before each flow, and waits for the database
+# that its JavaScript opens: on a slow runner simctl launch itself returned after 2 seconds, and the
+# app drew nothing for 30 more. There an install and a start take 10 to 25 seconds, and 30 to 120
+# while a new simulator is still busy.
+restart() {
+  local began took data
+  deadline=$((SECONDS + 300))
+  sim 60 shutdown "$udid"
+  until start; do
+    if [ $SECONDS -ge $deadline ]; then return 1; fi
+    sleep 5
+    sim 60 shutdown "$udid" # a start that failed or hung can pass after this
+  done
+  while [ $SECONDS -lt $deadline ]; do
+    began=$SECONDS
+    if sim 120 install "$udid" "$built" && data=$(sim 60 get_app_container "$udid" "$app_id" data) &&
+      rm -rf "$data/Documents/SQLite" && sim 60 launch "$udid" "$app_id" >/dev/null; then
+      until [ -e "$data/Documents/SQLite/app.db" ]; do
+        if [ $SECONDS -ge $deadline ]; then return 1; fi
+        sleep 1
+      done
+      took=$((SECONDS - began))
+      echo "The app was installed and started in $took s" >&2
+      sim 60 terminate "$udid" "$app_id"
+      if [ $took -le 25 ]; then return 0; fi
+    fi
+    sleep 5
+  done
+  return 1
+}
+
+own= deadline=
+if [ -z "$udid" ]; then
+  # A simulator of its own, so a run never disturbs one that someone else is using.
+  own=1
+  udid=$(xcrun simctl create e2e "iPhone 17")
+  # `|| true`: shutdown fails on a simulator that is not running, as after a restart that failed.
+  trap 'xcrun simctl shutdown "$udid" 2>/dev/null || true; xcrun simctl delete "$udid"' EXIT
+  start
   xcrun simctl install "$udid" "$built"
 fi
 # A simulator's English keyboard shows its Slide to Type introduction once, when it next takes up
@@ -85,7 +139,7 @@ fi
 xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
 # Approve the app's scheme so the first invite link skips the simulator's localized prompt.
 xcrun simctl spawn "$udid" defaults write com.apple.launchservices.schemeapproval \
-  "com.apple.CoreSimulator.CoreSimulatorBridge-->shared-expense-tracker" -string com.tomchen.sharedexpensetracker
+  "com.apple.CoreSimulator.CoreSimulatorBridge-->shared-expense-tracker" -string "$app_id"
 
 # On a CI runner, the first start of Maestro's iOS driver on a new simulator can take minutes.
 export MAESTRO_DRIVER_STARTUP_TIMEOUT=${MAESTRO_DRIVER_STARTUP_TIMEOUT:-300000} # ms
@@ -128,6 +182,12 @@ for case in ET.parse(sys.argv[1]).iter("testcase"):
     if any(c.tag in ("failure", "error") for c in case):
         print(case.get("file"))' reports/e2e/junit/maestro.xml 2>/dev/null)
   if [ ${#failed[@]} -gt 0 ]; then
+    # A runner can lose a new simulator in its first minutes: Maestro's driver on it ends, and every
+    # flow after that fails. On the same simulator the second try was lost too, or too slow.
+    if [ -n "$own" ] && grep -Eq '<(failure|error)[^>]*>maestro\.DeviceUnreachableException' reports/e2e/junit/maestro.xml; then
+      echo "Maestro lost the simulator: starting it again" >&2
+      restart || echo "The simulator is not quick after 5 minutes; the flows run all the same" >&2
+    fi
     echo "Running the ${#failed[@]} failed flow(s) again" >&2
     run maestro-rerun "${failed[@]}" || status=1
   else
