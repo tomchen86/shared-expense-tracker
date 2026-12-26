@@ -47,13 +47,14 @@ internal object Recording {
   /**
    * Has the recorder record something while the switch is on. While it is off, asks Android to let
    * the listener go: after a restart of the phone Android starts it again by itself (LEDGER-755.1).
+   * The list comes before the switch (ADR-0100): for an app that is not on it nothing is done.
    */
-  fun whileOn(context: Context, record: (Recorder) -> Boolean) =
+  fun whileOn(context: Context, isListed: () -> Boolean = { true }, record: (Recorder) -> Boolean) =
     thread.execute {
       val recorder = recorder(context)
       try {
         val hasRecorded =
-          synchronized(recorder) {
+          isListed() && synchronized(recorder) {
             if (recorder.isOn) record(recorder)
             else {
               // It can be off without having been turned off: when it cannot be read.
