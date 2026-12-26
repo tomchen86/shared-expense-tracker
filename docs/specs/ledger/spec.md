@@ -10,7 +10,7 @@ A recorded payment is what the notification of a payment said, kept in the local
 
 In LEDGER-705.1 to LEDGER-749.1 and in LEDGER-763.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.2) tell of no payment, so while they are, there is no pending payment; what was entered or dismissed stays so. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
 
-An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.2).
+An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.2) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.3).
 
 ## Requirements
 
@@ -15299,7 +15299,7 @@ When a number has a mark on both sides, the one in front names the currency, exc
 WHEN a notification has one of these two forms, the domain package SHALL read it as Wallet's or Google Wallet's notification of a payment, whatever app it names. The shop's name is the title that it gives the payment (LEDGER-715.1). Where LEDGER-711.1, LEDGER-712.1 and LEDGER-715.1 say "Wallet's form", they mean either of the two.
 
 - Wallet's: the body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and the subtitle shows something. The subtitle is the name of the shop, up to the first `,` when something stands before one; what follows is the place.
-- Google Wallet's: the title shows a letter and holds no amount, and the subtitle shows nothing. The body has one amount and starts with it, or with what belongs to its marks, and behind that it names the card: a space, the word "with", in capitals or not, a space and something that shows; or a space, a dash (`-`, `–` or `—`), a space and a text that ends with two or more `•` or `*` and two to four digits. It names no shop behind an "at" (LEDGER-710.1). The title is the name of the shop.
+- Google Wallet's: the title shows a letter and holds no amount, and the subtitle shows nothing. The body has one amount and starts with it, or with what belongs to its marks, and behind that it names the card: a space, the word "with", in capitals or not, a space and something that shows; or a space, a dash (`-`, `–` or `—`), a space and a text that ends with two or more `•` or `*` and two to four digits. It names no shop behind an "at" (LEDGER-710.2). The title is the name of the shop.
 
 Behind a dash a bank can also name the shop (`$4.50 – Bean Bar`), so only the digits of a card make it Google Wallet's form. A space here is any that may stand between a mark and a number (LEDGER-689.1).
 
@@ -16006,7 +16006,7 @@ WHILE the recorded payments have not been read yet, also when they cannot be, th
 
 ### Requirement: LEDGER-730.1 A tap on a pending payment's row opens New Expense from it
 
-WHEN the user taps the row of a pending payment (LEDGER-723.2), the mobile app SHALL open New Expense from this payment, with the URL `/expenses/new?payment=<ID>`, in which the ID is that of any one of its recorded payments (LEDGER-694.2). The form shows its fields only once it holds what LEDGER-732.1 and LEDGER-733.1 say. Nothing is saved before the user taps Add: until then the payment is still pending. When a row is tapped two times in a row, or two rows are tapped one right after the other, only one form opens, that of the first tap.
+WHEN the user taps the row of a pending payment (LEDGER-723.2), the mobile app SHALL open New Expense from this payment, with the URL `/expenses/new?payment=<ID>`, in which the ID is that of any one of its recorded payments (LEDGER-694.3). The form shows its fields only once it holds what LEDGER-732.1 and LEDGER-733.1 say. Nothing is saved before the user taps Add: until then the payment is still pending. When a row is tapped two times in a row, or two rows are tapped one right after the other, only one form opens, that of the first tap.
 
 In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone region's currency is USD, where they say nothing else. "Bean Bar's payment" is Wallet's "$4.50" of today, with the title "Everyday Card" and the subtitle "Bean Bar, Newtown"; "Green Grocer's payment" is Wallet's "$20.00" of an hour later, with the title "Everyday Card" and the subtitle "Green Grocer". Both are there, except in a scenario that names other payments: then only those are.
 
@@ -16022,12 +16022,12 @@ In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone 
 
 #### Scenario: a payment of two notifications, by its URL
 
-- **WHEN** "Example Bank" says "You spent $4.50 today", and 5 minutes later Wallet's "$4.50" arrives, with the subtitle "Bean Bar" (LEDGER-714.1); and `/expenses/new?payment=` followed by the ID of the first of them, or of the second, is opened
+- **WHEN** "Example Bank" says "You spent $4.50 today", and 5 minutes later Wallet's "$4.50" arrives, with the subtitle "Bean Bar" (LEDGER-714.2); and `/expenses/new?payment=` followed by the ID of the first of them, or of the second, is opened
 - **THEN** both times New Expense opens with the title "Bean Bar" and the amount "4.50"
 
 ### Requirement: LEDGER-731.2 The shop of a payment
 
-The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.1 or LEDGER-710.2. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
+The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.2 or LEDGER-710.2. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
 
 An expense shows its shop to the whole group, so a title that can hold the end of a card's number, a balance, or the card or the account whose number is cut off, is no shop either; it stays the payment's title. That is a title in which
 
@@ -16071,6 +16071,16 @@ An expense shows its shop to the whole group, so a title that can hold the end o
 
 - **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "ELM NO.1234", "PAY *BEAN BAR", "Visa Cafe", "The Credit Union Bar" or "Card House"
 - **THEN** that is the shop; but with "Card House 12" there is none
+
+#### Scenario: Google Wallet's form
+
+- **WHEN** there is no subtitle, the body is "$4.50 with Everyday Card" or "$4.50 – Everyday Card ••1234", and the title is "BEAN BAR" or "BEAN BAR 1234"; or it is "BEAN BAR Card 1234", "BEAN BAR ••1234" or "BEAN BAR Avl Bal 204.33"
+- **THEN** the shop is the title; or there is none, and the payment's title is still all of that
+
+#### Scenario: a shop in the longer text
+
+- **WHEN** the body is "You spent $4.50", and the longer text (LEDGER-763.1) is "You spent $4.50 at " and then "Bean Bar using your Everyday Card."; or then "BEAN BAR Card xx1234", "Bean Bar leaving 1,204.33 in Everyday Account" or "Bean Bar from Everyday Account ending in 1234"; or the body is "Card purchase" and the longer text "You spent $4.50 at BEAN BAR Avl Bal $204.33"
+- **THEN** the shop is "Bean Bar"; or there is none each time, although the titles are "BEAN BAR Card xx1234", "Bean Bar leaving 1" and "Bean Bar from Everyday Account"; or "BEAN BAR Avl Bal $204.33"
 
 ### Requirement: LEDGER-732.1 What New Expense holds when it is opened from a payment
 
@@ -16188,7 +16198,7 @@ WHEN a receipt or an invoice is scanned on New Expense opened from a payment, th
 
 ### Requirement: LEDGER-736.1 New Expense opened with a payment that is not pending
 
-IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.2 gives no recorded payments, as while they are hidden (LEDGER-701.1). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
+IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.3 gives no recorded payments, as while they are hidden (LEDGER-701.2). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
 
 #### Scenario: no such payment
 
@@ -16212,7 +16222,7 @@ IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending pay
 
 ### Requirement: LEDGER-737.1 The form keeps the payment that it was opened from
 
-WHILE New Expense opened from a payment is open, the mobile app SHALL keep this payment and all that is on the form, whatever becomes of the payment or of the recorded payments meanwhile: when an expense takes the payment off the list (LEDGER-720.2), a notification joins it (LEDGER-714.1), or the recorded payments are hidden (LEDGER-701.1) or can no longer be read; when a sync runs; and when the user comes back to the app, or to the form from one of its lists. The form does not close, no field changes, and Add enters this payment (LEDGER-738.1). While the recorded payments are hidden, no other screen shows one (LEDGER-701.1); this form had its payment before, and keeps it until it closes.
+WHILE New Expense opened from a payment is open, the mobile app SHALL keep this payment and all that is on the form, whatever becomes of the payment or of the recorded payments meanwhile: when an expense takes the payment off the list (LEDGER-720.2), a notification joins it (LEDGER-714.2), or the recorded payments are hidden (LEDGER-701.2) or can no longer be read; when a sync runs; and when the user comes back to the app, or to the form from one of its lists. The form does not close, no field changes, and Add enters this payment (LEDGER-738.1). While the recorded payments are hidden, no other screen shows one (LEDGER-701.2); this form had its payment before, and keeps it until it closes.
 
 #### Scenario: an expense of another phone
 
@@ -16231,7 +16241,7 @@ WHILE New Expense opened from a payment is open, the mobile app SHALL keep this 
 
 #### Scenario: the recording switch turned off
 
-- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte" and the amount to "4.80", and the recording switch is turned off (SHELL-123.1) while the form is open; and then Add is tapped; and then the switch is turned on again
+- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte" and the amount to "4.80", and the recording switch is turned off (SHELL-123.2) while the form is open; and then Add is tapped; and then the switch is turned on again
 - **THEN** the form is still open, with "Latte" and "4.80"; and then there is Latte's card, and no row; and then Latte's card and Green Grocer's row, and no row of Bean Bar
 
 ### Requirement: LEDGER-738.1 Adding the expense enters the payment
@@ -16345,7 +16355,7 @@ An expense that has left the phone with its group has not been permanently delet
 
 ### Requirement: LEDGER-741.1 A dismissed payment stays off the expense list
 
-WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of it, from the moment the app opens, and let no expense take it off: an expense that fits it (LEDGER-720.2) takes off another payment that it fits, if there is one. This does not end when another notification joins the payment (LEDGER-714.1), or with anything that becomes of an expense; only Undo ends it (LEDGER-745.1). Its recorded payments stay in the local data as they are.
+WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of it, from the moment the app opens, and let no expense take it off: an expense that fits it (LEDGER-720.2) takes off another payment that it fits, if there is one. This does not end when another notification joins the payment (LEDGER-714.2), or with anything that becomes of an expense; only Undo ends it (LEDGER-745.1). Its recorded payments stay in the local data as they are.
 
 #### Scenario: two equal payments
 
@@ -16369,7 +16379,7 @@ WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of
 
 #### Scenario: the recording switch turned off and on
 
-- **WHEN** Bean Bar's payment is dismissed, and the recording switch is turned off (SHELL-123.1), and then on again
+- **WHEN** Bean Bar's payment is dismissed, and the recording switch is turned off (SHELL-123.2), and then on again
 - **THEN** after the first turn there is no row, and after the second only Green Grocer's
 
 ### Requirement: LEDGER-742.1 Dismissing a payment on the expense list
@@ -16436,7 +16446,7 @@ WHEN a payment is dismissed on the expense list (LEDGER-742.1) and that is saved
 
 ### Requirement: LEDGER-745.1 Undo takes the dismissal back
 
-WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744.1), the mobile app SHALL, without asking, take this dismissal back and no other, and once that is saved hide the message and show the payment again, as LEDGER-716.2 and LEDGER-717.1 say: also with a notification that has joined it meanwhile, and not when an expense has entered it (LEDGER-739.1) or takes it off (LEDGER-720.2), nor while it is hidden (LEDGER-701.1). No expense changes, and nor do the period, the filter and the search.
+WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744.1), the mobile app SHALL, without asking, take this dismissal back and no other, and once that is saved hide the message and show the payment again, as LEDGER-716.2 and LEDGER-717.1 say: also with a notification that has joined it meanwhile, and not when an expense has entered it (LEDGER-739.1) or takes it off (LEDGER-720.2), nor while it is hidden (LEDGER-701.2). No expense changes, and nor do the period, the filter and the search.
 
 #### Scenario: tapping Undo
 
@@ -16498,7 +16508,7 @@ WHEN the user taps "Cancel" on New Expense opened from a payment, swipes it down
 
 ### Requirement: LEDGER-749.1 New Expense shows what the payment's notifications said
 
-WHILE New Expense opened from a payment is open, the mobile app SHALL show, below the section of the title, the amount and the store and above the category, the heading "NOTIFICATION" ("通知內容") and under it the texts of the notifications that the payment had as the form opened. Of each notification, in the order in which they arrived, these are the title, the subtitle and the body, as LEDGER-694.2 keeps them; when it has the longer text that Android shows once a notification is expanded, that one is there in place of the body. Each text is on a line of its own, whole, with its line breaks. One that is missing or shows nothing has no line, and the app's name is not among them.
+WHILE New Expense opened from a payment is open, the mobile app SHALL show, below the section of the title, the amount and the store and above the category, the heading "NOTIFICATION" ("通知內容") and under it the texts of the notifications that the payment had as the form opened. Of each notification, in the order in which they arrived, these are the title, the subtitle and the body, as LEDGER-694.3 keeps them; when it has the longer text that Android shows once a notification is expanded, that one is there in place of the body. Each text is on a line of its own, whole, with its line breaks. One that is missing or shows nothing has no line, and the app's name is not among them.
 
 The user, and the screen reader, can read these texts but not change them: they are not a field. They stay until the form closes (LEDGER-737.1) and are no change to it (LEDGER-734.1). They are nowhere else: not in the note, not in the expense that is saved, and not on its details screen or its Edit Expense.
 
