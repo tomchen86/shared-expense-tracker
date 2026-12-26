@@ -71,7 +71,7 @@ if [ -n "$build_only" ]; then exit 0; fi
 # on a broken simulator it can hang for good, and macOS has no timeout command. At a first start
 # there is no deadline and so no limit, which is what alarm makes of 0.
 sim() {
-  local left=$((${deadline:-SECONDS} - SECONDS))
+  local left=$((${deadline:+deadline - SECONDS}))
   if [ -n "$deadline" ] && [ $left -le 0 ]; then return 1; fi
   perl -e 'alarm shift; exec @ARGV' $((left < 150 ? left : 150)) xcrun simctl "$@"
 }
