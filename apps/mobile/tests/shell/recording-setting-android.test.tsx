@@ -23,6 +23,7 @@ import {
   recordingSwitch,
   recordingSwitchIs,
   resetNotifications,
+  switchCanBeSaved,
 } from '../acceptance/payment-notifications-app';
 import {
   TITLE,
@@ -47,7 +48,7 @@ import {
 // Runs on Android. The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting-android.test.tsx): answers on the access that overtake each other, or
 // come late after the switch was turned off and on, a question that stays open while the access
-// changes, and the order of the apps' names.
+// changes, a switch that cannot be turned off, and the order of the apps' names.
 
 jest.mock(
   '../../src/ledger/recorded-notifications',
@@ -164,6 +165,33 @@ test('says that nothing is recorded only once Android has had its time again, af
   await answer();
   await openRecording('Not Recording');
   expect(hasText(NOT_CONNECTED)).toBe(true);
+});
+
+test('says so when the switch cannot be turned off, and leaves it on', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  await startOn(phone);
+  await openRecording('On');
+  switchCanBeSaved(false);
+
+  await tryToTurn(false);
+  await waitFor(() =>
+    expect(alertsShown()).toEqual([
+      [
+        'Unable to Save Settings',
+        'Your settings could not be saved. Please try again.',
+      ],
+    ]),
+  );
+  expect(shortcutOn(TITLE)).toBe(true);
+  expect(recordingSwitch()).toBe('on');
+  expect(steps()).toEqual([ALLOWED]);
+
+  switchCanBeSaved(true);
+  await tryToTurn(false);
+  expect(shortcutOn(TITLE)).toBe(false);
+  expect(recordingSwitch()).toBe('off');
+  expect(alertsShown()).toHaveLength(1);
 });
 
 test('opens no page after "Agree" when the access was given while the question stood', async () => {
