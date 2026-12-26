@@ -383,7 +383,7 @@ test('[SYNC-440.1] removes a stored repayment whose record says the group delete
   expect(apiEventIds(brisbane)).toEqual(events);
 });
 
-test('[LEDGER-413.1] [SYNC-440.1] takes the Undo notice of a repayment away at once when the sync that starts removes the repayment by its record’s tombstone', async () => {
+test('[LEDGER-413.2] [SYNC-440.1] takes the Undo notice of a repayment away at once when the sync that starts removes the repayment by its record’s tombstone', async () => {
   const brisbane = await storedBesideRecord(null, async () => [
     await repaid(otherStamp(LATER)),
   ]);

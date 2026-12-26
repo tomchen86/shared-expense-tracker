@@ -14,7 +14,10 @@ import {
   removeWaitingRecord,
   type NotificationRecord,
 } from './recorded-notifications';
-import { notifyPaymentsRecorded } from './recorded-payments';
+import {
+  notifyPaymentsRecorded,
+  storeRecordedPayment,
+} from './recorded-payments';
 
 // How the records that the action, or on Android the listener, leaves in files become recorded
 // payments. A file goes only once its payment is there for good, and the payment's key is the
@@ -122,17 +125,7 @@ export async function storeWaitingPayments(database: Database): Promise<void> {
   await database.transaction(async (tx) => {
     if (isBeingReplaced(database))
       throw new Error('The local data is being replaced');
-    for (const { row } of payments)
-      // Only a payment that is there already is passed over. A row that is refused for any
-      // other reason fails, or its file would go without it. XXX is ISO 4217's code for "no
-      // currency", which iOS gives for some regions without one.
-      await tx.run(
-        `INSERT INTO recorded_payments
-           (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body,
-             longText)
-         VALUES (?, ?, ?, NULLIF(?, 'XXX'), ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
-        row,
-      );
+    for (const { row } of payments) await storeRecordedPayment(tx, row);
   });
   notifyPaymentsRecorded(database);
   for (const { file } of payments) {

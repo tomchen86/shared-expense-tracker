@@ -1033,8 +1033,8 @@ describe('GROUPS-157.2', () => {
   });
 });
 
-describe('GROUPS-158.1', () => {
-  test('[GROUPS-158.1] deletes the copy and everything the phone holds for it, with no request, and goes back to the Groups root', async () => {
+describe('GROUPS-158.2', () => {
+  test('[GROUPS-158.2] deletes the copy and everything the phone holds for it, with no request, and goes back to the Groups root', async () => {
     await startSynced(GROUPS, ['Brisbane', 'Tokyo']);
     const brisbane = await withLunch();
     const ids = await members('Brisbane');
@@ -1064,7 +1064,7 @@ describe('GROUPS-158.1', () => {
     expect(screen.queryByText('Lunch')).toBeNull();
   });
 
-  test('[GROUPS-158.1] deletes the changes that were never sent with the copy', async () => {
+  test('[GROUPS-158.2] deletes the changes that were never sent with the copy', async () => {
     await startSynced(GROUPS);
     goOffline();
     await showMembers('Brisbane');
@@ -1081,7 +1081,7 @@ describe('GROUPS-158.1', () => {
     expect(await unsent()).toEqual([]);
   });
 
-  test("[GROUPS-158.1] deletes the copy's expenses in the Trash", async () => {
+  test("[GROUPS-158.2] deletes the copy's expenses in the Trash", async () => {
     await startSynced(GROUPS);
     await withLunch();
     await tapTab('Groups');
@@ -1097,7 +1097,7 @@ describe('GROUPS-158.1', () => {
     expect(everything().expenses).toEqual([]);
   });
 
-  test('[GROUPS-158.1] goes back to Archived Groups after deleting an archived copy', async () => {
+  test('[GROUPS-158.2] goes back to Archived Groups after deleting an archived copy', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');
@@ -1114,7 +1114,7 @@ describe('GROUPS-158.1', () => {
     );
   });
 
-  test('[GROUPS-158.1] has no copy, and asks the API nothing about it, after a restart', async () => {
+  test('[GROUPS-158.2] has no copy, and asks the API nothing about it, after a restart', async () => {
     const app = await startSynced(GROUPS, ['Brisbane', 'Tokyo']);
     const brisbane = await groupId('Brisbane');
     await copyIsOpen();
@@ -1129,7 +1129,7 @@ describe('GROUPS-158.1', () => {
     expect(requestsFor(brisbane, from)).toEqual([]);
   });
 
-  test("[GROUPS-158.1] shows an open detail of the copy's expense as not found once the copy is deleted", async () => {
+  test("[GROUPS-158.2] shows an open detail of the copy's expense as not found once the copy is deleted", async () => {
     await startSynced(GROUPS);
     await withLunch();
     await tapTab('Expenses');

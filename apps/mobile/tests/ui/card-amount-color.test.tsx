@@ -8,6 +8,7 @@ import {
 import type { PendingPayment } from '../../src/ledger/pending-payments';
 import type { RepaymentRow } from '../../src/ledger/repayments';
 import type { ExpenseView } from '../../src/ledger/use-expenses';
+import { SwipeListScope } from '../../src/ui/swipe-action';
 import { useThemeColors } from '../../src/ui/theme';
 import { fakePhoneAppearance } from '../acceptance/shell-appearance-app';
 
@@ -66,11 +67,15 @@ test.each(['light', 'dark'] as const)(
       .result.current;
     expect(text).not.toEqual(textMuted);
     await render(
-      <>
+      <SwipeListScope>
         <ExpenseCard expense={expense} onPress={() => {}} />
         <RepaymentCard repayment={repayment} onPress={() => {}} />
-        <PendingPaymentCard payment={payment} />
-      </>,
+        <PendingPaymentCard
+          payment={payment}
+          onPress={() => {}}
+          onDismiss={() => {}}
+        />
+      </SwipeListScope>,
     );
 
     const colorOf = (amount: string) =>

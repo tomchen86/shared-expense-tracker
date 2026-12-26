@@ -1,11 +1,12 @@
 import { fireEvent, within } from '@testing-library/react-native';
 import { newPhone, removePhones, resetPhones, type Phone } from './backup-app';
-import { nameOf, resetPhone } from './ledger-expense-app';
+import { expectForm, nameOf, resetPhone } from './ledger-expense-app';
 import {
   asRead,
   dotColors,
   emojiIn,
   expectOneFadingLine,
+  expensesRoot,
   linesIn,
 } from './ledger-expense-list-app';
 import {
@@ -27,11 +28,10 @@ import {
   fakePhoneAppearance,
   fakeReduceTransparency,
 } from './shell-appearance-app';
-import { selectedTab } from './shell-tabs-app';
 
 // Runs on Android only (apps/mobile/jest.config.cjs). Both platforms share the expense list, so
 // ledger-pending-payments.test.tsx checks the rules on iOS; this file checks that Android draws
-// the row, reads it out and leaves it without an action. A phone with Android has the payments of
+// the row and reads it out as a button. A phone with Android has the payments of
 // a backup, whatever the phone they were recorded on. Every shop and card here is made up.
 
 jest.mock('../../src/storage/expo', () => ({
@@ -90,7 +90,7 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('[LEDGER-716.1] [LEDGER-722.1] shows a pending payment among the cards on Android', async () => {
+test('[LEDGER-716.2] [LEDGER-722.2] shows a pending payment among the cards on Android', async () => {
   await write(phone, { expenses: [expense('Lunch')] });
   record(
     phone,
@@ -112,7 +112,7 @@ test('[LEDGER-716.1] [LEDGER-722.1] shows a pending payment among the cards on A
   expectOneFadingLine(textIn(shown, 'Bean Bar'));
 });
 
-test('[LEDGER-723.1] reads a pending payment out as one element that does nothing on Android', async () => {
+test('[LEDGER-723.2] reads a pending payment out as one button, which opens New Expense, on Android', async () => {
   await write(phone);
   record(phone, wallet('Bean Bar'));
   await open(phone);
@@ -122,12 +122,12 @@ test('[LEDGER-723.1] reads a pending payment out as one element that does nothin
   expect(asRead(nameOf(shown))).toBe(
     'Bean Bar, $4.50, Pending, Uncategorized, Nov 18, 2026',
   );
-  expect(shown.props.accessibilityRole).not.toBe('button');
-  expect(shown.props.accessibilityHint).toBeFalsy();
-  expect(within(shown).queryAllByRole('button')).toEqual([]);
-  expect(actionLabels(shown)).toEqual([]);
+  expect(
+    within(expensesRoot()).getAllByRole('button', { name: /Pending/ }),
+  ).toEqual([shown]);
+  expect(shown.props.accessibilityHint).toBe('Opens New Expense');
+  expect(actionLabels(shown)).toEqual(['Dismiss payment']);
 
   await fireEvent.press(textIn(shown, 'Bean Bar'));
-  expect(selectedTab()).toBe('Expenses');
-  await expectListed(['Nov 18, 2026', pending('Bean Bar')]);
+  await expectForm('New Expense');
 });

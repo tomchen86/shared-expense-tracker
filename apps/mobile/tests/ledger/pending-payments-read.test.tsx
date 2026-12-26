@@ -115,7 +115,7 @@ async function enter(title: string, amountMinor: number) {
 }
 
 function Shown({ enabled = true }: { enabled?: boolean }) {
-  const pending = usePendingPayments(enabled);
+  const { pending } = usePendingPayments(enabled);
   return <Text>{pending.map(({ title }) => title).join(', ') || 'None'}</Text>;
 }
 
@@ -196,7 +196,7 @@ function Drawn({ text }: { text: string }) {
 /** As the expense list does it: the cards first, then the payments. */
 function List() {
   const { data } = useListCards({ filter: NO_FILTER }, 'newest', '', 100);
-  const pending = usePendingPayments(data !== undefined);
+  const { pending } = usePendingPayments(data !== undefined);
   const titles = [...pending, ...(data?.cards ?? [])].map(({ title }) => title);
   return <Drawn text={titles.join(', ') || 'None'} />;
 }

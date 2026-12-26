@@ -16,6 +16,7 @@ import {
 } from '../../src/shell';
 import {
   expenseIndexMigration,
+  paymentMarksMigration,
   personalExpenseItemsMigration,
 } from '../../src/ledger/migrations';
 import { applySeed, type Seed } from '../../src/shell/e2e-seed';
@@ -195,6 +196,21 @@ export function failWritesAfter(allowed: number) {
   let left = allowed;
   running.beforeWrite = () =>
     left-- > 0 ? Promise.resolve() : Promise.reject(new Error('disk full'));
+}
+
+/** Every write waits until `release` is called. */
+export function holdWrites() {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  running.beforeWrite = () => held;
+  return {
+    release: async () => {
+      await act(async () => release());
+      await settle();
+    },
+  };
 }
 
 /**
@@ -963,6 +979,13 @@ export const fromBeforeLastMigration = (file: string): Promise<string> =>
   fromBefore(file, appMigrations.length - 1);
 
 /**
+ * `file` as the version of the app that recorded payments, but could not enter or dismiss one yet
+ * (LEDGER-738.1, LEDGER-742.1), would have exported it, whatever migrations come after that.
+ */
+export const fromBeforePaymentMarks = (file: string): Promise<string> =>
+  fromBefore(file, appMigrations.indexOf(paymentMarksMigration));
+
+/**
  * `file` as the version of the app before it kept which deleted expenses it has seen
  * (GROUPS-175.3) would have it: the migrations up to the expense indexes, the last ones
  * the app had when that rule was written, whatever migrations come after them. The same
@@ -972,7 +995,7 @@ export const fromBeforeSeenDeletions = (file: string): Promise<string> =>
   fromBefore(file, appMigrations.indexOf(expenseIndexMigration) + 1);
 
 /**
- * `file` as the version of the app before expenses had a store (LEDGER-252.2) would have
+ * `file` as the version of the app before expenses had a store (LEDGER-252.3) would have
  * exported it: the migrations before the one that adds the store, whatever comes after it.
  * Until the app has that migration, the file is the current one.
  */

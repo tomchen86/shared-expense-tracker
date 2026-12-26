@@ -1,0 +1,48 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-743.1] [LEDGER-745.1] [LEDGER-730.1] [LEDGER-747.1] Swipes the row of a pending payment a little to the left, which only reveals Dismiss, dismisses the payment with it and takes that back, opens New Expense with a tap on the row and leaves it with Cancel, and dismisses the payment with a swipe all the way left'
+tags:
+  - android
+---
+# Eight payments that the phone has recorded (LEDGER-694.3) as it starts, so that the row of one is
+# under the middle of any screen, as in full-swipe.yaml. Their amounts differ, so that no two of
+# them are one payment (LEDGER-714.2).
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"payments":[{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 1","body":"USD 1"},{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 2","body":"USD 2"},{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 3","body":"USD 3"},{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 4","body":"USD 4"},{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 5","body":"USD 5"},{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 6","body":"USD 6"},{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 7","body":"USD 7"},{"app":"Wallet","title":"Everyday Card","subtitle":"Shop 8","body":"USD 8"}]}'
+# A short swipe only reveals the action. The swipes are slow: a quick one can fall into one stall of
+# a slow runner and is then lost.
+- swipe:
+    start: 85%, 50%
+    end: 35%, 50%
+    duration: 1500
+- waitForAnimationToEnd
+- copyTextFrom:
+    text: Dismiss .* payment
+    enabled: true
+- evalScript: ${output.shop = maestro.copiedText.slice('Dismiss '.length, -' payment'.length)}
+- assertVisible: ${output.shop}, .*
+- assertNotVisible: Payment dismissed
+- assertNotVisible: New Expense
+# Undo right away: the message goes after 5 seconds, which two checks can use up on a slow runner.
+# The full swipe below checks the message and the row leaving.
+- tapOn: Dismiss ${output.shop} payment
+- tapOn: Undo dismissal of ${output.shop}
+- waitForAnimationToEnd
+- assertVisible: ${output.shop}, .*
+- tapOn: ${output.shop}, .*
+- waitForAnimationToEnd
+- assertVisible: New Expense
+- tapOn: Cancel
+- waitForAnimationToEnd
+- assertNotVisible: New Expense
+- assertVisible: ${output.shop}, .*
+# All the way to the left dismisses it. One step finds both the text of the message and its Undo.
+- swipe:
+    start: 90%, 50%
+    end: 3%, 50%
+    duration: 1500
+- assertVisible:
+    text: Payment dismissed
+    leftOf: Undo dismissal of ${output.shop}
+- assertNotVisible: ${output.shop}, .*

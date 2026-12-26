@@ -8,9 +8,12 @@ import { initializeDatabase, type Database } from '../storage';
 import { openNodeDatabase } from '../storage/node';
 import { saveExpense } from './expenses';
 import { NO_FILTER } from './list-filter';
+import { paymentDraft } from './payment-draft';
 import {
+  dismissPayment,
   paymentsInList,
   readPayments,
+  readPaymentToEnter,
   readPendingPayments,
   withoutEntered,
 } from './pending-payments';
@@ -119,6 +122,44 @@ test('an expense that others paid takes a payment off by its whole amount alone'
   );
 });
 
+test('a payment that an import has taken from under its form gets no mark', async () => {
+  await record('Bean Bar', 0);
+  const [payment] = (await pendingPayments()).pending;
+  await database.run('DELETE FROM recorded_payments');
+
+  expect(await dismissPayment(database, payment)).toBe(false);
+  await saveExpense(database, identity, {
+    title: 'Bean Bar',
+    amountMinor: 450,
+    currency: 'USD',
+    date: payment.date,
+    categoryId: payment.category.id,
+    entersPayment: payment.notificationIds,
+  });
+
+  expect(
+    await database.all(
+      `SELECT (SELECT count(*) FROM expenses) AS expenses,
+        (SELECT count(*) FROM dismissed_payments) AS dismissed,
+        (SELECT count(*) FROM entered_payments) AS entered`,
+    ),
+  ).toEqual([{ expenses: 1, dismissed: 0, entered: 0 }]);
+});
+
+test('the stores are searched for the shop as the title has it', async () => {
+  await record('STARBUCKS 45678', 0);
+  const [payment] = (await pendingPayments()).pending;
+  const draft = paymentDraft(
+    { ...payment, texts: [] },
+    [],
+    payment.date,
+    'USD',
+  );
+
+  expect(payment.shop).toBe('STARBUCKS 45678');
+  expect(draft).toMatchObject({ title: 'Starbucks', storeSearch: 'Starbucks' });
+});
+
 test('a search has no pending payment, whatever it looks for', async () => {
   await record('Bean Bar', 0);
   const { pending } = await pendingPayments();
@@ -149,4 +190,32 @@ test('a moment that no phone gives takes no other payment away', async () => {
   expect((await readPayments(database, 'USD')).map(({ date }) => date)).toEqual(
     ['1970-01-01', '2026-11-18', '9999-12-31'],
   );
+});
+
+test('a text in which nothing can be seen is left out, and as the longer text it leaves the body', async () => {
+  const id = '5b2f3c8e-1d47-4a60-9c3b-000000000000';
+  const longer = 'You spent $4.50 at Bean Bar.\nThank you';
+  await record('Bean Bar', 0);
+  const texts = async (title: string, longText: string) => {
+    await database.run(
+      "UPDATE recorded_payments SET system = 'android', title = ?, longText = ?",
+      [title, longText],
+    );
+    return (await readPaymentToEnter(database, identity, 'USD', id))?.texts;
+  };
+
+  expect(await texts('Card purchase', longer)).toEqual([
+    'Card purchase',
+    'Bean Bar',
+    longer,
+  ]);
+  // Spaces, a line break, a control character and one without a width.
+  for (const nothing of ['', ' \u3000', '\n', '\u0007', '\u200b'])
+    expect(await texts(nothing, nothing)).toEqual(['Bean Bar', '$4.50']);
+  // Apple's logo has no place in Unicode, and yet a phone shows it.
+  expect(await texts('\uf8ff', '\uf8ff')).toEqual([
+    '\uf8ff',
+    'Bean Bar',
+    '\uf8ff',
+  ]);
 });

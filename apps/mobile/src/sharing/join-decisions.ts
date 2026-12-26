@@ -37,6 +37,7 @@ import {
 import { toByteArray } from 'base64-js';
 import { getRandomValues } from 'expo-crypto';
 import { memberNameKey, type GroupMember } from '../groups';
+import { letGroupDecide } from '../ledger/payment-marks';
 import {
   placeKeptRepayments,
   readKeptRepaymentPlaces,
@@ -1178,6 +1179,7 @@ async function join(
       alsoIn: async (tx) => {
         await restoreKeptStores(tx, groupId, stores);
         await placeKeptRepayments(tx, groupId, places);
+        await letGroupDecide(tx, groupId);
         await tx.run('DELETE FROM join_requests WHERE code = ?', [
           request.code,
         ]);

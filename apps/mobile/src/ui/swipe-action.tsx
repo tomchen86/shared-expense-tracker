@@ -27,6 +27,7 @@ import {
   GestureDetector,
   GestureHandlerRootView,
   GestureStateManager,
+  State,
   useNativeGesture,
   usePanGesture,
   type NativeGesture,
@@ -36,6 +37,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { impactAsync, ImpactFeedbackStyle } from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useThemeColors } from './theme';
+import { movementOf, type Finger } from './fingers';
 import { useCardRadius, useRowFill } from './grouped-section';
 import { fontSizes } from './sizes';
 
@@ -53,8 +55,15 @@ const SwipeList = createContext<{
   scrollGesture: NativeGesture;
   openRows: Set<() => void>;
   backSwipe: boolean;
-  touch: SharedValue<{ x: number; y: number; decided: boolean }>;
+  touch: SharedValue<Touch>;
 } | null>(null);
+
+/** Where the fingers came down, on which row's pan, and the direction that they were seen to go in. */
+interface Touch {
+  handlerTag: number;
+  fingers: Finger[];
+  direction: 'pending' | 'horizontal' | 'none';
+}
 
 /**
  * What the SwipeAction rows of one list share: a row keeps a drag from the list, and the list
@@ -70,9 +79,13 @@ export function SwipeListScope({
   children: ReactNode;
 }) {
   const [openRows] = useState(() => new Set<() => void>());
-  // ponytail: one touch per list, so a second finger on another row can pick the wrong direction;
-  // make it per row, which mounts slower, if that shows.
-  const touch = useSharedValue({ x: 0, y: 0, decided: false });
+  // ponytail: one touch per list, so a second finger on another row ends the swipe of the first,
+  // and the other row's own begins; make it per row, which mounts slower, if that shows.
+  const touch = useSharedValue<Touch>({
+    handlerTag: 0,
+    fingers: [],
+    direction: 'pending',
+  });
   const scrollGesture = useNativeGesture({
     // Otherwise Android stops scrolling when the finger leaves the list.
     shouldCancelWhenOutside: false,
@@ -295,6 +308,16 @@ export function SwipeAction({
   // opens without the recognizer that gesture-handler cancels presses with, and then a full swipe
   // on a row also pressed it. Not on Android, where taking the drag here can cancel the pan.
   const dragIsNoPress = useSidewaysDragIsNoPress();
+  /**
+   * Whether the touch on the row's pan is one with this direction. It is none once another finger
+   * has joined a swipe; one on another row has the touch to itself.
+   */
+  const goes = (handlerTag: number, way: 'pending' | 'horizontal') => {
+    'worklet';
+    return (
+      touch.value.direction === way && touch.value.handlerTag === handlerTag
+    );
+  };
   const pan = usePanGesture({
     // Decide on the UI thread, before the native scroll recognizer takes the drag, and keep that
     // direction until release. From JavaScript, a quick drag can end before the answer arrives and
@@ -302,21 +325,40 @@ export function SwipeAction({
     // take a long list half as long again to mount.
     manualActivation: true,
     block: scrollGesture,
-    onTouchesDown: (event) => {
-      const { absoluteX: x, absoluteY: y } = event.changedTouches[0];
-      touch.value = { x, y, decided: false };
+    onTouchesDown: ({ handlerTag, changedTouches, allTouches }) => {
+      if (
+        changedTouches.length === allTouches.length ||
+        goes(handlerTag, 'pending')
+      ) {
+        touch.value = { handlerTag, fingers: allTouches, direction: 'pending' };
+      } else if (goes(handlerTag, 'horizontal')) {
+        // A second finger ends the swipe, and the row goes back: the pan is now in the middle of
+        // the two, and jumps as one of them goes.
+        touch.value = { ...touch.value, direction: 'none' };
+        scheduleOnRN(release, true, 0, 0);
+      }
     },
-    onTouchesMove: (event) => {
-      if (touch.value.decided) return;
-      const { absoluteX, absoluteY } = event.changedTouches[0];
-      const moved = absoluteX - touch.value.x;
-      const dx = Math.abs(moved);
-      const dy = Math.abs(absoluteY - touch.value.y);
-      if (Math.max(dx, dy) <= 5) return;
-      touch.value = { ...touch.value, decided: true };
-      if (dx > dy && !(leavesRightDrag && moved > 0))
-        GestureStateManager.activate(event.handlerTag);
-      else GestureStateManager.fail(event.handlerTag);
+    onTouchesMove: ({ handlerTag, state, allTouches }) => {
+      if (!goes(handlerTag, 'pending')) {
+        // A finger on another row has the touch. While this pan is undecided, the list waits for it
+        // and does not scroll.
+        if (touch.value.handlerTag !== handlerTag && state !== State.ACTIVE)
+          GestureStateManager.fail(handlerTag);
+        return;
+      }
+      const { fingers } = touch.value;
+      const movement = movementOf(fingers, allTouches);
+      if (!movement) return;
+      const isSwipe =
+        movement === 'swipe' &&
+        !(leavesRightDrag && allTouches[0].absoluteX > fingers[0].absoluteX);
+      touch.value = {
+        ...touch.value,
+        direction: isSwipe ? 'horizontal' : 'none',
+      };
+      if (isSwipe || movement === 'pinch')
+        GestureStateManager.activate(handlerTag);
+      else GestureStateManager.fail(handlerTag);
     },
     onActivate: () => {
       scheduleOnRN(setRevealed, !disabled);
@@ -324,14 +366,18 @@ export function SwipeAction({
     // How far the finger is from where it went down, not the pan's translation: on a busy phone
     // the pan starts late, and its translation missed half of a quick drag, so a card stayed open.
     onUpdate: (event) => {
-      scheduleOnRN(follow, event.absoluteX - touch.value.x);
+      if (goes(event.handlerTag, 'horizontal'))
+        scheduleOnRN(
+          follow,
+          event.absoluteX - touch.value.fingers[0].absoluteX,
+        );
     },
     onDeactivate: (event) => {
       scheduleOnRN(
         release,
-        event.canceled,
+        event.canceled || !goes(event.handlerTag, 'horizontal'),
         event.velocityX,
-        event.absoluteX - touch.value.x,
+        event.absoluteX - touch.value.fingers[0].absoluteX,
       );
     },
   });

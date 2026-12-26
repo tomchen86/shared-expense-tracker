@@ -43,15 +43,19 @@ import {
   type SplitWay,
 } from './split';
 import { usePayerCursor } from './use-payer-cursor';
+import { usePaymentToEnter } from './use-payment-to-enter';
 import { useReceiptScan } from './use-receipt-scan';
 import { fontSizes } from '../ui/sizes';
 
 export function NewExpenseScreen() {
-  const { groupId } = useLocalSearchParams<{ groupId?: string }>();
+  const { groupId, payment } = useLocalSearchParams<{
+    groupId?: string;
+    payment?: string;
+  }>();
   const { key } = useRoute();
   // Now, not when the scan can start: this form may close before that.
   useEffect(() => claimScan(key), [key]);
-  return <ExpenseFormScreen initialGroupId={groupId} />;
+  return <ExpenseFormScreen initialGroupId={groupId} paymentId={payment} />;
 }
 
 export function EditExpenseScreen() {
@@ -62,9 +66,12 @@ export function EditExpenseScreen() {
 function ExpenseFormScreen({
   expenseId,
   initialGroupId,
+  paymentId,
 }: {
   expenseId?: string;
   initialGroupId?: string;
+  /** The ID of a recorded payment, or what a link has in its place (LEDGER-736.1). */
+  paymentId?: string;
 }) {
   const t = useMessages();
 
@@ -73,7 +80,8 @@ function ExpenseFormScreen({
     expenseId,
     initialGroupId,
   );
-  if (!loaded || !recentStores)
+  const payment = usePaymentToEnter(paymentId);
+  if (!loaded || !recentStores || payment === undefined)
     return <View style={{ flex: 1, backgroundColor: colors.background }} />;
   if (expenseId && !loaded.expense)
     return (
@@ -97,6 +105,7 @@ function ExpenseFormScreen({
   return (
     <ExpenseEditor
       {...loaded}
+      payment={payment ?? undefined}
       recentStores={recentStores}
       lastRead={lastRead}
       reread={reread}
@@ -114,7 +123,8 @@ function ExpenseEditor(props: ExpenseFormProps) {
   );
   const reveal = useRevealBelow(keyboardScroll.ref);
   const editor = useExpenseForm(props);
-  const { form, saving, currency, financialLocked, change } = editor;
+  const { form, saving, currency, financialLocked, notificationTexts, change } =
+    editor;
   const scan = useReceiptScan(editor);
   const [addingCategory, setAddingCategory] = useState(false);
   // The text that the open Store sheet began with: that of the form as Search Stores… was chosen,
@@ -199,6 +209,25 @@ function ExpenseEditor(props: ExpenseFormProps) {
             onSearch={() => setStoreSearch(form.storeSearch)}
           />
         </GroupedSection>
+        {notificationTexts && (
+          <>
+            <Text style={[styles.heading, { color: colors.textMuted }]}>
+              {t('ledger.notificationHeading')}
+            </Text>
+            <GroupedSection>
+              <View style={styles.notification}>
+                {notificationTexts.map((text, index) => (
+                  <Text
+                    key={index}
+                    style={[styles.notificationText, { color: colors.text }]}
+                  >
+                    {text}
+                  </Text>
+                ))}
+              </View>
+            </GroupedSection>
+          </>
+        )}
         <GroupedSection style={styles.section}>
           <CategoryField
             editor={editor}
@@ -696,6 +725,8 @@ const styles = StyleSheet.create({
     marginLeft: 16,
     fontSize: fontSizes.footnote,
   },
+  notification: { paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
+  notificationText: { fontSize: fontSizes.callout },
   resultRow: {
     minHeight: 54,
     paddingHorizontal: 16,

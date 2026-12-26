@@ -2,6 +2,8 @@ import { availableCategoryColors, toLocalDate } from '@shared-expense/domain';
 import { ensureDefaultCategories, listCategories } from '../../src/categories';
 import { listGroups } from '../../src/groups';
 import { listExpenses } from '../../src/ledger/expenses';
+import * as recordedNotifications from '../../src/ledger/recorded-notifications';
+import { listRecordedPayments } from '../../src/ledger/recorded-payments';
 import { applySeed, type Seed } from '../../src/shell/e2e-seed';
 import { ensureLocalIdentity } from '../../src/shell/identity';
 import { appMigrations } from '../../src/shell/migrations';
@@ -38,6 +40,10 @@ test('writes a seed as the screens would leave it', async () => {
     },
   );
   const defaults = await listCategories(database, initial.personalSpaceId);
+  const turnRecording = jest.spyOn(
+    recordedNotifications,
+    'turnRecordingSwitch',
+  );
 
   const identity = await applySeed(database, initial, {
     name: 'Taylor',
@@ -67,6 +73,10 @@ test('writes a seed as the screens would leave it', async () => {
         splitBetween: ['Taylor', 'Casey'],
       },
       { title: 'Coffee run', amount: '8.75', trashed: true },
+    ],
+    payments: [
+      { app: 'Wallet', title: 'Card', subtitle: 'Bean Bar', body: '$4.50' },
+      { body: 'You spent $6.20' },
     ],
   });
 
@@ -139,6 +149,23 @@ test('writes a seed as the screens would leave it', async () => {
     trashOrder: 1,
   });
   expect(named('Train').trashOrder).toBeUndefined();
+
+  // Without it an Android phone hides them.
+  expect(turnRecording).toHaveBeenCalledWith(true);
+  const [last, first] = await listRecordedPayments(database);
+  expect(first).toMatchObject({
+    app: 'Wallet',
+    title: 'Card',
+    subtitle: 'Bean Bar',
+    body: '$4.50',
+    regionCurrency: 'AUD',
+  });
+  expect(last).toMatchObject({
+    app: null,
+    title: null,
+    subtitle: null,
+    body: 'You spent $6.20',
+  });
 });
 
 test('fails on a name the seed does not define, or a field it does not have', async () => {

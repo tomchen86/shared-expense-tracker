@@ -12,6 +12,7 @@ import { PeriodList, useListPeriod } from './list-period-ui';
 import { formatItemCount } from './list-search';
 import { useTrashActions } from './trash-provider';
 import { useAddExpense } from './use-add-expense';
+import { useOneForm } from './use-one-form';
 import { fontSizes } from '../ui/sizes';
 
 export function ExpensesScreen() {
@@ -19,11 +20,12 @@ export function ExpensesScreen() {
 
   const colors = useThemeColors();
   const locale = useLocale();
-  const { move } = useTrashActions();
+  const { move, dismissPayment } = useTrashActions();
   // The expenses you are involved in (LEDGER-28.1).
   const periods = useListPeriod(undefined);
   const { summary } = periods;
-  const add = useAddExpense();
+  const openOne = useOneForm();
+  const add = useAddExpense(undefined, openOne);
   // The total includes every matching card in the period, including those outside the viewport
   // (LEDGER-35.7, LEDGER-118.2).
   const amounts = (summary?.totals ?? [])
@@ -89,6 +91,17 @@ export function ExpensesScreen() {
             }
           />
         )}
+        onPaymentPress={(payment) =>
+          openOne(
+            () =>
+              router.navigate({
+                pathname: '/expenses/new',
+                params: { payment: payment.id },
+              }),
+            () => periods.isPending(payment),
+          )
+        }
+        onPaymentDismiss={(payment) => void dismissPayment(payment)}
       />
       <AddButton {...add} />
       {periods.filters}

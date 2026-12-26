@@ -2,7 +2,7 @@ import { displayName } from '../categories/display';
 import { formatCurrency } from '../ui/i18n/formats';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useIsFocused, usePreventRemove } from 'expo-router/react-navigation';
 import { phoneSettings } from '../ui/use-display-locale';
 import {
@@ -52,6 +52,8 @@ import {
 } from './expenses';
 import { formatBalance } from '../groups/format-balance';
 import { normalizeAmount } from './list-filter';
+import { paymentDraft } from './payment-draft';
+import type { PaymentToEnter } from './pending-payments';
 import {
   holdsNoAmount,
   paidTotal,
@@ -191,6 +193,8 @@ export function useExpenseFormData(
 }
 
 export type ExpenseFormProps = LoadedForm & {
+  /** The payment that New Expense opened from (LEDGER-730.1), as it was then (LEDGER-737.1). */
+  payment?: PaymentToEnter;
   /** The stores used recently, which the Store row and the Store sheet list (LEDGER-253.7). */
   recentStores: RecentStores;
   /** What the last read brings, once none that began later is still to end. */
@@ -266,6 +270,14 @@ export const hasDiscount = (draft: {
 
 type TextField = 'amount' | 'title' | 'note' | 'date';
 
+/**
+ * Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.2); the items go
+ * with their discount (LEDGER-616.1), and the store only the user's (LEDGER-661.1).
+ */
+export type GivenBy = {
+  [field in TextField | 'items']?: 'user' | 'scan';
+} & { store?: 'user' };
+
 /** The currency a new expense starts in: the region's, or USD when the app has no format for it. */
 export function defaultCurrency() {
   const { currency } = phoneSettings();
@@ -278,6 +290,7 @@ export function defaultCurrency() {
 
 /** The draft on the form: what it holds, what can be chosen, and saving it. */
 export function useExpenseForm({
+  payment,
   categories,
   expense,
   units,
@@ -441,15 +454,13 @@ export function useExpenseForm({
       // LEDGER-246.1); this is the category it has while the title names no merchant.
       follows: !expense,
       fallbackCategoryId: categoryId,
-      // Who gave each of these last, while the user or a scanned receipt has (LEDGER-581.2); the
-      // items go with their discount (LEDGER-616.1), and the store only the user's (LEDGER-661.1).
-      givenBy: {} as {
-        [field in TextField | 'items']?: 'user' | 'scan';
-      } & { store?: 'user' },
+      givenBy: {} as GivenBy,
       // How many times a scan has given each of these. The fields of the title, the amount and the
       // items are new ones each time, for on a busy phone a key pressed before the scan can arrive
       // after it, with the old text. The date's stays: it says by itself what was chosen.
       scans: {} as { [field in TextField | 'items']?: number },
+      ...(payment &&
+        paymentDraft(payment, recentStores.stores, today, currency)),
     };
   });
   // What the form opened with, the expense's way included: a save writes what differs from
@@ -733,6 +744,7 @@ export function useExpenseForm({
   // What puts the group chosen last on the form, or takes it off.
   const groupChange = useRef<Promise<void>>(undefined);
   const mountedRef = useRef(true);
+  const navigation = useNavigation();
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -826,7 +838,8 @@ export function useExpenseForm({
       ? expense!.amountMinor
       : amountMinor;
     const canSave =
-      dirty &&
+      // What a payment filled in can be added as it is (LEDGER-20.2).
+      (dirty || !!payment) &&
       !!draft.title.trim() &&
       savedAmountMinor !== undefined &&
       // Of a personal expense's items, only a text that is no amount holds it back (LEDGER-632.1).
@@ -1589,7 +1602,10 @@ export function useExpenseForm({
   });
 
   function close() {
-    if (savingRef.current) return;
+    // Once the form is gone, as by Back right behind Add, this would close the screen below it.
+    if (savingRef.current || !navigation.isFocused()) return;
+    // Add in the same moment adds nothing. A form with changes asks first, and may stay open.
+    if (!derive(latestForm.current).dirty) closingRef.current = true;
     if (router.canGoBack()) router.back();
     else router.replace('/');
   }
@@ -1622,12 +1638,13 @@ export function useExpenseForm({
           date: draft.date,
           categoryId: latest.category.id,
           note: draft.note,
-          // Only a store the form changed is saved: one left as it was keeps every column
-          // it has, a location from an iPhone included (LEDGER-262.2).
-          ...(sameStore(draft.store, initial.store)
+          // Only a store other than the expense's own is saved: one left as it was keeps every
+          // column it has, a location from an iPhone included (LEDGER-262.2).
+          ...(sameStore(draft.store, opened.expense?.store)
             ? {}
             : { store: draft.store ?? null }),
           personalItems: latest.personalItems,
+          entersPayment: payment?.notificationIds,
         },
         opened.expense,
         !draft.split
@@ -1743,6 +1760,8 @@ export function useExpenseForm({
     toggleLeftOverSharer,
     changeLeftOverPercentage,
     addCategory,
+    /** What the payment's notifications said, on a form that was opened from one (LEDGER-749.1). */
+    notificationTexts: payment?.texts,
     close,
     save,
   };
