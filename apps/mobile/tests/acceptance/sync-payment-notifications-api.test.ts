@@ -11,7 +11,7 @@ import {
 } from './sync-snapshot-app';
 
 // Runs in Node against the real API (sync-loop-app, sync-snapshot-app): what a phone that has a
-// recorded payment (LEDGER-694.2) puts in the snapshot of a shared ledger. What its events and
+// recorded payment (LEDGER-694.3) puts in the snapshot of a shared ledger. What its events and
 // its other requests hold is in sync-payment-notifications.test.tsx, and in
 // sync-entered-payment.test.tsx for a payment that was entered or dismissed. No screen runs here,
 // so what became of a payment is written with SQL.
@@ -40,13 +40,7 @@ beforeEach(startSnapshotWorld);
 afterEach(endSnapshotWorld);
 
 /** The words of `A_PAYMENT` that nothing else on the phones has. */
-const WORDS = [
-  'com.example.bank',
-  'Everyday Card',
-  'Bean Bar',
-  'You paid',
-  '4.50',
-];
+const WORDS = ['Example Bank', 'Everyday Card', 'Bean Bar', 'You paid', '4.50'];
 
 test('[SYNC-576.2] puts nothing of a recorded payment in a snapshot', async () => {
   const { a, b, key } = await twoPhones();

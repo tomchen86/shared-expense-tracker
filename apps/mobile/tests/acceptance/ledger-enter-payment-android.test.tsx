@@ -38,7 +38,10 @@ import {
 import { addressesShown } from './ledger-scan-store-app';
 import { androidStoreRow } from './ledger-store-app';
 import { DISMISSED, noticeLines } from './ledger-trash-app';
-import { resetNotifications } from './payment-notifications-app';
+import {
+  recordingSwitchIs,
+  resetNotifications,
+} from './payment-notifications-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -103,7 +106,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   resetPhones();
   resetPhone();
-  resetNotifications();
+  // The list has the phone's payments also without the access to notifications (LEDGER-701.2).
+  resetNotifications('android');
+  recordingSwitchIs('on');
   resetPaymentReads();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);

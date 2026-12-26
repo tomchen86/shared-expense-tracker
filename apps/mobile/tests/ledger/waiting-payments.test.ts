@@ -135,6 +135,8 @@ test.each([
   ['a list with a code', { regionCurrency: ['AUD'] }],
   ['a moment just after the last date', { arrivedAt: 8640000000000001 }],
   ['a moment just before the first date', { arrivedAt: -8640000000000001 }],
+  // The table takes none of a payment that came in on iOS.
+  ['a longer text', { longText: 'You spent $12.00' }],
 ])('leaves a damaged record with %s, and stores the others', async (_, not) => {
   const damaged = { ...writeRecord({ body: '$12.00' }), ...not };
   const file = `${damaged.id}.json`;

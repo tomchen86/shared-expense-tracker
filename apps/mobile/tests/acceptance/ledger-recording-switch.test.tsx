@@ -157,7 +157,7 @@ async function startWithTwoPayments() {
 }
 
 test.each(['off', 'untouched'] as const)(
-  '[LEDGER-701.1] [LEDGER-703.1] gives no payment while the switch is %s, and keeps them all',
+  '[LEDGER-701.2] [LEDGER-703.1] gives no payment while the switch is %s, and keeps them all',
   async (recording) => {
     const app = await startWithTwoPayments();
     expect(await found()).toEqual(['$12.00', '$4.50']);
@@ -170,7 +170,7 @@ test.each(['off', 'untouched'] as const)(
   },
 );
 
-test('[LEDGER-701.1] gives all payments on a phone without the action, where nobody could turn them on', async () => {
+test('[LEDGER-701.2] gives all payments on a phone without the action, where nobody could turn them on', async () => {
   const app = await startWithTwoPayments();
   await close(app);
 
@@ -179,7 +179,7 @@ test('[LEDGER-701.1] gives all payments on a phone without the action, where nob
   expect(await found()).toEqual(['$12.00', '$4.50']);
 });
 
-test('[LEDGER-701.1] gives nothing before the phone has said how the switch is, and none once it has said off', async () => {
+test('[LEDGER-701.2] gives nothing before the phone has said how the switch is, and none once it has said off', async () => {
   const app = await startWithTwoPayments();
   await close(app);
 
@@ -196,7 +196,7 @@ test('[LEDGER-701.1] gives nothing before the phone has said how the switch is, 
   expect(given).toHaveBeenCalledWith([]);
 });
 
-test('[LEDGER-702.1] [LEDGER-701.1] tells those who show the payments when the switch is turned, off and on', async () => {
+test('[LEDGER-702.1] [LEDGER-701.2] tells those who show the payments when the switch is turned, off and on', async () => {
   await startWithTwoPayments();
   await openRecording('On');
   // What a list would show: it reads again whenever it is told.
@@ -277,7 +277,7 @@ describe('the expense list', () => {
     await openRecording('On');
   }
 
-  test('[LEDGER-702.1] [LEDGER-701.1] loses its payments when the switch is turned off, and has them again when it is on', async () => {
+  test('[LEDGER-702.1] [LEDGER-701.2] loses its payments when the switch is turned off, and has them again when it is on', async () => {
     await open(phone);
     await expectListed(SHOWN);
 
@@ -296,7 +296,7 @@ describe('the expense list', () => {
     expect(listTotal()).toEqual(['$12.00']);
   });
 
-  test('[LEDGER-701.1] never shows a payment after a launch with the switch off, nor waits for the phone to say so', async () => {
+  test('[LEDGER-701.2] never shows a payment after a launch with the switch off, nor waits for the phone to say so', async () => {
     recordingSwitchIs('off');
     const answer = hold('asking for the switch');
     await open(phone);
@@ -309,7 +309,7 @@ describe('the expense list', () => {
     expectNothingOfThem();
   });
 
-  test('[LEDGER-701.1] says that there are no expenses when it has nothing but hidden payments', async () => {
+  test('[LEDGER-701.2] says that there are no expenses when it has nothing but hidden payments', async () => {
     phone = newPhone();
     await write(phone);
     record(phone, wallet('Bean Bar'));
@@ -325,7 +325,7 @@ describe('the expense list', () => {
     expect(listed()).toEqual([]);
   });
 
-  test('[LEDGER-702.1] [LEDGER-701.1] shows no payment that was read before the switch was turned off, when they cannot be read again', async () => {
+  test('[LEDGER-702.1] [LEDGER-701.2] shows no payment that was read before the switch was turned off, when they cannot be read again', async () => {
     await open(phone);
     await expectListed(SHOWN);
 

@@ -36,7 +36,7 @@ function fileName(instant: Date): string {
 /**
  * Writes all the local data, as of one moment, to an export file in `directory`, and
  * resolves with its path (BACKUP-3.1, BACKUP-4.1). The payments that still wait are stored
- * first: without them there is no file (BACKUP-120.1, BACKUP-121.1).
+ * first: without them there is no file (BACKUP-120.1, BACKUP-121.2).
  */
 export async function writeExportFile(
   database: Database,

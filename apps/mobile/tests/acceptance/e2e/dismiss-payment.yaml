@@ -3,9 +3,9 @@ name: '[LEDGER-743.1] [LEDGER-745.1] [LEDGER-730.1] [LEDGER-747.1] Swipes the ro
 tags:
   - android
 ---
-# Eight payments that the phone has recorded (LEDGER-694.2) as it starts, so that the row of one is
+# Eight payments that the phone has recorded (LEDGER-694.3) as it starts, so that the row of one is
 # under the middle of any screen, as in full-swipe.yaml. Their amounts differ, so that no two of
-# them are one payment (LEDGER-714.1).
+# them are one payment (LEDGER-714.2).
 - runFlow:
     file: common/launch-with-seed.yaml
     env:

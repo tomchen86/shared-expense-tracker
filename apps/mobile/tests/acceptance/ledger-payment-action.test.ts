@@ -39,7 +39,7 @@ test('[LEDGER-685.1] offers Shortcuts one action, by the names that shortcuts kn
   ]);
 });
 
-test('[LEDGER-685.1] [LEDGER-696.2] has the action in a module that is built into the iOS app and that the app asks for its files', () => {
+test('[LEDGER-685.1] [LEDGER-696.3] has the action in a module that is built into the iOS app and that the app asks for its files', () => {
   const found = moduleOfTheAction();
 
   expect(found?.config?.platforms).toEqual(
@@ -65,7 +65,7 @@ test('[LEDGER-685.1] [LEDGER-696.2] has the action in a module that is built int
   );
 });
 
-test('[SHELL-123.1] has the recording switch in the module that has the action, by the names that the app asks for it', () => {
+test('[SHELL-123.2] has the recording switch in the module that has the action, by the names that the app asks for it', () => {
   // How the action asks it, and that it does so first, is checked by hand (LEDGER-700.1).
   const texts =
     moduleOfTheAction()?.swift.flatMap(({ literals }) => literals) ?? [];
@@ -96,7 +96,7 @@ test('[LEDGER-686.1] names the action and its parameters in English and in Tradi
   ]);
 });
 
-test('[LEDGER-691.1] the action holds the domain package’s rule for an amount, as the same text', () => {
+test('[LEDGER-691.2] the action holds the domain package’s rule for an amount, as the same text', () => {
   // A rule that finds nothing would be the same on both sides.
   expect(hasNotificationAmount('$4.50')).toBe(true);
   const texts =
@@ -107,7 +107,7 @@ test('[LEDGER-691.1] the action holds the domain package’s rule for an amount,
   ).toHaveLength(1);
 });
 
-test('[LEDGER-695.1] the action holds the same limit for a text', () => {
+test('[LEDGER-695.2] the action holds the same limit for a text', () => {
   const numbers =
     moduleOfTheAction()?.swift.flatMap(({ code }) =>
       [...code.matchAll(/\b\d[\d_]*\b/g)].map(([number]) =>

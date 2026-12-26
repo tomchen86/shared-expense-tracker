@@ -63,6 +63,7 @@ const notification = (
   title: null,
   subtitle: null,
   body: null,
+  longText: null,
   ...texts,
 });
 
@@ -77,6 +78,21 @@ const wallet = (
       title: 'Everyday Card',
       subtitle: 'Bean Bar, Newtown, NSW',
       body: '$4.50',
+      ...texts,
+    },
+    minute,
+  );
+
+/** What Google Wallet says of a payment of `$4.50`, on Android. */
+const googleWallet = (
+  texts: Partial<Omit<PaymentNotification, 'id' | 'arrivedAt'>> = {},
+  minute = 0,
+) =>
+  notification(
+    {
+      app: 'Google Wallet',
+      title: 'Bean Bar',
+      body: '$4.50 with Everyday Card',
       ...texts,
     },
     minute,
@@ -520,14 +536,14 @@ describe('the currency that a mark names', () => {
 });
 
 describe('a notification in Wallet’s form', () => {
-  test('[LEDGER-709.1] has the shop in its subtitle and the card in its title', () => {
+  test('[LEDGER-709.2] has the shop in its subtitle and the card in its title', () => {
     expect(payment(wallet())).toEqual({
       title: 'Bean Bar',
       amounts: ['4.50 AUD'],
     });
   });
 
-  test('[LEDGER-709.1] is known by its form, not by the app’s name', () => {
+  test('[LEDGER-709.2] is known by its form, not by the app’s name', () => {
     expect(
       payment(
         notification({
@@ -545,7 +561,7 @@ describe('a notification in Wallet’s form', () => {
     expect(titleOf(wallet({ body: '-US$4.50 USD\u200F ' }))).toBe('Bean Bar');
   });
 
-  test('[LEDGER-709.1] may have the letters of its currency on either side of the sign', () => {
+  test('[LEDGER-709.2] may have the letters of its currency on either side of the sign', () => {
     const read = (body: string) => payment(wallet({ body }));
     const shown = { title: 'Bean Bar' };
     expect([
@@ -563,11 +579,62 @@ describe('a notification in Wallet’s form', () => {
     ]);
   });
 
-  test('[LEDGER-709.1] keeps a subtitle whole that starts with a comma', () => {
+  test('[LEDGER-709.2] has the shop in its title and the card behind the amount when it is Google Wallet’s', () => {
+    const shown = { title: 'BEAN BAR 1234', amounts: ['4.50 AUD'] };
+    const bodies = [
+      '$4.50 with Everyday Card',
+      '$4.50 with Example Bank Mastercard \u2022\u20221234',
+      '$4.50 \u2013 Everyday Card \u2022\u20221234',
+      '$4.50 - Everyday Card **1234',
+    ];
+    expect(
+      bodies.map((body) =>
+        payment(googleWallet({ title: 'BEAN BAR 1234', body })),
+      ),
+    ).toEqual(bodies.map(() => shown));
+    // A shop's name need not have a letter from A to Z.
+    expect(titleOf(googleWallet({ title: '阿明麵店' }))).toBe('阿明麵店');
+  });
+
+  test('[LEDGER-709.2] is Google Wallet’s in another language too, and without the app’s name', () => {
+    const body =
+      '1\u00A0023,37\u00A0\u0433\u0440\u043D \u2013 Everyday Card \u2022\u20221234';
+    expect(
+      payment(googleWallet({ app: null, title: 'KIOSK 257', body })),
+    ).toEqual({ title: 'KIOSK 257', amounts: ['1023.37 UAH'] });
+  });
+
+  test('[LEDGER-709.2] is not Google Wallet’s where a bank names the shop or says a sentence', () => {
+    const title = 'Card purchase';
+    const expected = {
+      '$4.50 \u2013 Bean Bar': '$4.50 \u2013 Bean Bar',
+      '$4.50 with Everyday Card at Bean Bar': 'Bean Bar',
+      'Paid $4.50 with Everyday Card': 'Paid $4.50 with Everyday Card',
+      '$4.50 with Everyday Card. Balance $100.00':
+        '$4.50 with Everyday Card. Balance $100.00',
+    };
+    expect(
+      Object.fromEntries(
+        Object.keys(expected).map((body) => [
+          body,
+          titleOf(googleWallet({ app: 'Example Bank', title, body })),
+        ]),
+      ),
+    ).toEqual(expected);
+    expect(titleOf(googleWallet({ title: '$4.50 at Bean Bar' }))).toBe(
+      'Bean Bar',
+    );
+    // Without a name in the title, the sentence says more.
+    expect(titleOf(googleWallet({ title: '1234' }))).toBe(
+      '$4.50 with Everyday Card',
+    );
+  });
+
+  test('[LEDGER-709.2] keeps a subtitle whole that starts with a comma', () => {
     expect(titleOf(wallet({ subtitle: ', Newtown' }))).toBe(', Newtown');
   });
 
-  test('[LEDGER-709.1] has nothing but an amount in its body, and has a subtitle', () => {
+  test('[LEDGER-709.2] has nothing but an amount in its body, and has a subtitle', () => {
     const texts = { app: 'Example Bank', title: 'Card purchase' };
     expect(titleOf(wallet({ ...texts, body: '$4.50 paid' }))).toBe(
       '$4.50 paid',
@@ -874,21 +941,81 @@ describe('one line', () => {
   });
 });
 
+describe('the longer text', () => {
+  const SPENT = 'You spent $4.50';
+  const told = (body: string | null, longText: string) =>
+    payment(
+      notification({ app: 'Example Bank', title: 'Card', body, longText }),
+    );
+
+  test('[LEDGER-763.1] is read where the body has no amount', () => {
+    const shown = { title: 'Bean Bar', amounts: ['4.50 AUD'] };
+    const longText = 'You spent $4.50 at Bean Bar';
+    expect(told('Card purchase', longText)).toEqual(shown);
+    expect(told(null, longText)).toEqual(shown);
+  });
+
+  test('[LEDGER-763.1] is read where it says more of the same amount', () => {
+    expect(
+      told(SPENT, `${SPENT} at Bean Bar using your Everyday Card`),
+    ).toEqual({ title: 'Bean Bar', amounts: ['4.50 AUD'] });
+  });
+
+  test('[LEDGER-763.1] is not read where it has another amount, or none', () => {
+    const shown = { title: SPENT, amounts: ['4.50 AUD'] };
+    expect(told(SPENT, `${SPENT}. Available balance $1,204.33`)).toEqual(shown);
+    expect(told(SPENT, 'Tap to see your card')).toEqual(shown);
+  });
+
+  test('[LEDGER-763.1] is not read for a balance where the title or the subtitle has the amount', () => {
+    const texts = {
+      app: 'Example Bank',
+      body: 'Bean Bar',
+      longText: 'Bean Bar\nAvailable balance: $1,204.33',
+    };
+    const shown = { title: 'Bean Bar', amounts: ['4.50 AUD'] };
+    expect(payment(notification({ ...texts, title: SPENT }))).toEqual(shown);
+    expect(
+      payment(notification({ ...texts, title: 'Card', subtitle: SPENT })),
+    ).toEqual(shown);
+  });
+
+  test('[LEDGER-763.1] [LEDGER-714.2] [LEDGER-715.1] has the amount by which a bank’s notification joins Google Wallet’s', () => {
+    expect(
+      payment(
+        notification({
+          app: 'Example Bank',
+          body: 'Card purchase',
+          longText: `${SPENT} today`,
+        }),
+        googleWallet({}, 3),
+      ),
+    ).toEqual({ title: 'Bean Bar', amounts: ['4.50 AUD'] });
+  });
+});
+
 describe('several notifications of one payment', () => {
   const SPENT = 'You spent $4.50 today';
 
-  test('[LEDGER-714.1] are the bank’s and Wallet’s, whichever comes first', () => {
+  test('[LEDGER-714.2] are the bank’s and Wallet’s, whichever comes first', () => {
     expect(together(bank(SPENT), wallet({}, 14.5))).toEqual([[0, 1]]);
     expect(together(wallet(), bank(SPENT, 14.5))).toEqual([[0, 1]]);
     // Their order in the list says nothing.
     expect(together(wallet({}, 14.5), bank(SPENT))).toEqual([[0, 1]]);
   });
 
-  test('[LEDGER-714.1] are never two of one app', () => {
+  test('[LEDGER-714.2] are the bank’s and Google Wallet’s on Android, by the moment at which they were posted', () => {
+    const list = [googleWallet({}, 8), bank(SPENT)];
+    expect(together(...list)).toEqual([[0, 1]]);
+    const [{ arrivedAt }] = byArrival(list);
+    expect(arrivedAt).toBe(list[1].arrivedAt);
+  });
+
+  test('[LEDGER-714.2] are never two of one app', () => {
     expect(together(wallet(), wallet({}, 5))).toEqual([[0], [1]]);
   });
 
-  test('[LEDGER-714.1] go to the payment told of first when two are each told of twice', () => {
+  test('[LEDGER-714.2] go to the payment told of first when two are each told of twice', () => {
     expect(
       together(
         bank(SPENT),
@@ -902,7 +1029,7 @@ describe('several notifications of one payment', () => {
     ]);
   });
 
-  test('[LEDGER-714.1] go to the payment with the smaller ID when two arrived at the same moment', () => {
+  test('[LEDGER-714.2] go to the payment with the smaller ID when two arrived at the same moment', () => {
     const one = { ...bank(SPENT), id: '00000000-0000-4000-8000-00000000000a' };
     const other = { ...one, id: '00000000-0000-4000-8000-00000000000b' };
     const withWallet = (...banks: PaymentNotification[]) => {
@@ -916,13 +1043,13 @@ describe('several notifications of one payment', () => {
     expect(withWallet(other, one)).toContain(one.id);
   });
 
-  test('[LEDGER-714.1] leave a second payment that Wallet did not tell of', () => {
+  test('[LEDGER-714.2] leave a second payment that Wallet did not tell of', () => {
     expect(together(bank(SPENT), bank(SPENT, 5), wallet({}, 6))).toHaveLength(
       2,
     );
   });
 
-  test('[LEDGER-714.1] arrive at most 20 minutes apart', () => {
+  test('[LEDGER-714.2] arrive at most 20 minutes apart', () => {
     expect(together(bank(SPENT), wallet({}, 20))).toEqual([[0, 1]]);
     expect(together(bank(SPENT), wallet({}, 20 + 1 / MINUTE))).toEqual([
       [0],
@@ -930,7 +1057,7 @@ describe('several notifications of one payment', () => {
     ]);
   });
 
-  test('[LEDGER-714.1] arrive at most 20 minutes after the first of them', () => {
+  test('[LEDGER-714.2] arrive at most 20 minutes after the first of them', () => {
     expect(
       together(bank(SPENT), wallet({}, 15), bank(SPENT, 25, 'Example Pay')),
     ).toEqual([[0, 1], [2]]);
@@ -939,7 +1066,7 @@ describe('several notifications of one payment', () => {
     ).toEqual([[0, 1, 2]]);
   });
 
-  test('[LEDGER-714.1] have the same amount in the same currency', () => {
+  test('[LEDGER-714.2] have the same amount in the same currency', () => {
     expect(together(wallet(), bank('You spent $4.55 today', 1))).toEqual([
       [0],
       [1],
@@ -963,14 +1090,14 @@ describe('several notifications of one payment', () => {
     ).toEqual([['4.50 AUD'], ['4.50 USD'], ['4.50 NZD']]);
   });
 
-  test('[LEDGER-714.1] count as of one app when they do not name it', () => {
+  test('[LEDGER-714.2] count as of one app when they do not name it', () => {
     expect(
       together(wallet({ app: null }), wallet({ app: '' }, 1)),
     ).toHaveLength(2);
     expect(together(wallet({ app: null }), wallet({}, 1))).toEqual([[0, 1]]);
   });
 
-  test('[LEDGER-714.1] tell the amount that one of them leaves open', () => {
+  test('[LEDGER-714.2] tell the amount that one of them leaves open', () => {
     const open = bank('You spent $4.50. Available balance $1,204.33');
     expect(payment(open, wallet({}, 3)).amounts).toEqual(['4.50 AUD']);
     expect(
@@ -978,7 +1105,7 @@ describe('several notifications of one payment', () => {
     ).toBe('Bean Bar');
   });
 
-  test('[LEDGER-714.1] do not include one with an amount that another has ruled out', () => {
+  test('[LEDGER-714.2] do not include one with an amount that another has ruled out', () => {
     expect(
       together(
         bank('You spent $4.50. Available balance $1,204.33'),
@@ -988,7 +1115,7 @@ describe('several notifications of one payment', () => {
     ).toEqual([[0, 1], [2]]);
   });
 
-  test('[LEDGER-714.1] are not told by an amount that no expense can hold', () => {
+  test('[LEDGER-714.2] are not told by an amount that no expense can hold', () => {
     expect(
       together(
         bank('50¢ at Bean Bar'),

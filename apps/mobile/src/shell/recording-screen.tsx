@@ -1,30 +1,33 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import {
-  Alert,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-} from 'react-native';
+import { Linking, Pressable, StyleSheet, Text } from 'react-native';
 import { SymbolView } from 'expo-symbols';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { RECORDING_SHORTCUTS } from '../ledger/recording-shortcuts';
 import { GroupedSection } from '../ui/grouped-section';
-import type { LabelKey } from '../ui/i18n';
 import { languageOf } from '../ui/i18n/locale';
-import { message, useLocale, useMessages } from '../ui/i18n/provider';
+import { useLocale, useMessages } from '../ui/i18n/provider';
+import { phoneSystem } from '../ui/phone-system';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
 import { WAYS_BACK, stopWaiting, waitForRun } from './recording-run';
+import { RecordingOnAndroid } from './recording-on-android';
+import { Note, RecordingPage, pageStyles, say } from './recording-page';
 import { useRecordingSetting } from './recording-setting';
-import { SwitchRow, alertSaveFailed } from './settings-screen';
+import { alertSaveFailed } from './settings-screen';
 
-const say = (title: LabelKey, help: LabelKey) =>
-  Alert.alert(message(title), message(help), [{ text: message('common.ok') }]);
-
-/** The setting for recording payments (SHELL-121.1), and while it is on, how to set it up. */
+/** The setting for recording payments (SHELL-121.2). */
 export function RecordingScreen() {
+  const { recording } = useRecordingSetting();
+  // Where there is no setting, only a link to this path comes here.
+  if (!recording) return null;
+  return phoneSystem === 'android' ? (
+    <RecordingOnAndroid />
+  ) : (
+    <RecordingOnIPhone />
+  );
+}
+
+/** On an iPhone, and while the switch is on, how to set the shortcut up (SHELL-122.2). */
+function RecordingOnIPhone() {
   const t = useMessages();
   const colors = useThemeColors();
   const locale = useLocale();
@@ -34,8 +37,7 @@ export function RecordingScreen() {
   // No run waits once the switch was turned, or the screen left (SHELL-128.1).
   useEffect(() => stopWaiting, [recording]);
 
-  // Where there is no setting, only a link to this path comes here.
-  if (!shortcut || !recording) return null;
+  if (!shortcut) return null;
   const name = encodeURIComponent(shortcut.name);
 
   async function open(url: string) {
@@ -58,60 +60,45 @@ export function RecordingScreen() {
   }
 
   return (
-    <SafeAreaView
-      edges={['left', 'right']}
-      style={[styles.screen, { backgroundColor: colors.background }]}
+    <RecordingPage
+      note="recording.note"
+      onTurn={(on) => void turn(on).catch(alertSaveFailed)}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
-      >
-        <GroupedSection>
-          <SwitchRow
-            label={t('recording.setting')}
-            value={recording === 'on'}
-            onChange={(on) => void turn(on).catch(alertSaveFailed)}
+      {recording === 'on' && (
+        <>
+          <Step
+            label={t('recording.get')}
+            onPress={() => void open(shortcut.link)}
           />
-        </GroupedSection>
-        <Note>{t('recording.note')}</Note>
-        {recording === 'on' && (
-          <>
-            <Step
-              label={t('recording.get')}
-              onPress={() => void open(shortcut.link)}
-            />
-            <Note>{t('recording.getNote')}</Note>
-            <Step
-              label={t('recording.run')}
-              accessibilityLabel={hasRun ? t('recording.runDone') : undefined}
-              onPress={run}
-            >
-              {hasRun && (
-                <SymbolView
-                  name={{ ios: 'checkmark', android: 'check' }}
-                  size={20}
-                  tintColor={colors.accent}
-                />
-              )}
-            </Step>
-            <Note>{t('recording.runNote')}</Note>
-            <Step
-              label={t('recording.addBank')}
-              onPress={() =>
-                void open(`shortcuts://open-shortcut?name=${name}`)
-              }
-            />
-            <Note>{t('recording.addBankNote')}</Note>
-          </>
-        )}
-        {recording === 'off' && (
-          <>
-            <Note>{t('recording.hidden')}</Note>
-            <Note>{t('recording.stillThere')}</Note>
-          </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+          <Note>{t('recording.getNote')}</Note>
+          <Step
+            label={t('recording.run')}
+            accessibilityLabel={hasRun ? t('recording.runDone') : undefined}
+            onPress={run}
+          >
+            {hasRun && (
+              <SymbolView
+                name={{ ios: 'checkmark', android: 'check' }}
+                size={20}
+                tintColor={colors.accent}
+              />
+            )}
+          </Step>
+          <Note>{t('recording.runNote')}</Note>
+          <Step
+            label={t('recording.addBank')}
+            onPress={() => void open(`shortcuts://open-shortcut?name=${name}`)}
+          />
+          <Note>{t('recording.addBankNote')}</Note>
+        </>
+      )}
+      {recording === 'off' && (
+        <>
+          <Note>{t('recording.hidden')}</Note>
+          <Note>{t('recording.stillThere')}</Note>
+        </>
+      )}
+    </RecordingPage>
   );
 }
 
@@ -128,7 +115,7 @@ function Step({
 }) {
   const colors = useThemeColors();
   return (
-    <GroupedSection style={styles.nextSection}>
+    <GroupedSection style={pageStyles.nextSection}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
@@ -147,17 +134,7 @@ function Step({
   );
 }
 
-function Note({ children }: { children: string }) {
-  const colors = useThemeColors();
-  return (
-    <Text style={[styles.note, { color: colors.textMuted }]}>{children}</Text>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
-  nextSection: { marginTop: 32 },
   step: {
     minHeight: 52,
     paddingHorizontal: 16,
@@ -166,5 +143,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stepLabel: { fontSize: fontSizes.body, flex: 1 },
-  note: { fontSize: fontSizes.footnote, marginHorizontal: 16, marginTop: 8 },
 });

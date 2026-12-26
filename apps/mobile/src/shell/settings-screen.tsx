@@ -89,9 +89,15 @@ export function SettingsScreen() {
   const canScan = useCanScan(defaultCurrency());
   const scansReceipts = useScanSetting();
   const saveScanSetting = useSaveScanSetting();
-  const { recording } = useRecordingSetting();
+  const { recording, access } = useRecordingSetting();
   const recordingValue = t(
-    recording === 'on' ? 'recording.on' : 'recording.off',
+    recording !== 'on'
+      ? 'recording.off'
+      : access === 'missing'
+        ? 'recording.notAllowed'
+        : access === 'notConnected'
+          ? 'recording.notRecording'
+          : 'recording.on',
   );
   const backup = useBackup();
   const move = useMove();
@@ -427,30 +433,12 @@ export function SettingsScreen() {
 
         {recording && (
           <GroupedSection style={styles.nextSection}>
-            <Pressable
-              accessibilityRole="button"
+            <ValueRow
+              label={t('recording.setting')}
+              value={recordingValue}
               accessibilityLabel={t('recording.row', { value: recordingValue })}
               onPress={() => router.push('/settings/recording')}
-              style={({ pressed }) => [
-                styles.row,
-                pressed && { backgroundColor: colors.pressedSurface },
-              ]}
-            >
-              <Text style={[styles.rowLabel, { color: colors.text }]}>
-                {t('recording.setting')}
-              </Text>
-              <Text
-                style={{ color: colors.textMuted, fontSize: fontSizes.body }}
-              >
-                {recordingValue}
-              </Text>
-              <Text
-                accessible={false}
-                style={[styles.chevron, { color: colors.textMuted }]}
-              >
-                ›
-              </Text>
-            </Pressable>
+            />
           </GroupedSection>
         )}
 
@@ -534,6 +522,43 @@ function LanguageRow() {
         chooseLanguage(LANGUAGES.find(({ id }) => id === option)?.id ?? null)
       }
     />
+  );
+}
+
+/** A row that opens something, with how that is now on its right. */
+export function ValueRow({
+  label,
+  value,
+  accessibilityLabel,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
+  const colors = useThemeColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        pressed && { backgroundColor: colors.pressedSurface },
+      ]}
+    >
+      <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
+      <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>
+        {value}
+      </Text>
+      <Text
+        accessible={false}
+        style={[styles.chevron, { color: colors.textMuted }]}
+      >
+        ›
+      </Text>
+    </Pressable>
   );
 }
 

@@ -11,7 +11,14 @@ export {
   NOTIFICATION_TEXT_LIMIT,
   hasNotificationAmount,
 } from './ledger/notification-amount';
-export * from './ledger/notified-payments';
+export * from './ledger/notification-no-payment';
+export {
+  notificationAmounts,
+  notifiedPayments,
+  type NotificationAmount,
+  type NotifiedPayment,
+  type PaymentNotification,
+} from './ledger/notified-payments';
 export * from './ledger/format-currency';
 export * from './insights/insights';
 export * from './categories/categories';

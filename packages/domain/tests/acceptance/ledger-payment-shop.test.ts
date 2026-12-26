@@ -20,6 +20,7 @@ const paymentsOf = (...notifications: Texts[]) =>
       title: null,
       subtitle: null,
       body: null,
+      longText: null,
       ...texts,
     })),
     'AUD',
@@ -217,4 +218,69 @@ describe('a title that can hold the end of a card’s number, a balance or a car
       name,
     ]);
   });
+});
+
+describe('the title of a notification in Google Wallet’s form', () => {
+  const bodies = ['$4.50 with Everyday Card', '$4.50 – Everyday Card ••1234'];
+
+  test.each(['BEAN BAR', 'BEAN BAR 1234'])(
+    '[LEDGER-731.2] is the shop: %s',
+    (title) => {
+      for (const body of bodies)
+        expect(paymentsOf(bank(body, title))).toMatchObject([
+          { title, shop: title },
+        ]);
+    },
+  );
+
+  test.each([
+    'BEAN BAR Card 1234',
+    'BEAN BAR ••1234',
+    'BEAN BAR Avl Bal 204.33',
+  ])(
+    '[LEDGER-731.2] is no shop with a card’s digits or a balance: %s',
+    (title) => {
+      for (const body of bodies)
+        expect(paymentsOf(bank(body, title))).toMatchObject([
+          { title, shop: null },
+        ]);
+    },
+  );
+});
+
+describe('the longer text in the body’s place', () => {
+  test('[LEDGER-731.2] names the shop behind "at"', () => {
+    expect(
+      paymentsOf({
+        ...bank('You spent $4.50'),
+        longText: 'You spent $4.50 at Bean Bar using your Everyday Card.',
+      }),
+    ).toMatchObject([{ title: 'Bean Bar', shop: 'Bean Bar' }]);
+  });
+
+  test.each([
+    ['You spent $4.50', 'BEAN BAR Card xx1234', 'BEAN BAR Card xx1234'],
+    // The title ends inside the number, which goes on in the longer text alone.
+    [
+      'You spent $4.50',
+      'Bean Bar leaving 1,204.33 in Everyday Account',
+      'Bean Bar leaving 1',
+    ],
+    [
+      'You spent $4.50',
+      'Bean Bar from Everyday Account ending in 1234',
+      'Bean Bar from Everyday Account',
+    ],
+    ['Card purchase', 'BEAN BAR Avl Bal $204.33', 'BEAN BAR Avl Bal $204.33'],
+  ])(
+    '[LEDGER-731.2] names no shop with a card or a balance behind it: %s, %s',
+    (body, behindAt, title) => {
+      expect(
+        paymentsOf({
+          ...bank(body),
+          longText: `You spent $4.50 at ${behindAt}`,
+        }),
+      ).toMatchObject([{ title, shop: null }]);
+    },
+  );
 });
