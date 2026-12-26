@@ -142,17 +142,15 @@ function ExpenseEditor(props: ExpenseFormProps) {
       />
       <HeaderActions
         cancel={{
-          label: t(
-            notificationTexts ? 'ledger.dismissPayment' : 'common.cancel',
-          ),
+          label: t('common.cancel'),
           disabled: saving,
-          onPress: notificationTexts ? editor.askToDismiss : editor.close,
+          onPress: editor.close,
         }}
         scan={scan.button}
         confirm={{
           label: editor.isEdit ? t('common.save') : t('common.add'),
           disabled: saving || !editor.canSave,
-          onPress: editor.save,
+          onPress: () => void editor.save(),
         }}
       />
       <ScrollView

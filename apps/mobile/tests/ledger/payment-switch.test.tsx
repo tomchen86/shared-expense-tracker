@@ -2,7 +2,6 @@ import { act } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import {
   newPhone,
-  pressAlertButton,
   removePhones,
   resetPhones,
   type Phone,
@@ -16,13 +15,7 @@ import {
   pressUndoDismissal,
   startWith,
 } from '../acceptance/ledger-enter-payment-app';
-import {
-  expectForm,
-  expectFormClosed,
-  press,
-  resetPhone,
-  watchAlerts,
-} from '../acceptance/ledger-expense-app';
+import { expectForm, resetPhone } from '../acceptance/ledger-expense-app';
 import {
   expectRows,
   resetPaymentReads,
@@ -98,7 +91,6 @@ beforeEach(async () => {
   resetPaymentReads();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
-  watchAlerts();
   // The message with Undo stays while a screen reader is on.
   fakeScreenReader(true);
   phone = newPhone();
@@ -117,20 +109,6 @@ async function turn(on: boolean) {
   await turnRecording(on);
   await act(async () => router.back());
 }
-
-test('Dismiss on a form that was open dismisses the payment while the switch is off', async () => {
-  await openFrom('Bean Bar');
-  await turn(false);
-  await expectForm('New Expense');
-
-  await press('Dismiss Payment');
-  await pressAlertButton('Dismiss');
-  await expectFormClosed();
-  await expectRows([]);
-
-  await turn(true);
-  await expectRows(['Green Grocer']);
-});
 
 test('Undo takes a dismissal back while the switch is off', async () => {
   await dismissByAction('Bean Bar');

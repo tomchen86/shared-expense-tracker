@@ -53,7 +53,7 @@ import {
 import { formatBalance } from '../groups/format-balance';
 import { normalizeAmount } from './list-filter';
 import { paymentDraft } from './payment-draft';
-import { dismissPayment, type PaymentToEnter } from './pending-payments';
+import type { PaymentToEnter } from './pending-payments';
 import {
   holdsNoAmount,
   paidTotal,
@@ -1608,18 +1608,13 @@ export function useExpenseForm({
     else router.replace('/');
   }
 
-  const askingRef = useRef(false);
-  /**
-   * Runs what Add or Dismiss Payment does when the form is ready for it, unless one of them is
-   * under way: of two that are tapped together the first counts. Only refs can tell, for React has
-   * not drawn the form again when the second comes.
-   */
-  function start(run: () => void, isReady: boolean) {
-    const isBusy = askingRef.current || savingRef.current || closingRef.current;
-    if (isReady && !isBusy) run();
-  }
-
   async function save() {
+    if (
+      closingRef.current ||
+      savingRef.current ||
+      !derive(latestForm.current).canSave
+    )
+      return;
     savingRef.current = true;
     setSaving(true);
     try {
@@ -1659,7 +1654,7 @@ export function useExpenseForm({
                 groupId: draft.groupId!,
                 // A payer who pays 0 is not stored (LEDGER-54.3).
                 payments: latest.payments!.filter(
-                  ({ amountMinor }) => amountMinor !== 0,
+                  (payment) => payment.amountMinor !== 0,
                 ),
                 ...latest.by!,
               },
@@ -1697,54 +1692,6 @@ export function useExpenseForm({
       savingRef.current = false;
       if (mountedRef.current) setSaving(false);
     }
-  }
-
-  /** Dismisses the payment that the form opened from, and closes the form (LEDGER-747.1). */
-  async function dismiss() {
-    savingRef.current = true;
-    setSaving(true);
-    const dismissed = await dismissPayment(database, payment!).then(
-      () => true,
-      () => false,
-    );
-    savingRef.current = false;
-    closingRef.current = dismissed;
-    setSaving(false);
-    if (dismissed) close();
-    else
-      Alert.alert(
-        currentMessage('ledger.paymentError'),
-        currentMessage('common.saveFailed'),
-        [{ text: currentMessage('common.ok') }],
-      );
-  }
-
-  /** Asks what becomes of the payment that the form opened from (LEDGER-747.1, LEDGER-748.1). */
-  function askToDismiss() {
-    askingRef.current = true;
-    const choice = (then?: () => void) => () => {
-      askingRef.current = false;
-      then?.();
-    };
-    Alert.alert(
-      currentMessage('ledger.dismissTitle'),
-      currentMessage('ledger.dismissWarning'),
-      [
-        {
-          text: currentMessage('ledger.dismiss'),
-          style: 'destructive',
-          onPress: choice(() => void dismiss()),
-        },
-        { text: currentMessage('ledger.decideLater'), onPress: choice(close) },
-        {
-          text: currentMessage('common.keepEditing'),
-          style: 'cancel',
-          onPress: choice(),
-        },
-      ],
-      // Android closes it without an answer when another alert comes.
-      { onDismiss: choice() },
-    );
   }
 
   return {
@@ -1814,8 +1761,7 @@ export function useExpenseForm({
     /** What the payment's notifications said, on a form that was opened from one (LEDGER-749.1). */
     notificationTexts: payment?.texts,
     close,
-    askToDismiss: () => start(askToDismiss, true),
-    save: () => start(() => void save(), derive(latestForm.current).canSave),
+    save,
   };
 }
 
