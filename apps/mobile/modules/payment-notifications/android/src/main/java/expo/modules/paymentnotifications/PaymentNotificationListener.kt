@@ -12,9 +12,9 @@ import java.util.TimeZone
  * What Android hands the notifications of every app once the user has given this app the access to
  * them. Android keeps the access by the name of this class, which never changes (LEDGER-750.1).
  *
- * Only the package's name of an app that is not listed is looked at (LEDGER-753.1). Of a listed one,
- * the switch comes first, then what kind of notification it is, and then its texts. Nothing of any
- * goes into a log.
+ * The switch comes first. Of an app that is not listed only the package's name is looked at then
+ * (LEDGER-753.1), of a listed one what kind of notification it is, and then its texts. Nothing of
+ * any goes into a log. Android calls this on the app's main thread, which waits for none of it.
  */
 class PaymentNotificationListener : NotificationListenerService() {
   private val listed by lazy { ListedApps(this) }
@@ -32,10 +32,10 @@ class PaymentNotificationListener : NotificationListenerService() {
 
   override fun onListenerDisconnected() = Recording.disconnected(this)
 
-  override fun onNotificationPosted(notification: StatusBarNotification) {
-    if (notification.packageName in listed)
-      Recording.whileOn(this) { recorder -> recorder.posted(posted(notification)) }
-  }
+  override fun onNotificationPosted(notification: StatusBarNotification) =
+    Recording.whileOn(this) { recorder ->
+      notification.packageName in listed && recorder.posted(posted(notification))
+    }
 
   private fun posted(notification: StatusBarNotification) =
     Posted(notification.key, notification.postTime) {
