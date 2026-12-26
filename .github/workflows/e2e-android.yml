@@ -374,6 +374,11 @@ jobs:
             [ $SECONDS -lt 600 ] || { echo "The emulator did not boot in 10 minutes"; timeout 20 adb devices -l; exit 1; }
             sleep 3
           done
+          # On a busy runner a window such as "System UI isn't responding" can lie over an app that is
+          # right, 6 seconds after the boot in one run, and this closes no window that is already open:
+          # so it comes first. Without these windows Android ends whatever does not answer, our app
+          # too, so its flow still fails, and "ANR in" stays in logcat.
+          adb shell settings put global hide_error_dialogs 1
           echo "Booted after $SECONDS s: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), $(adb shell getprop ro.product.locale | tr -d '\r')" | tee -a "$RUNNER_TEMP/facts"
           nohup adb logcat -v time > "$RUNNER_TEMP/logcat.txt" 2>&1 < /dev/null &
           # Otherwise the first tap in a text field opens the keyboard's stylus tutorial.
