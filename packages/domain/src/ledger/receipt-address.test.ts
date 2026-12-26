@@ -1,6 +1,6 @@
 import { compareReceiptAddress, readReceipt } from '..';
 
-// Cases of LEDGER-662.1 and of the addresses of LEDGER-511.1 that the acceptance tests leave open.
+// Cases of LEDGER-662.2 and of the addresses of LEDGER-511.1 that the acceptance tests leave open.
 // Every address is made up.
 
 /** Pages with these rows, from the top down. */
@@ -105,7 +105,7 @@ test.each([['300 W 34TH ST'], ['12 St. Georges Rd, Upper Level']])(
   },
 );
 
-// Without a state and a postcode, an address names only the places from its house number on.
+// An address names only the places from its house number on, also without a state and a postcode.
 test('gives the store whose name is also printed in front of its address', () => {
   const { store } = readReceipt(
     pages([
@@ -118,4 +118,20 @@ test('gives the store whose name is also printed in front of its address', () =>
     'USD',
   );
   expect(store).toBe('Harbour Deli');
+});
+
+// In small letters each \u0130 is two characters, so the number moves behind where the state was.
+test('gives the store in front of its address when small letters make its name longer', () => {
+  const name = '\u0130'.repeat(12);
+  const { store } = readReceipt(
+    pages([
+      name,
+      'Soup 6.50',
+      'Total 6.50',
+      `${name} 12 Quay St, VIC 3070`,
+      name,
+    ]),
+    'USD',
+  );
+  expect(store).toBe(name);
 });

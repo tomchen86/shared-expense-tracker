@@ -23,12 +23,20 @@ const TOWN = new RegExp(
 /** A web address, or the part of an email address behind its `@`. */
 const HOST = /(?:^|[\s@/])((?:[a-z\d-]+\.)+[a-z]{2,})(?![a-z\d.])/gi;
 
-/** The places that an address in `text` names: `12 Quay St` and all behind it, and a town. */
+/**
+ * The places that an address in `text` names: `12 Quay St` and all behind it, and a town. The town
+ * is what stands in front of the state, from the house number on when that stands there too: a
+ * store's name in front of the number is no place.
+ */
 function placesIn(text: string) {
   const street = streetIn(text);
-  return [street?.input.slice(street.index), TOWN.exec(text)?.[1]].flatMap(
-    (place) => (place === undefined ? [] : [plain(place)]),
-  );
+  const number = street?.index ?? 0;
+  // In the same text as the number: a letter such as `İ` is longer in small letters.
+  const town = TOWN.exec(street?.input ?? text)?.[1];
+  return [
+    street?.input.slice(number),
+    town?.slice(number < town.length ? number : 0),
+  ].flatMap((place) => (place === undefined ? [] : [plain(place)]));
 }
 
 /** The names in the web and email addresses in `text`, without their dots and hyphens. */

@@ -1,4 +1,4 @@
-// The address that a receipt prints, and whether a store's address is that one (LEDGER-662.1).
+// The address that a receipt prints, and whether a store's address is that one (LEDGER-662.2).
 import type { ReceiptLine } from './receipt';
 import { plain } from './receipt-labels';
 import { layOut } from './receipt-layout';
@@ -37,7 +37,7 @@ const STREET = new RegExp(
 export const streetIn = (text: string) => STREET.exec(text.toLowerCase());
 
 /** `Section 5` or `Lane 12`: the numbers beside it are no house's on a street. */
-const SECTION = /\b(?:section|sec|lane|alley)[\s.,]+\d/i;
+const SECTION = /\b(?:section|sec|lane|ln|alley|aly)[\s.,]+\d/i;
 
 export const AUSTRALIAN_STATES = 'NSW|VIC|QLD|SA|WA|TAS|ACT|NT';
 const AUSTRALIAN = new RegExp(
@@ -91,7 +91,7 @@ function placeOn(pages: Pages) {
 
 /**
  * Whether a store's address is the one that a receipt prints, or another, from the receipt's text
- * page by page; undefined when the two do not say (LEDGER-662.1).
+ * page by page; undefined when the two do not say (LEDGER-662.2).
  */
 export function compareReceiptAddress(
   pages: Pages,
