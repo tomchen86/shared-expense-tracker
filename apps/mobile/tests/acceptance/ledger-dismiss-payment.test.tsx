@@ -1,4 +1,4 @@
-import { waitFor } from '@testing-library/react-native';
+import { screen, waitFor } from '@testing-library/react-native';
 import {
   allowWrites,
   close,
@@ -32,6 +32,7 @@ import {
   nameOf,
   press,
   resetPhone,
+  setPhoneLanguage,
   watchAlerts,
 } from './ledger-expense-app';
 import {
@@ -61,9 +62,11 @@ import {
   resetPaymentReads,
   row,
   rows,
+  rowsIn,
   rowsUntil,
   slowDownReads,
   wallet,
+  write,
   type Notification,
 } from './ledger-pending-payments-app';
 import { removeStore } from './ledger-store-app';
@@ -87,7 +90,7 @@ import {
   fakePhoneAppearance,
   fakeReduceTransparency,
 } from './shell-appearance-app';
-import { tapTab } from './shell-tabs-app';
+import { nativeViews, tab, tapTab } from './shell-tabs-app';
 
 // Dismissing a pending payment on the expense list, and its Undo. The swipe that reveals Dismiss
 // is a gesture that only the E2E flow makes (ADR-0008); these use the row's action, as a screen
@@ -171,7 +174,7 @@ const equal = () => greenGrocer({ amount: '$4.50' });
 const dismissedSaid = (title: string) => `${title} dismissed. Undo available.`;
 
 describe('dismissing a payment on the list', () => {
-  test('[LEDGER-742.1] takes only its row off, without asking, and leaves the period, the total and the expenses as they were', async () => {
+  test('[LEDGER-742.1] [LEDGER-727.2] takes only its row off, without asking, and leaves the period, the total and the expenses as they were', async () => {
     await startWith(phone, BOTH, [beanBar(), greenGrocer()], {
       expenses: [expense('Lunch', { amount: '12.00' })],
     });
@@ -296,17 +299,6 @@ describe('a dismissed payment', () => {
     await expectListed(['Nov 18, 2026', pending('Green Grocer')]);
   });
 
-  test('[LEDGER-727.2] [LEDGER-747.1] leaves the list once the form on which it was dismissed has closed', async () => {
-    await startWith(phone);
-    await openFrom('Bean Bar');
-
-    await press('Dismiss Payment');
-    await alerts.choose('Dismiss');
-    await expectFormClosed();
-
-    await expectRows(['Green Grocer']);
-  });
-
   test('[LEDGER-728.2] [LEDGER-745.1] leaves the list although the payments can no longer be read, as an entered one does, and Undo brings it back', async () => {
     await startWith(phone);
     await openFrom('Green Grocer');
@@ -344,6 +336,34 @@ describe('the Undo message', () => {
 
     expect(undoDismissal('payment')).toBeOnTheScreen();
     expect(announcements()).toEqual(['Payment dismissed. Undo available.']);
+  });
+
+  test('[LEDGER-744.1] is in the language of the app, with a title and without one', async () => {
+    setPhoneLanguage('zh-Hant-TW');
+    await write(phone);
+    record(phone, beanBar(), { title: '$20.00', arrivedAt: at('13:00') });
+    await open(phone);
+    const [list] = nativeViews(/^RNSScreen$/, tab('支出'));
+    await waitFor(() => expect(rowsIn(list, '待確認')).toHaveLength(2));
+    const dismiss = async (title: string) => {
+      const shown = rowsIn(list, '待確認').find(
+        (view) => linesIn(view)[0] === title,
+      )!;
+      await doAction(list, nameOf(shown), '付款不記帳');
+    };
+    const undo = (name: string) => screen.queryByRole('button', { name });
+
+    await dismiss('Bean Bar');
+    expect(screen.getByText('這筆付款不記帳')).toBeOnTheScreen();
+    expect(undo('復原「Bean Bar」的付款')).toBeOnTheScreen();
+
+    await dismiss('付款');
+    expect(screen.getByText('這筆付款不記帳')).toBeOnTheScreen();
+    expect(undo('復原這筆付款')).toBeOnTheScreen();
+    expect(announcements()).toEqual([
+      '「Bean Bar」的付款不記帳。可復原。',
+      '這筆付款不記帳。可復原。',
+    ]);
   });
 
   test('[LEDGER-744.1] [LEDGER-74.2] is there for 5 seconds, and the payment then stays dismissed', async () => {

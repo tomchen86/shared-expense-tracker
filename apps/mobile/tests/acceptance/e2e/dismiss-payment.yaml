@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-743.1] [LEDGER-745.1] [LEDGER-730.1] [LEDGER-748.1] Swipes the row of a pending payment a little to the left, which only reveals Dismiss, dismisses the payment with it and takes that back, opens New Expense with a tap on the row and leaves it with Decide Later, and dismisses the payment with a swipe all the way left'
+name: '[LEDGER-743.1] [LEDGER-745.1] [LEDGER-730.1] [LEDGER-747.1] Swipes the row of a pending payment a little to the left, which only reveals Dismiss, dismisses the payment with it and takes that back, opens New Expense with a tap on the row and leaves it with Cancel, and dismisses the payment with a swipe all the way left'
 tags:
   - android
 ---
@@ -23,7 +23,7 @@ tags:
 - evalScript: ${output.shop = maestro.copiedText.slice('Dismiss '.length, -' payment'.length)}
 - assertVisible: ${output.shop}, .*
 - assertNotVisible: Payment dismissed
-- assertNotVisible: Dismiss Payment
+- assertNotVisible: New Expense
 # Undo right away: the message goes after 5 seconds, which two checks can use up on a slow runner.
 # The full swipe below checks the message and the row leaving.
 - tapOn: Dismiss ${output.shop} payment
@@ -33,14 +33,9 @@ tags:
 - tapOn: ${output.shop}, .*
 - waitForAnimationToEnd
 - assertVisible: New Expense
-# The question is a dialog of the system, which has three choices on both.
-- tapOn: Dismiss Payment
+- tapOn: Cancel
 - waitForAnimationToEnd
-- assertVisible: Dismiss Payment\?
-- assertVisible: Keep Editing
-- tapOn: Decide Later
-- waitForAnimationToEnd
-- assertNotVisible: Dismiss Payment
+- assertNotVisible: New Expense
 - assertVisible: ${output.shop}, .*
 # All the way to the left dismisses it. One step finds both the text of the message and its Undo.
 - swipe:

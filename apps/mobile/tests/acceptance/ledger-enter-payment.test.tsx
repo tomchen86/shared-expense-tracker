@@ -21,6 +21,7 @@ import {
   formHolds,
   greenGrocer,
   leaveFormAndComeBack,
+  marksNow,
   notificationLines,
   openByUrl,
   openFrom,
@@ -435,7 +436,7 @@ describe('what the form holds', () => {
     await expectListed(['Nov 17, 2026', 'Bean Bar']);
   });
 
-  test('[LEDGER-13.3] [LEDGER-15.2] [LEDGER-252.3] is in the form’s order, with Dismiss Payment and Add, and no field in focus', async () => {
+  test('[LEDGER-13.3] [LEDGER-15.2] [LEDGER-252.3] is in the form’s order, with Cancel and Add, and no field in focus', async () => {
     setRegionCurrency('AUD');
     await startWith(
       phone,
@@ -445,10 +446,7 @@ describe('what the form holds', () => {
 
     await openFrom('Bean Bar');
 
-    expect(formBarSides()).toEqual({
-      left: ['Dismiss Payment'],
-      right: ['Add'],
-    });
+    expect(formBarSides()).toEqual({ left: ['Cancel'], right: ['Add'] });
     const [currency] = drawnTexts(formScreen(), 'USD');
     const [heading] = drawnTexts(formScreen(), 'NOTIFICATION');
     expect([currency, heading]).not.toContain(undefined);
@@ -471,7 +469,6 @@ describe('the form after one opened from a payment', () => {
     await openNewExpense();
 
     expect(formHolds()).toEqual(EMPTY);
-    expect(formBarSides().left).toEqual(['Cancel']);
     expect(drawnTexts(formScreen(), 'NOTIFICATION')).toEqual([]);
     expect(drawnTexts(formScreen(), 'Everyday Card')).toEqual([]);
   });
@@ -637,19 +634,42 @@ test('[SYNC-576.2] [LEDGER-733.1] has the map searched for the shop, and only on
   await cancelStoreSheet();
 });
 
-describe('a form that the user has not changed', () => {
-  test('[LEDGER-734.1] closes at once, and leaves the payment pending', async () => {
+describe.each([
+  ['Cancel', () => press('Cancel')],
+  ['a swipe down', swipeFormDown],
+])('%s on a form opened from a payment', (_, leave) => {
+  test('[LEDGER-747.1] [LEDGER-734.1] closes it at once when nothing was changed, and leaves the payment pending', async () => {
     await startWith(phone);
     await openFrom('Bean Bar');
 
-    await swipeFormDown();
+    await leave();
 
     await expectFormClosed();
     expect(alerts.shown()).toEqual([]);
     await expectRows(BOTH);
     expect(await storedNow()).toEqual([]);
+    expect(await marksNow()).toEqual([]);
   });
 
+  test('[LEDGER-747.1] asks before it discards changes, and then leaves the payment pending', async () => {
+    await startWith(phone);
+    await openFrom('Bean Bar');
+    await fillForm({ title: 'Latte' });
+
+    await leave();
+    expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
+    expect(formHolds()).toEqual({ ...BEAN_BAR, title: 'Latte' });
+    await alerts.choose('Discard');
+
+    await expectFormClosed();
+    expect(alerts.shown()).toHaveLength(1);
+    await expectRows(BOTH);
+    expect(await storedNow()).toEqual([]);
+    expect(await marksNow()).toEqual([]);
+  });
+});
+
+describe('a form that the user has not changed', () => {
   test('[LEDGER-734.1] asks once something is changed, and not once that is changed back', async () => {
     await startWith(phone);
     await openFrom('Bean Bar');
@@ -689,7 +709,7 @@ describe('a URL whose payment is not pending', () => {
       await openByUrl(id);
 
       expect(formHolds()).toEqual(EMPTY);
-      expect(formBarSides()).toEqual({ left: ['Cancel'], right: ['Add'] });
+      expect(notificationLines()).toBeUndefined();
       expect(formButton('Add').disabled).toBe(true);
       expect(alerts.shown()).toEqual([]);
     },
@@ -714,7 +734,7 @@ describe('a URL whose payment is not pending', () => {
     for (const id of ids.slice(0, 3)) {
       await openByUrl(id);
       expect(formHolds()).toEqual(EMPTY);
-      expect(formBarSides().left).toEqual(['Cancel']);
+      expect(notificationLines()).toBeUndefined();
       await swipeFormDown();
       await expectFormClosed();
     }
@@ -733,7 +753,7 @@ describe('a URL whose payment is not pending', () => {
     await openByUrl(id);
 
     expect(formHolds()).toEqual(EMPTY);
-    expect(formBarSides().left).toEqual(['Cancel']);
+    expect(notificationLines()).toBeUndefined();
     expect(alerts.shown()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Try Again' })).toBeNull();
   });
@@ -755,7 +775,7 @@ describe('a URL whose payment is not pending', () => {
     await answer();
     await settle();
     expect(formHolds()).toEqual(EMPTY);
-    expect(formBarSides().left).toEqual(['Cancel']);
+    expect(notificationLines()).toBeUndefined();
     expect(drawnTexts(formScreen(), 'NOTIFICATION')).toEqual([]);
     expect(alerts.shown()).toEqual([]);
   });
@@ -775,7 +795,6 @@ test('[LEDGER-736.1] waits for the payments when they come within 2 seconds', as
 
   await expectForm('New Expense');
   expect(formHolds()).toEqual(BEAN_BAR);
-  expect(formBarSides().left).toEqual(['Dismiss Payment']);
 });
 
 describe('a payment whose form is open', () => {
@@ -794,7 +813,6 @@ describe('a payment whose form is open', () => {
       regionCurrency: 'USD',
     });
     expect(formHolds()).toEqual({ ...BEAN_BAR, title: 'Latte', store: 'None' });
-    expect(formBarSides().left).toEqual(['Dismiss Payment']);
 
     await press('Add');
     await expectFormClosed();
@@ -809,7 +827,6 @@ describe('a payment whose form is open', () => {
     await leaveAndComeBack();
     await leaveFormAndComeBack();
     expect(formHolds()).toEqual({ ...BEAN_BAR, category: 'Shopping' });
-    expect(formBarSides().left).toEqual(['Dismiss Payment']);
 
     await press('Add');
     await expectFormClosed();

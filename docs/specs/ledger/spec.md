@@ -10,7 +10,7 @@ A recorded payment is what the notification of a payment said, kept in the local
 
 In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.1) tell of no payment, so while they are, there is no pending payment; what was entered or dismissed stays so. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
 
-An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1, LEDGER-747.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.2).
+An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.2).
 
 ## Requirements
 
@@ -3029,7 +3029,7 @@ The mobile app SHALL open New Expense with the URL `/expenses/new`, and an expen
 
 ### Requirement: LEDGER-13.3 The expense form's content
 
-The mobile app SHALL give the expense form's header the cancel action "Cancel", or "Dismiss Payment" on New Expense opened from a payment (LEDGER-747.1), and a confirm action, which is "Add" on New Expense and "Save" on Edit Expense (SHELL-47.2, SHELL-48.3); on the form, in order, are the title field with the accessibility label "Expense title", the form's currency code with the amount field to its right, whose accessibility label is "Amount in <form currency>" and which uses a keyboard of digits and a decimal point, on New Expense opened from a payment the texts of its notifications (LEDGER-749.1), the category button with the accessibility label "Category, <category name>", the date field with the accessibility label "Date", and the note field with the accessibility label "Expense note"; the title is bold once typed; when the form opens no field has focus, and the keyboard shows only when the user goes to type.
+The mobile app SHALL give the expense form's header the cancel action "Cancel" and a confirm action, which is "Add" on New Expense and "Save" on Edit Expense (SHELL-47.2, SHELL-48.3); on the form, in order, are the title field with the accessibility label "Expense title", the form's currency code with the amount field to its right, whose accessibility label is "Amount in <form currency>" and which uses a keyboard of digits and a decimal point, on New Expense opened from a payment the texts of its notifications (LEDGER-749.1), the category button with the accessibility label "Category, <category name>", the date field with the accessibility label "Date", and the note field with the accessibility label "Expense note"; the title is bold once typed; when the form opens no field has focus, and the keyboard shows only when the user goes to type.
 
 #### Scenario: New Expense
 
@@ -3044,7 +3044,7 @@ The mobile app SHALL give the expense form's header the cancel action "Cancel", 
 #### Scenario: New Expense opened from a payment
 
 - **WHEN** the phone region's currency is AUD, and the row of a payment with the subtitle "Bean Bar" and the body "US$4.50" is tapped (LEDGER-730.1)
-- **THEN** the header has "Dismiss Payment" and "Add", and no "Cancel"; the form has, in order, "Expense title", "USD", "Amount in USD", "NOTIFICATION", "Category, Uncategorized", "Date" and "Expense note", and no field has focus
+- **THEN** the header has "Cancel" and "Add"; the form has, in order, "Expense title", "USD", "Amount in USD", "NOTIFICATION", "Category, Uncategorized", "Date" and "Expense note", and no field has focus
 
 ### Requirement: LEDGER-14.4 What New Expense holds when opened
 
@@ -15905,10 +15905,10 @@ WHILE the expense list shows, the mobile app SHALL keep the rows of the pending 
 - **WHEN** a payment's row says "Shopping", and Shopping is renamed "Errands"
 - **THEN** the row says "Errands", and its emoji is 🏷️ in place of 🛍️
 
-#### Scenario: dismissed on New Expense
+#### Scenario: a payment dismissed
 
-- **WHEN** the rows of payments at "Bean Bar" and "Green Grocer" show, Bean Bar's is tapped, and the payment is dismissed there (LEDGER-747.1)
-- **THEN** once the form has closed, only Green Grocer's row shows, without anything else being tapped
+- **WHEN** the rows of payments at "Bean Bar" and "Green Grocer" show, and Bean Bar's payment is dismissed (LEDGER-742.1)
+- **THEN** only Green Grocer's row shows, without anything else being tapped
 
 #### Scenario: the expense that entered it is deleted for good
 
@@ -16123,27 +16123,27 @@ WHEN a receipt or an invoice is scanned on New Expense opened from a payment, th
 
 ### Requirement: LEDGER-736.1 New Expense opened with a payment that is not pending
 
-IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, with "Cancel" (LEDGER-13.3), and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.2 gives no recorded payments, as while they are hidden (LEDGER-701.1). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
+IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.2 gives no recorded payments, as while they are hidden (LEDGER-701.1). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
 
 #### Scenario: no such payment
 
 - **WHEN** `/expenses/new?payment=00000000-0000-4000-8000-000000000000` is opened, or `/expenses/new?payment=bean-bar`, or `/expenses/new?payment=`
-- **THEN** each time the title, the amount and the note are empty, the date is `2026-11-18`, the category "Food & Dining", and "Cancel" and "Add" are on the header
+- **THEN** each time the title, the amount and the note are empty, the date is `2026-11-18`, and the category "Food & Dining"
 
 #### Scenario: a payment that is off the list
 
 - **WHEN** Bean Bar's payment was dismissed, Green Grocer's was entered (LEDGER-738.1), and "Coffee" of 6.20 USD, added by hand today, has taken off a payment of 6.20 USD at "Night Market"; and New Expense is opened with the ID of each of the three
-- **THEN** each time the title and the amount are empty, and "Cancel" is on the header
+- **THEN** each time the title and the amount are empty
 
 #### Scenario: an answer that does not come
 
 - **WHEN** New Expense is opened with the ID of Bean Bar's payment, and the reading of the recorded payments fails; or it is held back, and the answer comes after 3 seconds
-- **THEN** 2 seconds after the opening at the latest, New Expense shows with an empty title and amount and "Cancel", and no alert; it is still so after the answer
+- **THEN** 2 seconds after the opening at the latest, New Expense shows with an empty title and amount, and no alert; it is still so after the answer
 
 #### Scenario: a slow answer
 
 - **WHEN** New Expense is opened with the ID of Bean Bar's payment, and the reading of the recorded payments is held back for 1.5 seconds
-- **THEN** New Expense shows with "Bean Bar" and "4.50", and "Dismiss Payment" is on the header
+- **THEN** New Expense shows with "Bean Bar" and "4.50"
 
 ### Requirement: LEDGER-737.1 The form keeps the payment that it was opened from
 
@@ -16167,7 +16167,7 @@ WHILE New Expense opened from a payment is open, the mobile app SHALL keep this 
 #### Scenario: the recording switch turned off
 
 - **WHEN** Bean Bar's row is tapped, the title is changed to "Latte" and the amount to "4.80", and the recording switch is turned off (SHELL-123.1) while the form is open; and then Add is tapped; and then the switch is turned on again
-- **THEN** the form is still open, with "Latte", "4.80" and "Dismiss Payment"; and then there is Latte's card, and no row; and then Latte's card and Green Grocer's row, and no row of Bean Bar
+- **THEN** the form is still open, with "Latte" and "4.80"; and then there is Latte's card, and no row; and then Latte's card and Green Grocer's row, and no row of Bean Bar
 
 ### Requirement: LEDGER-738.1 Adding the expense enters the payment
 
@@ -16280,7 +16280,7 @@ An expense that has left the phone with its group has not been permanently delet
 
 ### Requirement: LEDGER-741.1 A dismissed payment stays off the expense list
 
-WHILE a payment is dismissed (LEDGER-742.1, LEDGER-747.1), the mobile app SHALL show no row of it, from the moment the app opens, and let no expense take it off: an expense that fits it (LEDGER-720.2) takes off another payment that it fits, if there is one. This does not end when another notification joins the payment (LEDGER-714.1), or with anything that becomes of an expense; only Undo ends it (LEDGER-745.1). Its recorded payments stay in the local data as they are.
+WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of it, from the moment the app opens, and let no expense take it off: an expense that fits it (LEDGER-720.2) takes off another payment that it fits, if there is one. This does not end when another notification joins the payment (LEDGER-714.1), or with anything that becomes of an expense; only Undo ends it (LEDGER-745.1). Its recorded payments stay in the local data as they are.
 
 #### Scenario: two equal payments
 
@@ -16328,7 +16328,7 @@ WHEN the user taps the "Dismiss" that the row of a pending payment reveals when 
 
 ### Requirement: LEDGER-743.1 (e2e) Swiping a pending payment's row left reveals Dismiss
 
-WHEN the user swipes the row of a pending payment left, the mobile app SHALL reveal on its right a button showing "Dismiss", whose accessibility label is "Dismiss <title> payment", or "Dismiss payment" when the payment has no title; tapping it dismisses the payment (LEDGER-742.1). It works as "Delete" does on an expense card: the row swiped all the way left and released dismisses the payment (SHELL-69.1), a drag to the right or a scroll closes the button (LEDGER-88.1), the list does not scroll while the row is dragged left (LEDGER-89.2), and the button looks as SHELL-70.1 says of a card's.
+WHEN the user swipes the row of a pending payment left, the mobile app SHALL reveal on its right a button showing "Dismiss" ("不記帳"), whose accessibility label is "Dismiss <title> payment" ("「<title>」的付款不記帳"), or "Dismiss payment" ("付款不記帳") when the payment has no title; tapping it dismisses the payment (LEDGER-742.1). It works as "Delete" does on an expense card: the row swiped all the way left and released dismisses the payment (SHELL-69.1), a drag to the right or a scroll closes the button (LEDGER-88.1), the list does not scroll while the row is dragged left (LEDGER-89.2), and the button looks as SHELL-70.1 says of a card's.
 
 #### Scenario: swiping left
 
@@ -16347,7 +16347,7 @@ WHEN the user swipes the row of a pending payment left, the mobile app SHALL rev
 
 ### Requirement: LEDGER-744.1 The Undo message after a payment is dismissed
 
-WHEN a payment is dismissed on the expense list (LEDGER-742.1) and that is saved, the mobile app SHALL show the Undo message of LEDGER-73.3 for it: its line is "Payment dismissed", the accessibility label of "Undo" is "Undo dismissal of <title>", and the sentence that the screen reader reads out is "<title> dismissed. Undo available."; for a payment without a title they are "Undo dismissal of payment" and "Payment dismissed. Undo available.". It is the same message as that of an expense or a repayment (LEDGER-378.1): what is deleted or dismissed next takes it over, and the one before has no Undo any more. LEDGER-74.2 and LEDGER-413.2 say when it is hidden; the payment then stays dismissed.
+WHEN a payment is dismissed on the expense list (LEDGER-742.1) and that is saved, the mobile app SHALL show the Undo message of LEDGER-73.3 for it: its line is "Payment dismissed" ("這筆付款不記帳"), the accessibility label of "Undo" is "Undo dismissal of <title>" ("復原「<title>」的付款"), and the sentence that the screen reader reads out is "<title> dismissed. Undo available." ("「<title>」的付款不記帳。可復原。"); for a payment without a title they are "Undo dismissal of payment" ("復原這筆付款") and "Payment dismissed. Undo available." ("這筆付款不記帳。可復原。"). It is the same message as that of an expense or a repayment (LEDGER-378.1): what is deleted or dismissed next takes it over, and the one before has no Undo any more. LEDGER-74.2 and LEDGER-413.2 say when it is hidden; the payment then stays dismissed.
 
 #### Scenario: dismissing
 
@@ -16400,7 +16400,7 @@ WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744
 
 ### Requirement: LEDGER-746.1 Shows an alert when a dismissal cannot be saved
 
-IF dismissing a payment, on the expense list or on New Expense (LEDGER-747.1), or its Undo cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Update Payment" with the message "Your change could not be saved. Please try again.", and leave the local data and the screen as they were: the row on the list, the form open with what is on it, or the Undo message.
+IF dismissing a payment (LEDGER-742.1) or its Undo cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Update Payment" with the message "Your change could not be saved. Please try again.", and leave the local data and the screen as they were: the row on the list, or the Undo message.
 
 #### Scenario: on the expense list
 
@@ -16417,48 +16417,19 @@ IF dismissing a payment, on the expense list or on New Expense (LEDGER-747.1), o
 - **WHEN** Bean Bar's payment is dismissed, and "Undo" is tapped while the database cannot be written; and then the database recovers, and "Undo" is tapped again
 - **THEN** the alert shows, the Undo message is still there, and there is no row of Bean Bar; and then the row is there, and the message is hidden
 
-#### Scenario: on New Expense
+### Requirement: LEDGER-747.1 Closing New Expense leaves its payment pending
 
-- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte", and the payment is dismissed there while the database cannot be written
-- **THEN** the alert shows, the form is still open with "Latte" and "4.50", and "Dismiss Payment" and "Add" can be tapped again
-
-### Requirement: LEDGER-747.1 "Dismiss Payment" on New Expense
-
-WHEN the user taps "Dismiss Payment", the cancel action (SHELL-47.2, SHELL-48.3) that New Expense opened from a payment has in place of "Cancel" (LEDGER-13.3), the mobile app SHALL ask once, with an alert titled "Dismiss Payment?" with the message "This removes the payment from your expense list without adding an expense. This can't be undone.", whose options are the destructive "Dismiss", "Decide Later" (LEDGER-748.1) and "Keep Editing". "Dismiss" dismisses the payment that the form was opened from and, once that is saved, closes the form, without asking about changes (LEDGER-24.1) and without an Undo message; "Keep Editing" leaves the form as it is. While the dismissal is being saved, the form is locked as LEDGER-25.1 says; and while the expense is being saved, "Dismiss Payment" is disabled as "Cancel" is there.
-
-#### Scenario: Dismiss
-
-- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte", "Dismiss Payment" is tapped, and then "Dismiss"
-- **THEN** the alert has "Dismiss Payment?" and "This removes the payment from your expense list without adding an expense. This can't be undone."; and then the form closes with no other alert, there is Green Grocer's row and none of Bean Bar, no expense is saved, and no Undo message shows
-
-#### Scenario: Chinese
-
-- **WHEN** the app's language is Traditional Chinese, and Bean Bar's row is tapped
-- **THEN** the header has "略過付款", and no "取消"
-
-#### Scenario: Keep Editing
-
-- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte", "Dismiss Payment" is tapped, and then "Keep Editing"
-- **THEN** the form is still open, with "Latte" and "4.50", and Bean Bar's payment is still pending
-
-#### Scenario: while it is being saved
-
-- **WHEN** "Dismiss" is tapped, and saving has not finished; or Add is tapped, and saving has not finished; and the form is swiped down, or the back button is pressed on Android
-- **THEN** both times "Dismiss Payment" and "Add" are disabled, no field can be used, and the form does not close; once it is saved, it closes
-
-### Requirement: LEDGER-748.1 "Decide Later" only closes the form
-
-WHEN the user taps "Decide Later" in "Dismiss Payment?" (LEDGER-747.1), the mobile app SHALL do what a swipe down does: close the form at once when it has no changes (LEDGER-23.1, LEDGER-734.1), and first ask "Discard Changes?" when it has (LEDGER-24.1). Closing the form in this way, by a swipe down or with Android's back button, dismisses nothing: the payment is still pending.
+WHEN the user taps "Cancel" on New Expense opened from a payment, swipes it down to close it, or presses Android's back button, the mobile app SHALL close it as LEDGER-23.1, LEDGER-24.1 and LEDGER-734.1 say, and dismiss nothing: the payment is still pending.
 
 #### Scenario: no changes
 
-- **WHEN** Bean Bar's row is tapped, then "Dismiss Payment", and then "Decide Later"
-- **THEN** the form closes, with no other alert; both rows are there, and no expense is saved
+- **WHEN** Bean Bar's row is tapped, and then "Cancel"; or the form is swiped down on iOS, or the back button is pressed on Android
+- **THEN** each time the form closes, with no alert; both rows are there, and no expense is saved
 
 #### Scenario: with changes
 
-- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte", "Dismiss Payment" is tapped, and then "Decide Later"; and then "Discard" is tapped
-- **THEN** "Discard Changes?" shows, and the form is still open; and then it closes, both rows are there, and no expense is saved
+- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte", and "Cancel" is tapped, or the form swiped down on iOS, or the back button pressed on Android; and then "Discard" is tapped
+- **THEN** each time "Discard Changes?" shows, and the form is still open; and then it closes, both rows are there, and no expense is saved
 
 ### Requirement: LEDGER-749.1 New Expense shows what the payment's notifications said
 
