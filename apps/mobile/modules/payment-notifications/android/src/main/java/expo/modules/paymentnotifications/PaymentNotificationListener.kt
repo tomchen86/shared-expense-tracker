@@ -67,9 +67,9 @@ class PaymentNotificationListener : NotificationListenerService() {
       subtitle = text(Notification.EXTRA_SUB_TEXT),
       body = text(Notification.EXTRA_TEXT),
       longText = text(Notification.EXTRA_BIG_TEXT)
-        // An app can add a line that is none.
+        // An app can add a line that is none, or none at all.
         ?: extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.filterNotNull()
-          ?.joinToString("\n"),
+          ?.ifEmpty { null }?.joinToString("\n"),
       utcOffsetMinutes = TimeZone.getDefault().getOffset(notification.postTime) / 60_000,
       regionCurrency = regionCurrency(),
     )
