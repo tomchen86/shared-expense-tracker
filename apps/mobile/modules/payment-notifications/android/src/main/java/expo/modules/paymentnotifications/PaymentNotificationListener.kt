@@ -22,10 +22,11 @@ class PaymentNotificationListener : NotificationListenerService() {
   override fun onListenerConnected() {
     Recording.connected(this)
     Recording.whileOn(this) { recorder ->
-      // Null when Android cannot say. It would look as if none stood, and the recorder forgets those.
-      activeNotifications?.let { standing ->
+      val standing = activeNotifications
+      // When Android cannot say what stands, it gives an empty list, or null before Android 9. The
+      // recorder would take that for none, forget them, and record an update that stands once more.
+      !standing.isNullOrEmpty() &&
         recorder.connected(standing.filter { it.packageName in listed }.map(::posted))
-      }
     }
   }
 

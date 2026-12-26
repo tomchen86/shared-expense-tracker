@@ -48,7 +48,7 @@ internal object Recording {
    * Has the recorder record something while the switch is on. While it is off, asks Android to let
    * the listener go: after a restart of the phone Android starts it again by itself (LEDGER-755.1).
    */
-  fun whileOn(context: Context, record: (Recorder) -> Boolean?) =
+  fun whileOn(context: Context, record: (Recorder) -> Boolean) =
     thread.execute {
       val recorder = recorder(context)
       try {
@@ -60,7 +60,7 @@ internal object Recording {
               false
             }
           }
-        if (hasRecorded == true) for (tell in listeners) tell()
+        if (hasRecorded) for (tell in listeners) tell()
       } catch (_: RuntimeException) {
         // Android has let the listener go, and hands over what stands once it is back.
       }

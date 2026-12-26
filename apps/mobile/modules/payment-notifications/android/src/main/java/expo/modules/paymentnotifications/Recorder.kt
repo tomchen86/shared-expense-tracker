@@ -70,7 +70,7 @@ internal class Recorder(folder: File, private val now: () -> Long) {
   /**
    * Records what came while the listener was away (LEDGER-758.1), of `standing`: all that listed
    * apps have among the phone's notifications as Android connects the listener. Says whether a
-   * record was written.
+   * record was written. What does not stand is forgotten, so Android has to have said what does.
    */
   @Synchronized
   fun connected(standing: List<Posted>): Boolean {
