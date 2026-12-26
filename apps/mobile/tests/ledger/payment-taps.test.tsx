@@ -19,6 +19,8 @@ import {
   enter,
   formHolds,
   greenGrocer,
+  leaveFormAndComeBack,
+  notificationLines,
   openByUrl,
   openFrom,
   startWith,
@@ -26,23 +28,30 @@ import {
   undoDismissal,
 } from '../acceptance/ledger-enter-payment-app';
 import {
+  DISCARD_CHANGES,
   addExpenseButton,
   expectForm,
   expectFormClosed,
+  fillForm,
   formButton,
   formCount,
+  press,
   resetPhone,
   swipeFormDown,
+  titleField,
   watchAlerts,
 } from '../acceptance/ledger-expense-app';
 import { card } from '../acceptance/ledger-expense-list-app';
 import {
   at,
   bank,
+  expectListed,
   expectRows,
   expense,
+  failPayments,
   holdPayments,
   open,
+  pending,
   record,
   resetPaymentReads,
   row,
@@ -259,6 +268,35 @@ test('Add closes nothing more when the form goes in the same moment', async () =
   expect(await storedNow()).toHaveLength(2);
 });
 
+test('Add right behind Cancel adds nothing', async () => {
+  await startWith(phone);
+  await openFrom('Bean Bar');
+
+  await together(formButton('Cancel').press, formButton('Add').press);
+  await settle();
+
+  await expectFormClosed();
+  expect(await storedNow()).toEqual([]);
+  await expectRows(BOTH);
+});
+
+test('Cancel in the moment of a change still asks, and Add works once the form is kept', async () => {
+  await startWith(phone);
+  await openFrom('Bean Bar');
+
+  await together(
+    () => fireEvent.changeText(titleField(), 'Latte'),
+    formButton('Cancel').press,
+  );
+  await settle();
+
+  expect(alerts.shown()).toEqual([DISCARD_CHANGES]);
+  await alerts.choose('Keep Editing');
+  await press('Add');
+  await expectFormClosed();
+  await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Latte']);
+});
+
 test('New Expense waits 2 seconds for its payment, and no longer', async () => {
   await write(phone);
   const [id] = record(phone, beanBar());
@@ -275,6 +313,50 @@ test('New Expense waits 2 seconds for its payment, and no longer', async () => {
   await settle();
   expect(title()).not.toBeNull();
   expect(formHolds()).toEqual(EMPTY);
+});
+
+/** What New Expense says of Bean Bar's notification while it is the form of that payment. */
+const BEAN_BAR_SAID = ['Everyday Card', 'Bean Bar, Newtown', '$4.50'];
+
+/** Opens New Expense by its payment's link, and lets the payments be read after `delay`. */
+async function openWithPaymentsAfter(delay: number) {
+  await write(phone);
+  const [id] = record(phone, beanBar(), greenGrocer());
+  await open(phone);
+  await expectRows(BOTH);
+  const answer = holdPayments();
+  await push(`/expenses/new?payment=${id}`);
+  await settle();
+  await wait(delay);
+  await answer();
+  await expectForm('New Expense');
+}
+
+test('payments read after 1.5 seconds make the form that of its payment', async () => {
+  await openWithPaymentsAfter(1500);
+
+  expect(formHolds()).toEqual(BEAN_BAR);
+  expect(notificationLines()).toEqual(BEAN_BAR_SAID);
+});
+
+test('payments read after 3 seconds stay on the list whatever the form then adds', async () => {
+  await openWithPaymentsAfter(3000);
+
+  await fillForm({ title: 'Lunch', amount: '12.00' });
+  await press('Add');
+  await expectFormClosed();
+  await expectRows(BOTH);
+});
+
+test('the form stays that of its payment when the payments cannot be read any more', async () => {
+  await startWith(phone);
+  await openFrom('Bean Bar');
+
+  failPayments();
+  await leaveFormAndComeBack();
+
+  expect(formHolds()).toEqual(BEAN_BAR);
+  expect(notificationLines()).toEqual(BEAN_BAR_SAID);
 });
 
 // The bank's notification and Wallet's are one payment. Once another of Wallet's, which arrived

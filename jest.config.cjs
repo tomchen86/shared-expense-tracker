@@ -79,7 +79,7 @@ module.exports = {
     './apps/mobile/src/ledger/expenses.ts': { branches: 98.06 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
     './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.16 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.8 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.81 },
     // An expense's store on the form and the details (LEDGER-252.3 to LEDGER-278.1), and its
     // short address in the Store menu (LEDGER-480.1 to LEDGER-486.1).
     './apps/mobile/src/ledger/store-field.tsx': { branches: 98.57 },

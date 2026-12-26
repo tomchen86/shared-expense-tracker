@@ -1604,6 +1604,8 @@ export function useExpenseForm({
   function close() {
     // Once the form is gone, as by Back right behind Add, this would close the screen below it.
     if (savingRef.current || !navigation.isFocused()) return;
+    // Add in the same moment adds nothing. A form with changes asks first, and may stay open.
+    if (!derive(latestForm.current).dirty) closingRef.current = true;
     if (router.canGoBack()) router.back();
     else router.replace('/');
   }
