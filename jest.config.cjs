@@ -46,8 +46,12 @@ module.exports = {
     './packages/domain/src/ledger/receipt.ts': { branches: 100 },
     // What is read of a Taiwan e-invoice's codes (LEDGER-595.1 to LEDGER-598.2).
     './packages/domain/src/ledger/invoice.ts': { branches: 100 },
-    // What a payment's notifications say of it (LEDGER-705.1 to LEDGER-715.1).
+    // What a payment's notifications say of it (LEDGER-705.1 to LEDGER-715.1, LEDGER-763.1), and
+    // which ones tell of no payment (LEDGER-759.1).
     './packages/domain/src/ledger/notification-currency.ts': { branches: 100 },
+    './packages/domain/src/ledger/notification-no-payment.ts': {
+      branches: 100,
+    },
     './packages/domain/src/ledger/notification-text.ts': { branches: 100 },
     './packages/domain/src/ledger/notified-payments.ts': { branches: 100 },
     './packages/domain/src/sync/sync.ts': { branches: 100 },
@@ -316,11 +320,11 @@ module.exports = {
     './apps/mobile/src/sharing/move-screen.tsx': { branches: 97.91 },
     './apps/mobile/src/sharing/move-scanner.tsx': { branches: 100 },
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
-    // Payments that a Shortcuts automation recorded, stored also around an import or a move that
-    // replaces the data (ADR-0097, BACKUP-120.1 to BACKUP-122.1). No acceptance test taps
-    // "Replace" while the files of what was just stored are deleted:
+    // Payments that a Shortcuts automation or Android's listener recorded, stored also around an
+    // import or a move that replaces the data (ADR-0097, BACKUP-120.1 to BACKUP-122.2). No
+    // acceptance test taps "Replace" while the files of what was just stored are deleted:
     // tests/ledger/waiting-payments.test.ts does.
-    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 96.55 },
+    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 97.43 },
     // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
     // share, a group's room and the routes that connect to it, what a request tells the
     // room, and the phone's connections and what starts them. Left are guards no

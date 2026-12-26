@@ -1,6 +1,6 @@
 import Foundation
 
-/// The switch for recording payments (SHELL-121.1), in a file beside the records that wait
+/// The switch for recording payments (SHELL-121.2), in a file beside the records that wait
 /// (ADR-0098). There is no file until it is first turned.
 enum RecordingSwitch {
   /// Whether the action may keep a notification. What is not clearly on is off (LEDGER-700.1).

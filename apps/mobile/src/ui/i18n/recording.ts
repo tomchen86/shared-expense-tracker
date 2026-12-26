@@ -4,6 +4,8 @@ export const recording = {
   'recording.setting': label('Record Payments Automatically', '自動記帳'),
   'recording.on': label('On', '開啟'),
   'recording.off': label('Off', '關閉'),
+  'recording.notAllowed': label('Not Allowed', '未允許'),
+  'recording.notRecording': label('Not Recording', '未記錄'),
   'recording.row': phrase(
     { value: 'text' },
     ({ value }) => `Record Payments Automatically, ${value}`,
@@ -12,6 +14,10 @@ export const recording = {
   'recording.note': label(
     'Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.',
     '收到付款通知時，例如「錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。',
+  ),
+  'recording.noteOnAndroid': label(
+    'Adds a payment to your expenses as pending when its notification arrives, such as one from Google Wallet. The notification itself is not shared with anyone.',
+    '收到付款通知時，例如「Google 錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。',
   ),
   'recording.get': label('1. Get the Shortcut', '1. 取得捷徑'),
   'recording.getNote': label(
@@ -46,5 +52,40 @@ export const recording = {
   'recording.notOpenedHelp': label(
     'The Shortcuts app may not be on this phone. You can get it from the App Store.',
     '這部手機可能沒有「捷徑」App。你可以從 App Store 下載。',
+  ),
+  'recording.access': label('Notification Access', '通知存取權'),
+  'recording.accessRow': phrase(
+    { value: 'text' },
+    ({ value }) => `Notification Access, ${value}`,
+    ({ value }) => `通知存取權，${value}`,
+  ),
+  'recording.allowed': label('Allowed', '已允許'),
+  'recording.nothingYet': label(
+    'Nothing is recorded until you allow it.',
+    '允許後才會開始記錄。',
+  ),
+  'recording.notConnected': label(
+    'Nothing is being recorded, although access is allowed. Restart your phone, then open this app again.',
+    '已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。',
+  ),
+  'recording.from': label('RECORDS PAYMENTS FROM', '會記錄這些 App 的付款'),
+  'recording.notHere': label(
+    "If your bank's app is not here, its payments are not recorded.",
+    '如果這裡沒有你的銀行 App，它的付款不會記錄。',
+  ),
+  'recording.noApp': label(
+    'No supported bank or wallet app is on this phone, so there is nothing to record.',
+    '這部手機上沒有支援的銀行或錢包 App，所以沒有付款可以記錄。',
+  ),
+  'recording.ask': label('Read Payment Notifications?', '讀取付款通知？'),
+  'recording.askHelp': label(
+    "This app reads the notifications of supported bank and wallet apps only, to add your payments to your expenses, even when this app is closed. The notifications themselves are not shared with anyone. Android's description of this access covers more than this app uses.",
+    '這個 App 只讀取支援的銀行和錢包 App 的通知，把付款加入你的支出，沒有打開這個 App 時也會讀取。通知本身不會分享給任何人。Android 對這項權限的說明，比這個 App 會用到的多。',
+  ),
+  'recording.agree': label('Agree', '同意'),
+  'recording.noSettings': label('Unable to Open Settings', '無法打開設定'),
+  'recording.noSettingsHelp': label(
+    "In your phone's Settings, search for “notification access” and choose this app.",
+    '請在手機的「設定」中搜尋「通知存取權」，再選擇這個 App。',
   ),
 };

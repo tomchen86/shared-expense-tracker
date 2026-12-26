@@ -15,11 +15,13 @@ import {
   setGroupArchived,
 } from '../groups';
 import { listExpenses, saveExpense } from '../ledger/expenses';
+import { turnRecordingSwitch } from '../ledger/recorded-notifications';
 import { storeRecordedPayment } from '../ledger/recorded-payments';
 import { moveExpenseToTrash } from '../ledger/trash';
 import { defaultCurrency } from '../ledger/use-expense-form';
 import { createUuid, type Database } from '../storage';
 import { readLaunchSeed } from '../ui/launch-seed';
+import { phoneSystem } from '../ui/phone-system';
 import { typedKeysAreKept } from '../ui/typed-keys';
 import { saveLocalName, type LocalIdentity } from './identity';
 
@@ -220,11 +222,15 @@ export async function applySeed(
       now.getTime() + index,
       -now.getTimezoneOffset(),
       currency,
+      phoneSystem,
       payment.app ?? null,
       payment.title ?? null,
       payment.subtitle ?? null,
       payment.body ?? null,
+      null,
     ]);
+  // Recorded payments show only while recording is on (LEDGER-701.2).
+  if (seed.payments) await turnRecordingSwitch(true);
   return you;
 }
 

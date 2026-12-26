@@ -310,7 +310,7 @@ describe('BACKUP-120.1', () => {
   });
 });
 
-describe('BACKUP-121.1', () => {
+describe('BACKUP-121.2', () => {
   test.each([
     ['looked for', () => filesCanBeListed(false), () => filesCanBeListed(true)],
     [
@@ -319,7 +319,7 @@ describe('BACKUP-121.1', () => {
       (file: string) => paymentsCanBeStored(file, true),
     ],
   ])(
-    '[BACKUP-121.1] a move does not connect while the payments that wait cannot be %s',
+    '[BACKUP-121.2] a move does not connect while the payments that wait cannot be %s',
     async (_what, fails, works) => {
       const dana = await danaOpensMove();
       writeRecord(COFFEE, { at: T - 1000 });
@@ -345,7 +345,7 @@ describe('BACKUP-121.1', () => {
   );
 });
 
-describe('BACKUP-122.1', () => {
+describe('BACKUP-122.2', () => {
   /** A new phone that asks whether to replace its data, a payment, Tea and `groups`, with Dana's. */
   async function asksToReplace(groups: { name: string }[] = []) {
     const record = writeRecord(COFFEE, { at: T - 60_000 });
@@ -366,7 +366,7 @@ describe('BACKUP-122.1', () => {
     return { phone, record };
   }
 
-  test('[BACKUP-122.1] a move keeps a payment recorded on the new phone between the tap on Replace and the new data', async () => {
+  test('[BACKUP-122.2] a move keeps a payment recorded on the new phone between the tap on Replace and the new data', async () => {
     const { phone, record } = await asksToReplace();
     // The app has more to do here than to write: it looks for requests to cancel first.
     const goOn = holdNextStatement();
@@ -385,7 +385,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] [LEDGER-696.2] a move keeps a payment recorded with the app in the background', async () => {
+  test('[BACKUP-122.2] [LEDGER-696.3] a move keeps a payment recorded with the app in the background', async () => {
     const { phone, record } = await asksToReplace();
     const goOn = holdNextStatement();
 
@@ -404,7 +404,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] a move that fails stores a payment recorded meanwhile', async () => {
+  test('[BACKUP-122.2] a move that fails stores a payment recorded meanwhile', async () => {
     const { phone } = await asksToReplace();
     dataCanBeReplaced(phone.database, false);
     const goOn = holdNextStatement();
@@ -420,7 +420,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] a move that is stopped after the tap stores a payment recorded meanwhile', async () => {
+  test('[BACKUP-122.2] a move that is stopped after the tap stores a payment recorded meanwhile', async () => {
     const { phone } = await asksToReplace([{ name: 'Osaka' }]);
     // The phone is in a shared ledger from now on (SHARING-394.1).
     const [osaka] = await listGroups(appConnection());
@@ -451,7 +451,7 @@ describe('BACKUP-122.1', () => {
       [UNABLE_TO_MOVE, CONNECT],
     ],
   ])(
-    '[BACKUP-122.1] a move that is stopped by a request that %s stores a payment recorded meanwhile',
+    '[BACKUP-122.2] a move that is stopped by a request that %s stores a payment recorded meanwhile',
     async (_what, answers, alert) => {
       const { phone } = await asksToReplace();
       // The phone has asked to take over a member (SHARING-516.1).
@@ -475,7 +475,7 @@ describe('BACKUP-122.1', () => {
     },
   );
 
-  test('[BACKUP-122.1] a move that breaks off after the tap stores a payment recorded meanwhile', async () => {
+  test('[BACKUP-122.2] a move that breaks off after the tap stores a payment recorded meanwhile', async () => {
     const { phone } = await asksToReplace();
     const goOn = holdNextStatement();
 

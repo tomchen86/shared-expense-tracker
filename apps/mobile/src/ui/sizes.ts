@@ -20,6 +20,8 @@ export const fontSizes = {
   labelLarge: 14,
   // Copies neither: each is a difference from the stock look.
   detailTitle: 26,
+  // Android's title is 20, at which a long one is cut on a phone 360 dp wide.
+  longTitle: 18,
   largeAmount: 32,
   addButtonGlyph: 32,
   cardTitle: 18,

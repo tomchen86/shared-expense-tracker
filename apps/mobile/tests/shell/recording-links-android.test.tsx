@@ -22,8 +22,8 @@ import {
   tab,
 } from '../acceptance/shell-tabs-app';
 
-// Runs on Android, which has no setting for recording payments. Any website can open the links with
-// which Shortcuts comes back to the app all the same. On iOS: shell-recording-setting.test.tsx.
+// Runs on Android, which has no shortcuts. Any website can open the links with which Shortcuts comes
+// back to the app all the same. On iOS: shell-recording-setting.test.tsx.
 
 let mockOpen: () => Promise<Database>;
 

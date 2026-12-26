@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { act } from '@testing-library/react-native';
 import type { RecordedPayment } from '../../src/ledger/recorded-payments';
 import type {
+  NotificationAccess,
   NotificationRecord,
   RecordingSwitch,
   WaitingRecord,
@@ -9,23 +10,41 @@ import type {
 import type { Database, SqlExecutor, SqlValue } from '../../src/storage';
 import { settle } from './shell-appearance-app';
 
-// Stands in for src/ledger/recorded-notifications on the phone the app runs on (ADR-0097): the
-// folder in which the action writes a file for each payment, the word it gives an app that runs,
-// and the recording switch, which the action asks first. The action is Swift, which no test runs. A
-// test writes the file that the action would, with the texts as the shortcut handed them over: what
-// the app makes of a text that the action did not cut, or that has no amount, is then the app's own
-// doing.
+// Stands in for src/ledger/recorded-notifications on the phone the app runs on (ADR-0097,
+// ADR-0100): the folder in which the action, or on Android the listener, writes a file for each
+// payment, the word it gives an app that runs, and the recording switch, which it asks first. The
+// action is Swift and the listener Kotlin, which no test runs. A test writes the file that they
+// would, with the texts as they were handed over: what the app makes of a text that was not cut, or
+// that has no amount, is then the app's own doing. A phone with Android also has the access to
+// notifications, the page of its settings where the user gives it, and the listed apps.
 //
 // It is no kinder than the phone: an answer holds the files that were there when the app asked,
 // a word that nobody listens for is lost, and files come in no useful order.
 
+type System = 'ios' | 'android';
+
 interface Phone {
+  system: System;
   files: Map<string, string | null>;
   listeners: Set<() => void>;
   cannotBeListed: boolean;
   cannotBeDeleted: boolean;
-  /** Null on a phone without the action. */
+  /** Null on an iPhone without the action, and on an Android phone that cannot give the access. */
   recording: RecordingSwitch | null;
+  /** Whether the user has given the app the access to notifications. Null on an iPhone. */
+  access: boolean | null;
+  /** Whether Android connects the listener when the app asks for it. */
+  listenerConnects: boolean;
+  /**
+   * Whether Android has it connected. It never is at first, as after the app has let it go: Android
+   * then does not connect it by itself, also when the access is given again.
+   */
+  listenerConnected: boolean;
+  accessCannotBeOpened: boolean;
+  /** How many times the app has opened the page of Android's settings for the access. */
+  accessOpened: number;
+  /** The names of the apps on the list that are on the phone, as it gives them. */
+  listedApps: string[];
   switchCannotBeSaved: boolean;
   databaseCannotBeOpened: boolean;
   held: Partial<Record<Step, Promise<void>>>;
@@ -34,14 +53,26 @@ interface Phone {
 }
 
 /** What the app asks of the phone, one after the other. */
-export type Step = 'listing' | 'deleting' | 'asking for the switch';
+export type Step =
+  | 'listing'
+  | 'deleting'
+  | 'asking for the switch'
+  | 'asking for the access'
+  | 'asking for the listed apps';
 
-const newPhone = (): Phone => ({
+const newPhone = (system: System): Phone => ({
+  system,
   files: new Map(),
   listeners: new Set(),
   cannotBeListed: false,
   cannotBeDeleted: false,
-  recording: 'on',
+  recording: system === 'android' ? 'untouched' : 'on',
+  access: system === 'android' ? false : null,
+  listenerConnects: true,
+  listenerConnected: false,
+  accessCannotBeOpened: false,
+  accessOpened: 0,
+  listedApps: [],
   switchCannotBeSaved: false,
   databaseCannotBeOpened: false,
   held: {},
@@ -49,12 +80,23 @@ const newPhone = (): Phone => ({
   recorded: 0,
 });
 
-let phone = newPhone();
+let phone = newPhone('ios');
 
-/** Call from beforeEach: a phone on which the action has never run, with the switch on. */
-export function resetNotifications() {
-  phone = newPhone();
+/**
+ * Call from beforeEach: a phone that has recorded nothing. An iPhone's switch is on. On Android it was
+ * never turned on, the access is not given, and no app on the list is there. A file that runs on
+ * Android says so here.
+ */
+export function resetNotifications(system: System = 'ios') {
+  phone = newPhone(system);
   connection = undefined;
+}
+
+/** The app asks Android for the listener, or lets it go while the switch is off. */
+function askForListener() {
+  const { access, listenerConnects, recording } = phone;
+  phone.listenerConnected =
+    recording === 'on' && access === true && listenerConnects;
 }
 
 export const notificationFiles = {
@@ -89,20 +131,40 @@ export const notificationFiles = {
     if (phone.switchCannotBeSaved)
       throw new Error('The switch cannot be saved');
     phone.recording = on ? 'on' : 'off';
+    askForListener();
+  },
+  async readNotificationAccess(): Promise<NotificationAccess | null> {
+    const { access, recording } = phone;
+    askForListener();
+    const { listenerConnected } = phone;
+    await phone.held['asking for the access'];
+    if (access === null) return null;
+    if (!access) return 'missing';
+    return recording === 'on' && !listenerConnected ? 'notConnected' : 'given';
+  },
+  async openNotificationAccess() {
+    if (phone.accessCannotBeOpened)
+      throw new Error('The phone has no such page');
+    phone.accessOpened += 1;
+  },
+  async readListedApps() {
+    const { listedApps } = phone;
+    await phone.held['asking for the listed apps'];
+    return [...listedApps];
   },
 } satisfies typeof import('../../src/ledger/recorded-notifications');
 
-// What the action does
+// What the action and the listener do
 
 type Texts = Partial<
-  Pick<NotificationRecord, 'app' | 'title' | 'subtitle' | 'body'>
+  Pick<NotificationRecord, 'app' | 'title' | 'subtitle' | 'body' | 'longText'>
 >;
 
 /** The ID of the `count`th record of a test. */
 const recordId = (count: number) =>
   `5b2f3c8e-1d47-4a60-9c3b-${String(count).padStart(12, '0')}`;
 
-/** When and where the action runs. */
+/** When the action runs or the notification is posted, and where the phone is then. */
 interface Moment {
   at?: number;
   id?: string;
@@ -111,8 +173,8 @@ interface Moment {
 }
 
 /**
- * The action writes a file for a notification with these texts, and has not told the app yet. The
- * file is there whatever the switch says: with it off, one from before it was turned.
+ * The action, or the listener, writes a file for a notification with these texts, and has not told
+ * the app yet. The file is there whatever the switch says: with it off, one from before it was turned.
  * Unless told otherwise the phone is in Sydney in summer then. When the app reads the file it is
  * in Los Angeles, in the United States (jest.config.cjs, ledger-expense-app's `resetPhone`).
  */
@@ -135,13 +197,15 @@ export function writeRecord(
     title: null,
     subtitle: null,
     body: null,
+    // Only the listener writes this one.
+    ...(phone.system === 'android' && { longText: null }),
     ...texts,
   };
   phone.files.set(`${id}.json`, JSON.stringify(record));
   return record;
 }
 
-/** The action gives an app that runs its word that it has written a file. */
+/** The phone gives an app that runs its word that a file was written. */
 export async function tellTheApp() {
   await act(async () => {
     for (const hear of [...phone.listeners]) hear();
@@ -156,6 +220,9 @@ export async function actionRecords(texts: Texts, moment?: Moment) {
   return record;
 }
 
+/** The same on Android, by the listener. */
+export const listenerRecords = actionRecords;
+
 /** The recorded payment that `record` becomes when nothing in its texts is changed. */
 export const paymentOf = ({
   id,
@@ -166,17 +233,18 @@ export const paymentOf = ({
   title,
   subtitle,
   body,
+  longText = null,
 }: NotificationRecord): RecordedPayment => ({
   id,
   arrivedAt,
   utcOffsetMinutes,
   regionCurrency,
-  system: 'ios',
+  system: phone.system,
   app,
   title,
   subtitle,
   body,
-  longText: null,
+  longText,
 });
 
 // The files
@@ -214,18 +282,50 @@ export function hold(step: Step) {
 // The recording switch
 
 /**
- * The phone's switch, or null for a phone without the action. Only while the app is closed: nobody
- * but the app turns it, so an app that runs need not ask again.
+ * The phone's switch, or null for a phone that can record nothing. Only while the app is closed:
+ * nobody but the app turns it, so an app that runs need not ask again.
  */
 export function recordingSwitchIs(recording: RecordingSwitch | null) {
   phone.recording = recording;
 }
 
-/** What the action would find. */
+/** What the action or the listener would find. */
 export const recordingSwitch = () => phone.recording;
 
 export function switchCanBeSaved(can: boolean) {
   phone.switchCannotBeSaved = !can;
+}
+
+// Android's settings
+
+/**
+ * The user gives the app the access to notifications in Android's settings, or takes it away. The app
+ * does not hear of it: a test goes to the background and comes back around this.
+ */
+export function accessIs(given: boolean) {
+  phone.access = given;
+  if (!given) phone.listenerConnected = false;
+}
+
+/** Whether Android connects the listener when the app asks for it, while the access is given. */
+export function listenerConnects(does: boolean) {
+  phone.listenerConnects = does;
+}
+
+/** Whether Android has connected the listener, so that a payment would be recorded. */
+export const listenerIsConnected = () => phone.listenerConnected;
+
+/** Whether the phone has a page of its settings for the access. */
+export function accessCanBeOpened(can: boolean) {
+  phone.accessCannotBeOpened = !can;
+}
+
+/** How many times the app has opened that page. */
+export const accessOpened = () => phone.accessOpened;
+
+/** The apps on the list (LEDGER-751.1) that are on the phone, by their names, in no useful order. */
+export function listedAppsAre(...names: string[]) {
+  phone.listedApps = names;
 }
 
 // What the app has made of them
@@ -238,7 +338,7 @@ export const A_PAYMENT = `
   INSERT INTO recorded_payments (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app,
       title, subtitle, body, longText)
     VALUES ('5b2f3c8e-1d47-4a60-9c3b-000000000001', 1795329120250, 660, 'AUD', 'android',
-      'com.example.bank', 'Everyday Card', 'Bean Bar', '$4.50', 'You paid $4.50 at Bean Bar')`;
+      'Example Bank', 'Everyday Card', 'Bean Bar', '$4.50', 'You paid $4.50 at Bean Bar')`;
 
 /**
  * The SQL that gives a database that has `A_PAYMENT` a row of each kind about what became of it, with

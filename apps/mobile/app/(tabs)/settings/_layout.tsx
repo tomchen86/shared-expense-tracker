@@ -2,6 +2,8 @@ import { useMessages } from '../../../src/ui/i18n/provider';
 import { Stack } from 'expo-router';
 import { formPresentation } from '../../../src/ui/form-presentation';
 import { sheetScreenLayout } from '../../../src/ui/in-sheet';
+import { phoneSystem } from '../../../src/ui/phone-system';
+import { fontSizes } from '../../../src/ui/sizes';
 
 export const unstable_settings = { anchor: 'index' };
 
@@ -28,7 +30,12 @@ export default function SettingsLayout() {
       <Stack.Screen name="move" options={{ title: t('move.title') }} />
       <Stack.Screen
         name="recording"
-        options={{ title: t('recording.setting') }}
+        options={{
+          title: t('recording.setting'),
+          ...(phoneSystem === 'android' && {
+            headerTitleStyle: { fontSize: fontSizes.longTitle },
+          }),
+        }}
       />
       <Stack.Screen
         name="trash/[id]"

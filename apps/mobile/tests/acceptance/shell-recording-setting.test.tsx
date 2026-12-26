@@ -186,8 +186,8 @@ async function startOnSteps() {
   return app;
 }
 
-describe('SHELL-120.1', () => {
-  test('[SHELL-120.1] shows the row, off at first, right before the data, in both languages', async () => {
+describe('SHELL-120.2', () => {
+  test('[SHELL-120.2] shows the row, off at first, right before the data, in both languages', async () => {
     await startOn(phone);
 
     expect(between(SCAN_NOTE, 'DATA')).toEqual([TITLE, 'Off']);
@@ -201,7 +201,7 @@ describe('SHELL-120.1', () => {
     expect(recordingRow('關閉', CHINESE, '，')).toBeTruthy();
   });
 
-  test('[SHELL-120.1] shows it where receipts cannot be scanned, and opens a screen by its name', async () => {
+  test('[SHELL-120.2] shows it where receipts cannot be scanned, and opens a screen by its name', async () => {
     setRegionCurrency('JPY');
     await startOn(phone);
     expect(between('Quarter', 'DATA')).toEqual([TITLE, 'Off']);
@@ -215,7 +215,7 @@ describe('SHELL-120.1', () => {
     expect(recordingRow('Off')).toBeTruthy();
   });
 
-  test('[SHELL-120.1] shows nothing of it on a phone without the action, nor before the phone has answered', async () => {
+  test('[SHELL-120.2] shows nothing of it on a phone without the action, nor before the phone has answered', async () => {
     recordingSwitchIs(null);
     const app = await startOn(phone);
     expect(between(SCAN_NOTE, 'DATA')).toEqual([]);
@@ -232,8 +232,8 @@ describe('SHELL-120.1', () => {
   });
 });
 
-describe('SHELL-121.1 and SHELL-122.1', () => {
-  test('[SHELL-121.1] [SHELL-122.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
+describe('SHELL-121.2 and SHELL-122.2', () => {
+  test('[SHELL-121.2] [SHELL-122.2] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
     await startOn(phone);
     await openRecording('Off');
 
@@ -242,7 +242,7 @@ describe('SHELL-121.1 and SHELL-122.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-122.1] shows the three steps while it is on, each time', async () => {
+  test('[SHELL-122.2] shows the three steps while it is on, each time', async () => {
     const app = await startOn(phone);
     await openRecording('Off');
     await turnRecording(true);
@@ -255,7 +255,7 @@ describe('SHELL-121.1 and SHELL-122.1', () => {
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
-  test('[SHELL-122.1] says that the payments are hidden and the shortcut is still there once it was turned off, also after a relaunch, and not once it is on again', async () => {
+  test('[SHELL-122.2] says that the payments are hidden and the shortcut is still there once it was turned off, also after a relaunch, and not once it is on again', async () => {
     recordingSwitchIs('on');
     const app = await startOn(phone);
     await openRecording('On');
@@ -273,7 +273,7 @@ describe('SHELL-121.1 and SHELL-122.1', () => {
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
-  test('[SHELL-121.1] [SHELL-122.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-121.2] [SHELL-122.2] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);
@@ -298,12 +298,12 @@ describe('SHELL-121.1 and SHELL-122.1', () => {
   });
 });
 
-describe('SHELL-123.1 and SHELL-124.1', () => {
+describe('SHELL-123.2 and SHELL-124.1', () => {
   test.each([
     [true, 'untouched', 'Off', 'On'],
     [false, 'on', 'On', 'Off'],
   ] as const)(
-    '[SHELL-123.1] applies the switch turned to %s at once, keeps it where the action looks, and opens nothing',
+    '[SHELL-123.2] applies the switch turned to %s at once, keeps it where the action looks, and opens nothing',
     async (on, before, valueBefore, value) => {
       recordingSwitchIs(before);
       const app = await startOn(phone);

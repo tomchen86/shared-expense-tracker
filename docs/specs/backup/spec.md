@@ -20,7 +20,7 @@ In scenarios with shared ledgers, T is `2026-11-18T06:32:00Z` in milliseconds; t
 
 All the data also includes each group's repayments (ledger), those in the trash included, with whether each repayment is in the trash and its last modified time. Repayment, payer, receiver and net balance are as ledger and groups define them. In scenarios with repayments, "Taylor's data with a repayment" means that besides Taylor's data, Brisbane has a repayment of 20.00 USD from Taylor to Casey on `2026-11-14`: Dinner is 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor's share is 33.34, so Taylor's net balance in Brisbane is owing 13.34 USD.
 
-All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.2, BACKUP-120.1). It includes which of them were entered, by which expense, and which were dismissed (ledger's LEDGER-738.1, LEDGER-741.1; BACKUP-128.1). It does not include the recording switch, which belongs to the phone (shell's SHELL-123.1).
+All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.3, BACKUP-120.1). It includes which of them were entered, by which expense, and which were dismissed (ledger's LEDGER-738.1, LEDGER-741.1; BACKUP-128.1). It includes neither the recording switch nor Android's access to notifications, which both belong to the phone (shell's SHELL-123.2, ledger's LEDGER-750.1).
 
 ## Requirements
 
@@ -148,7 +148,7 @@ IF the export file cannot be written, or the share sheet cannot be opened, THEN 
 
 #### Scenario: a payment that still waits, and the share sheet cannot be opened
 
-- **WHEN** a record of "$4.50" waits (ledger's LEDGER-696.2), "Export Data" is tapped, and the share sheet cannot be opened
+- **WHEN** a record of "$4.50" waits (ledger's LEDGER-696.3), "Export Data" is tapped, and the share sheet cannot be opened
 - **THEN** "Unable to Export Data" shows, "$4.50" is a recorded payment, no record waits, and the rest of the local data is the same as before the tap
 
 #### Scenario: trying again
@@ -2414,7 +2414,7 @@ IF a category in an export has an invalid template name or a template on the res
 
 ### Requirement: BACKUP-120.1 Payments that still wait go into the export file
 
-WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.3), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.1 and LEDGER-698.1 say, so that the file holds every payment recorded until then. Where another requirement says that the local data does not change, the payments stored in this way do not count.
+WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for a move (sharing's SHARING-342.3), the mobile app SHALL first store in the local data every record of a payment that waits, as ledger's LEDGER-697.2 and LEDGER-698.1 say, so that the file holds every payment recorded until then. Where another requirement says that the local data does not change, the payments stored in this way do not count.
 
 #### Scenario: Export Data
 
@@ -2436,9 +2436,9 @@ WHEN it is about to write an export file, for "Export Data" (BACKUP-1.2) or for 
 - **WHEN** Dana's phone has written the export file of a move, the action records "$4.50", and the API refuses the approval request with the reason move stale, so that the phone writes the file again (SHARING-381.1)
 - **THEN** the bundle that the new phone receives has "$4.50"
 
-### Requirement: BACKUP-121.1 No export file without a payment that waits
+### Requirement: BACKUP-121.2 No export file without a payment that waits
 
-IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. Neither is stopped by a record that the app cannot read (ledger's LEDGER-698.1), or by one that cannot be deleted, whether its payment is stored or it has no amount (LEDGER-691.1).
+IF the records that wait cannot be looked for, or cannot be stored in the local data, THEN the mobile app SHALL write no export file and go on as when the file cannot be written: as BACKUP-7.2 says for "Export Data", and as SHARING-342.3 says for a move. Neither is stopped by a record that the app cannot read (ledger's LEDGER-698.1), or by one that cannot be deleted, whether its payment is stored or it has none: a record without an amount (LEDGER-691.2) and, on Android, one whose words tell of no payment (LEDGER-760.1).
 
 #### Scenario: Export Data
 
@@ -2460,13 +2460,23 @@ IF the records that wait cannot be looked for, or cannot be stored in the local 
 - **WHEN** a record with the body "Your code is 482915" and one with "$4.50" wait, no record can be deleted, and "Export Data" is tapped
 - **THEN** the share sheet opens with a file whose only recorded payment is "$4.50"
 
-### Requirement: BACKUP-122.1 A payment recorded while the data is replaced stays on the phone
+#### Scenario: a refund's record that cannot be deleted
 
-WHILE an import or a move replaces the data on the phone, from the tap on "Replace" until the new data is there or it is clear that nothing is replaced, the mobile app SHALL let the records that the action leaves wait, also when the user leaves the app and comes back meanwhile, and store them right after that, in the data that the phone then has. What was stored before the tap is replaced with the rest of the data; but a payment whose record could not be deleted (ledger's LEDGER-697.1) still waits, and is stored again. Where another requirement says that the local data does not change, or is exactly the file's, the payments stored in this way do not count.
+- **WHEN** on Android the listener recorded "Refund of $12.00 from Bean Bar" and "$4.50", no record can be deleted, and "Export Data" is tapped
+- **THEN** the share sheet opens with a file whose only recorded payment is "$4.50"
+
+### Requirement: BACKUP-122.2 A payment recorded while the data is replaced stays on the phone
+
+WHILE an import or a move replaces the data on the phone, from the tap on "Replace" until the new data is there or it is clear that nothing is replaced, the mobile app SHALL let the records that the action or, on Android, the listener leaves (ledger's LEDGER-696.3) wait, also when the user leaves the app and comes back meanwhile, and store them right after that, in the data that the phone then has. What was stored before the tap is replaced with the rest of the data; but a payment whose record could not be deleted (ledger's LEDGER-697.2) still waits, and is stored again. Where another requirement says that the local data does not change, or is exactly the file's, the payments stored in this way do not count.
 
 #### Scenario: during an import
 
 - **WHEN** Sam's phone has the recorded payment "$30.00", "Replace" is tapped for an export file that has the recorded payment "$4.50", and the action records "$12.00" before the data is replaced
+- **THEN** after the import the recorded payments are "$4.50" and "$12.00", and no record waits
+
+#### Scenario: during an import on Android
+
+- **WHEN** the same happens on an Android phone, where the listener records "$12.00"
 - **THEN** after the import the recorded payments are "$4.50" and "$12.00", and no record waits
 
 #### Scenario: during a move
@@ -2506,7 +2516,7 @@ WHILE an import or a move replaces the data on the phone, from the tap on "Repla
 
 ### Requirement: BACKUP-125.1 An export file is the same whatever the recording switch is
 
-WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write the same file whether the recording switch (shell's SHELL-121.1) is on or off: it holds the recorded payments also while they are hidden (ledger's LEDGER-701.1), and nothing in it says how the switch is.
+WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write the same file whether the recording switch (shell's SHELL-121.2) is on or off: it holds the recorded payments also while they are hidden (ledger's LEDGER-701.2), and nothing in it says how the switch is.
 
 #### Scenario: on and off
 
@@ -2538,7 +2548,7 @@ WHEN the user moves to a new phone, the mobile app SHALL leave the recording swi
 
 ### Requirement: BACKUP-128.1 An export file and a move take along what became of the payments
 
-The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1). The phone that has the data then shows the pending payments that the first one showed, where the recording switch of neither hides them (ledger's LEDGER-701.1, BACKUP-126.1, BACKUP-127.1), and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
+The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1). The phone that has the data then shows the pending payments that the first one showed, where the recording switch of neither hides them (ledger's LEDGER-701.2, BACKUP-126.1, BACKUP-127.1), and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
 
 In the scenarios from here to BACKUP-131.1, today is `2026-11-18`, and "Taylor's payments" are three that arrived on Taylor's phone today: 4.50 USD at "Bean Bar", which was dismissed; 20.00 USD at "Green Grocer", which the expense "Fruit" entered; and 6.20 USD at "Night Market", which is pending.
 

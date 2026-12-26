@@ -1,8 +1,9 @@
 import type { Database, SqlExecutor, SqlValue } from '../storage';
+import { phoneSystem } from '../ui/phone-system';
 import type { RecordingSwitch } from './recorded-notifications';
 import { RECORDING_SHORTCUTS } from './recording-shortcuts';
 
-/** A payment, as the notification that told of it came in (LEDGER-694.2). */
+/** A payment, as the notification that told of it came in (LEDGER-694.3). */
 export interface RecordedPayment {
   id: string;
   /** When its notification was recorded, in milliseconds since 1970. */
@@ -13,7 +14,7 @@ export interface RecordedPayment {
   regionCurrency: string | null;
   /** The system of the phone it came in on. After a move the new phone has the old one's too. */
   system: 'ios' | 'android';
-  /** The app that showed the notification: its name on iOS, its package on Android. */
+  /** The app that showed the notification, by its name on that phone, never its package. */
   app: string | null;
   title: string | null;
   subtitle: string | null;
@@ -23,12 +24,12 @@ export interface RecordedPayment {
 }
 
 /**
- * How the recording switch is, or null where there is no setting for it (SHELL-120.1): in a build
- * that names no shortcuts, and on a phone that does not have the action or cannot say. Never
- * rejects.
+ * How the recording switch is, or null where there is no setting for it (SHELL-120.2): on an iPhone
+ * in a build that names no shortcuts, which Android does not need, and on a phone that can record
+ * no payment or cannot say. Never rejects.
  */
 export async function readRecordingSetting(): Promise<RecordingSwitch | null> {
-  if (!RECORDING_SHORTCUTS) return null;
+  if (phoneSystem !== 'android' && !RECORDING_SHORTCUTS) return null;
   try {
     // Loaded only here, since it loads `expo`, which puts its own `fetch` in place: whatever loads the
     // ledger, sharing and sync too, loads this file. Not with `import()`, which in a development
@@ -43,8 +44,8 @@ export async function readRecordingSetting(): Promise<RecordingSwitch | null> {
 }
 
 /**
- * The recorded payments, the newest first (LEDGER-699.2). None while the user has recording off,
- * which hides them; where there is no setting nobody could show them again (LEDGER-701.1).
+ * The recorded payments, the newest first (LEDGER-699.3). None while the user has recording off,
+ * which hides them; where there is no setting nobody could show them again (LEDGER-701.2).
  */
 export async function listRecordedPayments(
   executor: SqlExecutor,
@@ -63,7 +64,7 @@ export async function listRecordedPayments(
 }
 
 /**
- * Stores a payment that came in on an iPhone, `row` being its values in the order of these columns.
+ * Stores a payment that came in on this phone, `row` being its values in the order of these columns.
  * Only one that is there already is passed over: a row that is refused for any other reason fails,
  * or its file would go without it. XXX is ISO 4217's code for "no currency", which iOS gives for
  * some regions without one.
@@ -71,15 +72,15 @@ export async function listRecordedPayments(
 export const storeRecordedPayment = (executor: SqlExecutor, row: SqlValue[]) =>
   executor.run(
     `INSERT INTO recorded_payments
-       (id, arrivedAt, utcOffsetMinutes, regionCurrency, app, title, subtitle, body, system)
-     VALUES (?, ?, ?, NULLIF(?, 'XXX'), ?, ?, ?, ?, 'ios') ON CONFLICT (id) DO NOTHING`,
+       (id, arrivedAt, utcOffsetMinutes, regionCurrency, system, app, title, subtitle, body, longText)
+     VALUES (?, ?, ?, NULLIF(?, 'XXX'), ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING`,
     row,
   );
 
 const listeners = new WeakMap<Database, Set<() => void>>();
 
 /**
- * Calls `listener` each time recorded payments have been stored (LEDGER-699.2), and each time the
+ * Calls `listener` each time recorded payments have been stored (LEDGER-699.3), and each time the
  * recording switch was turned (LEDGER-702.1). Returns the function that ends it.
  */
 export function subscribeToRecordedPayments(

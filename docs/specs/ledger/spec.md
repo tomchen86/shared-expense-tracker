@@ -6,11 +6,11 @@ Bookkeeping: the amount rules (each currency's decimal places, how amount text i
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.5), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
-A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.2). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment, unless it is hidden (LEDGER-701.1). The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). What the action records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.2). The recording switch is shell's (SHELL-121.1): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
+A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.3). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment, unless it is hidden (LEDGER-701.2). The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.3). The recording switch is shell's (SHELL-121.2): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-749.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.1); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.1) tell of no payment, so while they are, there is no pending payment; what was entered or dismissed stays so. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one.
+In LEDGER-705.1 to LEDGER-749.1 and in LEDGER-763.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.2) tell of no payment, so while they are, there is no pending payment; what was entered or dismissed stays so. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
 
-An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.2).
+An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.2) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.3).
 
 ## Requirements
 
@@ -14808,9 +14808,9 @@ The domain package SHALL take the following as a currency's mark, and nothing el
 - **WHEN** the texts are `R120.00`, `R 1 000,00`, `Q. 50.00`, `12.50 KM`, `R120`, `R2-D2`, `R-482915`, `Le 482915`, `R 12.505` and `R120.00 500 points`
 - **THEN** only the first four and the last hold an amount
 
-### Requirement: LEDGER-691.1 A notification without an amount is not kept
+### Requirement: LEDGER-691.2 A notification without an amount is not kept
 
-IF neither the title, nor the subtitle, nor the body that the action gets holds an amount (LEDGER-689.1), THEN the mobile app SHALL keep nothing of the notification: it is mostly that of a loyalty card, or of a sign-in code, which must not lie on the phone. The app's name is not looked at. The action looks before it writes anything, with the same rule, and ends without an error; a record without an amount that waits all the same (LEDGER-696.2) is deleted and not stored.
+IF no text of a notification that the recorder gets holds an amount (LEDGER-689.1), neither the title, nor the subtitle, nor the body, nor on Android the longer text, THEN the mobile app SHALL keep nothing of the notification: it is mostly that of a loyalty card, or of a sign-in code, which must not lie on the phone. The app's name is not looked at. The recorder looks before it writes anything, with the same rule, and the action then ends without an error; a record without an amount that waits all the same (LEDGER-696.3) is deleted and not stored.
 
 #### Scenario: a sign-in code and a loyalty card
 
@@ -14827,10 +14827,15 @@ IF neither the title, nor the subtitle, nor the body that the action gets holds 
 - **WHEN** the action gets the app "$4.50" with the title "Bean Bar" and the body "Thank you"
 - **THEN** there is no recorded payment
 
+#### Scenario: an amount in the longer text
+
+- **WHEN** the listener gets the title "Example Bank", the body "Card purchase" and the longer text "You spent $4.50 at Bean Bar"
+- **THEN** there is one recorded payment
+
 #### Scenario: one rule
 
-- **WHEN** the rule that the action holds is compared with the domain package's
-- **THEN** the two are the same text
+- **WHEN** the rule that the action holds and the one that the listener holds are compared with the domain package's
+- **THEN** the three are the same text
 
 ### Requirement: LEDGER-692.1 (manual) The action writes nothing without an amount
 
@@ -14850,14 +14855,19 @@ IF the action cannot write the record of a notification with an amount, THEN the
 - **WHEN** an iPhone with iOS 27 has no space left, and an automation hands the action the body "$4.50"
 - **THEN** Shortcuts tells the user that the automation failed
 
-### Requirement: LEDGER-694.2 What is kept of a payment's notification
+### Requirement: LEDGER-694.3 What is kept of a payment's notification
 
-WHEN the action gets a notification with an amount while the recording switch is on, the mobile app SHALL keep one recorded payment of it in the local data: the app, the title, the subtitle and the body as they came, the moment at which the action ran, that it came in on iOS, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. While the switch is off it keeps nothing (LEDGER-700.1). A text that the shortcut left out is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
+WHEN the recorder gets a notification with an amount while the recording switch is on, the mobile app SHALL keep one recorded payment of it in the local data, unless it came in on Android and its words tell of no payment (LEDGER-760.1): the app, the title, the subtitle and the body as they came, on Android also the longer text (LEDGER-754.1), the moment at which it arrived, whether it came in on iOS or on Android, and an ID made for it, a lowercase version 4 UUID. It also keeps two things of the phone as they were at that moment, because nobody can tell them later: how far its time zone was from UTC, in whole minutes, more than zero east of UTC and less than zero west of it; and the ISO 4217 code of the currency of its region, whatever the phone's language is, or that there is none, when the region has no currency or the phone names none. The currency is the region's, not the payment's. While the switch is off it keeps nothing (LEDGER-700.1, LEDGER-755.1). A text that the shortcut left out, or that the notification does not have, is missing, which an empty text is not. Nothing that the texts say is worked out here: the recorded payment has no amount, store or card of its own.
 
 #### Scenario: opened an hour and a half later
 
 - **WHEN** at `2026-11-18T06:32:00.250Z`, with the app closed, the action gets the app "Wallet", the title "Everyday Card", the subtitle "Bean Bar, Newtown" and the body "$4.50"; the app is opened at `2026-11-18T08:00:00Z`
 - **THEN** there is one recorded payment with these four texts, the moment `2026-11-18T06:32:00.250Z` and iOS
+
+#### Scenario: on Android
+
+- **WHEN** at `2026-11-18T06:32:00.250Z`, with the app closed, "Example Bank" posts a notification with the title "Card purchase", the body "You spent $4.50", the longer text "You spent $4.50 at Bean Bar, Newtown" and no subtitle, and the listener records it; the app is opened at `2026-11-18T08:00:00Z`
+- **THEN** there is one recorded payment with the app "Example Bank", these three texts and no subtitle, the moment `2026-11-18T06:32:00.250Z` and Android
 
 #### Scenario: where the phone was
 
@@ -14879,9 +14889,9 @@ WHEN the action gets a notification with an amount while the recording switch is
 - **WHEN** the action gets the title "Everyday Card" and the body "$4.50" twice
 - **THEN** there are two recorded payments, with two IDs
 
-### Requirement: LEDGER-695.1 What is changed in a notification's texts
+### Requirement: LEDGER-695.2 What is changed in a notification's texts
 
-The mobile app SHALL change in each of the four texts only this, in this order: it takes out every NUL (U+0000), and it cuts off what comes after the first 5,120 characters, counted as Unicode code points. LEDGER-691.1 looks for an amount in what is left.
+The mobile app SHALL change in each text of a notification (LEDGER-694.3) only this, in this order: it takes out every NUL (U+0000); it takes out each half of a surrogate pair (U+D800 to U+DFFF) that stands without its other half, which is no character and which Android can hand over where an app has cut a text; and it cuts off what comes after the first 5,120 characters, counted as Unicode code points. LEDGER-691.2 looks for an amount in what is left.
 
 #### Scenario: as long as it may be
 
@@ -14903,9 +14913,14 @@ The mobile app SHALL change in each of the four texts only this, in this order: 
 - **WHEN** the title is "$4.50", and the body is NUL, "a" 5,120 times and "b"
 - **THEN** the recorded payment's body is "a" 5,120 times
 
-### Requirement: LEDGER-696.2 When a record becomes a recorded payment
+#### Scenario: half a character
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the action records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data. It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.2). The exception is that of backup's BACKUP-122.1: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
+- **WHEN** the listener gets the body "Bean Bar 🍜 $4.50 " with the first half of another "🍜" behind it, the title with the second half of one and then "Card", and the longer text "Paid $4.50 " with the first half of "🍜", a NUL and its second half behind it
+- **THEN** the recorded payment has the body "Bean Bar 🍜 $4.50 ", the title "Card" and the longer text "Paid $4.50 🍜"
+
+### Requirement: LEDGER-696.3 When a record becomes a recorded payment
+
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the recorder records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data, but for those that have no payment and are deleted (LEDGER-697.2). It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.2). The exception is that of backup's BACKUP-122.2: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
 
 #### Scenario: a launch
 
@@ -14922,6 +14937,11 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 - **WHEN** the app shows Expenses, and the action records Wallet's "$4.50" with the subtitle "Bean Bar"
 - **THEN** there is one recorded payment without anything being tapped, and nothing new shows but Bean Bar's row and the date above it
 
+#### Scenario: on Android
+
+- **WHEN** with the app closed, the listener records "$4.50", and the app is opened; and then the listener records "$12.00" while the app shows Expenses
+- **THEN** there is one recorded payment, and then there are two; no record waits
+
 #### Scenario: while Control Center covers the app
 
 - **WHEN** Control Center is open over the app, which has not gone to the background, and the action records "$4.50"
@@ -14932,9 +14952,9 @@ WHEN the app opens (sync: a launch, or coming back to the foreground from the ba
 - **WHEN** the app is opened, has just looked at which records wait and found none, and the action records "$4.50"
 - **THEN** there is one recorded payment, without the app being opened again
 
-### Requirement: LEDGER-697.1 No recorded payment is lost or stored twice
+### Requirement: LEDGER-697.2 No recorded payment is lost or stored twice
 
-The mobile app SHALL delete a record with an amount only once its payment is stored in the local data, and SHALL store each record as one payment, however often it finds it. (One without an amount has no payment: LEDGER-691.1.) Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.2 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.1).
+The mobile app SHALL delete the record of a payment only once that payment is stored in the local data, and SHALL store each such record as one payment, however often it finds it. Two kinds of records have no payment and are deleted without one: a record without an amount (LEDGER-691.2) and, on Android, one whose words tell of no payment (LEDGER-760.1). Whatever goes wrong in between, such as the app ending, a write that fails or local data that cannot be opened (SHELL-4.1), the record waits until LEDGER-696.3 stores it the next time, without an alert, except that of an export or a move that has to do without its file (backup's BACKUP-121.2).
 
 #### Scenario: the local data cannot be written
 
@@ -14951,6 +14971,11 @@ The mobile app SHALL delete a record with an amount only once its payment is sto
 - **WHEN** the action recorded "$4.50", and when the app is opened, the payment is stored but its record cannot be deleted; the app is then opened twice more, the last time with the record able to be deleted
 - **THEN** after each of the three there is one recorded payment, and after the last no record waits
 
+#### Scenario: a refund whose record could not be deleted
+
+- **WHEN** on Android the listener recorded "Refund of $12.00 from Bean Bar", the app is opened while the record cannot be deleted, and it is opened again once it can
+- **THEN** there is no recorded payment either time, no alert shows, and after the second time no record waits
+
 #### Scenario: a second payment while the first is being stored
 
 - **WHEN** the app is in the foreground, the action records "$4.50", and records "$12.00" before the first is stored
@@ -14958,7 +14983,7 @@ The mobile app SHALL delete a record with an amount only once its payment is sto
 
 ### Requirement: LEDGER-698.1 A record that the app cannot read
 
-IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing. In that form, the offset from UTC (LEDGER-694.2) is a whole number of minutes, less than a day (1,440 minutes) either way, and the region's currency is three letters from `A` to `Z`, in capitals, whether LEDGER-1.1's table has it or not, or the record says that there is none. No time zone is a day from UTC and every ISO 4217 code is such three letters, so what a phone says always has this form, on iOS as on Android: a record with anything else, or that lacks one of the two, is damaged.
+IF a record that waits cannot be read, or does not have the form that this version of the app writes, as when a later version wrote it or the file is damaged, THEN the mobile app SHALL leave it as it is, store the other records and show nothing. In that form, the offset from UTC (LEDGER-694.3) is a whole number of minutes, less than a day (1,440 minutes) either way, and the region's currency is three letters from `A` to `Z`, in capitals, whether LEDGER-1.1's table has it or not, or the record says that there is none. No time zone is a day from UTC and every ISO 4217 code is such three letters, so what a phone says always has this form, on iOS as on Android: a record with anything else, or that lacks one of the two, is damaged.
 
 #### Scenario: between two others
 
@@ -14970,14 +14995,19 @@ IF a record that waits cannot be read, or does not have the form that this versi
 - **WHEN** seven records wait: "$4.50", one with an offset of 1,440 minutes, one with 330.5, one without an offset, one with the currency `aud`, one that does not say whether there is a currency, and "$12.00" with an offset of -1,439 and no currency; the app is opened
 - **THEN** there are two recorded payments, "$4.50" and "$12.00", the five other records wait unchanged, and no alert shows
 
-### Requirement: LEDGER-699.2 Reading the recorded payments
+### Requirement: LEDGER-699.3 Reading the recorded payments
 
-The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.1), each with all that LEDGER-694.2 keeps of it, newest first, by the moment at which the action ran and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
+The mobile app SHALL give its other parts the recorded payments, unless they are hidden (LEDGER-701.2), each with all that LEDGER-694.3 keeps of it, newest first, by the moment at which they arrived and, at the same moment, by their IDs in ascending order, and tell those parts each time it has stored one or more.
 
 #### Scenario: three payments
 
 - **WHEN** the action ran at `2026-11-18T06:32:00Z` with "$4.50", at `2026-11-18T06:40:00Z` with "$12.00", and at `2026-11-17T22:05:00Z` with "$30.00"
 - **THEN** the order is "$12.00", "$4.50", "$30.00"
+
+#### Scenario: recorded later than it was posted
+
+- **WHEN** on Android a notification with "$4.50" was posted at `2026-11-18T06:32:00Z`, while the listener was away, and one with "$12.00" at `2026-11-18T06:40:00Z`; the listener records "$12.00" first, and then "$4.50"
+- **THEN** the order is "$12.00", "$4.50"
 
 #### Scenario: one more
 
@@ -14998,9 +15028,9 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 - **WHEN** the switch is turned on, the app is closed, the phone is locked, and the automation hands the action "$12.00"; then the switch is turned off, the phone is locked again, and it hands the action "$4.50"
 - **THEN** a file that "Export Data" makes afterwards has "$12.00" and not "$4.50"
 
-### Requirement: LEDGER-701.1 Recorded payments are hidden while the recording switch is off
+### Requirement: LEDGER-701.2 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.2. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.1): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. In a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.2. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.2): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -15009,8 +15039,13 @@ WHILE the recording switch is off, the mobile app SHALL give its other parts no 
 
 #### Scenario: a phone without the setting
 
-- **WHEN** an Android phone, an iPhone with iOS 26.5, or an iPhone with iOS 27 and a build that names no shortcuts has the recorded payments "$4.50" and "$12.00"
+- **WHEN** an Android phone that cannot give an app the access to notifications, an iPhone with iOS 26.5, or an iPhone with iOS 27 and a build that names no shortcuts has the recorded payments "$4.50" and "$12.00"
 - **THEN** a part of the app that reads them finds both
+
+#### Scenario: an Android phone
+
+- **WHEN** "$4.50" and "$12.00" came to an Android phone by a move, the switch was never turned on there and the build names no shortcuts; and then the switch is on, without the access
+- **THEN** a part of the app that reads them finds none; and then both
 
 #### Scenario: asked before the phone has answered
 
@@ -15029,7 +15064,7 @@ WHILE the recording switch is off, the mobile app SHALL give its other parts no 
 
 ### Requirement: LEDGER-702.1 Turning the recording switch is told to those who show the payments
 
-WHEN the user has turned the recording switch, the mobile app SHALL tell the parts of the app that read the recorded payments, as it does when it has stored one, and give them from then on what LEDGER-701.1 says.
+WHEN the user has turned the recording switch, the mobile app SHALL tell the parts of the app that read the recorded payments, as it does when it has stored one, and give them from then on what LEDGER-701.2 says.
 
 #### Scenario: off and on
 
@@ -15048,7 +15083,7 @@ WHEN the user has turned the recording switch, the mobile app SHALL tell the par
 
 ### Requirement: LEDGER-703.1 The recording switch loses no recorded payment
 
-The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.2 and LEDGER-697.1 say, whether the recording switch is on or off. While the recorded payments are hidden (LEDGER-701.1), so is one stored that way, and the expense list does not change.
+The mobile app SHALL keep every recorded payment, and store every record that waits as LEDGER-696.3 and LEDGER-697.2 say, whether the recording switch is on or off. While the recorded payments are hidden (LEDGER-701.2), so is one stored that way, and the expense list does not change.
 
 #### Scenario: one that still waited
 
@@ -15198,7 +15233,7 @@ These name one currency:
 - single letters, with `KM` and `Le`: `D` GMD, `E` SZL, `G` HTG, `KM` BAM, `Le` SLE, `Q` GTQ, `R` ZAR
 - pairs of Arabic letters: `د.إ` AED, `د.ب` BHD, `د.ج` DZD, `ج.م` EGP, `د.ع` IQD, `ر.إ` IRR, `د.أ` JOD, `د.ك` KWD, `ل.ل` LBP, `د.ل` LYD, `د.م` MAD, `أ.م` MRU, `ر.ع` OMR, `ر.ق` QAR, `ر.س` SAR, `ج.س` SDG, `ل.س` SYP, `د.ت` TND, `ر.ي` YER
 
-These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.2); only when none was, it is that of the phone's region now.
+These are shared. Each names the phone region's currency when that is one of its currencies, and otherwise the first one here. For a notification, the phone region's currency is the one that was kept with it (LEDGER-694.3); only when none was, it is that of the phone's region now.
 
 - `$` USD, ARS, AUD, BBD, BMD, BND, BSD, BZD, CAD, CLP, COP, CUP, DOP, FJD, GYD, HKD, JMD, KYD, LRD, MOP, MXN, NAD, NZD, SBD, SGD, SRD, TTD, TWD, UYU, XCD
 - `£` GBP, EGP, FKP, GIP, LBP, SDG, SHP, SSP, SYP
@@ -15259,9 +15294,14 @@ When a number has a mark on both sides, the one in front names the currency, exc
 - **WHEN** the phone region's currency is TWD, and the texts are `$4.50 AUD`, `US$4.50 元`, `$500元` and `¤4.50 AUD`
 - **THEN** the currencies are AUD, USD, TWD and AUD
 
-### Requirement: LEDGER-709.1 A notification in Wallet's form
+### Requirement: LEDGER-709.2 A notification in Wallet's form
 
-WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and its subtitle shows something, the domain package SHALL read it as Wallet's notification of a payment, whatever app it names: its subtitle is the name of the shop, up to the first `,` when something stands before one; what follows is the place. The shop is the title that it gives the payment (LEDGER-715.1).
+WHEN a notification has one of these two forms, the domain package SHALL read it as Wallet's or Google Wallet's notification of a payment, whatever app it names. The shop's name is the title that it gives the payment (LEDGER-715.1). Where LEDGER-711.1, LEDGER-712.1 and LEDGER-715.1 say "Wallet's form", they mean either of the two.
+
+- Wallet's: the body has one amount (LEDGER-705.1) with no letter and no digit besides that amount's number and what belongs to its marks (LEDGER-690.1, LEDGER-708.1), and the subtitle shows something. The subtitle is the name of the shop, up to the first `,` when something stands before one; what follows is the place.
+- Google Wallet's: the title shows a letter and holds no amount, and the subtitle shows nothing. The body has one amount and starts with it, or with what belongs to its marks, and behind that it names the card: a space, the word "with", in capitals or not, a space and something that shows; or a space, a dash (`-`, `–` or `—`), a space and a text that ends with two or more `•` or `*` and two to four digits. It names no shop behind an "at" (LEDGER-710.2). The title is the name of the shop.
+
+Behind a dash a bank can also name the shop (`$4.50 – Bean Bar`), so only the digits of a card make it Google Wallet's form. A space here is any that may stand between a mark and a number (LEDGER-689.1).
 
 #### Scenario: Wallet
 
@@ -15282,6 +15322,26 @@ WHEN a notification's body has one amount (LEDGER-705.1) with no letter and no d
 
 - **WHEN** the title is "Everyday Card", the subtitle ", Newtown" and the body "$4.50"
 - **THEN** the title is ", Newtown"
+
+#### Scenario: Google Wallet
+
+- **WHEN** the phone region's currency is AUD, the app is "Google Wallet", the title "BEAN BAR 1234", there is no subtitle, and the body is "$4.50 with Everyday Card" or "$4.50 – Everyday Card ••1234"
+- **THEN** the title is "BEAN BAR 1234" and the amount 4.50
+
+#### Scenario: Google Wallet, and a shop in Chinese
+
+- **WHEN** the same, with the title "阿明麵店" and the body "$4.50 with Everyday Card"
+- **THEN** the title is "阿明麵店" and the amount 4.50
+
+#### Scenario: Google Wallet in another language
+
+- **WHEN** the app is "Google Wallet", the title "KIOSK 257", and the body `1 023,37 грн – Everyday Card ••1234` with U+00A0 for the first two spaces
+- **THEN** the title is "KIOSK 257" and the amount 1,023.37 UAH
+
+#### Scenario: a bank's sentence that is not Google Wallet's form
+
+- **WHEN** the title is "Card purchase", and the body is "$4.50 – Bean Bar", "$4.50 with Everyday Card at Bean Bar" or "Paid $4.50 with Everyday Card"; or the title is "$4.50 at Bean Bar" and the body "$4.50 with Everyday Card"
+- **THEN** the titles are "$4.50 – Bean Bar", "Bean Bar" and "Paid $4.50 with Everyday Card"; and "Bean Bar" (LEDGER-712.1)
 
 #### Scenario: not this form
 
@@ -15342,7 +15402,7 @@ All these words count in capitals or not. The names of days and months are the E
 
 The domain package SHALL take as the amounts that a notification's payment may be:
 
-- the body's, when it is in Wallet's form (LEDGER-709.1)
+- the body's, when it is in Wallet's form (LEDGER-709.2)
 - else those with a shop behind "at" (LEDGER-710.2) and no other, different amount in the same sentence, when there are any in the body, the subtitle or the title
 - else all those in these three texts
 
@@ -15390,7 +15450,7 @@ An amount that no expense can hold (LEDGER-707.1) is not among them, and equal o
 
 ### Requirement: LEDGER-712.1 What any other notification says of a payment
 
-WHEN a notification is not in Wallet's form (LEDGER-709.1), the domain package SHALL take as the payment's title the first of these that there is:
+WHEN a notification is not in Wallet's form (LEDGER-709.2), the domain package SHALL take as the payment's title the first of these that there is:
 
 - the shop behind "at" (LEDGER-710.2): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
 - the first of the body, the subtitle and the title that holds a letter or a digit besides the numbers of its amounts and what belongs to their marks
@@ -15447,9 +15507,9 @@ The domain package SHALL give a payment's title without control characters and a
 - **WHEN** the app is "Wallet", the subtitle is U+0007 and a space, and the body is "$4.50"; or the app is U+0007 too
 - **THEN** the title is "Wallet"; or there is none
 
-### Requirement: LEDGER-714.1 Several notifications of one payment
+### Requirement: LEDGER-714.2 Several notifications of one payment
 
-The domain package SHALL make payments of the recorded payments by going through them in the order in which they arrived, that is, in which the action ran for them, and by their IDs in ascending order at the same moment. Each one joins the earliest payment so far
+The domain package SHALL make payments of the recorded payments by going through them in the order in which they arrived, on Android that in which they were posted, and by their IDs in ascending order at the same moment. Each one joins the earliest payment so far
 
 - whose first notification arrived at most 20 minutes before it, exactly 20 included,
 - that has no notification of the same app, and
@@ -15463,6 +15523,11 @@ So a payment that a bank and Wallet both tell of is one, and two equal payments 
 
 - **WHEN** "Example Bank" says "You spent $4.50 today", and Wallet's "$4.50" arrives 14 minutes and 30 seconds later; or Wallet's is first
 - **THEN** there is one payment, of 4.50
+
+#### Scenario: a bank and Google Wallet on Android
+
+- **WHEN** "Example Bank" posts "You spent $4.50 today" while the listener is away, and 8 minutes later "Google Wallet" posts "$4.50 with Everyday Card" with the title "Bean Bar"; the listener records the second first
+- **THEN** there is one payment, of 4.50, and it arrived when the bank's notification was posted
 
 #### Scenario: twice from one app
 
@@ -15516,7 +15581,7 @@ So a payment that a bank and Wallet both tell of is one, and two equal payments 
 
 ### Requirement: LEDGER-715.1 What a payment of several notifications shows
 
-The domain package SHALL take a payment's title from one of its notifications: the first in Wallet's form (LEDGER-709.1), else the first with a shop behind the payment's amount, else the first with any shop for its title (LEDGER-712.1), else the first. The payment's amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
+The domain package SHALL take a payment's title from one of its notifications: the first in Wallet's form (LEDGER-709.2), else the first with a shop behind the payment's amount, else the first with any shop for its title (LEDGER-712.1), else the first. The payment's amount is the only one that all of them have in common; with several in common it has none, only those that it may be (LEDGER-711.1). It arrived when the first of its notifications did.
 
 #### Scenario: Wallet's shop
 
@@ -15550,7 +15615,7 @@ The domain package SHALL take a payment's title from one of its notifications: t
 
 ### Requirement: LEDGER-716.2 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.1 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.2), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.2 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.3), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15888,7 +15953,7 @@ The mobile app SHALL count no pending payment, and show none anywhere but in the
 
 ### Requirement: LEDGER-727.2 The rows change with what they rest on
 
-WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.2), when an expense is added, edited, moved to the trash, restored or permanently deleted, here or by a received event or a snapshot, when the event that adds one is not applied (SYNC-351.1), when the phone has joined a group again (LEDGER-740.1), when a payment is dismissed or that is taken back (LEDGER-741.1, LEDGER-745.1), when a read-only copy is deleted (groups' GROUPS-158.2), and when a category's name or color changes.
+WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.3), when an expense is added, edited, moved to the trash, restored or permanently deleted, here or by a received event or a snapshot, when the event that adds one is not applied (SYNC-351.1), when the phone has joined a group again (LEDGER-740.1), when a payment is dismissed or that is taken back (LEDGER-741.1, LEDGER-745.1), when a read-only copy is deleted (groups' GROUPS-158.2), and when a category's name or color changes.
 
 #### Scenario: a payment comes in
 
@@ -15941,7 +16006,7 @@ WHILE the recorded payments have not been read yet, also when they cannot be, th
 
 ### Requirement: LEDGER-730.1 A tap on a pending payment's row opens New Expense from it
 
-WHEN the user taps the row of a pending payment (LEDGER-723.2), the mobile app SHALL open New Expense from this payment, with the URL `/expenses/new?payment=<ID>`, in which the ID is that of any one of its recorded payments (LEDGER-694.2). The form shows its fields only once it holds what LEDGER-732.1 and LEDGER-733.1 say. Nothing is saved before the user taps Add: until then the payment is still pending. When a row is tapped two times in a row, or two rows are tapped one right after the other, only one form opens, that of the first tap.
+WHEN the user taps the row of a pending payment (LEDGER-723.2), the mobile app SHALL open New Expense from this payment, with the URL `/expenses/new?payment=<ID>`, in which the ID is that of any one of its recorded payments (LEDGER-694.3). The form shows its fields only once it holds what LEDGER-732.1 and LEDGER-733.1 say. Nothing is saved before the user taps Add: until then the payment is still pending. When a row is tapped two times in a row, or two rows are tapped one right after the other, only one form opens, that of the first tap.
 
 In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone region's currency is USD, where they say nothing else. "Bean Bar's payment" is Wallet's "$4.50" of today, with the title "Everyday Card" and the subtitle "Bean Bar, Newtown"; "Green Grocer's payment" is Wallet's "$20.00" of an hour later, with the title "Everyday Card" and the subtitle "Green Grocer". Both are there, except in a scenario that names other payments: then only those are.
 
@@ -15957,12 +16022,12 @@ In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone 
 
 #### Scenario: a payment of two notifications, by its URL
 
-- **WHEN** "Example Bank" says "You spent $4.50 today", and 5 minutes later Wallet's "$4.50" arrives, with the subtitle "Bean Bar" (LEDGER-714.1); and `/expenses/new?payment=` followed by the ID of the first of them, or of the second, is opened
+- **WHEN** "Example Bank" says "You spent $4.50 today", and 5 minutes later Wallet's "$4.50" arrives, with the subtitle "Bean Bar" (LEDGER-714.2); and `/expenses/new?payment=` followed by the ID of the first of them, or of the second, is opened
 - **THEN** both times New Expense opens with the title "Bean Bar" and the amount "4.50"
 
 ### Requirement: LEDGER-731.2 The shop of a payment
 
-The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.1 or LEDGER-710.2. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
+The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.2 or LEDGER-710.2. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
 
 An expense shows its shop to the whole group, so a title that can hold the end of a card's number, a balance, or the card or the account whose number is cut off, is no shop either; it stays the payment's title. That is a title in which
 
@@ -16006,6 +16071,16 @@ An expense shows its shop to the whole group, so a title that can hold the end o
 
 - **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "ELM NO.1234", "PAY *BEAN BAR", "Visa Cafe", "The Credit Union Bar" or "Card House"
 - **THEN** that is the shop; but with "Card House 12" there is none
+
+#### Scenario: Google Wallet's form
+
+- **WHEN** there is no subtitle, the body is "$4.50 with Everyday Card" or "$4.50 – Everyday Card ••1234", and the title is "BEAN BAR" or "BEAN BAR 1234"; or it is "BEAN BAR Card 1234", "BEAN BAR ••1234" or "BEAN BAR Avl Bal 204.33"
+- **THEN** the shop is the title; or there is none, and the payment's title is still all of that
+
+#### Scenario: a shop in the longer text
+
+- **WHEN** the body is "You spent $4.50", and the longer text (LEDGER-763.1) is "You spent $4.50 at " and then "Bean Bar using your Everyday Card."; or then "BEAN BAR Card xx1234", "Bean Bar leaving 1,204.33 in Everyday Account" or "Bean Bar from Everyday Account ending in 1234"; or the body is "Card purchase" and the longer text "You spent $4.50 at BEAN BAR Avl Bal $204.33"
+- **THEN** the shop is "Bean Bar"; or there is none each time, although the titles are "BEAN BAR Card xx1234", "Bean Bar leaving 1" and "Bean Bar from Everyday Account"; or "BEAN BAR Avl Bal $204.33"
 
 ### Requirement: LEDGER-732.1 What New Expense holds when it is opened from a payment
 
@@ -16123,7 +16198,7 @@ WHEN a receipt or an invoice is scanned on New Expense opened from a payment, th
 
 ### Requirement: LEDGER-736.1 New Expense opened with a payment that is not pending
 
-IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.2 gives no recorded payments, as while they are hidden (LEDGER-701.1). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
+IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.3 gives no recorded payments, as while they are hidden (LEDGER-701.2). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
 
 #### Scenario: no such payment
 
@@ -16147,7 +16222,7 @@ IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending pay
 
 ### Requirement: LEDGER-737.1 The form keeps the payment that it was opened from
 
-WHILE New Expense opened from a payment is open, the mobile app SHALL keep this payment and all that is on the form, whatever becomes of the payment or of the recorded payments meanwhile: when an expense takes the payment off the list (LEDGER-720.2), a notification joins it (LEDGER-714.1), or the recorded payments are hidden (LEDGER-701.1) or can no longer be read; when a sync runs; and when the user comes back to the app, or to the form from one of its lists. The form does not close, no field changes, and Add enters this payment (LEDGER-738.1). While the recorded payments are hidden, no other screen shows one (LEDGER-701.1); this form had its payment before, and keeps it until it closes.
+WHILE New Expense opened from a payment is open, the mobile app SHALL keep this payment and all that is on the form, whatever becomes of the payment or of the recorded payments meanwhile: when an expense takes the payment off the list (LEDGER-720.2), a notification joins it (LEDGER-714.2), or the recorded payments are hidden (LEDGER-701.2) or can no longer be read; when a sync runs; and when the user comes back to the app, or to the form from one of its lists. The form does not close, no field changes, and Add enters this payment (LEDGER-738.1). While the recorded payments are hidden, no other screen shows one (LEDGER-701.2); this form had its payment before, and keeps it until it closes.
 
 #### Scenario: an expense of another phone
 
@@ -16166,7 +16241,7 @@ WHILE New Expense opened from a payment is open, the mobile app SHALL keep this 
 
 #### Scenario: the recording switch turned off
 
-- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte" and the amount to "4.80", and the recording switch is turned off (SHELL-123.1) while the form is open; and then Add is tapped; and then the switch is turned on again
+- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte" and the amount to "4.80", and the recording switch is turned off (SHELL-123.2) while the form is open; and then Add is tapped; and then the switch is turned on again
 - **THEN** the form is still open, with "Latte" and "4.80"; and then there is Latte's card, and no row; and then Latte's card and Green Grocer's row, and no row of Bean Bar
 
 ### Requirement: LEDGER-738.1 Adding the expense enters the payment
@@ -16280,7 +16355,7 @@ An expense that has left the phone with its group has not been permanently delet
 
 ### Requirement: LEDGER-741.1 A dismissed payment stays off the expense list
 
-WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of it, from the moment the app opens, and let no expense take it off: an expense that fits it (LEDGER-720.2) takes off another payment that it fits, if there is one. This does not end when another notification joins the payment (LEDGER-714.1), or with anything that becomes of an expense; only Undo ends it (LEDGER-745.1). Its recorded payments stay in the local data as they are.
+WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of it, from the moment the app opens, and let no expense take it off: an expense that fits it (LEDGER-720.2) takes off another payment that it fits, if there is one. This does not end when another notification joins the payment (LEDGER-714.2), or with anything that becomes of an expense; only Undo ends it (LEDGER-745.1). Its recorded payments stay in the local data as they are.
 
 #### Scenario: two equal payments
 
@@ -16304,7 +16379,7 @@ WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of
 
 #### Scenario: the recording switch turned off and on
 
-- **WHEN** Bean Bar's payment is dismissed, and the recording switch is turned off (SHELL-123.1), and then on again
+- **WHEN** Bean Bar's payment is dismissed, and the recording switch is turned off (SHELL-123.2), and then on again
 - **THEN** after the first turn there is no row, and after the second only Green Grocer's
 
 ### Requirement: LEDGER-742.1 Dismissing a payment on the expense list
@@ -16371,7 +16446,7 @@ WHEN a payment is dismissed on the expense list (LEDGER-742.1) and that is saved
 
 ### Requirement: LEDGER-745.1 Undo takes the dismissal back
 
-WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744.1), the mobile app SHALL, without asking, take this dismissal back and no other, and once that is saved hide the message and show the payment again, as LEDGER-716.2 and LEDGER-717.1 say: also with a notification that has joined it meanwhile, and not when an expense has entered it (LEDGER-739.1) or takes it off (LEDGER-720.2), nor while it is hidden (LEDGER-701.1). No expense changes, and nor do the period, the filter and the search.
+WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744.1), the mobile app SHALL, without asking, take this dismissal back and no other, and once that is saved hide the message and show the payment again, as LEDGER-716.2 and LEDGER-717.1 say: also with a notification that has joined it meanwhile, and not when an expense has entered it (LEDGER-739.1) or takes it off (LEDGER-720.2), nor while it is hidden (LEDGER-701.2). No expense changes, and nor do the period, the filter and the search.
 
 #### Scenario: tapping Undo
 
@@ -16433,7 +16508,7 @@ WHEN the user taps "Cancel" on New Expense opened from a payment, swipes it down
 
 ### Requirement: LEDGER-749.1 New Expense shows what the payment's notifications said
 
-WHILE New Expense opened from a payment is open, the mobile app SHALL show, below the section of the title, the amount and the store and above the category, the heading "NOTIFICATION" ("通知內容") and under it the texts of the notifications that the payment had as the form opened. Of each notification, in the order in which they arrived, these are the title, the subtitle and the body, as LEDGER-694.2 keeps them; when it has the longer text that Android shows once a notification is expanded, that one is there in place of the body. Each text is on a line of its own, whole, with its line breaks. One that is missing or shows nothing has no line, and the app's name is not among them.
+WHILE New Expense opened from a payment is open, the mobile app SHALL show, below the section of the title, the amount and the store and above the category, the heading "NOTIFICATION" ("通知內容") and under it the texts of the notifications that the payment had as the form opened. Of each notification, in the order in which they arrived, these are the title, the subtitle and the body, as LEDGER-694.3 keeps them; when it has the longer text that Android shows once a notification is expanded, that one is there in place of the body. Each text is on a line of its own, whole, with its line breaks. One that is missing or shows nothing has no line, and the app's name is not among them.
 
 The user, and the screen reader, can read these texts but not change them: they are not a field. They stay until the form closes (LEDGER-737.1) and are no change to it (LEDGER-734.1). They are nowhere else: not in the note, not in the expense that is saved, and not on its details screen or its Edit Expense.
 
@@ -16461,3 +16536,245 @@ The user, and the screen reader, can read these texts but not change them: they 
 
 - **WHEN** Bean Bar's row is tapped, and Add; then the details screen of this expense is opened, and its Edit Expense; and then New Expense is opened with the + button
 - **THEN** none of the three has "NOTIFICATION" or "Everyday Card", and the expense has no note
+
+### Requirement: LEDGER-750.1 The listener that Android hands the notifications
+
+WHERE the system is Android, the mobile app SHALL offer it one notification listener, and no other: the part of the app to which Android hands the notifications of other apps once the user has given this app the access to them in Android's settings. Only the system can reach it, because it asks for the permission `android.permission.BIND_NOTIFICATION_LISTENER_SERVICE`. It tells Android 12 and later that it wants neither conversations nor ongoing notifications, and leaves out none of the others: a wallet's can be silent. Its class is `expo.modules.paymentnotifications.PaymentNotificationListener` in every later version too: Android keeps the user's access by this name, and a listener with another one would record nothing, without an error.
+
+#### Scenario: what Android finds
+
+- **WHEN** Android looks for the app's notification listeners
+- **THEN** it finds one, `expo.modules.paymentnotifications.PaymentNotificationListener`, which only the system can bind, and which declines conversations and ongoing notifications but neither alerting nor silent ones
+
+### Requirement: LEDGER-751.1 The list of the apps that are read on Android
+
+The mobile app SHALL hold a written list of the apps whose notifications it reads on Android, and go by it alone. The list has the package names of wallet, payment, card and bank apps for private customers, each once. No chat, mail or message app is on it, whatever a bank writes to its customers there, and neither is a shop's own app or one that pays later in instalments. An app joins the list with a new version of this app. The apps that the app asks Android to let it see on the phone (SHELL-135.1) are those on the list.
+
+#### Scenario: one list
+
+- **WHEN** the list, the apps that the listener goes by and the apps that the app asks Android to let it see are compared
+- **THEN** they are the same, each a package name that stands there once
+
+### Requirement: LEDGER-752.1 (manual) A listed app's payment is recorded with the app closed
+
+WHEN an app on the list (LEDGER-751.1) posts a notification with an amount while the recording switch is on and the user has given the access (LEDGER-750.1), the mobile app SHALL record it as LEDGER-694.3 says, also while the app is not running or the phone is locked, and show nothing.
+
+#### Scenario: the app closed
+
+- **WHEN** the switch is on, the access is given, the app is closed, the phone is locked, and a listed app posts a notification with the text "$4.50 at Bean Bar"
+- **THEN** nothing of the app shows, and after the app is opened, a file that "Export Data" makes holds that payment
+
+### Requirement: LEDGER-753.1 (manual) No other app's notification is read
+
+IF a notification comes from an app that is not on the list (LEDGER-751.1), THEN the mobile app SHALL look at nothing of it but the app's package name, and write nothing of it to a file or to a log.
+
+#### Scenario: a message with an amount
+
+- **WHEN** the switch is on, the access is given, and an app that is not on the list posts a notification with the text "Dinner was $4.50"
+- **THEN** none of the app's files holds "Dinner", and nothing of it is in the log
+
+### Requirement: LEDGER-754.1 (manual) Which text of an Android notification is which
+
+The mobile app SHALL take from a notification on Android these texts: Android's title as the title, its sub text as the subtitle, its text as the body, and as the longer text the one that shows when the notification is expanded or, when it has none but the lines of an inbox, these lines, one below the other. The app is the name that the phone shows for the app that posted it. One that the notification does not have, or that the phone does not give, is missing (LEDGER-694.3); a package name never stands in for the app's.
+
+#### Scenario: an expanded notification
+
+- **WHEN** the listed app that the phone shows as "Example Bank" posts a notification with the title "Card purchase", no sub text, the text "You spent $4.50" and the expanded text "You spent $4.50 at Bean Bar, Newtown"
+- **THEN** the recorded payment has the app "Example Bank", the title "Card purchase", no subtitle, the body "You spent $4.50" and the longer text "You spent $4.50 at Bean Bar, Newtown"
+
+#### Scenario: an inbox
+
+- **WHEN** the same app posts one with the title "2 purchases", the text "$16.50 in all" and the lines "Bean Bar $4.50" and "Green Grocer $12.00"
+- **THEN** the longer text is "Bean Bar $4.50", a line break and "Green Grocer $12.00"
+
+### Requirement: LEDGER-755.1 (manual) The listener keeps nothing while the recording switch is off
+
+WHILE the recording switch is off, the mobile app SHALL keep nothing of what Android hands the listener, not even for a moment: the listener looks at the switch before it looks at a text, writes no file and writes nothing to a log. The app also asks Android to let the listener go, each time that Android starts it while the switch is off, and asks for it again when the switch is turned on. A switch that was never turned on, or that cannot be read, is off. What was posted while the switch was off is never recorded, though Android hands it over once the switch is on, when it still stands among the phone's notifications. Its counterpart for the action: LEDGER-700.1.
+
+#### Scenario: turned off
+
+- **WHEN** the access is given, the switch is turned on and then off, and a listed app posts "$4.50"
+- **THEN** none of the app's files holds "$4.50"; after the switch is turned on again, with the notification still there, there is no such payment, and "$12.00", which the app posts then, is one
+
+#### Scenario: after a restart
+
+- **WHEN** the access is given, the switch is off, the phone is restarted and unlocked, and a listed app posts "$4.50"
+- **THEN** none of the app's files holds "$4.50"
+
+### Requirement: LEDGER-756.1 (manual) A chat, an ongoing notification and a group's summary are not recorded
+
+IF a listed app's notification is part of a conversation, cannot be dismissed because something is still going on, or is the summary of a group, whose notifications Android hands over one by one, THEN the mobile app SHALL record nothing of it. The listener looks for that itself, whatever it has told Android that it wants (LEDGER-750.1): Android hands it many ongoing notifications all the same and, when it connects (LEDGER-758.1), everything that stands among the phone's notifications.
+
+#### Scenario: a group
+
+- **WHEN** a listed app posts "$4.50 at Bean Bar" and "$12.00 at Green Grocer" in one group, and the group's summary "2 purchases, $16.50"
+- **THEN** there are two recorded payments, "$4.50 at Bean Bar" and "$12.00 at Green Grocer"
+
+#### Scenario: a chat with the bank
+
+- **WHEN** a listed app posts a message of a conversation, "Did you pay $4.50 at Bean Bar?", and an ongoing notification, "Paying $4.50", while the listener is connected, and while it is not and connects afterwards
+- **THEN** there is no recorded payment
+
+### Requirement: LEDGER-757.1 (manual) A notification that is updated is one payment
+
+WHEN an app posts a notification again under the same key, which is what Android tells an app's notifications apart by, within 10 minutes of the first time, and with the same amounts, equal ones counted once, the mobile app SHALL record nothing more: the first one stays as it was recorded. With another amount, or later than that, it is another payment, because an app can use one key for all its notifications.
+
+#### Scenario: an update
+
+- **WHEN** a listed app posts "$4.50 at Bean Bar", and 5 seconds later "$4.50 at Bean Bar, Newtown" under the same key
+- **THEN** there is one recorded payment, "$4.50 at Bean Bar"
+
+#### Scenario: an update that says the amount once more
+
+- **WHEN** a listed app posts "$4.50 at Bean Bar", and 5 seconds later the same under the same key with the expanded text "You spent $4.50 at Bean Bar, Newtown"
+- **THEN** there is one recorded payment, "$4.50 at Bean Bar", without a longer text
+
+#### Scenario: another payment under the same key
+
+- **WHEN** a listed app posts "$4.50 at Bean Bar", a minute later "$4.80 at Bean Bar", and an hour after that "$4.80 at Bean Bar", all under the same key
+- **THEN** there are three recorded payments
+
+### Requirement: LEDGER-758.1 (manual) What came while the listener was away is recorded once
+
+WHEN Android connects the listener again, as after an update of the app, a restart of the phone or its having ended the app, the mobile app SHALL record what listed apps have posted since the switch was last turned on, still stands among the phone's notifications and is not recorded yet, as if it had just come, with the moment at which it was posted. That holds also for one that could not be written when it came. What is recorded already is not recorded again, whether its record still waits, is a recorded payment or was not kept (LEDGER-760.1).
+
+#### Scenario: an update of the app
+
+- **WHEN** the switch is on, a listed app has posted "$4.50", which is a recorded payment, this app is updated, and during the update the listed app posts "$12.00"
+- **THEN** afterwards there are two recorded payments, "$4.50" and "$12.00", and "$12.00" has the moment at which it was posted
+
+### Requirement: LEDGER-759.1 Words that say that a notification tells of no payment
+
+The domain package SHALL say that a notification tells of no payment when its title, subtitle, body and longer text together have a word below that says so and none of a payment, and it is not in Google Wallet's form (LEDGER-709.2). When they have words of both, or of neither, it does not say so: a payment that is lost is worse than one that the user has to dismiss. What is in Google Wallet's form is a payment, and its shop's name can have such a word in it.
+
+- No payment, in English: `refund`, `refunds`, `refunded`, `reversal`, `reversed`, `credited`, `direct credit`, `deposit`, `deposits`, `deposited`, `received` unless `by` follows, `transfer`, `transfers`, `transferred`, `paid you`, `paid into`, `paid to your account`, `you've been paid`, `you have been paid`, `you were paid`, `got paid`, `sent you` unless `a`, `an` or `your` follows, and `salary` unless `account` follows.
+- No payment, in Chinese:
+  - `退款`, `退費`, `退刷`, `刷退`, `退貨`, `退回` and `退還`, unless `如需`, `如有`, `如欲` or `辦理` stands right before it or `請` follows
+  - `入帳`, unless `次月`, `次日` or `預計` stands right before it or `日` follows
+  - `收到` and `收款`, unless `店`, `店家` or `商家` stands right before it, also with `已` between; and `收款` also not when `人`, `方`, `店`, `商`, `特`, `帳`, `戶`, `單`, `機` or `者` follows
+  - `轉帳` unless `戶` follows, and `薪資` unless `帳戶` or `轉帳戶` follows
+  - `存入`, `轉入`, `轉出`, `匯入`, `匯出`, `匯款`, `付款給你`, `付款給您`, `向你付款`, `向您付款`, `消費回饋`, `刷卡回饋`, and `刷卡金` unless `額` follows
+- A payment: `paid`, `spent`, `purchase`, `purchases`, `purchased`, `payment`, `payments`, `charged`, `bought`, `bpay`, `direct debit`, `direct debits`; `付款` unless `人` or `方` follows, `消費`, `刷卡`, `扣款`, `支付`, `購買`, `簽帳`, `授權`, `信用卡交易`, and `繳` in any word, such as `繳費`, `扣繳` and `代繳`.
+- A word that is passed over because of what stands beside it is of neither list. A word of the payments does not count where it is part of one of the others, nor in `received payment`, `received a payment`, `refund payment`, `收到付款` and `收到一筆付款`, nor right before `refund`, `refunds`, `refunded`, `reversal`, `reversed` or `received` (`payment received`), nor right before `退款`, `退費`, `退刷`, `刷退`, `退貨`, `退回` or `退還`, also with `已` between. All of these say that there is no payment.
+
+Capitals and small letters are the same. An English word counts when no letter from A to Z touches it, and between two of them may stand any spaces or a line break; `'` is also `’`. A Chinese word counts wherever it stands, also in simplified characters, and with `賬` for `帳`. The app's name does not count, neither by itself nor where one of the four texts has it: that of a payment app often has such a word in it.
+
+#### Scenario: a refund, money that came in and a transfer
+
+- **WHEN** the bodies are "Refund of $12.00 from Bean Bar", "$500.00 deposited to Everyday Account", "You received $20.00 from Sam", "Sam sent you $20.00", "Salary $2,400.00 from Example Pty Ltd", "You transferred $50.00 to Sam", "已退款新臺幣499元", "薪資入帳 新臺幣50,000元", "小美向您付款 NT$200" and "轉帳成功 NT$500"
+- **THEN** each tells of no payment
+
+#### Scenario: a word of a payment that is part of it
+
+- **WHEN** the bodies are "Sam paid you $20.00", "Payment received: $20.00 from Sam", "You received a payment of $20.00 from Sam", "Purchase reversed: $4.50 at Bean Bar", "信用卡刷卡退款通知：新臺幣499元", "收到一筆付款 NT$200" and "刷卡金 NT$100 已入帳"
+- **THEN** each tells of no payment
+
+#### Scenario: words of both kinds
+
+- **WHEN** the bodies are "Your purchase of $4.50 at Bean Bar was refunded", "Paid $4.50 at Transfer Cafe", "您的信用卡消費新臺幣500元，將於次月入帳", "以轉帳方式繳費 NT$650" and "刷卡金額 NT$500，次日入帳"
+- **THEN** none of them is said to tell of no payment
+
+#### Scenario: a payment that is taken from an account
+
+- **WHEN** the bodies are "範例電力 電費 NT$1,350 已轉帳扣繳成功", "您的電話費新臺幣499元已由帳戶轉帳代繳", "學費 NT$12,000 已轉帳繳納" and "BPAY transfer of $210.00 to Example Energy is complete"
+- **THEN** none of them is said to tell of no payment
+
+#### Scenario: a word that says something else there
+
+- **WHEN** the bodies are "阿明麵店 NT$1,200，預計入帳日 12/28", "於阿明麵店 NT$1,200，點數將於次月入帳", "收款單位：阿明麵店，NT$120", "店家已收到款項 NT$120", "阿明麵店 NT$85 交易完成。如有退款需求請洽店家", "薪資轉帳戶 於阿明麵店 NT$85", "$15.00 received by Bean Bar" and "Bean Bar sent you a receipt for $4.50"
+- **THEN** none of them is said to tell of no payment
+
+#### Scenario: words of neither kind
+
+- **WHEN** the bodies are "$4.50 at Bean Bar", "You sent $20.00 to Sam", "Your balance is $100.00" and "交易成功 收款方：範例咖啡 NT$95"
+- **THEN** none of them is said to tell of no payment
+
+#### Scenario: a shop with such a word
+
+- **WHEN** the app is "Google Wallet", the title "TRANSFER STATION CAFE" and the body "$4.50 with Everyday Card"
+- **THEN** it is not said to tell of no payment
+
+#### Scenario: another text, and the app's name
+
+- **WHEN** the title is "Refund" and the body "$12.00"; the title is "Deposit", the body "$50.00" and the longer text "You paid $50.00"; or the app is "範例支付", the title "範例支付" and the body "已退款新臺幣499元"
+- **THEN** the first and the third tell of no payment, and the second is not said to
+
+### Requirement: LEDGER-760.1 What tells of no payment is not kept on Android
+
+IF the words of a notification that the listener recorded say that it tells of no payment (LEDGER-759.1), THEN the mobile app SHALL delete its record when it finds it (LEDGER-696.3) and store nothing, as it does with one without an amount (LEDGER-691.2). What the action records on iOS is stored whatever its words say.
+
+#### Scenario: a refund on Android
+
+- **WHEN** the listener records "Refund of $12.00 from Bean Bar" and "You spent $4.50 at Bean Bar", and the app is opened
+- **THEN** there is one recorded payment, "You spent $4.50 at Bean Bar", and no record waits
+
+#### Scenario: a refund on iOS
+
+- **WHEN** the action records "Refund of $12.00 from Bean Bar", and the app is opened
+- **THEN** there is one recorded payment
+
+### Requirement: LEDGER-761.1 (manual) The listener writes nothing without an amount
+
+IF a listed app's notification has no amount in any of the texts of LEDGER-691.2, THEN the mobile app SHALL write no file with any of its texts on the Android phone. Its counterpart for the action: LEDGER-692.1.
+
+#### Scenario: a sign-in code
+
+- **WHEN** the switch is on, the access is given, the app is closed, and a listed app posts the title "Example Bank" and the text "Your code is 482915"
+- **THEN** none of the app's files holds "482915"
+
+### Requirement: LEDGER-762.1 (manual) The listener comes back after it was let go
+
+WHEN the app is opened or comes to the foreground while the recording switch is on and the access is given (LEDGER-750.1), the mobile app SHALL have Android connect the listener, unless it is connected. Android does not do so by itself once the app has let the listener go (LEDGER-755.1), even when the user takes the access away and gives it again: nothing would be recorded, while the recording screen says "Allowed".
+
+#### Scenario: taken away and given again
+
+- **WHEN** the access is given, the switch is turned on, off and on again, and the access is taken away; then the user gives it again in Android's settings and comes back to the app, and a listed app posts "$4.50"
+- **THEN** there is one recorded payment, "$4.50"
+
+#### Scenario: turned on without the access
+
+- **WHEN** the switch is turned on and off with the access given, the access is taken away, the switch is turned on, and the user gives the access as the app asks and comes back; and a listed app then posts "$12.00"
+- **THEN** there is one recorded payment, "$12.00"
+
+### Requirement: LEDGER-764.1 (manual) Android does not connect the listener
+
+IF the listener is not connected 5 seconds after the app has asked Android for it (LEDGER-755.1, LEDGER-762.1), THEN the mobile app SHALL take it that Android does not connect it, and say that nothing is recorded, as shell's SHELL-120.2 and SHELL-130.1 say.
+
+#### Scenario: before and after 5 seconds
+
+- **WHEN** the app is opened with the switch on and the access given, in two builds made for this check: one whose listener says after 2 seconds that it is connected, and one whose listener never says so
+- **THEN** the row on Settings has "On" with the first, without "Not Recording" before that, and "Not Recording" with the second, 5 seconds after the app was opened
+
+### Requirement: LEDGER-763.1 The longer text in the body's place
+
+WHERE a notification's longer text (LEDGER-754.1) holds an amount, and its title, subtitle and body together hold none or have the same ones (LEDGER-705.1), equal ones counted once, the domain package SHALL read the longer text in the body's place, in all that LEDGER-709.2 to LEDGER-715.1 say of the body: on Android the sentence with the amount, or the shop's name in it, can show only once the notification is expanded. When the longer text has other amounts than these three, such as a balance too, only the body is read.
+
+#### Scenario: a body without an amount
+
+- **WHEN** the app is "Example Bank", the title "Example Bank", the body "Card purchase" and the longer text "You spent $4.50 at Bean Bar"
+- **THEN** the payment's title is "Bean Bar" and its amount 4.50
+
+#### Scenario: more in the longer text
+
+- **WHEN** the body is "You spent $4.50" and the longer text "You spent $4.50 at Bean Bar using your Everyday Card"
+- **THEN** the title is "Bean Bar" and the amount 4.50
+
+#### Scenario: a balance in the longer text
+
+- **WHEN** the body is "You spent $4.50" and the longer text "You spent $4.50. Available balance $1,204.33"
+- **THEN** the title is "You spent $4.50" and the amount 4.50
+
+#### Scenario: the amount in the title, and a balance in the longer text
+
+- **WHEN** the title is "You spent $4.50", the body "Bean Bar", and the longer text "Bean Bar", a line break and "Available balance: $1,204.33"
+- **THEN** the title is "Bean Bar" and the amount 4.50
+
+#### Scenario: no amount in the longer text
+
+- **WHEN** the body is "You spent $4.50" and the longer text "Tap to see your card"
+- **THEN** the title is "You spent $4.50" and the amount 4.50
+
+#### Scenario: a payment told twice
+
+- **WHEN** "Example Bank" posts the body "Card purchase" with the longer text "You spent $4.50 today", and 3 minutes later "Google Wallet" posts "$4.50 with Everyday Card" with the title "Bean Bar"
+- **THEN** there is one payment, with the title "Bean Bar" and the amount 4.50

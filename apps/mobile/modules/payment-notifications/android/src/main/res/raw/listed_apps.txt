@@ -1,0 +1,95 @@
+# The apps whose notifications the app reads on Android, by their package names (LEDGER-751.1).
+# A line that starts with # is a comment. No other app's notification is looked at.
+#
+# To add one, open the app's own page on Google Play and copy the name behind `id=` in its
+# address: names that look alike can be a bank of another country, or an app for shops and
+# companies. It has to be a bank's, a card's, a payment or a wallet app for private customers,
+# not a chat, mail or message app, a shop's own app, or one that pays later in instalments.
+#
+# The names stand in alphabetical order, capitals or not. Add the same name to <queries> in the
+# module's AndroidManifest.xml, or the app cannot see whether that app is on the phone. A test
+# compares the two.
+au.com.amp.bank.prod
+au.com.bank86400
+au.com.bankwest.mobile
+au.com.boq.mobilebanking
+au.com.cua.mb
+au.com.heritage.app
+au.com.hsbc.hsbcaustralia
+au.com.ing.banking
+au.com.ingdirect.android
+au.com.macquarie.banking
+au.com.mebank.banking
+au.com.mebank.mobilebanking
+au.com.nab.mobile
+au.com.newcastlepermanent
+au.com.peoplefirstbank
+au.com.suncorp.marketplace
+au.com.up.money
+au.com.virginmoney.android_vma
+com.americanexpress.android.acctsvcs.au
+com.anz.android.gomoney
+com.anz.lotus
+com.bankofqueensland.boq
+com.bendigobank.mobile
+com.bot.ibank
+com.cathaybk.mymobibank.android
+com.cellcity.dbstw
+com.chb.mobile.pmb
+com.chinatrust.mobilebank
+com.commbank.netbank
+com.dbs.cardplus.tw
+com.easycard.wallet
+com.esunbank
+com.esunbank.ESUNWALLET
+com.firstbank.mbanklite
+com.fubon.aibank
+com.fusion.banking
+com.fusion.beyondbank
+com.gashpay.personal
+com.google.android.apps.walletnfcrel
+com.greater.Greater
+com.ipass.ipassmoney
+com.jkos.app
+com.kgib.maib.prod
+com.landbank.newrelease.android
+com.linebank.tw
+com.linepaytw.upay
+com.mitake.android.bk.tcb
+com.mitake.android.scb
+com.nextbank.ncbportal
+com.obank.tw.eb
+com.paypal.android.p2pmobile
+com.pxpayplus.app
+com.revolut.revolut
+com.ricb.ebank
+com.samsung.android.spay
+com.sinopac.DaCard
+com.sinopac.dawho
+com.sionpac.app.SinoPac
+com.tbb.mb.prod
+com.transferwise.android
+com.ubot.dbank
+com.willmobile.mobilebank.fcb
+com.willmobile.mobilebank.skbbank
+com.yuantabank.bankinginyour.superapp.personal
+it.beem.app
+org.banksa.bank
+org.bom.bank
+org.stgeorge.bank
+org.westpac.bank
+tw.com.hncb.nmbank
+tw.com.hsbctaiwancreditcard
+tw.com.icash.a.icashpay
+tw.com.megabank.mobilebank.pre
+tw.com.pchome.android.pi
+tw.com.pluspay.oneapp
+tw.com.scsb.android.mbank
+tw.com.taishinbank.ccapp
+tw.com.taishinbank.mobile
+tw.com.taishinbank.richart
+tw.com.tcbbank.mobilebank
+tw.com.twmp.twhcewallet
+tw.gov.post.mpost
+tw.hsbc.hsbctaiwan
+wbank.ubot.com.tw

@@ -247,8 +247,8 @@ describe('BACKUP-7.2', () => {
   });
 });
 
-describe('BACKUP-121.1', () => {
-  test('[BACKUP-121.1] writes no file while a payment that waits cannot be stored', async () => {
+describe('BACKUP-121.2', () => {
+  test('[BACKUP-121.2] writes no file while a payment that waits cannot be stored', async () => {
     const record = writeRecord(COFFEE, { at: ARRIVED });
     paymentsCanBeStored(phone.database, false);
     await startOn(phone);
@@ -268,7 +268,7 @@ describe('BACKUP-121.1', () => {
     expect(alertsShown()).toHaveLength(1);
   });
 
-  test('[BACKUP-121.1] writes no file while the phone cannot say what waits', async () => {
+  test('[BACKUP-121.2] writes no file while the phone cannot say what waits', async () => {
     await startOn(phone);
     writeRecord(COFFEE, { at: ARRIVED });
     filesCanBeListed(false);
@@ -283,7 +283,7 @@ describe('BACKUP-121.1', () => {
     expect(bodiesIn(copy)).toEqual(['$4.50']);
   });
 
-  test('[BACKUP-121.1] exports what it can read beside a record that it cannot', async () => {
+  test('[BACKUP-121.2] exports what it can read beside a record that it cannot', async () => {
     await startOn(phone);
     const later = JSON.stringify({ version: 2 });
     leaveFile('later version', later);
@@ -302,7 +302,7 @@ describe('BACKUP-121.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[BACKUP-121.1] exports a payment whose record cannot be deleted', async () => {
+  test('[BACKUP-121.2] exports a payment whose record cannot be deleted', async () => {
     await startOn(phone);
     filesCanBeDeleted(false);
     writeRecord(COFFEE, { at: ARRIVED });
@@ -317,7 +317,7 @@ describe('BACKUP-121.1', () => {
     expect(bodiesIn(again.copy)).toEqual(['$4.50']);
   });
 
-  test('[BACKUP-121.1] exports beside a record without an amount that cannot be deleted', async () => {
+  test('[BACKUP-121.2] exports beside a record without an amount that cannot be deleted', async () => {
     await startOn(phone);
     filesCanBeDeleted(false);
     writeRecord({ title: 'Example Bank', body: 'Your code is 482915' });
@@ -333,8 +333,8 @@ describe('BACKUP-121.1', () => {
   });
 });
 
-describe('BACKUP-122.1', () => {
-  test('[BACKUP-122.1] keeps a payment recorded between the tap on Replace and the new data', async () => {
+describe('BACKUP-122.2', () => {
+  test('[BACKUP-122.2] keeps a payment recorded between the tap on Replace and the new data', async () => {
     const { file, record } = await exportWithCoffee();
     const sams = await samsPhone();
     await chooseFile(file);
@@ -360,7 +360,7 @@ describe('BACKUP-122.1', () => {
     expect(alertsShown()).toHaveLength(1);
   });
 
-  test('[BACKUP-122.1] [LEDGER-696.2] keeps a payment recorded during an import with the app in the background', async () => {
+  test('[BACKUP-122.2] [LEDGER-696.3] keeps a payment recorded during an import with the app in the background', async () => {
     const { file, record } = await exportWithCoffee();
     const sams = await samsPhone();
     await chooseFile(file);
@@ -381,7 +381,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] stores a payment again whose record could not be deleted before the tap', async () => {
+  test('[BACKUP-122.2] stores a payment again whose record could not be deleted before the tap', async () => {
     const { file, record } = await exportWithCoffee();
     filesCanBeDeleted(false);
     const sams = await samsPhone();
@@ -398,7 +398,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] keeps a payment that the app was about to store at the tap', async () => {
+  test('[BACKUP-122.2] keeps a payment that the app was about to store at the tap', async () => {
     const { file, record } = await exportWithCoffee();
     const sams = await samsPhone();
     await chooseFile(file);
@@ -423,7 +423,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] keeps a payment recorded during an import that fails', async () => {
+  test('[BACKUP-122.2] keeps a payment recorded during an import that fails', async () => {
     const { file } = await exportWithCoffee();
     const sams = await samsPhone();
     await chooseFile(file);
@@ -442,7 +442,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] keeps a payment recorded during an import that is stopped', async () => {
+  test('[BACKUP-122.2] keeps a payment recorded during an import that is stopped', async () => {
     const { file } = await exportWithCoffee();
     const sams = await samsPhone();
     await chooseFile(file);
@@ -465,7 +465,7 @@ describe('BACKUP-122.1', () => {
     await expectNothingWaits();
   });
 
-  test('[BACKUP-122.1] stores one recorded before the tap at once, also when the user taps Cancel', async () => {
+  test('[BACKUP-122.2] stores one recorded before the tap at once, also when the user taps Cancel', async () => {
     const { file } = await exportWithCoffee();
     const sams = await samsPhone();
     await chooseFile(file);
