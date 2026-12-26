@@ -67,55 +67,44 @@ if [ -z "$udid" ] && [ -z "$built" ]; then
 fi
 if [ -n "$build_only" ]; then exit 0; fi
 
-# sim <seconds> <simctl arguments>: simctl, ended after that time while the simulator is started
-# again: on a broken simulator a call can hang for good, and macOS has no timeout command. A
-# first start has no `deadline` and so no limit, which is what alarm makes of 0.
+# simctl. While the simulator is started again, a call ends after 150 seconds and at the deadline:
+# on a broken simulator it can hang for good, and macOS has no timeout command. At a first start
+# there is no deadline and so no limit, which is what alarm makes of 0.
 sim() {
-  local limit=$1 left
-  shift
-  if [ -n "$deadline" ]; then
-    left=$((deadline - SECONDS))
-    if [ $left -le 0 ]; then return 1; fi
-    if [ $left -lt "$limit" ]; then limit=$left; fi
-  else
-    limit=0
-  fi
-  perl -e 'alarm shift; exec @ARGV' "$limit" xcrun simctl "$@"
+  local left=$((${deadline:-SECONDS} - SECONDS))
+  if [ -n "$deadline" ] && [ $left -le 0 ]; then return 1; fi
+  perl -e 'alarm shift; exec @ARGV' $((left < 150 ? left : 150)) xcrun simctl "$@"
 }
 
 start() {
-  sim 60 boot "$udid" && sim 150 bootstatus "$udid" >/dev/null || return 1
+  sim boot "$udid" && sim bootstatus "$udid" >/dev/null || return 1
   # On a CI runner, a new simulator's push daemon retries Apple's servers without pause and logs
   # thousands of lines a second for as long as it runs, on a runner with three cores. The app
   # uses no push notifications.
-  sim 60 spawn "$udid" launchctl bootout user/foreground/com.apple.apsd || echo "Could not stop apsd" >&2
+  sim spawn "$udid" launchctl bootout user/foreground/com.apple.apsd || echo "Could not stop apsd" >&2
 }
 
-# Shuts the simulator down, starts it and waits until it starts the app quickly, all within five
-# minutes. Each round installs the app, as Maestro does before each flow, and waits for the database
-# that its JavaScript opens: on a slow runner simctl launch itself returned after 2 seconds, and the
-# app drew nothing for 30 more. There an install and a start take 10 to 25 seconds, and 30 to 120
-# while a new simulator is still busy.
+# Starts the simulator again and waits until it installs and starts the app within 25 seconds, for
+# at most five minutes. The app has started when its JavaScript opens the database: simctl launch
+# itself returned after 2 seconds on a runner where the app drew nothing for 30 more.
 restart() {
   local began took data
   deadline=$((SECONDS + 300))
-  sim 60 shutdown "$udid"
-  until start; do
+  until sim shutdown "$udid"; start; do # a start that failed or hung can pass after a shutdown
     if [ $SECONDS -ge $deadline ]; then return 1; fi
     sleep 5
-    sim 60 shutdown "$udid" # a start that failed or hung can pass after this
   done
   while [ $SECONDS -lt $deadline ]; do
     began=$SECONDS
-    if sim 120 install "$udid" "$built" && data=$(sim 60 get_app_container "$udid" "$app_id" data) &&
-      rm -rf "$data/Documents/SQLite" && sim 60 launch "$udid" "$app_id" >/dev/null; then
+    if sim install "$udid" "$built" && data=$(sim get_app_container "$udid" "$app_id" data) &&
+      rm -rf "$data/Documents/SQLite" && sim launch "$udid" "$app_id" >/dev/null; then
       until [ -e "$data/Documents/SQLite/app.db" ]; do
         if [ $SECONDS -ge $deadline ]; then return 1; fi
         sleep 1
       done
       took=$((SECONDS - began))
       echo "The app was installed and started in $took s" >&2
-      sim 60 terminate "$udid" "$app_id"
+      sim terminate "$udid" "$app_id"
       if [ $took -le 25 ]; then return 0; fi
     fi
     sleep 5
@@ -186,7 +175,7 @@ for case in ET.parse(sys.argv[1]).iter("testcase"):
     # flow after that fails. On the same simulator the second try was lost too, or too slow.
     if [ -n "$own" ] && grep -Eq '<(failure|error)[^>]*>maestro\.DeviceUnreachableException' reports/e2e/junit/maestro.xml; then
       echo "Maestro lost the simulator: starting it again" >&2
-      restart || echo "The simulator is not quick after 5 minutes; the flows run all the same" >&2
+      restart || echo "The simulator is not ready after 5 minutes; the flows run all the same" >&2
     fi
     echo "Running the ${#failed[@]} failed flow(s) again" >&2
     run maestro-rerun "${failed[@]}" || status=1
