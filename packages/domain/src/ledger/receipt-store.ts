@@ -23,10 +23,18 @@ const TOWN = new RegExp(
 /** A web address, or the part of an email address behind its `@`. */
 const HOST = /(?:^|[\s@/])((?:[a-z\d-]+\.)+[a-z]{2,})(?![a-z\d.])/gi;
 
-/** The places that an address in `text` names: `12 Quay St` and all behind it, and a town. */
+/**
+ * The places that an address in `text` names: `12 Quay St` and all behind it, and the town whose
+ * state stands in front of that number, or anywhere when there is no number. Nothing else in front
+ * of the number is a place, such as a store's name.
+ */
 function placesIn(text: string) {
   const street = streetIn(text);
-  return [street?.input.slice(street.index), TOWN.exec(text)?.[1]].flatMap(
+  // With the house number, as a postcode may be read as one: `VIC 3070 Quay St`.
+  const front = street
+    ? street.input.slice(0, street.index + street[1].length)
+    : text;
+  return [street?.input.slice(street.index), TOWN.exec(front)?.[1]].flatMap(
     (place) => (place === undefined ? [] : [plain(place)]),
   );
 }

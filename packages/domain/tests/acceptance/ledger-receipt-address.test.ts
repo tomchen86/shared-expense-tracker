@@ -1,6 +1,6 @@
 import { compareReceiptAddress, type ReceiptLine } from '../../src';
 
-// Whether a store's address is the one that a receipt prints (LEDGER-662.1). Every receipt, shop
+// Whether a store's address is the one that a receipt prints (LEDGER-662.2). Every receipt, shop
 // and address here is made up, or is a place of the tests of the Store sheet. What has no answer
 // stands beside what has one, in the same test: a comparison that never answers does not pass.
 
@@ -39,6 +39,11 @@ test.each([
   [[PRINTED], QUAY],
   [['12 QUAY STREET', 'NORTHCOTE VIC 3070'], QUAY],
   [['12 Quay St.'], '12 Quay Street, Northcote VIC 3070, Australia'],
+  [['12 Quay Ln'], '12 Quay Lane, Northcote VIC 3070, Australia'],
+  [
+    ['12 Quay Ln, Northcote VIC 3070'],
+    '12 Quay Lane, Northcote VIC 3070, Australia',
+  ],
   [
     ['45 QUAY ST MARKET SQUARE NORTHCOTE VIC 3070'],
     '45 Quay St, Northcote VIC 3070, Australia',
@@ -68,7 +73,7 @@ test.each([
     ['No. 11, Songshou Road, Xinyi District'],
     'No. 11, Songshou Road, Xinyi District, Taipei City, Taiwan 110',
   ],
-])("[LEDGER-662.1] %j is the receipt's: %s", (printed, address) => {
+])("[LEDGER-662.2] %j is the receipt's: %s", (printed, address) => {
   expect(compareReceiptAddress(receipt(printed), address)).toBe('same');
 });
 
@@ -99,7 +104,7 @@ test.each([
     FERNHILL,
   ],
 ])(
-  '[LEDGER-662.1] tells another address by %s',
+  '[LEDGER-662.2] tells another address by %s',
   (_, printed: string[], address: string) => {
     expect(compareReceiptAddress(receipt(printed), address)).toBe('another');
   },
@@ -123,15 +128,30 @@ test.each([
     ['No. 3, Lane 12, Songshan Road'],
     'No. 8, Lane 12, Songshan Road, Xinyi District, Taipei City, Taiwan 110',
   ],
+  [
+    'a lane in short',
+    ['No. 3, Ln. 12, Songshan Rd.'],
+    'No. 8, Ln. 12, Songshan Rd., Xinyi District, Taipei City, Taiwan 110',
+  ],
+  [
+    'a lane in short without its point',
+    ['No. 3, Ln 12, Songshan Rd'],
+    'No. 8, Ln 12, Songshan Rd, Xinyi District, Taipei City, Taiwan 110',
+  ],
+  [
+    'an alley in short',
+    ['No. 3, Aly. 12, Songshan Rd.'],
+    'No. 8, Aly. 12, Songshan Rd., Xinyi District, Taipei City, Taiwan 110',
+  ],
 ])(
-  '[LEDGER-662.1] has no answer for %s',
+  '[LEDGER-662.2] has no answer for %s',
   (_, printed: string[], address: string) => {
     expect(compareReceiptAddress(receipt([PRINTED]), QUAY)).toBe('same');
     expect(compareReceiptAddress(receipt(printed), address)).toBeUndefined();
   },
 );
 
-test("[LEDGER-662.1] goes by the first address, not by a head office's at the foot", () => {
+test("[LEDGER-662.2] goes by the first address, not by a head office's at the foot", () => {
   const pages = receipt(
     ['12 Quay St, Northcote'],
     ['Head office: 1 Harbour Rd, Fernhill NSW 2999'],
