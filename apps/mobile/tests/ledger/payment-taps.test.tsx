@@ -1,4 +1,5 @@
-import { act, fireEvent } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { notifyExpensesChanged } from '../../src/ledger/expenses';
 import type { Database } from '../../src/storage';
 import {
@@ -20,6 +21,7 @@ import {
   enter,
   formHolds,
   greenGrocer,
+  openByUrl,
   openFrom,
   startWith,
   storedNow,
@@ -42,19 +44,22 @@ import {
   bank,
   expectRows,
   expense,
+  holdPayments,
   open,
   record,
   resetPaymentReads,
   row,
-  slowDownReads,
   wallet,
+  write,
 } from '../acceptance/ledger-pending-payments-app';
+import { wait } from '../acceptance/ledger-trash-app';
 import { resetNotifications } from '../acceptance/payment-notifications-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
   settle,
 } from '../acceptance/shell-appearance-app';
+import { push } from '../acceptance/shell-tabs-app';
 
 // Taps on a pending payment and on what is beside it that come before React has drawn what the
 // first of them does, or after the payment has gone; and what a mark is on.
@@ -167,7 +172,6 @@ test('a row opens no form over the expense that was opened right after it', asyn
   const app = await startWith(phone, ['Bean Bar'], [beanBar()], {
     expenses: [expense('Lunch', { amount: '20.00' })],
   });
-  slowDownReads();
 
   await together(
     () => fireEvent.press(row('Bean Bar')),
@@ -275,6 +279,76 @@ test('Dismiss Payment and then Add ask, and add nothing', async () => {
   await expectFormClosed();
   await expectRows(['Green Grocer']);
   expect(await storedNow()).toHaveLength(1);
+});
+
+test('Add works again once another alert has closed the question, as Android does', async () => {
+  await startWith(phone);
+  await openFrom('Bean Bar');
+  await press('Dismiss Payment');
+  expect(alerts.shown()).toEqual([DISMISS_PAYMENT]);
+
+  // Android shows one alert at a time, and presses none of the buttons of the one it closes.
+  const [, , , options] = jest.mocked(Alert.alert).mock.calls[0];
+  await act(async () => options?.onDismiss?.());
+  await press('Dismiss Payment');
+  expect(alerts.shown()).toHaveLength(2);
+  await alerts.choose('Keep Editing');
+  await press('Add');
+
+  await expectFormClosed();
+  await expectRows(['Green Grocer']);
+  expect(await storedNow()).toHaveLength(1);
+});
+
+test.each(['Add', 'Decide Later'])(
+  '%s closes nothing more when the form goes in the same moment',
+  async (what) => {
+    await write(phone, {
+      expenses: [expense('Lunch', { amount: '20.00' })],
+    });
+    const [id] = record(phone, beanBar());
+    const app = await open(phone);
+    await expectRows(['Bean Bar']);
+    await fireEvent.press(card('Lunch'));
+    await settle();
+    const details = app.getPathname();
+    expect(details).toMatch(/^\/expenses\/(?!new)/);
+    await openByUrl(id);
+
+    if (what === 'Add') {
+      const writes = holdWrites();
+      await together(formButton('Add').press, swipeFormDown);
+      await expectFormClosed();
+      await writes.release();
+    } else {
+      await press('Dismiss Payment');
+      await swipeFormDown();
+      await alerts.choose(what);
+    }
+    await settle();
+    await expectFormClosed();
+
+    expect(app.getPathname()).toBe(details);
+    expect(await storedNow()).toHaveLength(what === 'Add' ? 2 : 1);
+  },
+);
+
+test('New Expense waits 2 seconds for its payment, and no longer', async () => {
+  await write(phone);
+  const [id] = record(phone, beanBar());
+  await open(phone);
+  await expectRows(['Bean Bar']);
+  holdPayments();
+  const title = () => screen.queryByLabelText('Expense title');
+
+  await push(`/expenses/new?payment=${id}`);
+  await settle();
+  await wait(1999);
+  expect(title()).toBeNull();
+  await wait(1);
+  await settle();
+  expect(title()).not.toBeNull();
+  expect(formHolds()).toEqual(EMPTY);
 });
 
 test('Dismiss Payment asks nothing once Add has saved, before the form is gone', async () => {

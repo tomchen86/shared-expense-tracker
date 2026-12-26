@@ -148,6 +148,59 @@ test('a subtitle that is cut inside a number is no shop', () => {
   expect(shop('Bean Bar 1, 204 Mill Rd')).toBe('Bean Bar 1');
 });
 
+test.each([
+  // The end of a card's number, or a balance: the payment's title, and no shop.
+  ['Bean Bar Card １２３４', null],
+  ['BEAN BAR Card ١٢٣٤', null],
+  ['BEAN BAR ••１２３４', null],
+  ['BEAN BAR xx１２３４', null],
+  ['BEAN BAR …۱۲۳۴', null],
+  ['BEAN BAR ２０４.３３', null],
+  ['BEAN BAR 204．33', null],
+  ['BEAN BAR 204٫33', null],
+  ['BEAN BAR ٢٠٤٫٣٣', null],
+  ['Bean Bar leaving １,２０４ in it', null, 'Bean Bar leaving １'],
+  ['Bean Bar ending in １２３４', null, 'Bean Bar'],
+  // A card or a date behind the shop's name.
+  ['Bean Bar using １２３４', 'Bean Bar'],
+  ['Bean Bar on ١٢ Dec', 'Bean Bar'],
+  // A number that is neither.
+  ['BEAN BAR １２３４５', 'BEAN BAR １２３４５'],
+  ['BEAN BAR ••１２３４５', 'BEAN BAR ••１２３４５'],
+  ['BEAN BAR 4.50７', 'BEAN BAR 4.50７'],
+  ['BEAN BAR 12.04.2026', 'BEAN BAR 12.04.2026'],
+  ['BEAN BAR 12.04．２０２６', 'BEAN BAR 12.04．２０２６'],
+  // A sign inside a word, and a name that ends before a comma with no number around it.
+  ['Postcards 24', 'Postcards 24'],
+  ['Bean Bar,2 coffees', 'Bean Bar'],
+])(
+  'in "%s" every digit counts as one, and the shop is %s',
+  (behind, shop, name = shop ?? behind) => {
+    expect(
+      notifiedPayments(
+        [said('Example Bank', `You spent $4.50 at ${behind}`)],
+        'AUD',
+      ),
+    ).toMatchObject([{ title: name, shop }]);
+  },
+);
+
+test.each([
+  '１０:３０',
+  '10:３０',
+  '٦ pm',
+  '２１ Dec',
+  'Dec ２１st',
+  '２１/１２/２０２６',
+  '21/１２/2026',
+])('"%s" is a time or a date in any digits', (when) => {
+  expect(title(`$4.50 at ${when} at Bean Bar`)).toBe('Bean Bar');
+});
+
+test('a time has no third digit behind its dot, in any digits', () => {
+  expect(title('$4.50 at 7.30５ Amber Lane')).toBe('7.30５ Amber Lane');
+});
+
 test('a subtitle with nothing before its comma is a shop as a whole', () => {
   const [payment] = notifiedPayments(
     [said('Wallet', '$4.50', { subtitle: ', Newtown' })],

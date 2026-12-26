@@ -20,7 +20,7 @@ interface PaymentDraft {
 
 /**
  * What New Expense holds as it opens from the payment (LEDGER-732.1). `stores` are the recent
- * stores, and `regionCurrency` is the currency for a payment that tells of none.
+ * stores, and `regionCurrency` is the currency when the payment's amounts do not share one.
  */
 export function paymentDraft(
   payment: PaymentToEnter,

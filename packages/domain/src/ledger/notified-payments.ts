@@ -1,3 +1,4 @@
+import { DECIMAL_MARK, DIGIT } from './notification-amount';
 import {
   readAmounts,
   type AmountInText,
@@ -60,29 +61,29 @@ function oneLine(text: string | null): string | null {
   return [...line.trim()].slice(0, LINE_LIMIT).join('').trimEnd() || null;
 }
 
-// The shop behind "at" (LEDGER-710.2).
+// The shop behind "at" (LEDGER-710.2). A digit is one of any amount (LEDGER-689.1).
 /** Behind a whole word: "May" is none in "May's Diner". */
 const WORD_ENDS = String.raw`(?![\p{L}\p{N}'’])`;
 const DAY_NAME =
   '(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tue|wed|thu|fri|sat|sun';
 const MONTH =
   'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec';
-const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?`;
+const DAY = `${DIGIT}{1,2}(?:st|nd|rd|th)?`;
 const at = /(?<=\s)at(?=\s)/giu;
 const timeOrDate = new RegExp(
   [
-    String.raw`^\s+(?:\d{1,2}(?:[:.]\d{2}(?!\d)|\s?[ap]\.?m${WORD_ENDS})`,
+    String.raw`^\s+(?:${DIGIT}{1,2}(?:[:.]${DIGIT}{2}(?!${DIGIT})|\s?[ap]\.?m${WORD_ENDS})`,
     String.raw`${DAY}\s(?:${MONTH})${WORD_ENDS}`,
     String.raw`(?:${MONTH})\s${DAY}${WORD_ENDS}`,
-    String.raw`\d+[/.-]\d+[/.-]\d+)`,
+    `${DIGIT}+[/.-]${DIGIT}+[/.-]${DIGIT}+)`,
   ].join('|'),
   'iu',
 );
 const nameEnds = new RegExp(
   [
     String.raw`[,;\r\n\u2028\u2029]`,
-    String.raw`(?<=\s)(?:on|with|using|from|via|ending)\s+(?:\d|(?:your|my|the|card|visa|mastercard|amex|eftpos|debit|credit|account|${DAY_NAME}|${MONTH})${WORD_ENDS})`,
-    String.raw`(?<=\s)ending\s+in\s+\d`,
+    String.raw`(?<=\s)(?:on|with|using|from|via|ending)\s+(?:${DIGIT}|(?:your|my|the|card|visa|mastercard|amex|eftpos|debit|credit|account|${DAY_NAME}|${MONTH})${WORD_ENDS})`,
+    String.raw`(?<=\s)ending\s+in\s+${DIGIT}`,
   ].join('|'),
   'iu',
 );
@@ -90,13 +91,15 @@ const nameEnds = new RegExp(
 const LETTER_OR_DIGIT = String.raw`[\p{L}\p{N}]`;
 const signsOfNumber = new RegExp(
   [
-    String.raw`(?<!${LETTER_OR_DIGIT})(?:cards?|visa|mastercard|amex|eftpos|debit|credit|accounts?|savings|acct|a/c|ending|avail(?:able)?|avl|bal)(?!${LETTER_OR_DIGIT}).*\d`,
+    String.raw`(?<!${LETTER_OR_DIGIT})(?:cards?|visa|mastercard|amex|eftpos|debit|credit|accounts?|savings|acct|a/c|ending|avail(?:able)?|avl|bal)(?!${LETTER_OR_DIGIT}).*${DIGIT}`,
     // The last digits behind the mask of the others.
-    String.raw`(?:[•*…]|\.{2}|(?<!${LETTER_OR_DIGIT})x{2,})\s?\d{2,4}(?!${LETTER_OR_DIGIT})`,
-    String.raw`\d[.,]\d{2}(?!\d|[.,]\d)`,
+    String.raw`(?:[•*…]|\.{2}|(?<!${LETTER_OR_DIGIT})x{2,})\s?${DIGIT}{2,4}(?!${LETTER_OR_DIGIT})`,
+    `${DIGIT}${DECIMAL_MARK}${DIGIT}{2}(?!${DIGIT}|${DECIMAL_MARK}${DIGIT})`,
   ].join('|'),
   'iu',
 );
+const endsWithDigit = new RegExp(`${DIGIT}$`);
+const goesOnInNumber = new RegExp(`^,${DIGIT}`);
 const sentenceEnds = /[.!?](?=\s|$)|。|\r\n|[\n\r\u2028\u2029]/gu;
 /** Behind "at", a dot that belongs to a name. */
 const shortWord = /\sat\s+(?:St|Dr|Mr|Mrs)$/iu;
@@ -154,7 +157,7 @@ function shopName(
           signsOfNumber.test(name) ||
           readAmounts(name, region).length > 0 ||
           // It ends inside a number, at a comma of its thousands.
-          (/\d$/.test(name) && /^,\d/.test(behind)) ||
+          (endsWithDigit.test(name) && goesOnInNumber.test(behind)) ||
           // Its last word is of the card whose number stood behind "ending".
           /^ending/i.test(behind),
       };

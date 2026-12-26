@@ -2,7 +2,7 @@ import { displayName } from '../categories/display';
 import { formatCurrency } from '../ui/i18n/formats';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
-import { router } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useIsFocused, usePreventRemove } from 'expo-router/react-navigation';
 import { phoneSettings } from '../ui/use-display-locale';
 import {
@@ -744,6 +744,7 @@ export function useExpenseForm({
   // What puts the group chosen last on the form, or takes it off.
   const groupChange = useRef<Promise<void>>(undefined);
   const mountedRef = useRef(true);
+  const navigation = useNavigation();
   useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -1601,7 +1602,8 @@ export function useExpenseForm({
   });
 
   function close() {
-    if (savingRef.current) return;
+    // Once the form is gone, as by Back right behind Add, this would close the screen below it.
+    if (savingRef.current || !navigation.isFocused()) return;
     if (router.canGoBack()) router.back();
     else router.replace('/');
   }
@@ -1740,6 +1742,8 @@ export function useExpenseForm({
           onPress: choice(),
         },
       ],
+      // Android closes it without an answer when another alert comes.
+      { onDismiss: choice() },
     );
   }
 

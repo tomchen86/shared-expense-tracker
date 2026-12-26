@@ -8,7 +8,9 @@ import { initializeDatabase, type Database } from '../storage';
 import { openNodeDatabase } from '../storage/node';
 import { saveExpense } from './expenses';
 import { NO_FILTER } from './list-filter';
+import { paymentDraft } from './payment-draft';
 import {
+  dismissPayment,
   paymentsInList,
   readPayments,
   readPaymentToEnter,
@@ -118,6 +120,44 @@ test('an expense that others paid takes a payment off by its whole amount alone'
   expect(withoutEntered(payments, [{ ...expense, amountMinor: 900 }])).toEqual(
     payments,
   );
+});
+
+test('a payment that an import has taken from under its form gets no mark', async () => {
+  await record('Bean Bar', 0);
+  const [payment] = (await pendingPayments()).pending;
+  await database.run('DELETE FROM recorded_payments');
+
+  expect(await dismissPayment(database, payment)).toBe(false);
+  await saveExpense(database, identity, {
+    title: 'Bean Bar',
+    amountMinor: 450,
+    currency: 'USD',
+    date: payment.date,
+    categoryId: payment.category.id,
+    entersPayment: payment.notificationIds,
+  });
+
+  expect(
+    await database.all(
+      `SELECT (SELECT count(*) FROM expenses) AS expenses,
+        (SELECT count(*) FROM dismissed_payments) AS dismissed,
+        (SELECT count(*) FROM entered_payments) AS entered`,
+    ),
+  ).toEqual([{ expenses: 1, dismissed: 0, entered: 0 }]);
+});
+
+test('the stores are searched for the shop as the title has it', async () => {
+  await record('STARBUCKS 45678', 0);
+  const [payment] = (await pendingPayments()).pending;
+  const draft = paymentDraft(
+    { ...payment, texts: [] },
+    [],
+    payment.date,
+    'USD',
+  );
+
+  expect(payment.shop).toBe('STARBUCKS 45678');
+  expect(draft).toMatchObject({ title: 'Starbucks', storeSearch: 'Starbucks' });
 });
 
 test('a search has no pending payment, whatever it looks for', async () => {
