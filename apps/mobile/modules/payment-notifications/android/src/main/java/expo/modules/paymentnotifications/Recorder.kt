@@ -69,6 +69,17 @@ internal class Recorder(folder: File, private val now: () -> Long) {
     payments.clear()
   }
 
+  /** For while the switch is off: nothing of a notification is kept then (LEDGER-755.1). */
+  @Synchronized
+  fun forget() {
+    payments.clear()
+    try {
+      records.remove(PAYMENTS)
+    } catch (_: IOException) {
+      // It goes the next time that Android starts the listener.
+    }
+  }
+
   /** Records a notification that has just come. Says whether a record was written. */
   @Synchronized fun posted(notification: Posted): Boolean = record(notification, false)
 
@@ -79,12 +90,11 @@ internal class Recorder(folder: File, private val now: () -> Long) {
    */
   @Synchronized
   fun connected(standing: List<Posted>): Boolean {
-    val isOn = turnedOn() != null
     val now = now()
     val keys = standing.map { hash(it.key) to it.at }
     // What Android cannot hand over again, and what no update can come of, is forgotten.
     val hasChanged = payments.removeAll { payment ->
-      !isOn || !payment.isNear(now) &&
+      !payment.isNear(now) &&
         keys.none { (key, at) -> key == payment.key && payment.isNear(at) }
     }
     if (hasChanged) remember()

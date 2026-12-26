@@ -56,6 +56,8 @@ internal object Recording {
           synchronized(recorder) {
             if (recorder.isOn) record(recorder)
             else {
+              // It can be off without having been turned off: when it cannot be read.
+              recorder.forget()
               letGo()
               false
             }
