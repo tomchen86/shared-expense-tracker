@@ -1,5 +1,9 @@
 import { listRecordedPayments } from '../../src/ledger';
-import { recordedPaymentMigration } from '../../src/ledger/migrations';
+import {
+  paymentMarksMigration,
+  recordedPaymentMigration,
+} from '../../src/ledger/migrations';
+import { markDismissed, markEntered } from '../../src/ledger/payment-marks';
 import { storeWaitingPayments } from '../../src/ledger/waiting-payments';
 import { runMigrations, type Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
@@ -29,7 +33,10 @@ beforeEach(async () => {
   resetNotifications('android');
   recordingSwitchIs('on');
   database = openNodeDatabase(':memory:');
-  await runMigrations(database, [recordedPaymentMigration]);
+  await runMigrations(database, [
+    recordedPaymentMigration,
+    paymentMarksMigration,
+  ]);
 });
 
 afterEach(() => database.close());
@@ -90,4 +97,30 @@ test('leaves a file whose longer text is none, and stores the others', async () 
 
   expect(await bodies()).toEqual(['$4.50']);
   expect(Object.keys(stillWaiting())).toEqual([file]);
+});
+
+test('leaves what became of a payment as it is when its record comes once more', async () => {
+  // The listener's process can end right behind a record, and the next one then writes it again.
+  const dismissed = writeRecord({ body: '$4.50' });
+  const entered = writeRecord({ body: '$12.00' }, { at: 1_000 });
+  await storeWaitingPayments(database);
+  await markDismissed(database, [dismissed.id]);
+  await markEntered(database, [entered.id], dismissed.id);
+  for (const record of [dismissed, entered])
+    leaveFile(`${record.id}.json`, JSON.stringify(record));
+
+  await storeWaitingPayments(database);
+
+  expect(await bodies()).toEqual(['$4.50', '$12.00']);
+  expect(await database.all('SELECT * FROM dismissed_payments')).toEqual([
+    { recordedPaymentId: dismissed.id },
+  ]);
+  expect(await database.all('SELECT * FROM entered_payments')).toEqual([
+    {
+      recordedPaymentId: entered.id,
+      expenseId: dismissed.id,
+      leftWithGroup: null,
+    },
+  ]);
+  expect(stillWaiting()).toEqual({});
 });
