@@ -105,7 +105,7 @@ test.each([['300 W 34TH ST'], ['12 St. Georges Rd, Upper Level']])(
   },
 );
 
-// An address names only the places from its house number on, also without a state and a postcode.
+// A store's name in front of the house number is no place, also without a state and a postcode.
 test('gives the store whose name is also printed in front of its address', () => {
   const { store } = readReceipt(
     pages([
@@ -120,9 +120,9 @@ test('gives the store whose name is also printed in front of its address', () =>
   expect(store).toBe('Harbour Deli');
 });
 
-// In small letters each \u0130 is two characters, so the number moves behind where the state was.
+// In small letters each \u0130 is two characters, so the number moves behind the end of the row.
 test('gives the store in front of its address when small letters make its name longer', () => {
-  const name = '\u0130'.repeat(12);
+  const name = '\u0130'.repeat(20);
   const { store } = readReceipt(
     pages([
       name,
@@ -134,4 +134,23 @@ test('gives the store in front of its address when small letters make its name l
     'USD',
   );
   expect(store).toBe(name);
+});
+
+test.each([
+  ['a second state', 'Northcote VIC 3070, 12 Quay St, Fernhill NSW 2999'],
+  ['its postcode read as the house number', 'Northcote VIC 3070 Quay St'],
+])('does not give the town of an address with %s', (_, address) => {
+  const { store } = readReceipt(
+    pages([
+      'Northcote',
+      'Harbour Deli',
+      'Soup 6.50',
+      'Total 6.50',
+      'Harbour Deli',
+      address,
+      'Northcote',
+    ]),
+    'USD',
+  );
+  expect(store).toBe('Harbour Deli');
 });
