@@ -3538,6 +3538,14 @@ describe('the store', () => {
       [],
     ],
     ['in a web address', ['Harbour Deli'], ['www.harbourdeli.example']],
+    [
+      'in a web address and in front of the house number, the state and the postcode',
+      ['Harbour Deli'],
+      [
+        'Harbour Deli 12 Quay St, Northcote VIC 3070',
+        'www.harbourdeli.example',
+      ],
+    ],
     ['in an email address', ['Harbour Deli', 'hello@harbourdeli.example'], []],
     [
       'below lines that a number ends or that have a colon',
@@ -3588,6 +3596,21 @@ describe('the store', () => {
       'a suburb that is printed again',
       ['Northcote', '12 Quay St, Northcote VIC 3070'],
       ['Northcote'],
+    ],
+    [
+      'a suburb behind the name of a store and the house number',
+      ['Northcote'],
+      ['Harbour Deli 12 Quay St, Northcote VIC 3070', 'Northcote'],
+    ],
+    [
+      'a suburb whose postcode stands in front of the house number',
+      ['Northcote'],
+      ['Northcote VIC 3070, 12 Quay St', 'Northcote'],
+    ],
+    [
+      'a name that is printed again only in front of the address',
+      ['Harbour Deli'],
+      ['Harbour Deli 12 Quay St, Northcote VIC 3070'],
     ],
     ...[
       '12 Quay St',
