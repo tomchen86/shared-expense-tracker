@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef } from 'react';
-import { useLocalDatabase } from '../shell';
+import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { useLocale } from '../ui/i18n/provider';
 import {
   listPage,
@@ -124,15 +124,14 @@ export function useListCards(
 const NO_PAYMENTS: readonly PendingPayment[] = [];
 
 /**
- * The payments that no expense has yet, of any date, for the expense list (LEDGER-716.1): none
- * until they have been read, and those read last when they cannot be read again (LEDGER-728.1).
- * With `enabled` once the cards are there, the first read comes after theirs, since the database
- * reads one at a time (ADR-0006). A list that is never `enabled` does not hear of new payments.
+ * The pending payments of any date, for the expense list (LEDGER-716.2): none until they have been
+ * read. With `enabled` once the cards are there, the first read comes after theirs, since the
+ * database reads one at a time (ADR-0006). A list that is never `enabled` does not hear of new
+ * payments.
  */
-export function usePendingPayments(
-  enabled: boolean,
-): readonly PendingPayment[] {
+export function usePendingPayments(enabled: boolean) {
   const database = useLocalDatabase();
+  const identity = useLocalIdentity();
   const [changes, changed] = useReducer((count: number) => count + 1, 0);
   useEffect(
     () =>
@@ -141,19 +140,22 @@ export function usePendingPayments(
   );
   const region = defaultCurrency();
   const key = JSON.stringify(['pending', changes, region]);
-  // The texts are read into payments once for each change of them, not of the ledger.
-  const payments = useRef<{ key: string; read: DatedPayment[] }>(undefined);
+  // The texts are read into payments once for each change of them, not of the ledger. When they
+  // cannot be read again, those read last stay, and the next read tries again (LEDGER-728.2).
+  const payments = useRef<{ key?: string; read: DatedPayment[] }>({ read: [] });
   // Undefined without any, as before the first read: that one then draws nothing either.
   const last = useRef<PendingPayment[]>(undefined);
   const { data } = useExpenseRead(
     key,
     async (database, identity) => {
+      if (payments.current.key !== key)
+        await readPayments(database, region).then(
+          (read) => {
+            payments.current = { key, read };
+          },
+          () => undefined,
+        );
       try {
-        if (payments.current?.key !== key)
-          payments.current = {
-            key,
-            read: await readPayments(database, region),
-          };
         const read = await readPendingPayments(
           database,
           identity,
@@ -163,13 +165,26 @@ export function usePendingPayments(
         if (JSON.stringify(next) !== JSON.stringify(last.current))
           last.current = next;
       } catch {
-        // The list says nothing of it, and the next read tries again.
+        // The list says nothing of it.
       }
       return last.current;
     },
     { enabled },
   );
-  return data ?? NO_PAYMENTS;
+  return {
+    pending: data ?? NO_PAYMENTS,
+    /**
+     * Whether the payment of a row that is tapped is pending now: the list may still show one that
+     * has just gone (SHELL-64.1). Also when that cannot be read: the form then opens without it
+     * (LEDGER-736.1).
+     */
+    isPending: ({ id }: PendingPayment): Promise<boolean> =>
+      readPendingPayments(database, identity, payments.current.read).then(
+        (read) =>
+          read.some(({ notificationIds }) => notificationIds.includes(id)),
+        () => true,
+      ),
+  };
 }
 
 /**

@@ -270,7 +270,7 @@ test.each([
   expect((await nextAlert(1))[0]).toBe(REPLACE);
 });
 
-test('[BACKUP-18.1] [LEDGER-252.2] imports a file exported before expenses had a store, with no store on its expenses', async () => {
+test('[BACKUP-18.1] [LEDGER-252.3] imports a file exported before expenses had a store, with no store on its expenses', async () => {
   const { file } = await taylorsExport();
   await startOn(phone);
 

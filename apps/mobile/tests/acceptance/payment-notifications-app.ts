@@ -240,6 +240,18 @@ export const A_PAYMENT = `
     VALUES ('5b2f3c8e-1d47-4a60-9c3b-000000000001', 1795329120250, 660, 'AUD', 'android',
       'com.example.bank', 'Everyday Card', 'Bean Bar', '$4.50', 'You paid $4.50 at Bean Bar')`;
 
+/**
+ * The SQL that gives a database that has `A_PAYMENT` a row of each kind about what became of it, with
+ * a text in every column: it was dismissed (LEDGER-742.1), and entered by an expense that has left the
+ * phone with its group (LEDGER-740.1).
+ */
+export const WHAT_BECAME_OF_IT = `
+  INSERT INTO dismissed_payments (recordedPaymentId)
+    VALUES ('5b2f3c8e-1d47-4a60-9c3b-000000000001');
+  INSERT INTO entered_payments (recordedPaymentId, expenseId, leftWithGroup)
+    VALUES ('5b2f3c8e-1d47-4a60-9c3b-000000000001', 'd1a2b3c4-5e6f-4a7b-8c9d-0e1f2a3b4c5d',
+      'a9b8c7d6-5e4f-4d3c-8b2a-1f0e9d8c7b6a')`;
+
 /** The recorded payments in the database file at `file`, the oldest first. */
 export function paymentsIn(file: string): RecordedPayment[] {
   const database = new DatabaseSync(file, { readOnly: true });

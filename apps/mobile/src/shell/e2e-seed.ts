@@ -15,9 +15,10 @@ import {
   setGroupArchived,
 } from '../groups';
 import { listExpenses, saveExpense } from '../ledger/expenses';
+import { storeRecordedPayment } from '../ledger/recorded-payments';
 import { moveExpenseToTrash } from '../ledger/trash';
 import { defaultCurrency } from '../ledger/use-expense-form';
-import type { Database } from '../storage';
+import { createUuid, type Database } from '../storage';
 import { readLaunchSeed } from '../ui/launch-seed';
 import { typedKeysAreKept } from '../ui/typed-keys';
 import { saveLocalName, type LocalIdentity } from './identity';
@@ -57,6 +58,13 @@ export interface Seed {
     /** Moved to Trash once every expense is saved, in this order. */
     trashed?: boolean;
   }[];
+  /** What notifications of payments said, which the phone recorded one after another just now. */
+  payments?: {
+    app?: string;
+    title?: string;
+    subtitle?: string;
+    body?: string;
+  }[];
   /**
    * Not data: with it, the flow fails at its first step in an app that does not keep the keys
    * typed while React Native writes a field's text back (ADR-0093).
@@ -66,7 +74,14 @@ export interface Seed {
 
 /** The fields of each part, so that a misspelled one fails the flow instead of doing nothing. */
 const FIELDS = {
-  seed: ['name', 'groups', 'categories', 'expenses', 'needsTypedKeysKept'],
+  seed: [
+    'name',
+    'groups',
+    'categories',
+    'expenses',
+    'payments',
+    'needsTypedKeysKept',
+  ],
   groups: ['name', 'members', 'archived'],
   categories: ['name', 'group', 'color', 'archived'],
   expenses: [
@@ -80,6 +95,7 @@ const FIELDS = {
     'splitBetween',
     'trashed',
   ],
+  payments: ['app', 'title', 'subtitle', 'body'],
 };
 
 function checkFields(seed: Seed) {
@@ -91,7 +107,7 @@ function checkFields(seed: Seed) {
       throw new Error(`The seed's ${part} have no field ${unknown.join(', ')}`);
   };
   check(seed, 'seed');
-  for (const part of ['groups', 'categories', 'expenses'] as const)
+  for (const part of ['groups', 'categories', 'expenses', 'payments'] as const)
     for (const item of seed[part] ?? []) check(item, part);
 }
 
@@ -197,6 +213,18 @@ export async function applySeed(
   for (const group of seed.groups ?? [])
     if (group.archived)
       await setGroupArchived(database, named(groups, group.name).id, true);
+  const now = new Date();
+  for (const [index, payment] of (seed.payments ?? []).entries())
+    await storeRecordedPayment(database, [
+      await createUuid(database),
+      now.getTime() + index,
+      -now.getTimezoneOffset(),
+      currency,
+      payment.app ?? null,
+      payment.title ?? null,
+      payment.subtitle ?? null,
+      payment.body ?? null,
+    ]);
   return you;
 }
 

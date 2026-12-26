@@ -271,7 +271,7 @@ const mutedColor = async () =>
 
 // The Store row
 
-test('[LEDGER-252.2] puts a Store row showing None under the amount, in its section, on New Expense', async () => {
+test('[LEDGER-252.3] puts a Store row showing None under the amount, in its section, on New Expense', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -285,7 +285,7 @@ test('[LEDGER-252.2] puts a Store row showing None under the amount, in its sect
   );
 });
 
-test('[LEDGER-252.2] shows the name on the Store row and the gray address under it once a store with an address is chosen', async () => {
+test('[LEDGER-252.3] shows the name on the Store row and the gray address under it once a store with an address is chosen', async () => {
   // Before the app starts: a hook's render becomes what `screen` queries.
   const muted = await mutedColor();
   await startExpenses();
@@ -301,7 +301,7 @@ test('[LEDGER-252.2] shows the name on the Store row and the gray address under 
   expect(inTreeOrder(storeRow()!.view, address!, categoryButton())).toBe(true);
 });
 
-test('[LEDGER-252.2] shows the name alone, with no address, for a store that has only a name', async () => {
+test('[LEDGER-252.3] shows the name alone, with no address, for a store that has only a name', async () => {
   await startExpenses();
   await openNewExpense();
   await chooseStore(STARBUCKS_XINYI);

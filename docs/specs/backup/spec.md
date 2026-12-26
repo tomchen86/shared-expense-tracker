@@ -20,7 +20,7 @@ In scenarios with shared ledgers, T is `2026-11-18T06:32:00Z` in milliseconds; t
 
 All the data also includes each group's repayments (ledger), those in the trash included, with whether each repayment is in the trash and its last modified time. Repayment, payer, receiver and net balance are as ledger and groups define them. In scenarios with repayments, "Taylor's data with a repayment" means that besides Taylor's data, Brisbane has a repayment of 20.00 USD from Taylor to Casey on `2026-11-14`: Dinner is 100.01 USD, paid by Casey and split between Taylor, Casey and Blake, and Taylor's share is 33.34, so Taylor's net balance in Brisbane is owing 13.34 USD.
 
-All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.2, BACKUP-120.1). It does not include the recording switch, which belongs to the phone (shell's SHELL-123.1).
+All the data also includes the recorded payments, and an export file and a move take along those that still wait (ledger's LEDGER-694.2, BACKUP-120.1). It includes which of them were entered, by which expense, and which were dismissed (ledger's LEDGER-738.1, LEDGER-741.1; BACKUP-128.1). It does not include the recording switch, which belongs to the phone (shell's SHELL-123.1).
 
 ## Requirements
 
@@ -790,7 +790,7 @@ In these scenarios Taylor's phone has the personal expense Coffee run, 875 USD, 
 
 ### Requirement: BACKUP-16.8 An export file whose contents break the rules is not written to the local data
 
-IF the export file's contents break the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For the repayments' rules, see BACKUP-31.1; expenses whose saved split is By amount also have the rules of BACKUP-35.2, those that are By item those of BACKUP-44.4, the discount saved with a split those of BACKUP-110.2, the items and the discount of personal expenses those of BACKUP-113.1, the own IDs of expenses and repayments those of BACKUP-46.2, each category's ID those of BACKUP-49.2, each group's and each member's ID those of BACKUP-50.1, the local identity's user ID those of BACKUP-51.1, the people in group expenses' saved splits and the other IDs that shared ledgers' events take from the local data those of BACKUP-52.3, the IDs and stamps of the records shared ledgers store those of BACKUP-48.5, the type of the value each column stores those of BACKUP-53.2, control characters in names, titles and notes those of BACKUP-54.2, the group and member IDs and the text in the records shared ledgers store those of BACKUP-55.1, each category's chosen icon those of BACKUP-56.2, each store's short address those of BACKUP-105.1, the texts shared ledgers store as JSON those of BACKUP-58.1, the record ID and stamp of the events this phone wrote those of BACKUP-59.1, the stamp of each own money change those of BACKUP-61.1, the size of the events this phone uploads those of BACKUP-62.2, whether each text is UTF-8 those of BACKUP-63.1, whether a text holds NUL those of BACKUP-64.1, the event ID of the events this phone uploads those of BACKUP-65.1, colors, other IDs, invites and requests, store stamps, the latest stamp's device, reasons for events not applied and list filters those of BACKUP-66.1 through BACKUP-78.1, category names those of BACKUP-81.1, stamps ahead of this phone's corrected time those of BACKUP-82.1, the shared ledgers waiting for a move to finish those of BACKUP-83.2, the personal space ID those of BACKUP-84.1, the versions the events this phone uploads are based on those of BACKUP-85.2, and whether the domain package can apply those events those of BACKUP-87.1; the rules for the other contents are only these: the database's own constraints all hold, that is, each table's CHECK, NOT NULL, UNIQUE, primary key and foreign key; there is a local identity; the space each category and each expense belongs to is the local identity's personal space or a group in the export file; for expenses of the personal space, the payments and shares are all recorded under the personal participant; for expenses of a group that is not a shared ledger, the payments and shares are all recorded under that group's members, former members included; each expense's payments add up to its amount, and so do its shares; for an expense whose saved split is By percentage (LEDGER-287.5), each person sharing has one percentage, no percentage is recorded under anyone else, each percentage is an integer from 0 to 100, and they add up to 100; each expense's currency is a supported currency (LEDGER-1.1); each expense's date is a valid expense date (LEDGER-9.1); when an expense has a store (LEDGER-252.2), its store name is not empty, its address, when it has one, is not empty, the latitude and longitude, the two of them, are either both there or both absent, the latitude is a number from −90 to 90 and the longitude a number from −180 to 180, and with no store name there is no address or location either. For expenses of the shared ledgers in an export file, whoever the payments and shares are recorded under does not break the rules; the other rules hold as before, and what they are recorded under must still be IDs (BACKUP-52.3): after events are applied, they can be recorded under IDs that are not members of that group on this phone (ADR-0021), and a file such a phone exports must import back too (ADR-0025).
+IF the export file's contents break the rules, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. For the repayments' rules, see BACKUP-31.1; expenses whose saved split is By amount also have the rules of BACKUP-35.2, those that are By item those of BACKUP-44.4, the discount saved with a split those of BACKUP-110.2, the items and the discount of personal expenses those of BACKUP-113.1, the own IDs of expenses and repayments those of BACKUP-46.2, each category's ID those of BACKUP-49.2, each group's and each member's ID those of BACKUP-50.1, the local identity's user ID those of BACKUP-51.1, the people in group expenses' saved splits and the other IDs that shared ledgers' events take from the local data those of BACKUP-52.3, the IDs and stamps of the records shared ledgers store those of BACKUP-48.5, the type of the value each column stores those of BACKUP-53.2, control characters in names, titles and notes those of BACKUP-54.2, the group and member IDs and the text in the records shared ledgers store those of BACKUP-55.1, each category's chosen icon those of BACKUP-56.2, each store's short address those of BACKUP-105.1, the texts shared ledgers store as JSON those of BACKUP-58.1, the record ID and stamp of the events this phone wrote those of BACKUP-59.1, the stamp of each own money change those of BACKUP-61.1, the size of the events this phone uploads those of BACKUP-62.2, whether each text is UTF-8 those of BACKUP-63.1, whether a text holds NUL those of BACKUP-64.1, the event ID of the events this phone uploads those of BACKUP-65.1, colors, other IDs, invites and requests, store stamps, the latest stamp's device, reasons for events not applied and list filters those of BACKUP-66.1 through BACKUP-78.1, category names those of BACKUP-81.1, stamps ahead of this phone's corrected time those of BACKUP-82.1, the shared ledgers waiting for a move to finish those of BACKUP-83.2, the personal space ID those of BACKUP-84.1, the versions the events this phone uploads are based on those of BACKUP-85.2, and whether the domain package can apply those events those of BACKUP-87.1; the rules for the other contents are only these: the database's own constraints all hold, that is, each table's CHECK, NOT NULL, UNIQUE, primary key and foreign key; there is a local identity; the space each category and each expense belongs to is the local identity's personal space or a group in the export file; for expenses of the personal space, the payments and shares are all recorded under the personal participant; for expenses of a group that is not a shared ledger, the payments and shares are all recorded under that group's members, former members included; each expense's payments add up to its amount, and so do its shares; for an expense whose saved split is By percentage (LEDGER-287.5), each person sharing has one percentage, no percentage is recorded under anyone else, each percentage is an integer from 0 to 100, and they add up to 100; each expense's currency is a supported currency (LEDGER-1.1); each expense's date is a valid expense date (LEDGER-9.1); when an expense has a store (LEDGER-252.3), its store name is not empty, its address, when it has one, is not empty, the latitude and longitude, the two of them, are either both there or both absent, the latitude is a number from −90 to 90 and the longitude a number from −180 to 180, and with no store name there is no address or location either. For expenses of the shared ledgers in an export file, whoever the payments and shares are recorded under does not break the rules; the other rules hold as before, and what they are recorded under must still be IDs (BACKUP-52.3): after events are applied, they can be recorded under IDs that are not members of that group on this phone (ADR-0021), and a file such a phone exports must import back too (ADR-0025).
 
 #### Scenario: shares not adding up to the amount
 
@@ -1790,7 +1790,7 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 
 #### Scenario: a file exported by an app whose expenses had no store yet
 
-- **WHEN** Taylor's data, exported by the app before expenses had a store (ledger's LEDGER-252.2), is picked, and "Replace" is tapped
+- **WHEN** Taylor's data, exported by the app before expenses had a store (ledger's LEDGER-252.3), is picked, and "Replace" is tapped
 - **THEN** it is imported as usual; Coffee run's details screen has no store, and the Store row of its Edit Expense is "Store, None"
 
 #### Scenario: a file exported by an app whose categories had no chosen icon yet
@@ -2535,3 +2535,56 @@ WHEN the user moves to a new phone, the mobile app SHALL leave the recording swi
 
 - **WHEN** Dana's old phone, with the switch on, has sent its data
 - **THEN** its switch is still on
+
+### Requirement: BACKUP-128.1 An export file and a move take along what became of the payments
+
+The mobile app SHALL have in an export file (BACKUP-3.1), and so in an import (BACKUP-13.5) and in a move (sharing's SHARING-342.3), which recorded payments were entered, by which expense (ledger's LEDGER-738.1), and which were dismissed (ledger's LEDGER-742.1). The phone that has the data then shows the pending payments that the first one showed, where the recording switch of neither hides them (ledger's LEDGER-701.1, BACKUP-126.1, BACKUP-127.1), and goes on as that one would have (ledger's LEDGER-739.1 to LEDGER-741.1).
+
+In the scenarios from here to BACKUP-131.1, today is `2026-11-18`, and "Taylor's payments" are three that arrived on Taylor's phone today: 4.50 USD at "Bean Bar", which was dismissed; 20.00 USD at "Green Grocer", which the expense "Fruit" entered; and 6.20 USD at "Night Market", which is pending.
+
+#### Scenario: an import
+
+- **WHEN** Sam's phone has a pending payment of 9.00 USD at "Toy Shop", and imports the file that Taylor's phone exports; and Fruit is then moved to the trash there
+- **THEN** Sam's phone has Fruit's card and Night Market's row, and no row of Bean Bar, Green Grocer or Toy Shop; and then Green Grocer's row too
+
+#### Scenario: the phone's own earlier file
+
+- **WHEN** Taylor's phone exports; then Night Market's payment is dismissed there, and Bean Bar's payment, which was dismissed before the export, stays so; and the file is imported
+- **THEN** Night Market's row is there again, and no row of Bean Bar or Green Grocer
+
+#### Scenario: a move
+
+- **WHEN** Taylor moves to a new phone; and Fruit is then moved to the trash there
+- **THEN** the new phone has Fruit's card and Night Market's row, and no row of Bean Bar or Green Grocer; and then Green Grocer's row too
+
+### Requirement: BACKUP-129.1 An export file from before a payment could be entered or dismissed
+
+WHEN the user imports an export file that has recorded payments, exported by the app before a payment could be entered or dismissed, the mobile app SHALL import it as BACKUP-18.1 says, with none of its payments entered or dismissed: a payment that no expense takes off the list (ledger's LEDGER-720.2) is pending, and can be entered or dismissed as any other.
+
+#### Scenario: an older file
+
+- **WHEN** such a file has the payments at Bean Bar and Green Grocer of Taylor's payments, and "Fruit" of 20.00 USD of the same day; it is imported; and then Bean Bar's payment is dismissed
+- **THEN** there are Fruit's card and Bean Bar's row, and no row of Green Grocer; and then no row
+
+### Requirement: BACKUP-130.1 An export file in which what became of a payment breaks the rules is not written to the local data
+
+IF the export file says that a payment was entered or dismissed whose recorded payment it does not have, or if the ID of the expense that entered a payment, or of the group with which this expense left the phone (ledger's LEDGER-740.1), is not text stored as a lowercase version 4 UUID as sync's SYNC-467.1 defines one, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says.
+
+#### Scenario: an ID that breaks the rules
+
+- **WHEN** in the file with Taylor's payments, the ID of the expense that entered Green Grocer's payment is changed to `fruit`, to the same ID in capitals, to an empty text, or to its bytes as a blob; or the ID of the group with which it left the phone is `brisbane`
+- **THEN** each time "Unable to Import Data" shows with "This file is damaged or was not exported by this app. Your data was not changed.", and the local data does not change
+
+#### Scenario: a payment that the file does not have
+
+- **WHEN** in that file, the recorded payment of Bean Bar, or that of Green Grocer, is deleted
+- **THEN** the same alert shows, and the local data does not change
+
+### Requirement: BACKUP-131.1 An export file may lack the expense that entered a payment
+
+WHEN the user imports an export file that does not have the expense that entered one of its payments, the mobile app SHALL import it like any other. Whether this payment is off the expense list then goes by the same rule as on the phone that made the file (ledger's LEDGER-740.1).
+
+#### Scenario: deleted, or gone with its group
+
+- **WHEN** on Taylor's phone, Fruit was deleted on Trash, and "Coffee", an expense of Brisbane that entered Bean Bar's payment, has left the phone with "Delete Copy"; and a new phone imports the file that Taylor's phone exports
+- **THEN** on both phones there is Green Grocer's row, and none of Bean Bar

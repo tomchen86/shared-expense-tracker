@@ -1,42 +1,32 @@
 import { act, screen } from '@testing-library/react-native';
+import { fingersOn, resetPans } from '../ui/pan-fingers';
 import { renderSwipeRow } from './swipe-row-touch';
 
 // What a row does when the finger lets go of it: a quick drag opens or closes it however short it
 // is, a slow one only past half of the action's width. No E2E flow shows either limit: a slow
 // runner loses a flow's quick swipe, and the flows' slow drags stay well clear of that half.
 
-type Handler = 'onTouchesDown' | 'onActivate' | 'onUpdate' | 'onDeactivate';
-let mockPan: Record<Handler, (event?: object) => void>;
-jest.mock('react-native-gesture-handler', () => {
-  const actual = jest.requireActual<
-    typeof import('react-native-gesture-handler')
-  >('react-native-gesture-handler');
-  return {
-    ...actual,
-    usePanGesture: (config: object) => {
-      mockPan = config as typeof mockPan;
-      return actual.usePanGesture(config);
-    },
-  };
-});
+jest.mock('react-native-gesture-handler', () =>
+  jest
+    .requireActual<typeof import('../ui/pan-fingers')>('../ui/pan-fingers')
+    .gestureHandlerWithFingers(),
+);
 
 beforeEach(() => {
   jest.useFakeTimers();
 });
 afterEach(() => {
   jest.useRealTimers();
+  resetPans();
 });
 
 /** A drag sideways by `by` points that lets go at `velocityX`, and the row's own move after it. */
 const drag = (by: number, velocityX: number) =>
   act(async () => {
-    const end = { absoluteX: 300 + by, absoluteY: 200 };
-    mockPan.onTouchesDown({
-      changedTouches: [{ absoluteX: 300, absoluteY: 200 }],
-    });
-    mockPan.onActivate();
-    mockPan.onUpdate(end);
-    mockPan.onDeactivate({ ...end, velocityX, canceled: false });
+    const finger = fingersOn();
+    finger.down({ x: 300, y: 200 });
+    finger.move([{ x: 300 + by, y: 200 }]);
+    finger.up(0, velocityX);
     await jest.advanceTimersByTimeAsync(1_000);
   });
 const isOpen = () => screen.queryByRole('button', { name: 'Delete' }) !== null;

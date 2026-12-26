@@ -1,3 +1,4 @@
+import type { Translate } from '../ui/i18n';
 import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import {
   createContext,
@@ -13,6 +14,11 @@ import { useLocalDatabase, useLocalIdentity } from '../shell';
 import type { SqlExecutor } from '../storage';
 import { BottomNotice } from '../ui/bottom-notice';
 import { subscribeToExpenses, type Expense } from './expenses';
+import {
+  dismissPayment,
+  takeDismissalBack,
+  type PendingPayment,
+} from './pending-payments';
 import { readRepayment, setRepaymentTrashed } from './repayments';
 import {
   deleteTrashedExpenses,
@@ -28,18 +34,26 @@ interface TrashActions {
   /** Moves the repayment to its group's trash, with the Undo notice (LEDGER-377.1, LEDGER-378.1). */
   moveRepayment: (id: string) => Promise<boolean>;
   restoreRepayment: (id: string) => Promise<boolean>;
+  /** Dismisses the payment, with the Undo notice (LEDGER-742.1, LEDGER-744.1). */
+  dismissPayment: (payment: PendingPayment) => Promise<boolean>;
 }
 
 const TrashContext = createContext<TrashActions | null>(null);
 
+/** The row that Undo changes, by what the notice is of. Without it there is nothing to undo. */
+const TO_UNDO = {
+  expense: 'expenses WHERE id = ? AND trashOrder IS NOT NULL',
+  repayment: 'repayments WHERE id = ? AND trashOrder IS NOT NULL',
+  payment: 'dismissed_payments WHERE recordedPaymentId = ?',
+};
+
 interface Notice {
-  /** The expense or the repayment that Undo restores. */
+  /** The expense or the repayment that Undo restores, or the payment that it shows again. */
   id: string;
-  /** Whether `id` is an expense's or a repayment's. */
-  table: 'expenses' | 'repayments';
+  of: keyof typeof TO_UNDO;
   /** Whether it is a personal expense, which emptying the trash deletes. */
   personal: boolean;
-  /** What Undo's name says was deleted: the expense's title, or "repayment" (LEDGER-378.1). */
+  /** The title in Undo's name: the expense's, or the payment's if it has one. */
   name?: string;
   undo: () => void;
   shownAt: number;
@@ -47,13 +61,23 @@ interface Notice {
   group?: string;
 }
 
-/** Whether the notice's expense or repayment is still stored, in a trash. */
-async function stillInTrash(database: SqlExecutor, notice: Notice) {
-  const [row] = await database.all(
-    `SELECT 1 FROM ${notice.table} WHERE id = ? AND trashOrder IS NOT NULL`,
-    [notice.id],
-  );
+/** Whether the notice's expense or repayment is still in a trash, or its payment still dismissed. */
+async function canUndo(database: SqlExecutor, notice: Notice) {
+  const [row] = await database.all(`SELECT 1 FROM ${TO_UNDO[notice.of]}`, [
+    notice.id,
+  ]);
   return row !== undefined;
+}
+
+/** The accessibility label of the notice's Undo (LEDGER-73.3, LEDGER-378.1, LEDGER-744.1). */
+function undoName({ of, name }: Notice, t: Translate) {
+  if (of === 'payment')
+    return name === undefined
+      ? t('ledger.undoDismissalNameless')
+      : t('ledger.undoDismissal', { title: name });
+  return name === undefined
+    ? t('trash.undoRepayment')
+    : t('trash.undoNamed', { name });
 }
 
 export function useTrashActions() {
@@ -75,10 +99,10 @@ export function TrashProvider({ children }: { children: ReactNode }) {
 
   /**
    * The notice goes at once when what it would restore is no longer stored on this phone,
-   * or no longer in its trash, whatever did that but its own Undo: an applied event, Delete
-   * Copy, a sync's start or a snapshot (LEDGER-413.1, SYNC-44.1, SYNC-389.3). So it is read
-   * again on each change of the expenses and repayments, and once as the notice comes up, in
-   * case that change came before this provider knew of the notice.
+   * or no longer in its trash, or its payment no longer dismissed, whatever did that but its own
+   * Undo: an applied event, Delete Copy, a sync's start or a snapshot (LEDGER-413.2, SYNC-44.1,
+   * SYNC-389.3). So it is read again on each change of the expenses and repayments, and once as
+   * the notice comes up, in case that change came before this provider knew of the notice.
    */
   const closeIfGone = useCallback(
     (shown: Notice) => {
@@ -87,7 +111,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         setNotice((current) =>
           current?.undo === shown.undo ? undefined : current,
         );
-      void stillInTrash(database, shown).then(
+      void canUndo(database, shown).then(
         (kept) => kept || close(),
         () => undefined,
       );
@@ -169,24 +193,33 @@ export function TrashProvider({ children }: { children: ReactNode }) {
   }
 
   /**
-   * Says that a change of the trash could not be saved (LEDGER-82.2, LEDGER-382.2); false,
-   * as nothing changed.
+   * Says that a change of the trash, or of a payment, could not be saved (LEDGER-82.2,
+   * LEDGER-382.2, LEDGER-746.1); false, as nothing changed.
    */
-  function notSaved() {
+  function sayNotSaved(title: 'trash.updateError' | 'ledger.paymentError') {
     if (mounted.current)
-      Alert.alert(
-        currentMessage('trash.updateError'),
-        currentMessage('common.saveFailed'),
-        [{ text: currentMessage('common.ok') }],
-      );
+      Alert.alert(currentMessage(title), currentMessage('common.saveFailed'), [
+        { text: currentMessage('common.ok') },
+      ]);
     return false;
   }
+  const notSaved = () => sayNotSaved('trash.updateError');
 
   const update = (
     key: string,
     write: () => Promise<boolean>,
     committed: () => void,
   ) => attempt(key, write, committed).catch(notSaved);
+
+  /** The same for a change of what became of the payment. */
+  const updatePayment = (
+    { id }: PendingPayment,
+    write: () => Promise<boolean>,
+    committed: () => void,
+  ) =>
+    attempt(id, write, committed).catch(() =>
+      sayNotSaved('ledger.paymentError'),
+    );
 
   function clearNotice(id?: string) {
     setNotice((current) => {
@@ -298,7 +331,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
           const group = place!.groupName;
           setNotice({
             id: expense.id,
-            table: 'expenses',
+            of: 'expense',
             personal: expense.spaceId === personalSpaceId,
             name: expense.title,
             undo: undoOnce(() => undoExpense(expense.id)),
@@ -334,7 +367,7 @@ export function TrashProvider({ children }: { children: ReactNode }) {
         () => {
           setNotice({
             id,
-            table: 'repayments',
+            of: 'repayment',
             personal: false,
             name: undefined,
             undo: undoOnce(() => undoRepayment(id)),
@@ -348,6 +381,34 @@ export function TrashProvider({ children }: { children: ReactNode }) {
       );
     },
     restoreRepayment: (id) => restoringRepayment(id).catch(notSaved),
+    dismissPayment: (payment) => {
+      const { id, title } = payment;
+      return updatePayment(
+        payment,
+        () => dismissPayment(database, payment),
+        () => {
+          setNotice({
+            id,
+            of: 'payment',
+            personal: false,
+            name: title ?? undefined,
+            undo: undoOnce(() =>
+              updatePayment(
+                payment,
+                () => takeDismissalBack(database, payment).then(() => true),
+                () => clearNotice(id),
+              ),
+            ),
+            shownAt: Date.now(),
+          });
+          AccessibilityInfo.announceForAccessibility(
+            title === null
+              ? currentMessage('ledger.spokenDismissedNameless')
+              : currentMessage('ledger.spokenDismissed', { title }),
+          );
+        },
+      );
+    },
   };
 
   return (
@@ -356,17 +417,16 @@ export function TrashProvider({ children }: { children: ReactNode }) {
       {notice && (
         <BottomNotice
           message={
-            notice.group === undefined
-              ? t('trash.moved')
-              : t('trash.deletedFrom', { group: notice.group })
+            notice.of === 'payment'
+              ? t('ledger.dismissed')
+              : notice.group === undefined
+                ? t('trash.moved')
+                : t('trash.deletedFrom', { group: notice.group })
           }
           oneLine
           action={{
             label: t('trash.undo'),
-            accessibilityLabel:
-              notice.name === undefined
-                ? t('trash.undoRepayment')
-                : t('trash.undoNamed', { name: notice.name }),
+            accessibilityLabel: undoName(notice, t),
             onPress: notice.undo,
           }}
         />

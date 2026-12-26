@@ -174,7 +174,7 @@ test('[SHELL-110.1] shows it only where the currency of New Expense has two deci
     JPY: ['Quarter', 'DATA'],
     KWD: ['Quarter', 'DATA'],
     TWD: ['Quarter', SWITCH, FOOTER, 'DATA'],
-    // New Expense is in USD there (LEDGER-15.1).
+    // New Expense is in USD there (LEDGER-15.2).
     XAU: ['Quarter', SWITCH, FOOTER, 'DATA'],
     null: ['Quarter', SWITCH, FOOTER, 'DATA'],
   });

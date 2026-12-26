@@ -389,47 +389,74 @@ export function RepaymentCard({
 }
 
 /**
- * A pending payment's row on the expense list (LEDGER-722.1): a card like an expense's, for which
- * nothing can be done yet, so it is text and no button (LEDGER-723.1).
+ * A pending payment's row on the expense list (LEDGER-722.2): a card like an expense's, which a tap
+ * opens New Expense from (LEDGER-723.2) and a swipe dismisses (LEDGER-743.1).
  */
-export function PendingPaymentCard({ payment }: { payment: PendingPayment }) {
+export function PendingPaymentCard({
+  payment,
+  onPress,
+  onDismiss,
+}: {
+  payment: PendingPayment;
+  onPress: () => void;
+  onDismiss: () => void;
+}) {
   const t = useMessages();
   const colors = useThemeColors();
   const locale = useLocale();
   const paid = amountPaid(payment);
   const amount =
     paid && formatCurrency(paid.amountMinor, paid.currency, locale);
-  const title = payment.title ?? t('ledger.payment');
+  const { title } = payment;
+  const shownTitle = title ?? t('ledger.payment');
   const category = displayName(payment.category, t);
   return (
     <View style={styles.card}>
-      <GroupedSection>
-        <View
-          accessible
-          accessibilityLabel={[
-            title,
-            ...(amount ? [amount] : []),
-            t('ledger.pending'),
-            category,
-            formatExpenseDate(payment.date, locale),
-          ].join(t('common.speechSeparator'))}
-          style={styles.content}
-        >
-          <CategoryEmoji emoji={categoryEmoji(payment.category)} />
-          <View style={styles.lines}>
-            <TitleLine
-              title={title}
-              amount={amount}
-              amountColor={colors.textMuted}
-            />
-            <CategoryLine name={category} color={payment.category.color}>
-              <Text style={[styles.detail, { color: colors.textMuted }]}>
-                {t('ledger.pending')}
-              </Text>
-            </CategoryLine>
-          </View>
-        </View>
-      </GroupedSection>
+      <SwipeAction
+        caption={t('ledger.dismiss')}
+        icon={{ ios: 'minus', android: 'remove' }}
+        accessibilityLabel={
+          title === null
+            ? t('ledger.dismissNameless')
+            : t('ledger.dismissNamed', { title })
+        }
+        onPress={onDismiss}
+      >
+        <GroupedSection>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={[
+              shownTitle,
+              ...(amount ? [amount] : []),
+              t('ledger.pending'),
+              category,
+              formatExpenseDate(payment.date, locale),
+            ].join(t('common.speechSeparator'))}
+            accessibilityHint={t('ledger.openNew')}
+            accessibilityActions={[
+              { name: 'dismiss', label: t('ledger.dismissNameless') },
+            ]}
+            // The row has no other action.
+            onAccessibilityAction={onDismiss}
+            onPress={onPress}
+            style={contentStyle(colors.pressedSurface)}
+          >
+            <CategoryEmoji emoji={categoryEmoji(payment.category)} />
+            <View style={styles.lines}>
+              <TitleLine
+                title={shownTitle}
+                amount={amount}
+                amountColor={colors.textMuted}
+              />
+              <CategoryLine name={category} color={payment.category.color}>
+                <Text style={[styles.detail, { color: colors.textMuted }]}>
+                  {t('ledger.pending')}
+                </Text>
+              </CategoryLine>
+            </View>
+          </Pressable>
+        </GroupedSection>
+      </SwipeAction>
     </View>
   );
 }

@@ -15,6 +15,7 @@ import {
   expenseMigrations,
   expenseStoreMigration,
   expenseTrashMigration,
+  paymentMarksMigration,
   personalExpenseItemsMigration,
   recordedPaymentMigration,
   repaymentMigration,
@@ -88,4 +89,5 @@ export const appMigrations: readonly string[] = [
     CHECK (scanHintShown IN (0, 1));
 `,
   recordedPaymentMigration,
+  paymentMarksMigration,
 ];

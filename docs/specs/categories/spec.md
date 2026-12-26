@@ -715,7 +715,7 @@ WHEN the user removes a category that expenses use, the mobile app SHALL show an
 
 ### Requirement: CATEGORIES-36.1 Archive archives the category
 
-WHEN the user chooses Archive on "Archive “<name>”?", the mobile app SHALL archive the category: it moves from "CATEGORIES" to under "ARCHIVED" (CATEGORIES-37.2), is no longer offered for new expenses (LEDGER-14.3, 17.5), and the expenses that use it all stay as they were.
+WHEN the user chooses Archive on "Archive “<name>”?", the mobile app SHALL archive the category: it moves from "CATEGORIES" to under "ARCHIVED" (CATEGORIES-37.2), is no longer offered for new expenses (LEDGER-14.4, 17.5), and the expenses that use it all stay as they were.
 
 #### Scenario: archive
 

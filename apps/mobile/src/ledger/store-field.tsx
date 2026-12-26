@@ -20,7 +20,12 @@ import { Sheet } from '../ui/sheet';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
 import { useKeyboardOnOpen } from '../ui/use-keyboard-on-open';
-import { sameStore, type RecentStores, type Store } from './expenses';
+import {
+  namedStore,
+  sameStore,
+  type RecentStores,
+  type Store,
+} from './expenses';
 import {
   canShowMapPlaces,
   drawMap,
@@ -31,7 +36,7 @@ import {
 } from './map-search';
 import type { ExpenseFormEditor } from './use-expense-form';
 
-// An expense's store on the form and on the details (LEDGER-252.2, LEDGER-273.1). The same
+// An expense's store on the form and on the details (LEDGER-252.3, LEDGER-273.2). The same
 // row and sheets on both platforms; only iOS searches the map (LEDGER-275.1), and each
 // platform has its own card and map link (LEDGER-263.2, LEDGER-276.1).
 
@@ -65,7 +70,7 @@ function menuDetail(store: Store, listed: Store[]) {
 }
 
 /**
- * The form's Store row (LEDGER-252.2, LEDGER-273.1): a menu of the stores used recently, No
+ * The form's Store row (LEDGER-252.3, LEDGER-273.2): a menu of the stores used recently, No
  * Store, and Search Stores…, which the form answers with the Store sheet (LEDGER-253.7).
  * Only the option that is the form's store is marked. The menu is a system menu on iOS and
  * a sheet on Android (LEDGER-274.6). While it is open, it keeps the stores it opened with
@@ -146,13 +151,6 @@ export function StoreField({
 
 /** How many characters `text` has: 𠮷 is one, though JavaScript counts two (LEDGER-256.2). */
 const characters = (text: string) => [...text].length;
-
-const named = (name: string): Store => ({
-  name,
-  address: null,
-  latitude: null,
-  longitude: null,
-});
 
 /** A text the map gives, or none, without what no event's text may hold, a line feed and a tab too. */
 const mapText = (text?: string | null) => cleanSyncText(text ?? '');
@@ -307,7 +305,7 @@ export function StoreSheet({
       confirm={{
         label: t('common.done'),
         disabled: query === '',
-        onPress: () => onPick(named(query)),
+        onPress: () => onPick(namedStore(query)),
       }}
     >
       <GroupedSection>
@@ -333,7 +331,7 @@ export function StoreSheet({
           // not been drawn yet, as on Members.
           onSubmitEditing={({ nativeEvent }) => {
             const text = cleanSyncText(nativeEvent.text).trim();
-            if (text) onPick(named(text));
+            if (text) onPick(namedStore(text));
             else onCancel();
           }}
         />
@@ -344,7 +342,7 @@ export function StoreSheet({
             row(`${index}-${store.name}`, store.name, store),
           )}
           {useTyped &&
-            row('typed', t('ledger.useStore', { query }), named(query))}
+            row('typed', t('ledger.useStore', { query }), namedStore(query))}
         </GroupedSection>
       )}
     </Sheet>

@@ -52,8 +52,10 @@ export const DELETED_EXPENSES = 'Deleted Expenses';
 export const OLDER = 'Older';
 /** The line of the Undo notice for an expense of the group named `group` (LEDGER-73.3). */
 export const deletedFrom = (group: string) => `Deleted from ${group}`;
-/** The line of the Undo notice, for a personal expense or a group's (LEDGER-73.3). */
-const NOTICE_LINE = /^(Moved to Trash|Deleted from .*)$/;
+/** The line of the Undo notice for a payment (LEDGER-744.1). */
+export const DISMISSED = 'Payment dismissed';
+/** The line of the Undo notice: for a personal expense, a group's (LEDGER-73.3) or a payment. */
+const NOTICE_LINE = /^(Moved to Trash|Deleted from .*|Payment dismissed)$/;
 export const TRASH_FAILED = [
   'Unable to Update Trash',
   'Your change could not be saved. Please try again.',
@@ -170,7 +172,7 @@ export const expectCards = (titles: string[]) =>
 
 // The Undo notice
 
-/** Whether the app shows the Undo notice anywhere, for a personal expense or a group's. */
+/** Whether the app shows the Undo notice anywhere, for an expense or a payment. */
 export const noticeShown = () => screen.queryByText(NOTICE_LINE) !== null;
 
 /** The Undo button of the notice for the expense titled `title`, if the app shows one. */
@@ -184,7 +186,7 @@ export function noticeView() {
     if (
       within(view)
         .queryAllByRole('button')
-        .some((button) => nameOf(button).startsWith('Undo deletion of '))
+        .some((button) => /^Undo (deletion|dismissal) of /.test(nameOf(button)))
     )
       return view;
   throw new Error('The notice has no Undo button');

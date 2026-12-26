@@ -38,7 +38,7 @@ import {
   recordRepayment,
   storedRepayments,
 } from './ledger-repayment-app';
-import { A_PAYMENT } from './payment-notifications-app';
+import { A_PAYMENT, WHAT_BECAME_OF_IT } from './payment-notifications-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -1190,6 +1190,16 @@ const WITH_ROWS: Record<string, [string, () => Promise<string>, string]> = {
     taylorsExport,
     A_PAYMENT,
   ],
+  ...Object.fromEntries(
+    ['dismissed_payments', 'entered_payments'].map((table) => [
+      table,
+      [
+        "Taylor's file, with a payment that was dismissed and entered",
+        taylorsExport,
+        `${A_PAYMENT};${WHAT_BECAME_OF_IT}`,
+      ],
+    ]),
+  ),
   sync_own_money: [
     'the shared file, with an own money change of Dinner',
     sharedExport,

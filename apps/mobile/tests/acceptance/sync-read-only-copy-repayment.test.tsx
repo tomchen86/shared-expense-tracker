@@ -533,7 +533,7 @@ test("[LEDGER-391.3] says so once when Undo is pressed again after the first pre
   expect(repaymentRowTitles('Brisbane')).toEqual([]);
 });
 
-// An Undo notice outlives nothing that Delete Copy deletes (LEDGER-413.1)
+// An Undo notice outlives nothing that Delete Copy deletes (LEDGER-413.2)
 
 /** On Brisbane's open screen, a read-only copy's: Delete Copy, then Delete; waits until the screen has closed. */
 async function deleteTheCopy() {
@@ -543,7 +543,7 @@ async function deleteTheCopy() {
   await waitFor(() => expect(isOpen('Brisbane')).toBe(false));
 }
 
-test('[LEDGER-413.1] [GROUPS-180.1] takes the Undo notice of a repayment away at once when Delete Copy deletes the repayment with the copy', async () => {
+test('[LEDGER-413.2] [GROUPS-180.1] takes the Undo notice of a repayment away at once when Delete Copy deletes the repayment with the copy', async () => {
   await startSynced(GROUPS);
   await taylorRepaysCaseyIn('Brisbane');
   await deleteRepayment('Brisbane', ROW);
@@ -556,7 +556,7 @@ test('[LEDGER-413.1] [GROUPS-180.1] takes the Undo notice of a repayment away at
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-413.1] [GROUPS-158.1] takes the Undo notice of an expense away at once when Delete Copy deletes the expense with the copy', async () => {
+test('[LEDGER-413.2] [GROUPS-158.2] takes the Undo notice of an expense away at once when Delete Copy deletes the expense with the copy', async () => {
   await startSynced(GROUPS);
   await withLunch();
   await tapTab('Expenses');
@@ -569,7 +569,7 @@ test('[LEDGER-413.1] [GROUPS-158.1] takes the Undo notice of an expense away at 
   expect(noticeShown()).toBe(false);
 });
 
-test('[LEDGER-413.1] keeps the Undo notice of a personal expense when Delete Copy deletes a group, and its Undo still restores the expense', async () => {
+test('[LEDGER-413.2] keeps the Undo notice of a personal expense when Delete Copy deletes a group, and its Undo still restores the expense', async () => {
   await startSynced(GROUPS);
   await copyIsOpen();
   await tapTab('Expenses');
@@ -618,7 +618,7 @@ test.each([
     },
   ],
 ])(
-  '[LEDGER-413.1] keeps the Undo notice of %s of another group when Delete Copy deletes Brisbane, and its Undo still restores it',
+  '[LEDGER-413.2] keeps the Undo notice of %s of another group when Delete Copy deletes Brisbane, and its Undo still restores it',
   async (_, label, deleteInTokyo, expectRestored) => {
     await startSynced(GROUPS);
     await deleteInTokyo();

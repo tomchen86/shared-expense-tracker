@@ -53,6 +53,35 @@ export const ledger = {
   ),
   'ledger.pending': label('Pending', '待確認'),
   'ledger.payment': label('Payment', '付款'),
+  'ledger.openNew': label('Opens New Expense', '開啟新增支出'),
+  'ledger.dismiss': label('Dismiss', '不記帳'),
+  'ledger.dismissNamed': phrase(
+    { title: 'text' },
+    ({ title }) => `Dismiss ${title} payment`,
+    ({ title }) => `「${title}」的付款不記帳`,
+  ),
+  'ledger.dismissNameless': label('Dismiss payment', '付款不記帳'),
+  'ledger.paymentError': label('Unable to Update Payment', '無法更新付款'),
+  'ledger.dismissed': label('Payment dismissed', '這筆付款不記帳'),
+  'ledger.spokenDismissed': phrase(
+    { title: 'text' },
+    ({ title }) => `${title} dismissed. Undo available.`,
+    ({ title }) => `「${title}」的付款不記帳。可復原。`,
+  ),
+  'ledger.spokenDismissedNameless': label(
+    'Payment dismissed. Undo available.',
+    '這筆付款不記帳。可復原。',
+  ),
+  'ledger.undoDismissal': phrase(
+    { title: 'text' },
+    ({ title }) => `Undo dismissal of ${title}`,
+    ({ title }) => `復原「${title}」的付款`,
+  ),
+  'ledger.undoDismissalNameless': label(
+    'Undo dismissal of payment',
+    '復原這筆付款',
+  ),
+  'ledger.notificationHeading': label('NOTIFICATION', '通知內容'),
   'ledger.whoShares': label('Who Shares It?', '誰分攤這個品項？'),
   'ledger.for': label('For', '分攤對象'),
   'ledger.maxItems': label(

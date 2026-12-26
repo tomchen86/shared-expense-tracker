@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useWindowDimensions } from 'react-native';
 import {
   GestureStateManager,
+  State,
   useNativeGesture,
   usePanGesture,
   type NativeGesture,
@@ -13,6 +14,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { movementOf, type Finger } from './fingers';
 
 interface PeriodSwipeOptions {
   selectedKey: string | undefined;
@@ -40,8 +42,12 @@ export function usePeriodSwipe({
   const ownScrollGesture = useNativeGesture();
   const scrollGesture = outerScrollGesture ?? ownScrollGesture;
   const offset = useSharedValue(0);
-  const origin = useSharedValue({ x: 0, y: 0 });
-  const direction = useSharedValue<'pending' | 'horizontal' | 'vertical'>(
+  // Where the fingers came down, and on which pan: several views can have this swipe.
+  const origin = useSharedValue<{ handlerTag: number; fingers: Finger[] }>({
+    handlerTag: 0,
+    fingers: [],
+  });
+  const direction = useSharedValue<'pending' | 'horizontal' | 'none'>(
     'pending',
   );
   const available = useSharedValue({ previous: false, next: false });
@@ -77,30 +83,48 @@ export function usePeriodSwipe({
     });
   }
 
+  /**
+   * Whether the touch on the pan is one with this direction. It is none once another finger has
+   * joined a swipe; one on another pan has the touch to itself.
+   */
+  const goes = (handlerTag: number, way: 'pending' | 'horizontal') => {
+    'worklet';
+    return direction.value === way && origin.value.handlerTag === handlerTag;
+  };
+
   const panConfig: NonNullable<Parameters<typeof usePanGesture>[0]> = {
     enabled,
     // Decide before the native scroll recognizer activates, and keep that
     // direction until release, as a category row does.
     manualActivation: true,
     block: scrollGesture,
-    onTouchesDown: (event) => {
-      const touch = event.changedTouches[0];
-      origin.value = { x: touch.absoluteX, y: touch.absoluteY };
-      direction.value = 'pending';
-    },
-    onTouchesMove: (event) => {
-      if (direction.value !== 'pending') return;
-      const touch = event.changedTouches[0];
-      const dx = Math.abs(touch.absoluteX - origin.value.x);
-      const dy = Math.abs(touch.absoluteY - origin.value.y);
-      if (Math.max(dx, dy) <= 5) return;
-      if (dx > dy) {
-        direction.value = 'horizontal';
-        GestureStateManager.activate(event.handlerTag);
-      } else {
-        direction.value = 'vertical';
-        GestureStateManager.fail(event.handlerTag);
+    onTouchesDown: ({ handlerTag, changedTouches, allTouches }) => {
+      if (
+        changedTouches.length === allTouches.length ||
+        goes(handlerTag, 'pending')
+      ) {
+        origin.value = { handlerTag, fingers: allTouches };
+        direction.value = 'pending';
+      } else if (goes(handlerTag, 'horizontal')) {
+        // A second finger ends the swipe, and the page goes back: the pan is now in the middle of
+        // the two, and jumps as one of them goes.
+        direction.value = 'none';
+        scheduleOnRN(release, 0);
       }
+    },
+    onTouchesMove: ({ handlerTag, state, allTouches }) => {
+      if (!goes(handlerTag, 'pending')) {
+        // A finger on another view has the touch. While this pan is undecided, the page waits for
+        // it and does not scroll.
+        if (origin.value.handlerTag !== handlerTag && state !== State.ACTIVE)
+          GestureStateManager.fail(handlerTag);
+        return;
+      }
+      const movement = movementOf(origin.value.fingers, allTouches);
+      if (!movement) return;
+      direction.value = movement === 'swipe' ? 'horizontal' : 'none';
+      if (movement === 'scroll') GestureStateManager.fail(handlerTag);
+      else GestureStateManager.activate(handlerTag);
     },
     onActivate: () => {
       cancelAnimation(offset);
@@ -109,15 +133,19 @@ export function usePeriodSwipe({
     // on a busy phone the pan starts late, and its translation missed most of a slow swipe, which
     // then changed no period.
     onUpdate: (event) => {
-      const moved = event.absoluteX - origin.value.x;
+      if (!goes(event.handlerTag, 'horizontal')) return;
+      const moved = event.absoluteX - origin.value.fingers[0].absoluteX;
       const open = moved > 0 ? available.value.previous : available.value.next;
       offset.value = moved * (open ? 1 : 0.2);
     },
     onDeactivate: (event) => {
       // Where the page would come to rest, so a short flick also pages.
-      const projected = event.canceled
-        ? 0
-        : event.absoluteX - origin.value.x + event.velocityX * 0.15;
+      const projected =
+        event.canceled || !goes(event.handlerTag, 'horizontal')
+          ? 0
+          : event.absoluteX -
+            origin.value.fingers[0].absoluteX +
+            event.velocityX * 0.15;
       scheduleOnRN(release, projected);
     },
   };

@@ -3038,7 +3038,7 @@ describe('LEDGER-393.1', () => {
   });
 });
 
-describe('LEDGER-413.1', () => {
+describe('LEDGER-413.2', () => {
   const { holdTransactions } = jest.requireActual<
     typeof import('./ledger-expense-list-app')
   >('./ledger-expense-list-app');
@@ -3192,13 +3192,13 @@ describe('LEDGER-413.1', () => {
     expect(Date.now() - beforeDelete).toBeLessThan(5_000);
   }
 
-  test('[LEDGER-413.1] [SYNC-164.2] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
+  test('[LEDGER-413.2] [SYNC-164.2] takes the Undo notice of a repayment away at once when the snapshot the delete’s sync takes in holds it as deleted for good', async () => {
     await syncWithUndoFor('repayment');
     expect(noticeShown()).toBe(false);
     expect(undoButton('repayment')).toBeNull();
   });
 
-  test('[LEDGER-413.1] keeps Undo for Dinner in Brisbane when the snapshot permanently deletes the repayment, and Undo restores Dinner', async () => {
+  test('[LEDGER-413.2] keeps Undo for Dinner in Brisbane when the snapshot permanently deletes the repayment, and Undo restores Dinner', async () => {
     await syncWithUndoFor('Dinner');
     await undoDinner();
   });
@@ -3259,13 +3259,13 @@ describe('LEDGER-413.1', () => {
     expect(Date.now() - beforeDelete).toBeLessThan(5_000);
   }
 
-  test('[LEDGER-413.1] [SHARING-289.6] takes the Undo notice of an expense of a read-only copy away at once when the snapshot that replaces the copy holds it out of the trash', async () => {
+  test('[LEDGER-413.2] [SHARING-289.6] takes the Undo notice of an expense of a read-only copy away at once when the snapshot that replaces the copy holds it out of the trash', async () => {
     await rejoinWithUndoFor('Lunch');
     expect(noticeShown()).toBe(false);
     expect(undoButton('Lunch')).toBeNull();
   });
 
-  test('[LEDGER-413.1] keeps Undo for Dinner in Brisbane when the replacement copy brings Lunch back out of the trash, and Undo restores Dinner', async () => {
+  test('[LEDGER-413.2] keeps Undo for Dinner in Brisbane when the replacement copy brings Lunch back out of the trash, and Undo restores Dinner', async () => {
     await rejoinWithUndoFor('Dinner');
     await undoDinner();
   });

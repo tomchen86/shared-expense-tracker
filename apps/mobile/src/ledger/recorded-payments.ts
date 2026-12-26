@@ -1,4 +1,4 @@
-import type { Database, SqlExecutor } from '../storage';
+import type { Database, SqlExecutor, SqlValue } from '../storage';
 import type { RecordingSwitch } from './recorded-notifications';
 import { RECORDING_SHORTCUTS } from './recording-shortcuts';
 
@@ -61,6 +61,20 @@ export async function listRecordedPayments(
   );
   return recording && recording !== 'on' ? [] : payments;
 }
+
+/**
+ * Stores a payment that came in on an iPhone, `row` being its values in the order of these columns.
+ * Only one that is there already is passed over: a row that is refused for any other reason fails,
+ * or its file would go without it. XXX is ISO 4217's code for "no currency", which iOS gives for
+ * some regions without one.
+ */
+export const storeRecordedPayment = (executor: SqlExecutor, row: SqlValue[]) =>
+  executor.run(
+    `INSERT INTO recorded_payments
+       (id, arrivedAt, utcOffsetMinutes, regionCurrency, app, title, subtitle, body, system)
+     VALUES (?, ?, ?, NULLIF(?, 'XXX'), ?, ?, ?, ?, 'ios') ON CONFLICT (id) DO NOTHING`,
+    row,
+  );
 
 const listeners = new WeakMap<Database, Set<() => void>>();
 

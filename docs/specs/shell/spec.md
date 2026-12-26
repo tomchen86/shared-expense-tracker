@@ -935,7 +935,7 @@ WHEN the user taps "Try Again" on a screen that cannot read the local data, the 
 #### Scenario: a sheet
 
 - **WHEN** after New Expense cannot read the local data, the local data becomes readable again, and "Try Again" is tapped
-- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.2), and the header has "Cancel" and "Add"
+- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.3), and the header has "Cancel" and "Add"
 
 ### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
 
@@ -1344,7 +1344,7 @@ The mobile app SHALL put the scan action the screen gives on the right of the he
 
 ### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 
-WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title is blank (ledger's LEDGER-20.1). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item, under By item (ledger's LEDGER-300.3) and on a personal expense's form (LEDGER-630.1), and Store's "Search stores" (LEDGER-254.2); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed as ledger's LEDGER-255.2 says. Search fields, amount and percentage fields, the filter names Filters saves (LEDGER-426.1 to LEDGER-429.1), and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
+WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title is blank (ledger's LEDGER-20.2). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item, under By item (ledger's LEDGER-300.3) and on a personal expense's form (LEDGER-630.1), and Store's "Search stores" (LEDGER-254.2); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed as ledger's LEDGER-255.2 says. Search fields, amount and percentage fields, the filter names Filters saves (LEDGER-426.1 to LEDGER-429.1), and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
 
 #### Scenario: an expense's title
 
@@ -1658,7 +1658,7 @@ The mobile app SHALL use the interface language with the phone's region for date
 
 ### Requirement: SHELL-85.2 (manual) Reading the phone's region separately
 
-WHEN a language is selected for the app, in the app or in the phone's settings (SHELL-78.2), the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.1).
+WHEN a language is selected for the app, in the app or in the phone's settings (SHELL-78.2), the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.2).
 
 #### Scenario: an app language without a country
 
@@ -1823,7 +1823,7 @@ The mobile app SHALL keep the language selected in the Language row (SHELL-93.1)
 
 ### Requirement: SHELL-110.1 The switch for scanning receipts
 
-WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the currency that New Expense would use now (LEDGER-15.1) has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
+WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the currency that New Expense would use now (LEDGER-15.2) has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
 
 #### Scenario: after the first launch
 

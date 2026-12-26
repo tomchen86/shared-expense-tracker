@@ -76,13 +76,13 @@ module.exports = {
     './apps/mobile/src/groups/groups-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/balances-screen.tsx': { branches: 100 },
     './apps/mobile/src/groups/format-balance.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expenses.ts': { branches: 97.73 },
+    './apps/mobile/src/ledger/expenses.ts': { branches: 98.06 },
     './apps/mobile/src/ledger/list-filter.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.07 },
-    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.5 },
-    // An expense's store on the form and the details (LEDGER-252.2 to LEDGER-278.1), and its
+    './apps/mobile/src/ledger/expense-form-screen.tsx': { branches: 99.16 },
+    './apps/mobile/src/ledger/use-expense-form.ts': { branches: 96.81 },
+    // An expense's store on the form and the details (LEDGER-252.3 to LEDGER-278.1), and its
     // short address in the Store menu (LEDGER-480.1 to LEDGER-486.1).
-    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.55 },
+    './apps/mobile/src/ledger/store-field.tsx': { branches: 98.57 },
     // What each payer of a group's expense pays, and the fields that take it (LEDGER-249.1
     // to LEDGER-251.1).
     './apps/mobile/src/ledger/payer-amounts.ts': { branches: 100 },
@@ -101,8 +101,11 @@ module.exports = {
     // phone's database works out (ADR-0053).
     './apps/mobile/src/ledger/expense-list.ts': { branches: 100 },
     './apps/mobile/src/groups/group-amounts.ts': { branches: 100 },
-    // Which pending payments the expenses take off (LEDGER-720.1, LEDGER-721.1).
+    // Which pending payments the expenses take off (LEDGER-720.2, LEDGER-721.1).
     './apps/mobile/src/ledger/pending-payments.ts': { branches: 100 },
+    // What New Expense holds as it opens from a payment (LEDGER-730.1 to LEDGER-737.1).
+    './apps/mobile/src/ledger/payment-draft.ts': { branches: 100 },
+    './apps/mobile/src/ledger/use-payment-to-enter.ts': { branches: 100 },
     // Repayments (ADR-0058): storing one, changing it, its trash and its place among a group's
     // cards; New Repayment and Edit Repayment; and a repayment's details. Left are guards no
     // acceptance test reaches: a group or a repayment gone under a save, a move to the trash or
@@ -139,7 +142,7 @@ module.exports = {
     // Possible duplicates (ADR-0035): the pairing rule, the ledger read and save, and the card.
     './packages/domain/src/sync/duplicates.ts': { branches: 95 },
     './apps/mobile/src/sync/duplicates.ts': { branches: 100 },
-    './apps/mobile/src/ledger/expense-card.tsx': { branches: 96.82 },
+    './apps/mobile/src/ledger/expense-card.tsx': { branches: 97.29 },
     // The phone's sync with the API (ADR-0027): the loop, what its requests share, its
     // tables, the check of unsent stamps, and what starts a sync and shows its notices.
     // Measured with the tests against the API (`*-api.test.*`), which need Docker.
@@ -167,7 +170,7 @@ module.exports = {
     // LEDGER-392.3). Left are guards no acceptance test reaches: the provider missing, a screen
     // reader turned on with no notice or before the first read of it, and a failed write after
     // the app closed.
-    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 93.93 },
+    './apps/mobile/src/ledger/trash-provider.tsx': { branches: 94.73 },
     './apps/mobile/src/categories/merged-category.ts': { branches: 100 },
     './apps/mobile/src/categories/repository.ts': { branches: 96.51 },
     './apps/mobile/src/groups/index.ts': { branches: 82.69 },

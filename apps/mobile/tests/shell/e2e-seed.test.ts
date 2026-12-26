@@ -2,6 +2,7 @@ import { availableCategoryColors, toLocalDate } from '@shared-expense/domain';
 import { ensureDefaultCategories, listCategories } from '../../src/categories';
 import { listGroups } from '../../src/groups';
 import { listExpenses } from '../../src/ledger/expenses';
+import { listRecordedPayments } from '../../src/ledger/recorded-payments';
 import { applySeed, type Seed } from '../../src/shell/e2e-seed';
 import { ensureLocalIdentity } from '../../src/shell/identity';
 import { appMigrations } from '../../src/shell/migrations';
@@ -67,6 +68,10 @@ test('writes a seed as the screens would leave it', async () => {
         splitBetween: ['Taylor', 'Casey'],
       },
       { title: 'Coffee run', amount: '8.75', trashed: true },
+    ],
+    payments: [
+      { app: 'Wallet', title: 'Card', subtitle: 'Bean Bar', body: '$4.50' },
+      { body: 'You spent $6.20' },
     ],
   });
 
@@ -139,6 +144,21 @@ test('writes a seed as the screens would leave it', async () => {
     trashOrder: 1,
   });
   expect(named('Train').trashOrder).toBeUndefined();
+
+  const [last, first] = await listRecordedPayments(database);
+  expect(first).toMatchObject({
+    app: 'Wallet',
+    title: 'Card',
+    subtitle: 'Bean Bar',
+    body: '$4.50',
+    regionCurrency: 'AUD',
+  });
+  expect(last).toMatchObject({
+    app: null,
+    title: null,
+    subtitle: null,
+    body: 'You spent $6.20',
+  });
 });
 
 test('fails on a name the seed does not define, or a field it does not have', async () => {

@@ -213,7 +213,7 @@ test('[SHELL-76.1] takes NUL, a line feed, a tab, a carriage return, DEL and U+0
   ]);
 });
 
-test('[SHELL-76.1] [LEDGER-20.1] leaves the title empty and Add disabled when only a NUL and a tab are pasted', async () => {
+test('[SHELL-76.1] [LEDGER-20.2] leaves the title empty and Add disabled when only a NUL and a tab are pasted', async () => {
   await startExpenses();
   await openNewExpense();
   await fireEvent.changeText(amountField(), '8.75');

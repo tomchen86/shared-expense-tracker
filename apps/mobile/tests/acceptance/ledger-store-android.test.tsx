@@ -302,7 +302,7 @@ const mutedColor = async () =>
 
 // The Store row
 
-test('[LEDGER-273.1] puts a Store row showing None under the amount, in its section, on New Expense on Android', async () => {
+test('[LEDGER-273.2] puts a Store row showing None under the amount, in its section, on New Expense on Android', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -314,7 +314,7 @@ test('[LEDGER-273.1] puts a Store row showing None under the amount, in its sect
   expect(isInside(categoryButton(), around(amountField(), row!))).toBe(false);
 });
 
-test('[LEDGER-273.1] [LEDGER-262.2] shows a store from an iPhone on the Store row of its Edit Expense, with the gray address under it, on Android', async () => {
+test('[LEDGER-273.2] [LEDGER-262.2] shows a store from an iPhone on the Store row of its Edit Expense, with the gray address under it, on Android', async () => {
   // Before the app starts: a hook's render becomes what `screen` queries.
   const muted = await mutedColor();
   const id = await startWithCoffeeAtStarbucks();
@@ -331,7 +331,7 @@ test('[LEDGER-273.1] [LEDGER-262.2] shows a store from an iPhone on the Store ro
   );
 });
 
-test('[LEDGER-273.1] shows the name alone, with no address, for a store typed in on Android', async () => {
+test('[LEDGER-273.2] shows the name alone, with no address, for a store typed in on Android', async () => {
   await startExpenses();
   await openNewExpense();
 

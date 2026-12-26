@@ -673,8 +673,8 @@ describe('LEDGER-699.2', () => {
   });
 });
 
-describe('SYNC-576.1', () => {
-  test('[SYNC-576.1] writes nothing of a notification to the log, whatever becomes of it', async () => {
+describe('SYNC-576.2', () => {
+  test('[SYNC-576.2] writes nothing of a notification to the log, whatever becomes of it', async () => {
     const levels = ['debug', 'info', 'log', 'warn', 'error'] as const;
     const log = levels.map((level) =>
       jest.spyOn(console, level).mockImplementation(() => undefined),

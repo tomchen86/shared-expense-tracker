@@ -1,3 +1,4 @@
+import { DECIMAL_MARK, DIGIT } from './notification-amount';
 import {
   readAmounts,
   type AmountInText,
@@ -27,10 +28,12 @@ export interface NotifiedPayment {
   notificationIds: string[];
   /** When the first of them arrived, in milliseconds since 1970. */
   arrivedAt: number;
-  /** The offset from UTC that was kept with the first of them (LEDGER-716.1). */
+  /** The offset from UTC that was kept with the first of them (LEDGER-716.2). */
   utcOffsetMinutes: number;
   /** The shop, or what the notification says; null when it says nothing but an amount. */
   title: string | null;
+  /** The title when a notification says that it is a shop, or null (LEDGER-731.2). */
+  shop: string | null;
   /** The payment's amount, when it is the only one here, or else those that it may be (LEDGER-711.1). */
   amounts: NotificationAmount[];
 }
@@ -58,28 +61,45 @@ function oneLine(text: string | null): string | null {
   return [...line.trim()].slice(0, LINE_LIMIT).join('').trimEnd() || null;
 }
 
-// The shop behind "at" (LEDGER-710.1).
+// The shop behind "at" (LEDGER-710.2). A digit is one of any amount (LEDGER-689.1).
 /** Behind a whole word: "May" is none in "May's Diner". */
 const WORD_ENDS = String.raw`(?![\p{L}\p{N}'’])`;
 const DAY_NAME =
   '(?:mon|tues|wednes|thurs|fri|satur|sun)day|mon|tue|wed|thu|fri|sat|sun';
 const MONTH =
   'january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec';
-const DAY = String.raw`\d{1,2}(?:st|nd|rd|th)?`;
+const DAY = `${DIGIT}{1,2}(?:st|nd|rd|th)?`;
 const at = /(?<=\s)at(?=\s)/giu;
 const timeOrDate = new RegExp(
   [
-    String.raw`^\s+(?:\d{1,2}(?:[:.]\d{2}(?!\d)|\s?[ap]\.?m${WORD_ENDS})`,
+    String.raw`^\s+(?:${DIGIT}{1,2}(?:[:.]${DIGIT}{2}(?!${DIGIT})|\s?[ap]\.?m${WORD_ENDS})`,
     String.raw`${DAY}\s(?:${MONTH})${WORD_ENDS}`,
     String.raw`(?:${MONTH})\s${DAY}${WORD_ENDS}`,
-    String.raw`\d+[/.-]\d+[/.-]\d+)`,
+    `${DIGIT}+[/.-]${DIGIT}+[/.-]${DIGIT}+)`,
   ].join('|'),
   'iu',
 );
 const nameEnds = new RegExp(
-  String.raw`[,;\r\n\u2028\u2029]|(?<=\s)(?:on|with|using|from|via|ending)\s+(?:\d|(?:your|my|the|card|${DAY_NAME}|${MONTH})${WORD_ENDS})`,
+  [
+    String.raw`[,;\r\n\u2028\u2029]`,
+    String.raw`(?<=\s)(?:on|with|using|from|via|ending)\s+(?:${DIGIT}|(?:your|my|the|card|visa|mastercard|amex|eftpos|debit|credit|account|${DAY_NAME}|${MONTH})${WORD_ENDS})`,
+    String.raw`(?<=\s)ending\s+in\s+${DIGIT}`,
+  ].join('|'),
   'iu',
 );
+// The signs of a card's number or a balance in a title (LEDGER-731.2).
+const LETTER_OR_DIGIT = String.raw`[\p{L}\p{N}]`;
+const signsOfNumber = new RegExp(
+  [
+    String.raw`(?<!${LETTER_OR_DIGIT})(?:cards?|visa|mastercard|amex|eftpos|debit|credit|accounts?|savings|acct|a/c|ending|avail(?:able)?|avl|bal)(?!${LETTER_OR_DIGIT}).*${DIGIT}`,
+    // The last digits behind the mask of the others.
+    String.raw`(?:[•*…]|\.{2}|(?<!${LETTER_OR_DIGIT})x{2,})\s?${DIGIT}{2,4}(?!${LETTER_OR_DIGIT})`,
+    `${DIGIT}${DECIMAL_MARK}${DIGIT}{2}(?!${DIGIT}|${DECIMAL_MARK}${DIGIT})`,
+  ].join('|'),
+  'iu',
+);
+const endsWithDigit = new RegExp(`${DIGIT}$`);
+const goesOnInNumber = new RegExp(`^,${DIGIT}`);
 const sentenceEnds = /[.!?](?=\s|$)|。|\r\n|[\n\r\u2028\u2029]/gu;
 /** Behind "at", a dot that belongs to a name. */
 const shortWord = /\sat\s+(?:St|Dr|Mr|Mrs)$/iu;
@@ -104,11 +124,43 @@ const endsOfSentences = (text: string, amounts: readonly AmountInText[]) =>
     })
     .map(({ index }) => index);
 
-/** A shop behind an amount, and whether nothing else in the sentence can be what was paid there. */
-interface Shop {
+/** A shop's name, as a notification says that it is one. */
+interface ShopName {
   name: string;
+  /**
+   * Whether it can hold the end of a card's number, a balance, or the card or the account whose
+   * number is cut off. An expense shows its shop to the whole group, so such a name is only the
+   * payment's title (LEDGER-731.2).
+   */
+  isPrivate: boolean;
+}
+
+/** A shop behind an amount, and whether nothing else in the sentence can be what was paid there. */
+interface Shop extends ShopName {
   amount: NotificationAmount | null;
   alone: boolean;
+}
+
+/** The shop named at the start of `text`, up to `end`, if there is something to see there. */
+function shopName(
+  text: string,
+  end: number,
+  region: string | null,
+): ShopName | undefined {
+  const name = oneLine(text.slice(0, end));
+  const behind = text.slice(end);
+  return name === null
+    ? undefined
+    : {
+        name,
+        isPrivate:
+          signsOfNumber.test(name) ||
+          readAmounts(name, region).length > 0 ||
+          // It ends inside a number, at a comma of its thousands.
+          (endsWithDigit.test(name) && goesOnInNumber.test(behind)) ||
+          // Its last word is of the card whose number stood behind "ending".
+          /^ending/i.test(behind),
+      };
 }
 
 const isSame = (
@@ -117,7 +169,7 @@ const isSame = (
 ) =>
   one?.amountMinor === other?.amountMinor && one?.currency === other?.currency;
 
-function shopsIn(text: string, amounts: readonly AmountInText[]): Shop[] {
+function shopsIn({ text, amounts }: ReadText, region: string | null): Shop[] {
   const ends = endsOfSentences(text, amounts);
   // Once for each amount: a text can hold hundreds of them.
   const sentences = amounts.map(
@@ -135,13 +187,17 @@ function shopsIn(text: string, amounts: readonly AmountInText[]): Shop[] {
         index + 2,
         ends.find((each) => each > index) ?? text.length,
       );
-      const name = oneLine(behind.split(nameEnds, 1)[0]);
-      if (!name || timeOrDate.test(behind)) continue;
+      const shop = shopName(
+        behind,
+        behind.split(nameEnds, 1)[0].length,
+        region,
+      );
+      if (!shop || timeOrDate.test(behind)) continue;
       const alone = amounts.every(
         (other, which) =>
           isSame(other.amount, amount) || sentences[which] !== sentences[place],
       );
-      return [{ name, amount, alone }];
+      return [{ ...shop, amount, alone }];
     }
     return [];
   });
@@ -156,7 +212,7 @@ interface Said {
   /** The amounts that the payment may be (LEDGER-711.1). */
   amounts: NotificationAmount[];
   /** The shop, when it is in Wallet's form (LEDGER-709.1). */
-  wallet?: string;
+  wallet?: ShopName;
   /** The shops behind "at", in the order in which they count. */
   shops: Shop[];
   /** The first text that says more than an amount. */
@@ -207,17 +263,21 @@ function readNotification(
   const [body] = texts;
   const said = { id, arrivedAt, utcOffsetMinutes, app };
 
-  const shop = oneLine(subtitle);
-  if (shop && body.amounts.length === 1 && !saysMore(body))
-    return {
-      ...said,
-      amounts: different(body.amounts),
-      wallet: oneLine(subtitle!.split(',', 1)[0]) ?? shop,
-      shops: [],
-      text: null,
-    };
+  if (subtitle && body.amounts.length === 1 && !saysMore(body)) {
+    const wallet =
+      shopName(subtitle, subtitle.split(',', 1)[0].length, region) ??
+      shopName(subtitle, subtitle.length, region);
+    if (wallet)
+      return {
+        ...said,
+        amounts: different(body.amounts),
+        wallet,
+        shops: [],
+        text: null,
+      };
+  }
 
-  const shops = texts.flatMap(({ text, amounts }) => shopsIn(text, amounts));
+  const shops = texts.flatMap((text) => shopsIn(text, region));
   const paidThere = shops.filter(({ alone }) => alone);
   return {
     ...said,
@@ -273,27 +333,29 @@ export function notifiedPayments(
       notificationIds: said.map(({ id }) => id),
       arrivedAt: first.arrivedAt,
       utcOffsetMinutes: first.utcOffsetMinutes,
-      title: titleOf(said, amounts),
+      ...titleOf(said, amounts),
       amounts,
     };
   });
 }
 
-/** The title of a payment: that of one of its notifications (LEDGER-715.1). */
+/** The title of a payment, that of one of its notifications (LEDGER-715.1), and its shop. */
 function titleOf(
   said: readonly Said[],
   amounts: readonly NotificationAmount[],
-): string | null {
-  const wallet = said.find((each) => each.wallet)?.wallet;
-  if (wallet) return wallet;
+): Pick<NotifiedPayment, 'title' | 'shop'> {
   const shopOfAmount = ({ shops }: Said) =>
     amounts.length === 1
-      ? shops.find(({ amount }) => isSame(amount, amounts[0]))?.name
+      ? shops.find(({ amount }) => isSame(amount, amounts[0]))
       : undefined;
   const onlyShop = ({ shops }: Said) =>
-    shops.every(({ name }) => name === shops[0].name)
-      ? shops[0]?.name
-      : undefined;
+    shops.every(({ name }) => name === shops[0].name) ? shops[0] : undefined;
   const from = said.find(shopOfAmount) ?? said.find(onlyShop) ?? said[0];
-  return shopOfAmount(from) ?? onlyShop(from) ?? from.text ?? from.app;
+  const shop: ShopName | undefined =
+    said.find(({ wallet }) => wallet)?.wallet ??
+    shopOfAmount(from) ??
+    onlyShop(from);
+  return shop
+    ? { title: shop.name, shop: shop.isPrivate ? null : shop.name }
+    : { title: from.text ?? from.app, shop: null };
 }
