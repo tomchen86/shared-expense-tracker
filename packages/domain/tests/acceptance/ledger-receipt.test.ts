@@ -3608,6 +3608,11 @@ describe('the store', () => {
       ['Northcote VIC 3070, 12 Quay St', 'Northcote'],
     ],
     [
+      'a suburb behind a number that is no house number on a street',
+      ['Northcote'],
+      ['Shop 5, Quayside Centre, Northcote VIC 3070', 'Northcote'],
+    ],
+    [
       'a name that is printed again only in front of the address',
       ['Harbour Deli'],
       ['Harbour Deli 12 Quay St, Northcote VIC 3070'],

@@ -134,6 +134,11 @@ test.each([
     'No. 8, Ln. 12, Songshan Rd., Xinyi District, Taipei City, Taiwan 110',
   ],
   [
+    'a lane in short without its point',
+    ['No. 3, Ln 12, Songshan Rd'],
+    'No. 8, Ln 12, Songshan Rd, Xinyi District, Taipei City, Taiwan 110',
+  ],
+  [
     'an alley in short',
     ['No. 3, Aly. 12, Songshan Rd.'],
     'No. 8, Aly. 12, Songshan Rd., Xinyi District, Taipei City, Taiwan 110',
