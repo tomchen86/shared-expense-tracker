@@ -93,12 +93,6 @@ export async function enter(title: string) {
 export const dismissByAction = (title: string) =>
   doAction(expensesRoot(), nameOf(row(title)), 'Dismiss payment');
 
-/** The question that Dismiss Payment asks (LEDGER-747.1). */
-export const DISMISS_PAYMENT = [
-  'Dismiss Payment?',
-  "This removes the payment from your expense list without adding an expense. This can't be undone.",
-];
-
 /** What says that a dismissal or its Undo could not be saved (LEDGER-746.1). */
 export const UPDATE_FAILED = [
   'Unable to Update Payment',
@@ -182,3 +176,10 @@ export const storedNow = async () =>
     ({ title, amountMinor, currency, date }) =>
       [title, amountMinor, currency, date] as const,
   );
+
+/** What the running app has stored of the payments that were dismissed or entered. */
+export const marksNow = () =>
+  inTheApp(async (database) => [
+    ...(await database.all('SELECT * FROM dismissed_payments')),
+    ...(await database.all('SELECT * FROM entered_payments')),
+  ]);

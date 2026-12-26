@@ -3,9 +3,7 @@ import { listExpenses } from '../../src/ledger';
 import {
   allowWrites,
   close,
-  failWrites,
   failWritesAfter,
-  holdWrites,
   inTheApp,
   newPhone,
   removePhones,
@@ -15,8 +13,6 @@ import {
 import {
   BEAN_BAR,
   BOTH,
-  DISMISS_PAYMENT,
-  UPDATE_FAILED,
   beanBar,
   formHolds,
   greenGrocer,
@@ -28,17 +24,11 @@ import {
   storedNow,
 } from './ledger-enter-payment-app';
 import {
-  DISCARD_CHANGES,
   SAVE_FAILED,
-  amountField,
   expectFormClosed,
   fillForm,
-  formBarSides,
-  formButton,
   formScreen,
   formTitle,
-  isCategoryDisabled,
-  noteField,
   openEditExpense,
   openNewExpense,
   presentedScreen,
@@ -46,7 +36,6 @@ import {
   resetPhone,
   setPhoneLanguage,
   swipeFormDown,
-  titleField,
   watchAlerts,
 } from './ledger-expense-app';
 import {
@@ -70,7 +59,6 @@ import {
   wallet,
   write,
 } from './ledger-pending-payments-app';
-import { noticeShown } from './ledger-trash-app';
 import { actionRecords, resetNotifications } from './payment-notifications-app';
 import {
   fakePhoneAppearance,
@@ -79,8 +67,7 @@ import {
 } from './shell-appearance-app';
 import { navigationBars, tab } from './shell-tabs-app';
 
-// New Expense opened from a pending payment: Dismiss Payment in place of Cancel, the texts of the
-// notifications, and an Add that fails. Runs on iOS. Each test writes recorded payments, and
+// New Expense opened from a pending payment: the texts of the notifications, and an Add that fails. Runs on iOS. Each test writes recorded payments, and
 // expenses if it needs any, to a phone of its own and starts the app on it
 // (ledger-enter-payment-app). Every notification, card and shop here is made up.
 
@@ -143,15 +130,6 @@ afterEach(async () => {
   await removePhones();
 });
 
-/** Whether everything on the form that could be used is disabled. */
-const isLocked = () =>
-  formButton('Dismiss Payment').disabled &&
-  formButton('Add').disabled &&
-  isCategoryDisabled() &&
-  [titleField(), amountField(), noteField()].every(
-    ({ props }) => props.editable === false,
-  );
-
 /** The bank's sentence about a payment, with a title that names no shop. */
 const cardPurchase = (body: string, rest = {}) =>
   bank(body, { title: 'Card purchase', ...rest });
@@ -164,181 +142,6 @@ const walletArrives = (time: string) =>
     utcOffsetMinutes: UTC_OFFSET,
     regionCurrency: 'USD',
   });
-
-describe('Dismiss Payment', () => {
-  test('[LEDGER-747.1] asks once, and Dismiss takes the payment off the list and closes the form', async () => {
-    const app = await startWith(phone);
-    await openFrom('Bean Bar');
-    await fillForm({ title: 'Latte' });
-
-    await press('Dismiss Payment');
-    expect(alerts.shown()).toEqual([DISMISS_PAYMENT]);
-    const styles = new Map(
-      alerts.buttons().map(([text, style]) => [text, style]),
-    );
-    expect([...styles.keys()].sort()).toEqual([
-      'Decide Later',
-      'Dismiss',
-      'Keep Editing',
-    ]);
-    expect([...styles].filter(([, style]) => style === 'destructive')).toEqual([
-      ['Dismiss', 'destructive'],
-    ]);
-
-    await alerts.choose('Dismiss');
-    await expectFormClosed();
-    await expectRows(['Green Grocer']);
-    expect(alerts.shown()).toHaveLength(1);
-    expect(noticeShown()).toBe(false);
-    expect(await storedNow()).toEqual([]);
-
-    await close(app);
-    await open(phone);
-    await expectRows(['Green Grocer']);
-  });
-
-  test('[LEDGER-747.1] [LEDGER-741.1] dismisses the payment also with a notification that has joined it', async () => {
-    await startWith(
-      phone,
-      ['Green Grocer', TODAY_AT_NOON],
-      [bank(TODAY_AT_NOON), greenGrocer()],
-    );
-    await openFrom(TODAY_AT_NOON);
-    await walletArrives('12:05');
-
-    await press('Dismiss Payment');
-    await alerts.choose('Dismiss');
-
-    await expectFormClosed();
-    await expectRows(['Green Grocer']);
-  });
-
-  test('[LEDGER-747.1] [LEDGER-749.1] is 略過付款 in Chinese, with the texts under 通知內容', async () => {
-    setPhoneLanguage('zh-Hant-TW');
-    await write(phone);
-    const [id] = record(phone, beanBar(), greenGrocer());
-    await open(phone);
-    await waitFor(() => expect(rowsIn(tab('支出'), '待確認')).toHaveLength(2));
-
-    await openByUrl(id, '新增支出');
-
-    const bar = navigationBars().find(
-      ({ props }) => props.title === '新增支出',
-    )!;
-    const left: { title?: string; accessibilityLabel?: string }[] =
-      bar.props.headerLeftBarButtonItems ?? [];
-    expect(
-      left.map(({ title, accessibilityLabel }) => accessibilityLabel ?? title),
-    ).toEqual(['略過付款']);
-    const form = presentedScreen(bar)!;
-    expect(within(form).queryAllByText('取消')).toEqual([]);
-    expect(drawnTexts(form, '通知內容')).toHaveLength(1);
-    expect(linesIn(form)).toContain('Everyday Card');
-  });
-
-  test('[LEDGER-747.1] leaves the form as it is on Keep Editing', async () => {
-    await startWith(phone);
-    await openFrom('Bean Bar');
-    await fillForm({ title: 'Latte' });
-
-    await press('Dismiss Payment');
-    await alerts.choose('Keep Editing');
-
-    expect(formHolds()).toEqual({ ...BEAN_BAR, title: 'Latte' });
-    expect(formBarSides().left).toEqual(['Dismiss Payment']);
-    await swipeFormDown();
-    await alerts.choose('Discard');
-    await expectFormClosed();
-    await expectRows(BOTH);
-  });
-
-  test('[LEDGER-747.1] locks the form while the dismissal is saved', async () => {
-    await startWith(phone);
-    await openFrom('Bean Bar');
-    expect(isLocked()).toBe(false);
-    await press('Dismiss Payment');
-    const writes = holdWrites();
-
-    await alerts.choose('Dismiss');
-    expect(isLocked()).toBe(true);
-    await swipeFormDown();
-    expect(formTitle()).toBe('New Expense');
-    expect(alerts.shown()).toHaveLength(1);
-
-    await writes.release();
-    await expectFormClosed();
-    await expectRows(['Green Grocer']);
-  });
-
-  test('[LEDGER-747.1] is disabled while the expense is saved', async () => {
-    await startWith(phone);
-    await openFrom('Bean Bar');
-    const writes = holdWrites();
-
-    await press('Add');
-    expect(isLocked()).toBe(true);
-    await swipeFormDown();
-    expect(formTitle()).toBe('New Expense');
-    expect(alerts.shown()).toEqual([]);
-
-    await writes.release();
-    await expectFormClosed();
-    await expectRows(['Green Grocer']);
-    expect(await storedNow()).toHaveLength(1);
-  });
-
-  test('[LEDGER-746.1] shows an alert when the dismissal cannot be saved, and keeps the form', async () => {
-    await startWith(phone);
-    await openFrom('Bean Bar');
-    await fillForm({ title: 'Latte' });
-    await press('Dismiss Payment');
-    failWrites();
-
-    await alerts.choose('Dismiss');
-
-    expect(alerts.shown()).toEqual([DISMISS_PAYMENT, UPDATE_FAILED]);
-    expect(formHolds()).toEqual({ ...BEAN_BAR, title: 'Latte' });
-    expect(formButton('Dismiss Payment').disabled).toBe(false);
-    expect(formButton('Add').disabled).toBe(false);
-
-    allowWrites();
-    await press('Dismiss Payment');
-    await alerts.choose('Dismiss');
-    await expectFormClosed();
-    await expectRows(['Green Grocer']);
-  });
-});
-
-describe('Decide Later', () => {
-  test('[LEDGER-748.1] closes a form without changes, and leaves the payment pending', async () => {
-    await startWith(phone);
-    await openFrom('Bean Bar');
-
-    await press('Dismiss Payment');
-    await alerts.choose('Decide Later');
-
-    await expectFormClosed();
-    expect(alerts.shown()).toEqual([DISMISS_PAYMENT]);
-    await expectRows(BOTH);
-    expect(await storedNow()).toEqual([]);
-  });
-
-  test('[LEDGER-748.1] asks before it discards changes', async () => {
-    await startWith(phone);
-    await openFrom('Bean Bar');
-    await fillForm({ title: 'Latte' });
-
-    await press('Dismiss Payment');
-    await alerts.choose('Decide Later');
-    expect(alerts.shown()).toEqual([DISMISS_PAYMENT, DISCARD_CHANGES]);
-    expect(formHolds().title).toBe('Latte');
-
-    await alerts.choose('Discard');
-    await expectFormClosed();
-    await expectRows(BOTH);
-    expect(await storedNow()).toEqual([]);
-  });
-});
 
 describe('the texts of the notifications', () => {
   test('[LEDGER-749.1] are under NOTIFICATION, to be read and not to be changed', async () => {
@@ -357,6 +160,23 @@ describe('the texts of the notifications', () => {
     expect(fields.map(({ props }) => props.value)).not.toContain(
       'Everyday Card',
     );
+  });
+
+  test('[LEDGER-749.1] are under 通知內容 in Chinese', async () => {
+    setPhoneLanguage('zh-Hant-TW');
+    await write(phone);
+    const [id] = record(phone, beanBar(), greenGrocer());
+    await open(phone);
+    await waitFor(() => expect(rowsIn(tab('支出'), '待確認')).toHaveLength(2));
+
+    await openByUrl(id, '新增支出');
+
+    const bar = navigationBars().find(
+      ({ props }) => props.title === '新增支出',
+    )!;
+    const form = presentedScreen(bar)!;
+    expect(drawnTexts(form, '通知內容')).toHaveLength(1);
+    expect(linesIn(form)).toContain('Everyday Card');
   });
 
   test('[LEDGER-749.1] are those of each notification of the payment, in the order of arrival', async () => {

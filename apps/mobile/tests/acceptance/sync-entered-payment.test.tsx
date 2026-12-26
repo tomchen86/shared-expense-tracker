@@ -381,7 +381,7 @@ describe('SYNC-578.1', () => {
   const textOf = ({ body, ...request }: Received) =>
     `${JSON.stringify(request)}\n${Buffer.from(body).toString('utf8')}`;
 
-  test('[SYNC-578.1] sends nothing and leaves nothing to upload when a payment is dismissed, shown again and dismissed on New Expense', async () => {
+  test('[SYNC-578.1] sends nothing and leaves nothing to upload when a payment is dismissed, shown again and dismissed again', async () => {
     await startSynced();
     await twoPayments();
     await comesToRest();
@@ -391,10 +391,7 @@ describe('SYNC-578.1', () => {
     await expectRows(['Green Grocer']);
     await pressUndoDismissal('Bean Bar');
     await expectRows(BOTH);
-    await openFrom('Bean Bar');
-    await press('Dismiss Payment');
-    await pressAlertButton('Dismiss');
-    await expectFormClosed();
+    await dismissByAction('Bean Bar');
     await expectRows(['Green Grocer']);
     await msPass(30_000);
     await comesToRest();

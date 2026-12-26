@@ -1,15 +1,8 @@
-import {
-  close,
-  holdWrites,
-  newPhone,
-  removePhones,
-  resetPhones,
-  type Phone,
-} from './backup-app';
+import { newPhone, removePhones, resetPhones, type Phone } from './backup-app';
 import {
   BOTH,
-  DISMISS_PAYMENT,
   dismissByAction,
+  marksNow,
   notificationLines,
   openByUrl,
   openFrom,
@@ -24,13 +17,10 @@ import {
   expectFormClosed,
   fillForm,
   formBarSides,
-  formButton,
   formScreen,
-  formTitle,
   inTreeOrder,
   nameOf,
   noteField,
-  press,
   pressBack,
   resetPhone,
   titleField,
@@ -47,7 +37,7 @@ import {
 } from './ledger-pending-payments-app';
 import { addressesShown } from './ledger-scan-store-app';
 import { androidStoreRow } from './ledger-store-app';
-import { DISMISSED, noticeLines, noticeShown } from './ledger-trash-app';
+import { DISMISSED, noticeLines } from './ledger-trash-app';
 import { resetNotifications } from './payment-notifications-app';
 import {
   fakePhoneAppearance,
@@ -126,12 +116,12 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('[LEDGER-730.1] [LEDGER-13.3] [LEDGER-273.2] opens New Expense from a payment on Android, with Dismiss Payment and Add', async () => {
+test('[LEDGER-730.1] [LEDGER-13.3] [LEDGER-273.2] opens New Expense from a payment on Android, with Cancel and Add', async () => {
   await startWith(phone);
 
   await openFrom('Bean Bar');
 
-  expect(formBarSides()).toEqual({ left: ['Dismiss Payment'], right: ['Add'] });
+  expect(formBarSides()).toEqual({ left: ['Cancel'], right: ['Add'] });
   expect(titleField().props.value).toBe('Bean Bar');
   expect(amountField().props.value).toBe('4.50');
   expect(nameOf(categoryButton())).toBe('Category, Uncategorized');
@@ -150,7 +140,7 @@ test('[LEDGER-730.1] [LEDGER-13.3] [LEDGER-273.2] opens New Expense from a payme
   ).toBe(true);
 });
 
-test('[LEDGER-734.1] [LEDGER-748.1] closes an unchanged form on Back, and leaves the payment pending', async () => {
+test('[LEDGER-747.1] [LEDGER-734.1] closes an unchanged form on Back, and leaves the payment pending', async () => {
   await startWith(phone);
   await openFrom('Bean Bar');
 
@@ -160,9 +150,10 @@ test('[LEDGER-734.1] [LEDGER-748.1] closes an unchanged form on Back, and leaves
   expect(alerts.shown()).toEqual([]);
   await expectRows(BOTH);
   expect(await storedNow()).toEqual([]);
+  expect(await marksNow()).toEqual([]);
 });
 
-test('[LEDGER-748.1] asks before it discards changes on Back, and then leaves the payment pending', async () => {
+test('[LEDGER-747.1] asks before it discards changes on Back, and then leaves the payment pending', async () => {
   await startWith(phone);
   await openFrom('Bean Bar');
   await fillForm({ title: 'Latte' });
@@ -173,29 +164,8 @@ test('[LEDGER-748.1] asks before it discards changes on Back, and then leaves th
 
   await expectFormClosed();
   await expectRows(BOTH);
-});
-
-test('[LEDGER-747.1] keeps the form open on Back while the dismissal is saved, and closes it once it is', async () => {
-  const app = await startWith(phone);
-  await openFrom('Bean Bar');
-  await press('Dismiss Payment');
-  expect(alerts.shown()).toEqual([DISMISS_PAYMENT]);
-  const writes = holdWrites();
-  await alerts.choose('Dismiss');
-
-  await pressBack();
-  expect(formTitle()).toBe('New Expense');
-  expect(formButton('Dismiss Payment').disabled).toBe(true);
-  expect(formButton('Add').disabled).toBe(true);
-  expect(alerts.shown()).toHaveLength(1);
-
-  await writes.release();
-  await expectFormClosed();
-  await expectRows(['Green Grocer']);
-  expect(noticeShown()).toBe(false);
-  await close(app);
-  await open(phone);
-  await expectRows(['Green Grocer']);
+  expect(await storedNow()).toEqual([]);
+  expect(await marksNow()).toEqual([]);
 });
 
 test('[LEDGER-742.1] [LEDGER-744.1] [LEDGER-745.1] dismisses a payment on the list, and Undo brings it back, on Android', async () => {

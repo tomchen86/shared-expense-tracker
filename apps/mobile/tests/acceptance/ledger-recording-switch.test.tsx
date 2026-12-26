@@ -25,7 +25,6 @@ import {
   expectForm,
   expectFormClosed,
   fillForm,
-  formBarSides,
   press,
   resetPhone,
 } from './ledger-expense-app';
@@ -359,7 +358,6 @@ describe('what became of a payment', () => {
     await expectForm('New Expense');
     await expectListed([]);
     expect(formHolds()).toEqual({ ...BEAN_BAR, ...latte });
-    expect(formBarSides().left).toEqual(['Dismiss Payment']);
 
     await press('Add');
     await expectFormClosed();

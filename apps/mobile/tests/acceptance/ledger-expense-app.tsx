@@ -419,7 +419,7 @@ export async function expectFormClosed() {
 }
 
 /** What the buttons at the left and the right of the form's navigation bar can be called. */
-type FormButton = 'Cancel' | 'Dismiss Payment' | 'Add' | 'Save';
+type FormButton = 'Cancel' | 'Add' | 'Save';
 
 /** A button in the form's navigation bar. */
 export function formButton(name: FormButton): Control {
