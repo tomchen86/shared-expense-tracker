@@ -2685,7 +2685,7 @@ test('[LEDGER-17.5] keeps the form on a category whose expenses were moved away 
   expect((await onlyExpense()).category.id).toBe(yoga.category.id);
 });
 
-test("[LEDGER-14.3] starts New Expense from a group on the group's first category", async () => {
+test("[LEDGER-14.4] starts New Expense from a group on the group's first category", async () => {
   await startWithGroups(BRISBANE);
   const brisbane = await storedGroup(file, 'Brisbane');
   await editCategory('Food & Dining', 'Meals', undefined, brisbane.id);

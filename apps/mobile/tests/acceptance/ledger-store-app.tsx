@@ -32,7 +32,7 @@ import {
 import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
 
-// The store of an expense (LEDGER-252.2 to LEDGER-265.2). The Store row is a system
+// The store of an expense (LEDGER-252.3 to LEDGER-265.2). The Store row is a system
 // menu on iOS, as the form's other lists are (LEDGER-100.3): the tests read what the
 // form gives its ui/ MenuField and choose as the menu does (ledger-expense-app). The
 // Store sheet's search field is a text field in the sheet's content, not a system
@@ -692,7 +692,7 @@ export async function pressDetailStore(on?: HostView) {
 }
 
 // Android: the Store row opens a sheet, and Search Stores… the Store sheet, each a
-// Modal under a Store header (LEDGER-273.1 to LEDGER-275.1). The search field and the
+// Modal under a Store header (LEDGER-273.2 to LEDGER-275.1). The search field and the
 // details are found as on iOS.
 
 /** The form's Store row on Android, its button, if the form has one. */

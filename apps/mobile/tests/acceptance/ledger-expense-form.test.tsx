@@ -272,7 +272,7 @@ test('[LEDGER-12.1] opens Edit Expense for the expense in /expenses/<id>/edit', 
   expect(app.getPathname()).toBe(`/expenses/${expense.id}/edit`);
 });
 
-test('[LEDGER-13.2] shows Cancel and Add, then the title, currency, amount, category, date and note, with no field focused', async () => {
+test('[LEDGER-13.3] shows Cancel and Add, then the title, currency, amount, category, date and note, with no field focused', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -295,7 +295,7 @@ test('[LEDGER-13.2] shows Cancel and Add, then the title, currency, amount, cate
     expect(field.props.autoFocus).not.toBe(true);
 });
 
-test('[LEDGER-13.2] makes the title bold once it is typed', async () => {
+test('[LEDGER-13.3] makes the title bold once it is typed', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -306,7 +306,7 @@ test('[LEDGER-13.2] makes the title bold once it is typed', async () => {
   );
 });
 
-test("[LEDGER-13.2] shows Save and the expense's own currency on Edit Expense", async () => {
+test("[LEDGER-13.3] shows Save and the expense's own currency on Edit Expense", async () => {
   await startExpenses();
   const expense = await addExpenseIn('JPY', '1200');
 
@@ -321,7 +321,7 @@ test("[LEDGER-13.2] shows Save and the expense's own currency on Edit Expense", 
   ).toBe(true);
 });
 
-test('[LEDGER-14.3] opens New Expense empty, with the first category and today', async () => {
+test('[LEDGER-14.4] opens New Expense empty, with the first category and today', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -333,7 +333,7 @@ test('[LEDGER-14.3] opens New Expense empty, with the first category and today',
   expect(dateField().value).toBe('2026-10-30');
 });
 
-test('[LEDGER-14.3] picks the first category by its current name', async () => {
+test('[LEDGER-14.4] picks the first category by its current name', async () => {
   await startExpenses();
   await editCategory('Food & Dining', 'Meals');
 
@@ -342,7 +342,7 @@ test('[LEDGER-14.3] picks the first category by its current name', async () => {
   expect(formCategory()).toBe('Meals');
 });
 
-test('[LEDGER-14.3] picks the first category that is not archived', async () => {
+test('[LEDGER-14.4] picks the first category that is not archived', async () => {
   await startExpenses();
   await addExpense();
   await archiveCategory('Food & Dining');
@@ -352,7 +352,7 @@ test('[LEDGER-14.3] picks the first category that is not archived', async () => 
   expect(formCategory()).toBe('Transportation');
 });
 
-test('[LEDGER-14.3] dates a new expense by the local calendar where it is already the next day', async () => {
+test('[LEDGER-14.4] dates a new expense by the local calendar where it is already the next day', async () => {
   await startExpenses();
   setPhoneClock('Australia/Sydney', '2025-01-01T13:30:00Z');
 
@@ -361,7 +361,7 @@ test('[LEDGER-14.3] dates a new expense by the local calendar where it is alread
   expect(dateField().value).toBe('2025-01-02');
 });
 
-test('[LEDGER-14.3] dates a new expense by the local calendar where it is still the previous day', async () => {
+test('[LEDGER-14.4] dates a new expense by the local calendar where it is still the previous day', async () => {
   await startExpenses();
   setPhoneClock('America/Los_Angeles', '2025-01-01T05:00:00Z');
 
@@ -370,7 +370,7 @@ test('[LEDGER-14.3] dates a new expense by the local calendar where it is still 
   expect(dateField().value).toBe('2024-12-31');
 });
 
-test("[LEDGER-15.1] records a new expense in the currency of the phone's region", async () => {
+test("[LEDGER-15.2] records a new expense in the currency of the phone's region", async () => {
   await startExpenses();
   setRegionCurrency('TWD');
   await openNewExpense();
@@ -385,7 +385,7 @@ test("[LEDGER-15.1] records a new expense in the currency of the phone's region"
   expect([expense.amountMinor, expense.currency]).toEqual([875, 'TWD']);
 });
 
-test("[LEDGER-15.1] follows a region's currency without decimals", async () => {
+test("[LEDGER-15.2] follows a region's currency without decimals", async () => {
   await startExpenses();
   setRegionCurrency('JPY');
   await openNewExpense();
@@ -400,7 +400,7 @@ test("[LEDGER-15.1] follows a region's currency without decimals", async () => {
   expect([expense.amountMinor, expense.currency]).toEqual([1200, 'JPY']);
 });
 
-test('[LEDGER-15.1] uses USD when the phone reports no currency', async () => {
+test('[LEDGER-15.2] uses USD when the phone reports no currency', async () => {
   await startExpenses();
   setRegionCurrency(null);
 
@@ -409,7 +409,7 @@ test('[LEDGER-15.1] uses USD when the phone reports no currency', async () => {
   expect(formCurrency()).toBe('USD');
 });
 
-test('[LEDGER-15.1] uses USD when the phone reports a currency the ledger does not support', async () => {
+test('[LEDGER-15.2] uses USD when the phone reports a currency the ledger does not support', async () => {
   await startExpenses();
   setRegionCurrency('XAU');
 
@@ -648,7 +648,7 @@ test('[LEDGER-19.1] does not read a comma as a thousands separator', async () =>
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Add on a new form', async () => {
+test('[LEDGER-20.2] disables Add on a new form', async () => {
   await startExpenses();
 
   await openNewExpense();
@@ -656,7 +656,7 @@ test('[LEDGER-20.1] disables Add on a new form', async () => {
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Add while the amount is 0', async () => {
+test('[LEDGER-20.2] disables Add while the amount is 0', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -665,7 +665,7 @@ test('[LEDGER-20.1] disables Add while the amount is 0', async () => {
   expect(formButton('Add').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Add until the title has more than spaces', async () => {
+test('[LEDGER-20.2] disables Add until the title has more than spaces', async () => {
   await startExpenses();
   await openNewExpense();
 
@@ -675,7 +675,7 @@ test('[LEDGER-20.1] disables Add until the title has more than spaces', async ()
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-20.1] disables Add for an amount that is not valid, up to the largest amount', async () => {
+test('[LEDGER-20.2] disables Add for an amount that is not valid, up to the largest amount', async () => {
   await startExpenses();
   await openNewExpense();
   await fillForm({ title: 'Coffee' });
@@ -688,7 +688,7 @@ test('[LEDGER-20.1] disables Add for an amount that is not valid, up to the larg
   expect(formButton('Add').disabled).toBe(false);
 });
 
-test('[LEDGER-20.1] disables Save until the expense changes, and again once the change is undone', async () => {
+test('[LEDGER-20.2] disables Save until the expense changes, and again once the change is undone', async () => {
   await startExpenses();
   await addExpense();
   await openEditExpense((await onlyExpense()).id);
@@ -700,7 +700,7 @@ test('[LEDGER-20.1] disables Save until the expense changes, and again once the 
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-20.1] disables Save for decimals in a currency without them', async () => {
+test('[LEDGER-20.2] disables Save for decimals in a currency without them', async () => {
   await startExpenses();
   const expense = await addExpenseIn('JPY', '1200');
   await openEditExpense(expense.id);

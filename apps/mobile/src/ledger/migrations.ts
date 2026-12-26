@@ -277,7 +277,7 @@ const notificationText = (column: string) =>
   `${column} TEXT CHECK (${column} IS NULL OR (typeof(${column}) = 'text' AND length(${column}) <= 5120 AND instr(${column}, char(0)) = 0))`;
 
 /**
- * The payments that phones' notifications told of, as they came in (LEDGER-694.1, ADR-0097):
+ * The payments that phones' notifications told of, as they came in (LEDGER-694.2, ADR-0097):
  * what each comes to, where and with which card is worked out when it is read, not kept. The
  * offset from UTC and the currency of the phone's region are those of the moment it arrived;
  * LEDGER-698.1 says why every phone's pass their checks. The moment itself is one that a
@@ -303,4 +303,27 @@ export const recordedPaymentMigration = `
     ${notificationText('longText')},
     CHECK (longText IS NULL OR system = 'android')
   );
+`;
+
+/**
+ * What the user has made of the recorded payments: those that they dismissed (LEDGER-742.1),
+ * and those that an expense entered, by the expense's ID (LEDGER-738.1). Each is a row for
+ * every notification that the payment had then, so that one that joins it later changes
+ * nothing. A payment that was entered twice has two rows for each.
+ *
+ * The expense's ID refers to nothing: what holds once the expense is gone rests on how it went
+ * (LEDGER-740.1). `leftWithGroup` is the ID of the group with whose copy it left this phone.
+ * Without rowids, as the tables before, so that both are small in an export file.
+ */
+export const paymentMarksMigration = `
+  CREATE TABLE dismissed_payments (
+    recordedPaymentId TEXT PRIMARY KEY NOT NULL REFERENCES recorded_payments(id)
+  ) WITHOUT ROWID;
+  CREATE TABLE entered_payments (
+    recordedPaymentId TEXT NOT NULL REFERENCES recorded_payments(id),
+    expenseId TEXT NOT NULL CHECK (typeof(expenseId) = 'text' AND expenseId GLOB '${LOWERCASE_UUID}'),
+    leftWithGroup TEXT CHECK (leftWithGroup IS NULL
+      OR (typeof(leftWithGroup) = 'text' AND leftWithGroup GLOB '${LOWERCASE_UUID}')),
+    PRIMARY KEY (recordedPaymentId, expenseId)
+  ) WITHOUT ROWID;
 `;

@@ -429,8 +429,8 @@ const renderRow = (info: ListRenderItemInfo<ListItem>) => <ListRow {...info} />;
 
 const itemId = (item: ListItem) => item.id;
 
-/** One array, so that a list waiting for its expenses is given the same one each time. */
-const NO_EXPENSES: ListItem[] = [];
+/** One array, so that a list waiting for its cards is given the same one each time. */
+const NO_ITEMS: ListItem[] = [];
 const NO_GROUPS: GroupWithFormerMembers[] = [];
 
 interface PeriodListProps extends Pick<
@@ -543,7 +543,7 @@ function PeriodListBody({
     list.current?.scrollToOffset({ offset: at.rest, animated: true });
   }, [activeText, periods.key]);
   const { steps } = periods;
-  const shown = periods.rows ?? NO_EXPENSES;
+  const shown = periods.rows ?? NO_ITEMS;
   // One sideways swipe for the top of the list and all that slides with it (LEDGER-114.3): to the
   // right for the period before, to the left for the one after. A period with neither keeps no
   // drag, so that iOS's back gesture gets one to the right on a pushed screen.
@@ -751,7 +751,7 @@ function PeriodListBody({
         row: (item, index) => (
           <>
             <DateHeading
-              expense={item}
+              item={item}
               previous={shown[index - 1]}
               // Only while the list has a card to sort (LEDGER-122.6).
               trailing={
@@ -793,7 +793,7 @@ function PeriodListBody({
         ListHeaderComponentStyle={styles.header}
         scrollEventThrottle={scrollEventThrottle}
         onScroll={scrolled}
-        data={NO_EXPENSES}
+        data={NO_ITEMS}
         renderItem={renderRow}
         ListHeaderComponent={ListHeader}
       />

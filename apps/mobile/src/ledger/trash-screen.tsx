@@ -62,7 +62,7 @@ export function TrashScreen() {
                 </Text>
               </Pressable>
               <DatedCards
-                expenses={expenses}
+                items={expenses}
                 card={(expense) => (
                   <ExpenseCard
                     expense={expense}

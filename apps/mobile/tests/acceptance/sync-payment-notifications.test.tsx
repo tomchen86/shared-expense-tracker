@@ -308,7 +308,7 @@ describe('SYNC-575.1', () => {
   );
 });
 
-describe('SYNC-576.1', () => {
+describe('SYNC-576.2', () => {
   /** What a request holds, as text. */
   const textOf = ({ body, ...request }: Received) =>
     `${JSON.stringify(request)}\n${Buffer.from(body).toString('utf8')}`;
@@ -316,7 +316,7 @@ describe('SYNC-576.1', () => {
   /** The words of `COFFEE` that nothing else on the phone has. */
   const WORDS = ['Wallet', 'Everyday', 'Card', 'Bean Bar', 'Newtown', '4.50'];
 
-  test('[SYNC-576.1] sends nothing of a recorded payment when a shared ledger syncs and the push token is handed over', async () => {
+  test('[SYNC-576.2] sends nothing of a recorded payment when a shared ledger syncs and the push token is handed over', async () => {
     const first = await startSynced();
     const brisbane = await groupId('Brisbane');
     const record = writeRecord(COFFEE);
@@ -348,7 +348,7 @@ describe('SYNC-576.1', () => {
     expect(WORDS.filter((word) => everything.includes(word))).toEqual([]);
   });
 
-  test('[SYNC-576.1] sends nothing and leaves nothing to upload when it stores a recorded payment', async () => {
+  test('[SYNC-576.2] sends nothing and leaves nothing to upload when it stores a recorded payment', async () => {
     const app = await startSynced();
     await restart(app);
     await comesToRest();

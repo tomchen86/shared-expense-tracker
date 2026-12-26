@@ -26,6 +26,7 @@ import {
   addExpense,
   editCategory,
   editExpense,
+  expectForm,
   inTreeOrder,
   nameOf,
   resetPhone,
@@ -96,7 +97,7 @@ import {
   fakePhoneAppearance,
   fakeReduceTransparency,
 } from './shell-appearance-app';
-import { nativeViews, selectedTab, tab, tapTab } from './shell-tabs-app';
+import { nativeViews, tab, tapTab } from './shell-tabs-app';
 
 // Runs on iOS. Each test writes expenses and recorded payments to a phone of its own, starts the
 // app on it (ledger-pending-payments-app) and reads the expense list. A test of what does not show
@@ -173,7 +174,7 @@ const control = () =>
 const allTime = () => choosePeriod('Expenses', 'All Time');
 
 describe('the rows in the list', () => {
-  test('[LEDGER-716.1] stand among the cards, under the date of their day', async () => {
+  test('[LEDGER-716.2] stand among the cards, under the date of their day', async () => {
     await write(phone, {
       expenses: [expense('Taxi', { date: day(1) }), expense('Lunch')],
     });
@@ -189,7 +190,7 @@ describe('the rows in the list', () => {
     ]);
   });
 
-  test('[LEDGER-716.1] are one for a payment that two apps told of', async () => {
+  test('[LEDGER-716.2] are one for a payment that two apps told of', async () => {
     await write(phone);
     record(
       phone,
@@ -201,7 +202,7 @@ describe('the rows in the list', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar')]);
   });
 
-  test('[LEDGER-716.1] are there for a payment without an amount too', async () => {
+  test('[LEDGER-716.2] are there for a payment without an amount too', async () => {
     await write(phone);
     record(phone, bank(NO_AMOUNT));
     await open(phone);
@@ -209,7 +210,7 @@ describe('the rows in the list', () => {
     await expectListed(['Nov 18, 2026', pending(NO_AMOUNT)]);
   });
 
-  test('[LEDGER-716.1] are those of the period', async () => {
+  test('[LEDGER-716.2] are those of the period', async () => {
     await write(phone);
     record(
       phone,
@@ -231,7 +232,7 @@ describe('the rows in the list', () => {
     ]);
   });
 
-  test('[LEDGER-716.1] stand on the day that it was where the phone was then', async () => {
+  test('[LEDGER-716.2] stand on the day that it was where the phone was then', async () => {
     await write(phone);
     record(
       phone,
@@ -246,7 +247,7 @@ describe('the rows in the list', () => {
     await expectListed(['Oct 31, 2026', pending('Bean Bar')]);
   });
 
-  test('[LEDGER-716.1] stay away after a flight once they are entered', async () => {
+  test('[LEDGER-716.2] stay away after a flight once they are entered', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(
       phone,
@@ -262,7 +263,7 @@ describe('the rows in the list', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-716.1] stand alone on a phone without expenses', async () => {
+  test('[LEDGER-716.2] stand alone on a phone without expenses', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'));
     await open(phone);
@@ -380,7 +381,7 @@ describe('the sort orders', () => {
   }, 60_000);
 });
 
-test('[LEDGER-718.1] keeps a payment of two years ago in the list', async () => {
+test('[LEDGER-718.2] keeps a payment of two years ago in the list', async () => {
   await write(phone);
   record(phone, wallet('Bean Bar', { arrivedAt: at('12:00', '2024-11-05') }));
   await open(phone);
@@ -466,7 +467,7 @@ async function writeDinnerPaidByTwo(
 }
 
 describe('an expense that takes a payment off', () => {
-  test('[LEDGER-720.1] is one that the user adds by hand', async () => {
+  test('[LEDGER-720.2] is one that the user adds by hand', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -477,7 +478,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-720.1] is one that was there before the notification', async () => {
+  test('[LEDGER-720.2] is one that was there before the notification', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -485,7 +486,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-720.1] takes one of two equal payments, and a second expense the other', async () => {
+  test('[LEDGER-720.2] takes one of two equal payments, and a second expense the other', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(
       phone,
@@ -500,7 +501,7 @@ describe('an expense that takes a payment off', () => {
     await expectRows([CONTROL]);
   });
 
-  test('[LEDGER-720.1] has the day, the amount and the currency of the payment', async () => {
+  test('[LEDGER-720.2] has the day, the amount and the currency of the payment', async () => {
     await write(phone, {
       expenses: [
         expense('Yesterday', { date: day(1) }),
@@ -514,7 +515,7 @@ describe('an expense that takes a payment off', () => {
     await expectRows(['Bean Bar']);
   });
 
-  test('[LEDGER-708.1] [LEDGER-720.1] has the currency of the region that the phone was in then', async () => {
+  test('[LEDGER-708.1] [LEDGER-720.2] has the currency of the region that the phone was in then', async () => {
     await writeWith(phone, 'Coffee', { currency: 'AUD' });
     setPhoneLanguage('en-NZ');
     setRegionCurrency('NZD');
@@ -530,7 +531,7 @@ describe('an expense that takes a payment off', () => {
     expect(linesIn(row('Green Grocer'))).toContain('$6.20');
   });
 
-  test('[LEDGER-720.1] is a group’s, by its whole amount and not your share', async () => {
+  test('[LEDGER-720.2] is a group’s, by its whole amount and not your share', async () => {
     const seed = {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
@@ -548,7 +549,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Dinner']);
   });
 
-  test('[LEDGER-720.1] is a group’s that you paid for others', async () => {
+  test('[LEDGER-720.2] is a group’s that you paid for others', async () => {
     await write(phone, {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
@@ -566,7 +567,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Dinner']);
   });
 
-  test('[LEDGER-720.1] is a group’s by what you paid of it too, and takes one payment then as well', async () => {
+  test('[LEDGER-720.2] is a group’s by what you paid of it too, and takes one payment then as well', async () => {
     await write(
       phone,
       {
@@ -586,7 +587,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending('Green Grocer'), 'Dinner']);
   });
 
-  test('[LEDGER-720.1] is not a group’s in which you have no part', async () => {
+  test('[LEDGER-720.2] is not a group’s in which you have no part', async () => {
     await write(phone, {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey', 'Blake'] }],
@@ -605,7 +606,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar')]);
   });
 
-  test('[LEDGER-720.1] gives the payment back when it goes to the trash, and takes it again', async () => {
+  test('[LEDGER-720.2] gives the payment back when it goes to the trash, and takes it again', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -618,7 +619,7 @@ describe('an expense that takes a payment off', () => {
     await expectListed(['Nov 18, 2026', pending(CONTROL), 'Coffee']);
   });
 
-  test('[LEDGER-720.1] is one of many of that day', async () => {
+  test('[LEDGER-720.2] is one of many of that day', async () => {
     // Far from the first of them, whichever end the app begins at.
     const amounts: Record<number, string> = { 10: '4.50', 140: '6.20' };
     await write(phone, {
@@ -637,7 +638,7 @@ describe('an expense that takes a payment off', () => {
     await expectRows([CONTROL]);
   });
 
-  test('[LEDGER-720.1] has one of the amounts that a payment without an amount may be', async () => {
+  test('[LEDGER-720.2] has one of the amounts that a payment without an amount may be', async () => {
     await write(phone, { expenses: [expense('Coffee')] });
     record(phone, bank(NO_AMOUNT), control());
     await open(phone);
@@ -717,7 +718,7 @@ const colorOf = (view: Parameters<typeof nameOf>[0]) =>
   StyleSheet.flatten(view.props.style)?.color;
 
 describe('a row', () => {
-  test('[LEDGER-722.1] is a card with the shop, a gray amount, the category and Pending', async () => {
+  test('[LEDGER-722.2] is a card with the shop, a gray amount, the category and Pending', async () => {
     // Before the app starts: a hook's render becomes what `screen` queries.
     const { text, textMuted } = (await renderHook(() => useThemeColors()))
       .result.current;
@@ -744,7 +745,7 @@ describe('a row', () => {
     expect(dotColors(row('Bean Bar'))).toEqual(dotColors(cards()[0]));
   });
 
-  test('[LEDGER-722.1] leaves the place of an amount that is not told empty', async () => {
+  test('[LEDGER-722.2] leaves the place of an amount that is not told empty', async () => {
     await write(phone);
     record(phone, bank(NO_AMOUNT));
     await open(phone);
@@ -758,7 +759,7 @@ describe('a row', () => {
     expect(emojiIn(row(NO_AMOUNT))).toEqual(['🏷️']);
   });
 
-  test('[LEDGER-722.1] says Payment when nothing but the amount is known', async () => {
+  test('[LEDGER-722.2] says Payment when nothing but the amount is known', async () => {
     await write(phone);
     record(phone, { title: '$4.50' });
     await open(phone);
@@ -772,7 +773,7 @@ describe('a row', () => {
     ]);
   });
 
-  test('[LEDGER-722.1] fades the shop and the category, and shows the amount and Pending in full', async () => {
+  test('[LEDGER-722.2] fades the shop and the category, and shows the amount and Pending in full', async () => {
     const shop = 'Shop '.repeat(12).trim();
     await write(phone);
     record(phone, wallet(shop));
@@ -786,7 +787,7 @@ describe('a row', () => {
       expect(textIn(shown, full).props.numberOfLines).toBeFalsy();
   });
 
-  test('[LEDGER-722.1] is in the language of the app', async () => {
+  test('[LEDGER-722.2] is in the language of the app', async () => {
     setPhoneLanguage('zh-Hant-TW');
     await write(phone);
     record(phone, { title: 'US$4.50' });
@@ -800,7 +801,7 @@ describe('a row', () => {
 });
 
 describe('a row for a screen reader', () => {
-  test('[LEDGER-723.1] is one element with its texts and its day, without the emoji', async () => {
+  test('[LEDGER-723.2] [LEDGER-722.2] is one button with its texts and its day, without the emoji', async () => {
     await write(phone, {
       expenses: [
         expense('Bean Bar', { category: 'Shopping', date: '2026-10-01' }),
@@ -815,10 +816,11 @@ describe('a row for a screen reader', () => {
     expect(asRead(nameOf(shown))).toBe(
       'Bean Bar, $4.50, Pending, Shopping, Nov 18, 2026',
     );
-    expect(shown.props.accessibilityHint).toBeFalsy();
-    expect(shown.props.accessibilityRole).not.toBe('button');
-    expect(within(shown).queryAllByRole('button')).toEqual([]);
-    expect(actionLabels(shown)).toEqual([]);
+    expect(
+      within(expensesRoot()).getAllByRole('button', { name: /Pending/ }),
+    ).toEqual([shown]);
+    expect(shown.props.accessibilityHint).toBe('Opens New Expense');
+    expect(actionLabels(shown)).toEqual(['Dismiss payment']);
     expect(
       shown
         .queryAll((view) => view.props.accessible === true)
@@ -826,7 +828,7 @@ describe('a row for a screen reader', () => {
     ).toEqual([]);
   });
 
-  test('[LEDGER-723.1] leaves out an amount that the row does not show', async () => {
+  test('[LEDGER-723.2] leaves out an amount that the row does not show', async () => {
     await write(phone);
     record(phone, { title: NO_AMOUNT });
     await open(phone);
@@ -837,17 +839,15 @@ describe('a row for a screen reader', () => {
     );
   });
 
-  test('[LEDGER-723.1] does nothing when it is tapped', async () => {
+  test('[LEDGER-723.2] opens New Expense when it is tapped', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'));
     await open(phone);
     await expectRows(['Bean Bar']);
-    const before = JSON.stringify(screen.toJSON());
 
     await fireEvent.press(textIn(row('Bean Bar'), 'Bean Bar'));
 
-    expect(selectedTab()).toBe('Expenses');
-    expect(JSON.stringify(screen.toJSON())).toBe(before);
+    await expectForm('New Expense');
   });
 });
 
@@ -918,7 +918,7 @@ describe('a payment’s category', () => {
 });
 
 describe('what does not count a payment', () => {
-  test('[LEDGER-726.1] is the total, and the number of items', async () => {
+  test('[LEDGER-726.2] is the total, and the number of items', async () => {
     await write(phone, { expenses: [expense('Lunch', { amount: '12' })] });
     record(phone, wallet('Bean Bar'));
     await open(phone);
@@ -930,7 +930,7 @@ describe('what does not count a payment', () => {
     expect(listTotal()).toEqual(['1 item']);
   });
 
-  test('[LEDGER-726.1] is the total of a phone without expenses', async () => {
+  test('[LEDGER-726.2] is the total of a phone without expenses', async () => {
     await write(phone);
     record(phone, wallet('Bean Bar'));
     await open(phone);
@@ -939,7 +939,7 @@ describe('what does not count a payment', () => {
     expect(listTotal()).toEqual(['—']);
   });
 
-  test('[LEDGER-726.1] is the way to an earlier period', async () => {
+  test('[LEDGER-726.2] is the way to an earlier period', async () => {
     await write(phone, {
       expenses: [expense('Lunch', { date: '2026-08-15' })],
     });
@@ -951,7 +951,7 @@ describe('what does not count a payment', () => {
     await expectRows(['Bean Bar']);
   });
 
-  test('[LEDGER-726.1] is a group’s screen, and Insights', async () => {
+  test('[LEDGER-726.2] is a group’s screen, and Insights', async () => {
     await write(phone, {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey'] }],
@@ -1112,7 +1112,7 @@ test('[LEDGER-122.6] puts the sort button on the date above a payment that start
 });
 
 describe('a list that shows', () => {
-  test('[LEDGER-727.1] takes in a payment as it is recorded', async () => {
+  test('[LEDGER-727.2] takes in a payment as it is recorded', async () => {
     await write(phone, { expenses: [expense('Lunch', { amount: '12' })] });
     await open(phone);
     await expectListed(['Nov 18, 2026', 'Lunch']);
@@ -1125,7 +1125,7 @@ describe('a list that shows', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
 
-  test('[LEDGER-727.1] follows an expense that is edited', async () => {
+  test('[LEDGER-727.2] follows an expense that is edited', async () => {
     await write(phone, { expenses: [expense('Coffee', { amount: '4.60' })] });
     record(phone, wallet('Bean Bar'), control());
     await open(phone);
@@ -1139,7 +1139,7 @@ describe('a list that shows', () => {
     await expectRows(['Bean Bar', CONTROL]);
   });
 
-  test('[LEDGER-727.1] follows a category that is renamed', async () => {
+  test('[LEDGER-727.2] follows a category that is renamed', async () => {
     await write(phone, {
       expenses: [expense('Bean Bar', { category: 'Shopping', date: day(17) })],
     });
@@ -1164,7 +1164,7 @@ describe('recorded payments that are not there', () => {
     record(phone, wallet('Bean Bar'));
   });
 
-  test('[LEDGER-728.1] are not waited for by the cards and the total', async () => {
+  test('[LEDGER-728.2] are not waited for by the cards and the total', async () => {
     const answer = holdPayments();
     await open(phone);
 
@@ -1175,7 +1175,7 @@ describe('recorded payments that are not there', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
 
-  test('[LEDGER-728.1] leave the list as it is when they cannot be read', async () => {
+  test('[LEDGER-728.2] leave the list as it is when they cannot be read', async () => {
     failPayments();
     const app = await open(phone);
 
@@ -1190,7 +1190,7 @@ describe('recorded payments that are not there', () => {
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
   });
 
-  test('[LEDGER-728.1] stay as they were last read when they cannot be read again', async () => {
+  test('[LEDGER-728.2] stay as they were last read when they cannot be read again', async () => {
     await open(phone);
     await expectListed(['Nov 18, 2026', pending('Bean Bar'), 'Lunch']);
     const [{ id }] = await inTheApp(listExpenses);

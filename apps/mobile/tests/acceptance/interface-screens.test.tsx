@@ -369,7 +369,7 @@ test('[SHELL-82.2] changing the region alone updates the visible amount and date
   expect(lines()).toEqual(expect.arrayContaining(['30 Oct 2026', 'USD 8.75']));
 });
 
-test('[LEDGER-15.1] [SHELL-79.2] a regionless app choice leaves an Australian new expense in AUD', async () => {
+test('[LEDGER-15.2] [SHELL-79.2] a regionless app choice leaves an Australian new expense in AUD', async () => {
   setPhoneLanguage('en-AU');
   setRegionCurrency('AUD');
   setAppLanguage(zh);
@@ -906,7 +906,7 @@ test('[SHELL-79.2] [GROUPS-61.7] the three-payer sentence is translated on the g
   expect(spoken.join(' ')).not.toMatch(/Paid by|people/);
 });
 
-test('[SYNC-510.1] [GROUPS-158.1] discarding a read-only copy removes every reference to the group’s category', async () => {
+test('[SYNC-510.1] [GROUPS-158.2] discarding a read-only copy removes every reference to the group’s category', async () => {
   await startShared();
   const group = await groupId('Brisbane');
   const { id } = await categoryOf('Brisbane', 'Shopping');
@@ -1062,7 +1062,7 @@ test('[SHELL-86.1] changing only the region on the active screen reformats the s
   });
 });
 
-test('[SHELL-84.1] [LEDGER-15.1] an iPhone with an explicit American preference and Australian region opens an AUD form', async () => {
+test('[SHELL-84.1] [LEDGER-15.2] an iPhone with an explicit American preference and Australian region opens an AUD form', async () => {
   setPhoneLanguage('ja-JP');
   setAppLanguage('en-US');
   setPhoneRegion('AU');

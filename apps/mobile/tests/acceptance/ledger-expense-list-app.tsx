@@ -334,7 +334,16 @@ export const isListControl = (button: HostView) =>
   ) ||
   inSidewaysScrollView(button);
 
-/** The cards on the expense list, top to bottom: its buttons besides the + button and the list's controls. */
+/** Whether `view` is the row of a pending payment, by what a screen reader reads of it (LEDGER-722.2). */
+export const isPendingRow = (view: HostView) =>
+  asRead(nameOf(view))
+    .split(/, |，/)
+    .some((part) => part === 'Pending' || part === '待確認');
+
+/**
+ * The cards on the expense list, top to bottom: its buttons besides the + button, the list's
+ * controls and the rows of pending payments.
+ */
 export const cards = () =>
   within(expensesRoot())
     .queryAllByRole('button')
@@ -343,7 +352,8 @@ export const cards = () =>
         inContentOf(expensesRoot(), button) &&
         nameOf(button) !== 'Add expense' &&
         !nameOf(button).startsWith('View expense insights.') &&
-        !isListControl(button),
+        !isListControl(button) &&
+        !isPendingRow(button),
     );
 
 /** The card whose first line is `title`. */

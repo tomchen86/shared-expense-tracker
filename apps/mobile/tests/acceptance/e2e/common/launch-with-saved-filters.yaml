@@ -16,7 +16,7 @@ appId: com.tomchen.sharedexpensetracker
     times: 3
     commands:
       - tapOn: Filters.*
-      - waitForAnimationToEnd
+      - runFlow: filters-open.yaml
       - scrollUntilVisible:
           element: Lowest amount
       - tapOn: Lowest amount
@@ -24,7 +24,7 @@ appId: com.tomchen.sharedexpensetracker
       - runFlow: done-after-typing.yaml
       - waitForAnimationToEnd
       - tapOn: Filters.*
-      - waitForAnimationToEnd
+      - runFlow: filters-open.yaml
       - scrollUntilVisible:
           element: Save Current Filter…
       - tapOn: Save Current Filter…
@@ -48,7 +48,7 @@ appId: com.tomchen.sharedexpensetracker
           timeout: 30000
       - waitForAnimationToEnd
 - tapOn: Filters.*
-- waitForAnimationToEnd
+- runFlow: filters-open.yaml
 - assertVisible:
     text: SAVED FILTERS
     below: Done

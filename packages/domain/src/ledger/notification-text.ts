@@ -1,6 +1,7 @@
 import { MAX_AMOUNT_MINOR, currencyDecimals } from './money';
 import {
   ABOVE_ZERO,
+  ANY_SPACE,
   BEHIND,
   DECIMAL_MARK,
   DIGIT,
@@ -14,7 +15,12 @@ import {
   STARTS,
   WITH_DECIMALS,
 } from './notification-amount';
-import { isCents, readMark, type Mark } from './notification-currency';
+import {
+  currenciesOfSign,
+  isCents,
+  readMark,
+  type Mark,
+} from './notification-currency';
 
 /** An amount that a notification's text holds (LEDGER-705.1). */
 export interface NotificationAmount {
@@ -53,12 +59,11 @@ const startsWithDecimals = new RegExp(WITH_DECIMALS, 'y');
 const endsWithDecimals = new RegExp(`${DECIMAL_MARK}${DIGIT}{2}$`);
 const aboveZero = new RegExp(ABOVE_ZERO);
 const space = new RegExp(SPACE, 'g');
-const anySpace = /[ \u00A0\u202F\u3000]/;
+const anySpace = new RegExp(ANY_SPACE);
 const firstOfGroups = new RegExp(`^${DIGIT}{1,3}$`);
 const group = new RegExp(`^${DIGIT}{3}$`);
-const partOfDate = new RegExp(
-  `${DIGIT}[^ \\u00A0\\u202F\\u3000\\r\\n\\u2028\\u2029]$`,
-);
+// The dot stands for no line break.
+const partOfDate = new RegExp(`${DIGIT}(?!${ANY_SPACE}).$`);
 const separators = new RegExp(`${SEPARATOR}|${SPACE}`, 'g');
 const decimalMark = new RegExp(DECIMAL_MARK);
 // Characters that make a number a hundred times as large, or more (LEDGER-707.1). With a space
@@ -149,6 +154,54 @@ const isGrouped = (text: string, start: number, parts: readonly string[]) =>
   parts.slice(1, -1).every((part) => group.test(part)) &&
   !partOfDate.test(text.slice(Math.max(0, start - 2), start));
 
+/**
+ * Which has the mark between two numbers, `first` with its own marks and `second` as its digits, with
+ * `front` before them: one of the two, or both. Undefined when there are two marks, or only one of
+ * the numbers has any (LEDGER-705.1).
+ */
+function ownerOfMark(
+  text: string,
+  first: Marked,
+  front: Side,
+  second: string,
+): 'first' | 'second' | 'both' | undefined {
+  const { behind } = first;
+  if (!behind || front.start >= behind.end) return undefined;
+  const signOf = ({ from, to }: Side) => currenciesOfSign(text.slice(from, to));
+  const touched = front.touches ? ('second' as const) : ('first' as const);
+  const touchesOne = front.touches !== behind.touches;
+  const secondLooksPaid = endsWithDecimals.test(second);
+
+  if (front.from < behind.to) {
+    if (touchesOne) return touched;
+    // A code goes with a sign in front of the first number that can name its currency.
+    const code = text.slice(front.from, front.to);
+    return !secondLooksPaid &&
+      first.front &&
+      signOf(first.front)?.includes(code)
+      ? 'first'
+      : 'both';
+  }
+
+  // A sign, and beside it what would be a mark of its own.
+  const sign = signOf(front);
+  if (!(sign ?? signOf(behind)!).includes(front.currencies[0]))
+    return undefined;
+  const hasSpace = anySpace.test(
+    text.slice(
+      Math.min(front.start, behind.start),
+      Math.max(front.end, behind.end),
+    ),
+  );
+  if (!touchesOne && (front.touches || !hasSpace)) return 'both';
+  const owner = touchesOne ? touched : sign ? 'second' : 'first';
+  const otherLooksPaid =
+    owner === 'first'
+      ? secondLooksPaid
+      : endsWithDecimals.test(text.slice(first.start, first.end));
+  return otherLooksPaid ? 'both' : owner;
+}
+
 const lengthOf = (parts: readonly string[]) => parts.join(' ').length;
 
 /** Every number of `text` with the marks that are its own (LEDGER-705.1, LEDGER-706.1). */
@@ -161,24 +214,23 @@ function readMarked(text: string): Marked[] {
     const parts = text.slice(start, end).split(space);
     const behind = readMarkBehind(text, end, parts.slice(-1 - MOST_SPACES));
 
-    // A mark between two numbers: that of the one it touches, or of both.
-    let front = inFront.get(start);
-    const earlier = found[found.length - 1];
-    const other = earlier?.behind;
-    let shared = false;
-    let keeps = false;
-    if (front && other && front.from < other.to && other.from < front.to) {
-      if (front.touches && !other.touches) {
-        earlier.behind = undefined;
-        keeps = other.counts;
-      } else if (other.touches && !front.touches) {
-        earlier.keeps ||= front.counts;
-        front = undefined;
-      } else shared = true;
-    }
-
     let own = parts.slice(0, 1 + MOST_SPACES);
     if (!isGrouped(text, start, own)) own = own.slice(0, 1);
+
+    let front = inFront.get(start);
+    const earlier = found[found.length - 1];
+    const owner =
+      front &&
+      earlier &&
+      ownerOfMark(text, earlier, front, own[own.length - 1]);
+    const keeps = owner === 'second' && earlier.behind!.counts;
+    if (owner === 'second') earlier.behind = undefined;
+    if (owner === 'first') {
+      earlier.keeps ||= front!.counts;
+      front = undefined;
+    }
+    const shared = owner === 'both';
+
     const ownEnd = start + lengthOf(own);
     let last = parts.slice(-1 - MOST_SPACES);
     while (last.length > 1 && !isGrouped(text, end - lengthOf(last), last))

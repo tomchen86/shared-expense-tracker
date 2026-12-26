@@ -2,13 +2,15 @@
 
 ## Purpose
 
-Bookkeeping: the amount rules (each currency's decimal places, how amount text is parsed and turned back into text, the amount limit, splitting evenly, splitting by percentage, splitting in proportion, and expense dates), and, in the mobile app, the expense form that adds and edits expenses, splitting with a group, stored expenses, the expense list on the Expenses tab, and an expense's details screen. The amount rules live in `packages/domain`, and every client applies the same ones (ADR-0002, ADR-0004); the mobile app stores expenses in the local data (ADR-0006). The expense forms are New Expense, which adds an expense, and Edit Expense, which edits one. A personal expense is an expense that belongs to the local identity's personal space and whose payments and shares are all the personal participant's (SHELL-2.1). A group expense is an expense that belongs to a group's space, with its payments and shares all recorded under the member IDs of this group's members; for members, your member, former members and a member's current name, see groups. Your participants are the personal participant and your member in each group; what you paid in an expense is the sum of the amounts of your participants in its payments, and your share is the sum of the amounts of your participants in its shares. A group expense that involves you is a group expense with one of your participants in its payments or shares, even when that share is 0. The form's space is the group while "Split with others" is on and a group is selected, and the personal space at other times; the split fields are "Split with others", the group, the payers, the amount each payer paid (LEDGER-250.1), the people sharing, the split, each person sharing's percentage (LEDGER-283.2), each person sharing's share amount when the split is By amount (LEDGER-291.1), the items, whom each item is for and the discount when the split is By item (LEDGER-300.3, LEDGER-301.1, LEDGER-612.2), and, under these two splits, the Left over split (LEDGER-293.3), who shares the Left over (LEDGER-294.1) and each person sharing's Left over percentage (LEDGER-295.1); the split is how the people sharing split this amount, and is Equally, By percentage, By amount or By item (LEDGER-282.3); a share amount is the amount a person sharing bears first under By amount; an item is a row under By item, with a name, an amount and the people it is for, who split it equally, or a row of a personal expense, with a name and an amount (LEDGER-630.1, LEDGER-635.1), and an item's number ("Item 1") is its place in the list, only shown, not stored; the discount is the money off all the items together (LEDGER-612.2); the assigned amounts are each person's share amount under By amount and each item's amount under By item, where the discount is taken off their sum, and the Left over is the amount left after the assigned amounts are subtracted from the form's amount; for the split a group expense stores, see LEDGER-287.5, and every split this spec speaks of is that one; the split a shared ledger's event carries in its money unit (sync's SYNC-381.2) is written here as "the split the money unit carries": the mobile app writes a shared ledger expense's split as it (SYNC-435.2), and that expense's split on every phone is the one its money unit gives (SYNC-391.2, LEDGER-288.3); the form's lists are the category list, Select Group, Who Paid?, Split Between, the Split list that chooses the split, the Left Over list that chooses the Left over split, Shared Between, which chooses who shares the Left over, and Who Shares It?, which chooses whom an item is for: on iOS they are system menus (LEDGER-100.3, LEDGER-297.1, LEDGER-304.1), on Android sheets (LEDGER-101.3, LEDGER-298.1, LEDGER-305.1); closing a list is leaving the list and going back to the form, which neither selects nor removes any option, by tapping outside the menu in the sheet on iOS, and on Android by tapping Cancel or Done, or pressing the back button. The order of the people sharing is the order in which they were selected (LEDGER-49.2), Members' order right after a group is selected (LEDGER-50.6), and the stored order once saved (LEDGER-58.1). The phone region's currency comes from the phone's regional settings, independent of the app's language (SHELL-85.2). The form's currency is, on New Expense, the new expense's currency (LEDGER-15.1), and on Edit Expense, this expense's currency when the form was opened (LEDGER-16.1); the text in the amount field is a valid amount when, after LEDGER-19.1's conversion, it can be turned into minor units of the form's currency by LEDGER-2.1 to LEDGER-4.1. The form has changes when any of the amount, title, category, date, note, split fields (LEDGER-59.6) or a personal expense's items (LEDGER-634.1) differs from when the form was opened; the amount, title and note are compared ignoring leading and trailing spaces. The device's time zone is the time zone the JavaScript runtime reports, and today is today in the device's time zone (LEDGER-8.1). The expense list is the Expenses tab's root screen, with the period row (LEDGER-108.4) and the total above the list (LEDGER-35.7) at the top, and below them the cards of the expenses in the period; the details screen is the screen pushed when a card is tapped, which shows one expense. The period is the dates the expense list or a group's screen shows now: a month, a year, the last three months, a custom range or the whole period (LEDGER-107.3), and each of the two screens has its own period; this month is the month today is in, last month is the month before it, and this year is the year today is in; the period name is the name shown on the period row (LEDGER-108.4). The expenses a screen can list are the expenses it would list regardless of the period: on the expense list, the personal expenses not in the trash and the group expenses not in the trash that involve you; on a group's screen, this group's expenses not in the trash. The total above the list is the line below the period row: for the expense list's, see LEDGER-35.7, and for a group's screen's, GROUPS-68.10. Filters is the screen opened from the expense list or a group's screen that sets which expenses that screen shows (LEDGER-109.3). A filter is the conditions, other than the period and search, that narrow the cards on the expense list or a group's screen: Category, Ledger (the expense list) or Paid by (a group's screen), the expense list's Paid by Me, Amount and Currency (LEDGER-129.2), and each of the two screens has its own filter; a condition is on when it has a selection, its switch is on or it has a number, having a filter means at least one condition is on, and an expense passes the filter when it matches every condition that is on; neither the period nor the sort order counts as a filter. A ledger is the personal space or a group. The capsule row is the row of conditions above the cards when there is a filter (LEDGER-133.3). A saved filter is a set of conditions the user named and saved (LEDGER-143.6), and the expense list and each group's screen have their own. The phone region's currency format is the currency format for the interface language and phone region (SHELL-84.1). Its date format is defined in LEDGER-30.3. Deleting an expense is moving it to the trash: the local data marks it as in the trash and none of its other data changes, so an expense in the trash is still a stored expense and still counts as using its category (CATEGORIES-34.1, 35.1, 40.1); restoring removes this mark, and permanently deleting removes the expense and its payments, shares and items from the local data; only personal expenses can be permanently deleted (LEDGER-80.2, LEDGER-81.3). The Undo message is the message shown at the bottom of the screen after an expense is moved to the trash, on which Undo can be tapped; the Undo time is 5 seconds, or 15 seconds while the screen reader is on, and the screen reader is VoiceOver on iOS or TalkBack on Android. Trash is the screen on the Settings tab that lists the personal expenses in the trash; Deleted Expenses is the screen pushed from a group's screen that lists this group's expenses in the trash (groups' GROUPS-174.2); the read-only details screen is the screen pushed when a card is tapped on Trash or Deleted Expenses, which shows an expense in the trash. An expense that needs review, and its current unit and your unit, are as sync defines them (SYNC-129.1 to SYNC-133.1); the mark is the extra line on the card of an expense that needs review (LEDGER-151.1) and the block at the top of its details screen (LEDGER-152.5), which names the member who changed the current unit when the roster says who that is (LEDGER-414.1).
+Bookkeeping: the amount rules (each currency's decimal places, how amount text is parsed and turned back into text, the amount limit, splitting evenly, splitting by percentage, splitting in proportion, and expense dates), and, in the mobile app, the expense form that adds and edits expenses, splitting with a group, stored expenses, the expense list on the Expenses tab, and an expense's details screen. The amount rules live in `packages/domain`, and every client applies the same ones (ADR-0002, ADR-0004); the mobile app stores expenses in the local data (ADR-0006). The expense forms are New Expense, which adds an expense, and Edit Expense, which edits one. A personal expense is an expense that belongs to the local identity's personal space and whose payments and shares are all the personal participant's (SHELL-2.1). A group expense is an expense that belongs to a group's space, with its payments and shares all recorded under the member IDs of this group's members; for members, your member, former members and a member's current name, see groups. Your participants are the personal participant and your member in each group; what you paid in an expense is the sum of the amounts of your participants in its payments, and your share is the sum of the amounts of your participants in its shares. A group expense that involves you is a group expense with one of your participants in its payments or shares, even when that share is 0. The form's space is the group while "Split with others" is on and a group is selected, and the personal space at other times; the split fields are "Split with others", the group, the payers, the amount each payer paid (LEDGER-250.1), the people sharing, the split, each person sharing's percentage (LEDGER-283.2), each person sharing's share amount when the split is By amount (LEDGER-291.1), the items, whom each item is for and the discount when the split is By item (LEDGER-300.3, LEDGER-301.1, LEDGER-612.2), and, under these two splits, the Left over split (LEDGER-293.3), who shares the Left over (LEDGER-294.1) and each person sharing's Left over percentage (LEDGER-295.1); the split is how the people sharing split this amount, and is Equally, By percentage, By amount or By item (LEDGER-282.3); a share amount is the amount a person sharing bears first under By amount; an item is a row under By item, with a name, an amount and the people it is for, who split it equally, or a row of a personal expense, with a name and an amount (LEDGER-630.1, LEDGER-635.1), and an item's number ("Item 1") is its place in the list, only shown, not stored; the discount is the money off all the items together (LEDGER-612.2); the assigned amounts are each person's share amount under By amount and each item's amount under By item, where the discount is taken off their sum, and the Left over is the amount left after the assigned amounts are subtracted from the form's amount; for the split a group expense stores, see LEDGER-287.5, and every split this spec speaks of is that one; the split a shared ledger's event carries in its money unit (sync's SYNC-381.2) is written here as "the split the money unit carries": the mobile app writes a shared ledger expense's split as it (SYNC-435.2), and that expense's split on every phone is the one its money unit gives (SYNC-391.2, LEDGER-288.3); the form's lists are the category list, Select Group, Who Paid?, Split Between, the Split list that chooses the split, the Left Over list that chooses the Left over split, Shared Between, which chooses who shares the Left over, and Who Shares It?, which chooses whom an item is for: on iOS they are system menus (LEDGER-100.3, LEDGER-297.1, LEDGER-304.1), on Android sheets (LEDGER-101.3, LEDGER-298.1, LEDGER-305.1); closing a list is leaving the list and going back to the form, which neither selects nor removes any option, by tapping outside the menu in the sheet on iOS, and on Android by tapping Cancel or Done, or pressing the back button. The order of the people sharing is the order in which they were selected (LEDGER-49.2), Members' order right after a group is selected (LEDGER-50.6), and the stored order once saved (LEDGER-58.1). The phone region's currency comes from the phone's regional settings, independent of the app's language (SHELL-85.2). The form's currency is, on New Expense, the new expense's currency (LEDGER-15.2), and on Edit Expense, this expense's currency when the form was opened (LEDGER-16.1); the text in the amount field is a valid amount when, after LEDGER-19.1's conversion, it can be turned into minor units of the form's currency by LEDGER-2.1 to LEDGER-4.1. The form has changes when any of the amount, title, category, date, note, split fields (LEDGER-59.6) or a personal expense's items (LEDGER-634.1) differs from when the form was opened; the amount, title and note are compared ignoring leading and trailing spaces. The device's time zone is the time zone the JavaScript runtime reports, and today is today in the device's time zone (LEDGER-8.1). The expense list is the Expenses tab's root screen, with the period row (LEDGER-108.4) and the total above the list (LEDGER-35.7) at the top, and below them the cards of the expenses in the period; the details screen is the screen pushed when a card is tapped, which shows one expense. The period is the dates the expense list or a group's screen shows now: a month, a year, the last three months, a custom range or the whole period (LEDGER-107.3), and each of the two screens has its own period; this month is the month today is in, last month is the month before it, and this year is the year today is in; the period name is the name shown on the period row (LEDGER-108.4). The expenses a screen can list are the expenses it would list regardless of the period: on the expense list, the personal expenses not in the trash and the group expenses not in the trash that involve you; on a group's screen, this group's expenses not in the trash. The total above the list is the line below the period row: for the expense list's, see LEDGER-35.7, and for a group's screen's, GROUPS-68.10. Filters is the screen opened from the expense list or a group's screen that sets which expenses that screen shows (LEDGER-109.3). A filter is the conditions, other than the period and search, that narrow the cards on the expense list or a group's screen: Category, Ledger (the expense list) or Paid by (a group's screen), the expense list's Paid by Me, Amount and Currency (LEDGER-129.2), and each of the two screens has its own filter; a condition is on when it has a selection, its switch is on or it has a number, having a filter means at least one condition is on, and an expense passes the filter when it matches every condition that is on; neither the period nor the sort order counts as a filter. A ledger is the personal space or a group. The capsule row is the row of conditions above the cards when there is a filter (LEDGER-133.3). A saved filter is a set of conditions the user named and saved (LEDGER-143.6), and the expense list and each group's screen have their own. The phone region's currency format is the currency format for the interface language and phone region (SHELL-84.1). Its date format is defined in LEDGER-30.3. Deleting an expense is moving it to the trash: the local data marks it as in the trash and none of its other data changes, so an expense in the trash is still a stored expense and still counts as using its category (CATEGORIES-34.1, 35.1, 40.1); restoring removes this mark, and permanently deleting removes the expense and its payments, shares and items from the local data; only personal expenses can be permanently deleted (LEDGER-80.2, LEDGER-81.3). The Undo message is the message shown at the bottom of the screen after an expense is moved to the trash or a payment is dismissed (LEDGER-744.1), on which Undo can be tapped; the Undo time is 5 seconds, or 15 seconds while the screen reader is on, and the screen reader is VoiceOver on iOS or TalkBack on Android. Trash is the screen on the Settings tab that lists the personal expenses in the trash; Deleted Expenses is the screen pushed from a group's screen that lists this group's expenses in the trash (groups' GROUPS-174.2); the read-only details screen is the screen pushed when a card is tapped on Trash or Deleted Expenses, which shows an expense in the trash. An expense that needs review, and its current unit and your unit, are as sync defines them (SYNC-129.1 to SYNC-133.1); the mark is the extra line on the card of an expense that needs review (LEDGER-151.1) and the block at the top of its details screen (LEDGER-152.5), which names the member who changed the current unit when the roster says who that is (LEDGER-414.1).
 
 A repayment is a record of one member of a group paying money back to another: it belongs to a group and has a payer and a receiver, both member IDs, and an amount, a currency and a date, with no title, category or note (ADR-0058); once saved, it can be edited (LEDGER-374.2), deleted (LEDGER-377.1) and restored (LEDGER-378.1, LEDGER-381.1): deleting moves it to its group's trash, and a repayment in the trash stays in the local data, listed on that group's Deleted Expenses (LEDGER-379.1); the app does not permanently delete repayments, and only an import (backup's BACKUP-13.5), deleting a read-only copy (groups' GROUPS-180.1) and the results of a shared ledger's sync (sync's SYNC-389.3, SYNC-426.1) make one disappear from the local data; for rejoining a shared ledger, see LEDGER-354.4. The repayments this spec, groups and backup speak of are the repayments a group stores: those recorded on this phone's New Repayment, those an import brings in, and those a shared ledger received from other phones (sync's SYNC-389.3), all under the same rules. The repayments of a group that is not a shared ledger do not leave this phone; a shared ledger's repayments, and their edits, deletions and restorations, are synced to the other members (LEDGER-354.4, ADR-0058). A repayment that needs review (sync's SYNC-424.2) has a mark on its row and its details screen (LEDGER-384.1, LEDGER-385.2, LEDGER-415.1); when a repayment event this phone wrote is not accepted by the other phones, it is listed on Changes Not Applied (LEDGER-387.1). New Repayment is the form that records a repayment (LEDGER-340.1), opened from a group's Balances (groups' GROUPS-178.1); Edit Repayment is the form that edits a repayment (LEDGER-372.1), opened from the repayment's details screen; the lists of the two forms are From, To and Currency (LEDGER-341.2). New Repayment or Edit Repayment has changes when any of From, To, the form's currency, the amount or the date differs from when the form was opened; the amount is compared ignoring leading and trailing spaces. Wherever a group's repayments count in amounts, use currencies or mention members, only repayments not in the trash count; a group has repayments when the local data has repayments that belong to this group and are not in the trash. A repayment's details screen is the screen shown for a repayment not in the trash (LEDGER-370.1, LEDGER-371.1), and a repayment's read-only details screen is the one shown for a repayment in the trash (LEDGER-380.1). A repayment's last modified time is the moment this phone last wrote this repayment (LEDGER-350.3); when another phone's event is applied, it follows sync's SYNC-389.3. A repayment's row is the row shown for a repayment on a group's screen or on Deleted Expenses (LEDGER-350.3, LEDGER-379.1); it is not a card: where this spec and groups speak of cards, counts of expenses, the expenses a screen can list and the total above the list, they mean expenses, not repayments. For how repayments count in the net, see groups.
 
 A recorded payment is what the notification of a payment said, kept in the local data as it came in (LEDGER-694.3). It is no expense, belongs to no space and counts in no total; the expense list shows the payment that it tells of as a pending payment, unless it is hidden (LEDGER-701.2). The action is the one that the app offers Shortcuts, the iOS app in which users make automations such as one that runs when another app shows a notification (LEDGER-685.1). The listener is the part of the app to which Android hands other apps' notifications once the user has given the app the access to them in Android's settings, the access for short (LEDGER-750.1). The recorder is the action on iOS and the listener on Android. A notification arrives at the moment at which the action runs for it or, on Android, at which the system says that it was posted. What the recorder records waits on the phone, outside the local data, as one record for each notification, until the app stores it as a recorded payment (LEDGER-696.3). The recording switch is shell's (SHELL-121.2): in the scenarios here, in backup, in sharing and in sync, it is on unless they say otherwise.
 
-In LEDGER-705.1 to LEDGER-728.1 and in LEDGER-763.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.2) tell of no payment, so while they are, there is no pending payment. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.1), that is, one that the user has not entered as an expense yet. Its row is the row that the expense list shows for it (LEDGER-716.1). It looks like a card (LEDGER-722.1) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
+In LEDGER-705.1 to LEDGER-749.1 and in LEDGER-763.1, a payment is what one recorded payment tells of, or several together when more than one app told of it (LEDGER-714.2); its title and its amount are read from their texts and not stored (LEDGER-715.1). Recorded payments that are hidden (LEDGER-701.2) tell of no payment, so while they are, there is no pending payment; what was entered or dismissed stays so. A pending payment is a payment that no expense has taken off the expense list (LEDGER-720.2, LEDGER-739.1) and that is not dismissed (LEDGER-741.1), that is, one of which the user has neither made an expense yet nor said that it needs none. Its row is the row that the expense list shows for it (LEDGER-716.2). It looks like a card (LEDGER-722.2) and is none: where this spec speaks of cards, counts of expenses, the expenses a screen can list and the total above the list, it means expenses, not pending payments. Only where it says that the first card or the top cards are in view, the rows that stand among them count as cards. Wallet is the iOS app that holds the phone's cards and shows a notification for each payment made with one; Google Wallet is Android's.
+
+An expense enters a payment when it is added on New Expense opened from that payment (LEDGER-730.1, LEDGER-738.1). To dismiss a payment is to take it off the expense list without making an expense of it (LEDGER-742.1). The phone keeps both with each recorded payment that the payment had at that moment, and a payment is entered or dismissed when one of its recorded payments is: a notification that joins it later (LEDGER-714.1) changes nothing about that. The recorded payments themselves stay as they came in (LEDGER-694.2).
 
 ## Requirements
 
@@ -1500,7 +1502,7 @@ WHEN the user scans a printed receipt on an Android phone, the mobile app SHALL 
 
 ### Requirement: LEDGER-575.1 Where the scan button is
 
-WHILE the scan setting is on (SHELL-110.1), the phone has said that receipts can be scanned on it (LEDGER-560.1), and the form's currency (LEDGER-15.1) has two decimal places, without which nothing is ever read (LEDGER-501.1), the mobile app SHALL show the scan button "Scan Receipt" ("掃描收據") in New Expense's header (SHELL-114.1). At any other time there is none, nor when New Expense cannot read its data (SHELL-60.1), and Edit Expense never has one.
+WHILE the scan setting is on (SHELL-110.1), the phone has said that receipts can be scanned on it (LEDGER-560.1), and the form's currency (LEDGER-15.2) has two decimal places, without which nothing is ever read (LEDGER-501.1), the mobile app SHALL show the scan button "Scan Receipt" ("掃描收據") in New Expense's header (SHELL-114.1). At any other time there is none, nor when New Expense cannot read its data (SHELL-60.1), and Edit Expense never has one.
 
 #### Scenario: the setting on and off
 
@@ -1576,7 +1578,7 @@ WHILE the form has not finished opening, a scan started on it has not ended, or 
 
 ### Requirement: LEDGER-579.1 While a receipt is being read
 
-WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator, "Reading Receipt…" ("正在讀取收據…") and the button "Stop Reading" ("停止讀取"), which is only an icon, the SF Symbol `stop.circle` on iOS and the Material Symbols `stop_circle` on Android, above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.1 says. Going to another app and back does not end the scan.
+WHILE a scan started on this form is reading the receipt (LEDGER-542.1), the mobile app SHALL show a row with the system's activity indicator, "Reading Receipt…" ("正在讀取收據…") and the button "Stop Reading" ("停止讀取"), which is only an icon, the SF Symbol `stop.circle` on iOS and the Material Symbols `stop_circle` on Android, above everything else on the form, and ask the screen reader to read "Reading Receipt…" once. The rest of the form can be used as before, and Add as LEDGER-20.2 says. Going to another app and back does not end the scan.
 
 #### Scenario: the row comes and goes
 
@@ -2449,7 +2451,7 @@ WHEN the user removes the only item of a personal expense's form, the mobile app
 
 ### Requirement: LEDGER-634.1 A personal expense's items are form fields too
 
-The mobile app SHALL count a personal expense's form as having changes (LEDGER-20.1, LEDGER-23.1, LEDGER-24.1) when the items or the discount that saving it would store (LEDGER-635.1) differ from those when the form was opened, or when an item's amount field or the discount field it shows has text that is not an amount filled in, and, while the expense is being saved, make each item's "Remove item", name field and amount field, "Add Item" and the discount field unusable, as the other fields are (LEDGER-25.1). As under By item (LEDGER-59.6), an item with no name whose amount is 0, spaces around a name, and an amount written in another way are no change.
+The mobile app SHALL count a personal expense's form as having changes (LEDGER-20.2, LEDGER-23.1, LEDGER-24.1) when the items or the discount that saving it would store (LEDGER-635.1) differ from those when the form was opened, or when an item's amount field or the discount field it shows has text that is not an amount filled in, and, while the expense is being saved, make each item's "Remove item", name field and amount field, "Add Item" and the discount field unusable, as the other fields are (LEDGER-25.1). As under By item (LEDGER-59.6), an item with no name whose amount is 0, spaces around a name, and an amount written in another way are no change.
 
 #### Scenario: only the items were read
 
@@ -3025,9 +3027,9 @@ The mobile app SHALL open New Expense with the URL `/expenses/new`, and an expen
 - **WHEN** "Add expense" is tapped on Android
 - **THEN** New Expense rises from the bottom of the screen and covers the tab bar, with "Cancel" and "Add" on its header
 
-### Requirement: LEDGER-13.2 The expense form's content
+### Requirement: LEDGER-13.3 The expense form's content
 
-The mobile app SHALL give the expense form's header the cancel action "Cancel" and a confirm action, which is "Add" on New Expense and "Save" on Edit Expense (SHELL-47.2, SHELL-48.3); on the form, in order, are the title field with the accessibility label "Expense title", the form's currency code with the amount field to its right, whose accessibility label is "Amount in <form currency>" and which uses a keyboard of digits and a decimal point, the category button with the accessibility label "Category, <category name>", the date field with the accessibility label "Date", and the note field with the accessibility label "Expense note"; the title is bold once typed; when the form opens no field has focus, and the keyboard shows only when the user goes to type.
+The mobile app SHALL give the expense form's header the cancel action "Cancel" and a confirm action, which is "Add" on New Expense and "Save" on Edit Expense (SHELL-47.2, SHELL-48.3); on the form, in order, are the title field with the accessibility label "Expense title", the form's currency code with the amount field to its right, whose accessibility label is "Amount in <form currency>" and which uses a keyboard of digits and a decimal point, on New Expense opened from a payment the texts of its notifications (LEDGER-749.1), the category button with the accessibility label "Category, <category name>", the date field with the accessibility label "Date", and the note field with the accessibility label "Expense note"; the title is bold once typed; when the form opens no field has focus, and the keyboard shows only when the user goes to type.
 
 #### Scenario: New Expense
 
@@ -3039,9 +3041,14 @@ The mobile app SHALL give the expense form's header the cancel action "Cancel" a
 - **WHEN** the Edit Expense of a JPY expense is opened
 - **THEN** the header has "Cancel" and "Save", and the amount field has "JPY" on its left and the accessibility label "Amount in JPY"
 
-### Requirement: LEDGER-14.3 What New Expense holds when opened
+#### Scenario: New Expense opened from a payment
 
-WHEN New Expense is opened, the mobile app SHALL leave the amount, title and note empty, make the category the first, in the stored order, of the form's space's unarchived categories (CATEGORIES-7.5), and make the date today.
+- **WHEN** the phone region's currency is AUD, and the row of a payment with the subtitle "Bean Bar" and the body "US$4.50" is tapped (LEDGER-730.1)
+- **THEN** the header has "Cancel" and "Add"; the form has, in order, "Expense title", "USD", "Amount in USD", "NOTIFICATION", "Category, Uncategorized", "Date" and "Expense note", and no field has focus
+
+### Requirement: LEDGER-14.4 What New Expense holds when opened
+
+WHEN New Expense is opened other than from a payment (LEDGER-732.1, LEDGER-733.1), the mobile app SHALL leave the amount, title and note empty, make the category the first, in the stored order, of the form's space's unarchived categories (CATEGORIES-7.5), and make the date today.
 
 #### Scenario: first launch
 
@@ -3073,9 +3080,14 @@ WHEN New Expense is opened, the mobile app SHALL leave the amount, title and not
 - **WHEN** the device's time zone is `America/Los_Angeles` and it is now `2025-01-01T05:00:00Z` (21:00 on December 31 locally)
 - **THEN** the date is `2024-12-31`
 
-### Requirement: LEDGER-15.1 A new expense uses the phone region's currency
+#### Scenario: after a form opened from a payment
 
-WHEN New Expense is opened, the mobile app SHALL use the phone region's currency as the form's currency, and USD instead when the phone reports no currency, or the currency it reports is unsupported by LEDGER-1.1.
+- **WHEN** the row of a payment of 4.50 USD at "Bean Bar" is tapped, the form that opens is closed, and New Expense is opened with the + button
+- **THEN** the amount, title and note are empty, the category is "Food & Dining", and "Cancel" is on the header
+
+### Requirement: LEDGER-15.2 A new expense uses the phone region's currency
+
+WHEN New Expense is opened, the mobile app SHALL use the phone region's currency as the form's currency, unless the payment that it is opened from tells another one (LEDGER-732.1), and USD instead when the phone reports no currency, or the currency it reports is unsupported by LEDGER-1.1.
 
 #### Scenario: a currency with decimals
 
@@ -3096,6 +3108,11 @@ WHEN New Expense is opened, the mobile app SHALL use the phone region's currency
 
 - **WHEN** the currency the phone reports is `XAU`
 - **THEN** the form's currency is USD
+
+#### Scenario: a payment in another currency
+
+- **WHEN** the phone region's currency is AUD, and the row of a payment with the subtitle "Bean Bar" and the body "US$12.00" is tapped
+- **THEN** the form shows "USD" and "Amount in USD"
 
 ### Requirement: LEDGER-16.1 Brings in the expense when Edit Expense is opened
 
@@ -3223,9 +3240,9 @@ The mobile app SHALL first turn full-width digits, "．" and "，" in the amount
 - **WHEN** the amount is "1,234.56"
 - **THEN** it is not a valid amount, and Add is disabled
 
-### Requirement: LEDGER-20.1 When Add or Save can be tapped
+### Requirement: LEDGER-20.2 When Add or Save can be tapped
 
-WHILE the form has no changes, the title is empty after trimming, or the amount is not a valid amount, the mobile app SHALL disable Add or Save (SHELL-49.1).
+WHILE the form has no changes, the title is empty after trimming, or the amount is not a valid amount, the mobile app SHALL disable Add or Save (SHELL-49.1). On New Expense opened from a payment, having no changes (LEDGER-734.1) does not disable Add: what the payment filled in can be added as it is.
 
 #### Scenario: New Expense just opened
 
@@ -3261,6 +3278,11 @@ WHILE the form has no changes, the title is empty after trimming, or the amount 
 
 - **WHEN** the amount of a JPY expense is changed to "12.5"
 - **THEN** Save is disabled
+
+#### Scenario: opened from a payment
+
+- **WHEN** the row of a payment of 4.50 USD at "Bean Bar" is tapped, and nothing is changed; or that of a payment that says "You spent $4.50 and earned $0.45 at Bean Bar", or "You spent $4.50 today"
+- **THEN** Add can be tapped; or it is disabled until an amount is typed, or a title
 
 ### Requirement: LEDGER-21.2 Tapping Add saves a new personal expense
 
@@ -3459,9 +3481,9 @@ The mobile app SHALL order the stored expenses by date, newest first; among thos
 - **WHEN** D and E, each dated `2025-01-01`, are added in that order, and D's date is changed to `2025-01-02`
 - **THEN** the order is D, E
 
-### Requirement: LEDGER-29.5 (manual) Today, the region's currency and dates on a phone
+### Requirement: LEDGER-29.6 (manual) Today, the region's currency and dates on a phone
 
-WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's date today in the phone's time zone and its currency the phone region's currency, show the date in the date field in the phone region's date format (LEDGER-30.3), set the date picker's upper limit as in LEDGER-18.1, and show in the date field whichever day is chosen. The field follows SHELL-84.1. A native date control can also follow the phone's explicit calendar selection.
+WHERE an iPhone or an Android phone, the mobile app SHALL make New Expense's date today in the phone's time zone and its currency the phone region's currency, unless it is opened from a payment (LEDGER-732.1), show the date in the date field in the phone region's date format (LEDGER-30.3), set the date picker's upper limit as in LEDGER-18.1, and show in the date field whichever day is chosen. The field follows SHELL-84.1. A native date control can also follow the phone's explicit calendar selection.
 
 #### Scenario: local time a day ahead of UTC
 
@@ -3603,7 +3625,7 @@ The mobile app SHALL list on the expense list, from top to bottom in the expense
 
 ### Requirement: LEDGER-32.4 Shows a message when there are no expenses
 
-WHILE the local data has no expenses the expense list can list, the list shows no pending payment (LEDGER-716.1) and there are no group search results (LEDGER-440.1), the mobile app SHALL show "No expenses to display. Add a personal expense or get involved in a group expense." on the expense list, with no cards; the message is the same whatever the period is.
+WHILE the local data has no expenses the expense list can list, the list shows no pending payment (LEDGER-716.2) and there are no group search results (LEDGER-440.1), the mobile app SHALL show "No expenses to display. Add a personal expense or get involved in a group expense." on the expense list, with no cards; the message is the same whatever the period is.
 
 #### Scenario: first launch
 
@@ -5606,7 +5628,7 @@ WHEN the form's space changes, the mobile app SHALL change the category on the f
 
 ### Requirement: LEDGER-52.3 Opening New Expense with a group's URL
 
-WHEN New Expense is opened with `/expenses/new?groupId=<group ID>`, and this is the group ID of an unarchived group, the mobile app SHALL open it with "Split with others" on and this group selected, the payer your member in this group, the people sharing each current member of this group, and the split Equally (LEDGER-50.6); when this is no group's group ID, or the group is archived, it opens by LEDGER-14.3 and LEDGER-45.1, with the switch off.
+WHEN New Expense is opened with `/expenses/new?groupId=<group ID>`, and this is the group ID of an unarchived group, the mobile app SHALL open it with "Split with others" on and this group selected, the payer your member in this group, the people sharing each current member of this group, and the split Equally (LEDGER-50.6); when this is no group's group ID, or the group is archived, it opens by LEDGER-14.4 and LEDGER-45.1, with the switch off.
 
 #### Scenario: an unarchived group
 
@@ -6232,7 +6254,7 @@ WHEN a shared ledger expense's money unit (sync) changes to another value (any d
 
 ### Requirement: LEDGER-59.6 The split fields are form fields too
 
-The mobile app SHALL count the form as having changes (LEDGER-20.1, 23.1, 24.1) when any one of these differs from when the form was opened: "Split with others", the group, the payers (in any order), the amount any payer pays (LEDGER-250.1), the people sharing (in any order), the share of any person sharing (LEDGER-284.6), the split (no split and Equally count as different too), any person sharing's percentage when the split is By percentage (LEDGER-283.2), and, when the split is By amount or By item, anything saving stores with it (LEDGER-287.5: under By amount, anyone's share amount; under By item, how many items are stored and any item's name, amount or the people it is for, and the discount; the Left over split; who shares the Left over when it is Shared equally; anyone's Left over percentage when it is By percentage); it also counts when a payer's field has text that is not an amount filled in (LEDGER-249.1), when the split is By percentage and a percentage field has text that is not a percentage filled in, and when the split is By amount and a share amount field has text that is not an amount filled in (LEDGER-291.1), the split is By item and an item's amount field has text that is not an amount filled in (LEDGER-300.3), or a Left over percentage field shown has text that is not a percentage filled in (LEDGER-295.1); and, while the expense is being saved, make the switch, "Group", "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields, the share amount fields, each item's "Remove item", name field, amount field and "For", "Add Item", the Left over row, "Between" and the Left over percentage fields unusable, as the other fields are (LEDGER-25.1). When the split is not By percentage, text left in the percentage fields is not counted as a change; when the split is not By amount, text left in the share amount fields is not counted, when "Split with others" is on and the split is not By item, items left are not counted (for a personal expense's form, see LEDGER-634.1), and when it is neither of the two, the Left over settings left are not counted either; when the split is By item, an item with no name whose amount is 0 is not stored by saving (LEDGER-287.5), and adding or removing such an item is not counted, nor is an item's name that differs only in leading and trailing spaces; the Left over settings left while the Left over row is not shown, and the people and percentages left for a Left over split not selected, are not stored by saving (LEDGER-287.5), and are not counted either.
+The mobile app SHALL count the form as having changes (LEDGER-20.2, 23.1, 24.1) when any one of these differs from when the form was opened: "Split with others", the group, the payers (in any order), the amount any payer pays (LEDGER-250.1), the people sharing (in any order), the share of any person sharing (LEDGER-284.6), the split (no split and Equally count as different too), any person sharing's percentage when the split is By percentage (LEDGER-283.2), and, when the split is By amount or By item, anything saving stores with it (LEDGER-287.5: under By amount, anyone's share amount; under By item, how many items are stored and any item's name, amount or the people it is for, and the discount; the Left over split; who shares the Left over when it is Shared equally; anyone's Left over percentage when it is By percentage); it also counts when a payer's field has text that is not an amount filled in (LEDGER-249.1), when the split is By percentage and a percentage field has text that is not a percentage filled in, and when the split is By amount and a share amount field has text that is not an amount filled in (LEDGER-291.1), the split is By item and an item's amount field has text that is not an amount filled in (LEDGER-300.3), or a Left over percentage field shown has text that is not a percentage filled in (LEDGER-295.1); and, while the expense is being saved, make the switch, "Group", "Paid by", the payers' amount fields (LEDGER-249.1), "Split between", "Split", the percentage fields, the share amount fields, each item's "Remove item", name field, amount field and "For", "Add Item", the Left over row, "Between" and the Left over percentage fields unusable, as the other fields are (LEDGER-25.1). When the split is not By percentage, text left in the percentage fields is not counted as a change; when the split is not By amount, text left in the share amount fields is not counted, when "Split with others" is on and the split is not By item, items left are not counted (for a personal expense's form, see LEDGER-634.1), and when it is neither of the two, the Left over settings left are not counted either; when the split is By item, an item with no name whose amount is 0 is not stored by saving (LEDGER-287.5), and adding or removing such an item is not counted, nor is an item's name that differs only in leading and trailing spaces; the Left over settings left while the Left over row is not shown, and the people and percentages left for a Left over split not selected, are not stored by saving (LEDGER-287.5), and are not counted either.
 
 #### Scenario: only the switch turned on
 
@@ -6545,9 +6567,9 @@ WHILE New Expense or Edit Expense is open with a group selected, the mobile app 
 - **WHEN** the name is "Taylor", and the shared ledger Brisbane has Taylor, Casey and Blake; after New Expense is opened, with the title "Lunch" and the amount "100.00", the event removing Blake from Brisbane is applied; Brisbane is selected, and the form reads the local data for this selection; before that read finishes, the category list is opened from the form and closed, and the form reads two more times; the read for the selection finishes first
 - **THEN** it is "Split between, Everyone"; Who Paid? and Split Between have only "Taylor (You)" and "Casey", and Blake is never on this form; after Add is tapped, the shares saved are, in order, Taylor's 5000 and Casey's 5000
 
-### Requirement: LEDGER-413.1 The Undo message is hidden when what it would restore is gone
+### Requirement: LEDGER-413.2 The Undo message is hidden when what it would restore is gone
 
-WHEN the Undo message (LEDGER-73.3, LEDGER-378.1) is still showing and the expense or repayment it would restore no longer exists on this phone, or is no longer in the trash, whatever other than Undo made it so, the mobile app SHALL hide the message at once, without waiting for the Undo time (LEDGER-74.2) to pass, as when an applied event restores it or permanently deletes it (sync's SYNC-44.1, SYNC-389.3); a message that would restore another expense or repayment is not affected. For example, when "Delete" is tapped in "Delete This Copy?", the expenses and repayments of the read-only copy deleted are all deleted from the local data (groups' GROUPS-158.1, GROUPS-180.1), and the message would restore one of them; or when, as sync starts, a stored repayment's record is a tombstone, so that the stored one is deleted from the local data (sync's SYNC-440.1), and the message would restore this one; or when a phone that has this shared ledger imports a snapshot (sync's SYNC-127.4, SYNC-164.2) in which this one's record is a tombstone, or after whose merge it is not in the trash; or when, on being approved to join again, the imported snapshot replaces the read-only copy on this phone, and this one is not in the trash of the new copy (sharing's SHARING-289.6).
+WHEN the Undo message (LEDGER-73.3, LEDGER-378.1, LEDGER-744.1) is still showing and the expense or repayment it would restore no longer exists on this phone, or is no longer in the trash, or the payment it would show again is no longer on this phone, or no longer dismissed, whatever other than Undo made it so, the mobile app SHALL hide the message at once, without waiting for the Undo time (LEDGER-74.2) to pass, as when an applied event restores it or permanently deletes it (sync's SYNC-44.1, SYNC-389.3); a message that would restore another expense or repayment, or show another payment again, is not affected. For example, when "Delete" is tapped in "Delete This Copy?", the expenses and repayments of the read-only copy deleted are all deleted from the local data (groups' GROUPS-158.2, GROUPS-180.1), and the message would restore one of them; or when, as sync starts, a stored repayment's record is a tombstone, so that the stored one is deleted from the local data (sync's SYNC-440.1), and the message would restore this one; or when a phone that has this shared ledger imports a snapshot (sync's SYNC-127.4, SYNC-164.2) in which this one's record is a tombstone, or after whose merge it is not in the trash; or when, on being approved to join again, the imported snapshot replaces the read-only copy on this phone, and this one is not in the trash of the new copy (sharing's SHARING-289.6); or when an import replaces the data (backup's BACKUP-13.5), and the new data does not have the payment as a dismissed one.
 
 #### Scenario: deleting a read-only copy while the message for its repayment is still showing
 
@@ -6583,6 +6605,11 @@ WHEN the Undo message (LEDGER-73.3, LEDGER-378.1) is still showing and the expen
 
 - **WHEN** the snapshot imported when joining Brisbane has Lunch; with no network, this phone moves Lunch to the trash, and while the message is still showing, this phone is removed, and Brisbane becomes a read-only copy; this phone requests to join again and is approved, and in the snapshot Lunch is not in the trash
 - **THEN** after the snapshot replaces the copy, Lunch is not in the trash, and the message is hidden at once, in fewer than 5 seconds
+
+#### Scenario: an import after a payment was dismissed
+
+- **WHEN** a payment of 4.50 USD at "Bean Bar" is dismissed (LEDGER-742.1), and while the message is still showing, an export file is imported that does not have this payment; or one made before it was dismissed
+- **THEN** once the data is replaced, the message is hidden at once, in fewer than 5 seconds
 
 ### Requirement: LEDGER-61.1 Blocks saving an archived group's expense
 
@@ -6946,8 +6973,8 @@ WHEN the user taps the "Delete" that a personal expense's or an unarchived group
 
 #### Scenario: the last one, which had taken a payment off
 
-- **WHEN** today's "Coffee" of 4.50 USD is the only expense and has taken today's payment at "Bean Bar" off the expense list (LEDGER-720.1), and Coffee is moved to the trash
-- **THEN** the expense list shows Bean Bar's row (LEDGER-716.1) and the total "—", with no cards and without LEDGER-32.4's message
+- **WHEN** today's "Coffee" of 4.50 USD is the only expense and has taken today's payment at "Bean Bar" off the expense list (LEDGER-720.2), and Coffee is moved to the trash
+- **THEN** the expense list shows Bean Bar's row (LEDGER-716.2) and the total "—", with no cards and without LEDGER-32.4's message
 
 #### Scenario: before saving finishes
 
@@ -7675,7 +7702,7 @@ The mobile app SHALL open a group's New Repayment with the URL `/repayments/new?
 
 ### Requirement: LEDGER-341.2 What New Repayment holds
 
-The mobile app SHALL put on New Repayment, from top to bottom: a row with the accessibility label "From, <payer>", which is "From, not selected" before one is selected; a row with the accessibility label "To, <receiver>", which is "To, not selected" before one is selected; when the form has two or more currency options, a row with the accessibility label "Currency, <currency code>" (LEDGER-342.2); the form currency's code with the amount field to its right, which uses the same accessibility label and keyboard as the amount field in LEDGER-13.2; and the date field with the accessibility label "Date", in the phone region's date format (LEDGER-30.3), on which today is the latest date that can be chosen (LEDGER-18.1). When the form opens, From is your member in this group, or not selected when you are not a member of this group; To is not selected; the amount is empty; the date is today; and no field has focus. The From and To lists are each ordered like a section of Balances (groups' GROUPS-71.4): first each member of this group in the order of GROUPS-24.5, then, in the order they were removed, the former members that any section of Balances has, that is, the former members in the payments or shares of this group's expenses that are not in the trash, or in its repayments that are not in the trash, listed even when their net is 0; other former members are not listed, nor are those who appear only in repayments in the trash. The names are written as in LEDGER-48.3, and a former member's is the name stored for them, with the one selected marked as selected; tapping a person selects them and goes back to the form, and the row shows this same name. Like the expense form's lists, the From, To and Currency lists are a system menu on iOS (LEDGER-100.3), and on Android a sheet that rises from the bottom and covers the form (LEDGER-101.3), titled "From", "To" and "Currency" respectively, with "Cancel" in its header; tapping Cancel or pressing the back button closes the list, with the selection unchanged.
+The mobile app SHALL put on New Repayment, from top to bottom: a row with the accessibility label "From, <payer>", which is "From, not selected" before one is selected; a row with the accessibility label "To, <receiver>", which is "To, not selected" before one is selected; when the form has two or more currency options, a row with the accessibility label "Currency, <currency code>" (LEDGER-342.2); the form currency's code with the amount field to its right, which uses the same accessibility label and keyboard as the amount field in LEDGER-13.3; and the date field with the accessibility label "Date", in the phone region's date format (LEDGER-30.3), on which today is the latest date that can be chosen (LEDGER-18.1). When the form opens, From is your member in this group, or not selected when you are not a member of this group; To is not selected; the amount is empty; the date is today; and no field has focus. The From and To lists are each ordered like a section of Balances (groups' GROUPS-71.4): first each member of this group in the order of GROUPS-24.5, then, in the order they were removed, the former members that any section of Balances has, that is, the former members in the payments or shares of this group's expenses that are not in the trash, or in its repayments that are not in the trash, listed even when their net is 0; other former members are not listed, nor are those who appear only in repayments in the trash. The names are written as in LEDGER-48.3, and a former member's is the name stored for them, with the one selected marked as selected; tapping a person selects them and goes back to the form, and the row shows this same name. Like the expense form's lists, the From, To and Currency lists are a system menu on iOS (LEDGER-100.3), and on Android a sheet that rises from the bottom and covers the form (LEDGER-101.3), titled "From", "To" and "Currency" respectively, with "Cancel" in its header; tapping Cancel or pressing the back button closes the list, with the selection unchanged.
 
 #### Scenario: when opened
 
@@ -7724,7 +7751,7 @@ The mobile app SHALL put on New Repayment, from top to bottom: a row with the ac
 
 ### Requirement: LEDGER-342.2 New Repayment's currency
 
-WHEN New Repayment is opened, the mobile app SHALL take as the form's currency options the currencies that this group's expenses that are not in the trash and its repayments that are not in the trash use, sorted by currency code: when there are none, the form's currency is the phone region's currency (LEDGER-15.1), and there is no Currency row; when there is only one, the form's currency is that one, and there is no Currency row, even when the phone region's currency is another; when there are two or more, the Currency row is shown, its list lists these currency codes in that order, with the one selected marked as selected, and when the form opens, the one selected is the phone region's currency, or the first one when the phone region's currency is not among the options. When a currency is chosen, the form's currency is that one, the code before the amount field and the field's accessibility label change with it, the amount text already typed stays as it is, and whether it is valid is judged in the new currency (LEDGER-343.1). A repayment has only one currency; the app does not convert, and does not set a repayment in one currency against a net in another.
+WHEN New Repayment is opened, the mobile app SHALL take as the form's currency options the currencies that this group's expenses that are not in the trash and its repayments that are not in the trash use, sorted by currency code: when there are none, the form's currency is the phone region's currency (LEDGER-15.2), and there is no Currency row; when there is only one, the form's currency is that one, and there is no Currency row, even when the phone region's currency is another; when there are two or more, the Currency row is shown, its list lists these currency codes in that order, with the one selected marked as selected, and when the form opens, the one selected is the phone region's currency, or the first one when the phone region's currency is not among the options. When a currency is chosen, the form's currency is that one, the code before the amount field and the field's accessibility label change with it, the amount text already typed stays as it is, and whether it is valid is judged in the new currency (LEDGER-343.1). A repayment has only one currency; the app does not convert, and does not set a repayment in one currency against a net in another.
 
 #### Scenario: only one currency, other than the phone region's
 
@@ -9473,7 +9500,7 @@ WHERE Android, the mobile app SHALL make each item's Who Shares It? (LEDGER-301.
 
 ### Requirement: LEDGER-102.2 Dates separate the cards
 
-The mobile app SHALL show, on the expense list, a group's screen and Trash, above each run of consecutive cards of the same day, the date of that day (in the format of LEDGER-30.3); on a group's screen, repayment rows count in a run the same as cards (LEDGER-350.3), and on the expense list, the rows of pending payments do (LEDGER-717.1), each with its payment's day (LEDGER-716.1); the date has the role heading and shows once for each run; Trash is ordered by when the expenses were moved to the trash, and the sort order of the expense list and of a group's screen can also be other than by date (LEDGER-121.1), so one day can be split into several runs.
+The mobile app SHALL show, on the expense list, a group's screen and Trash, above each run of consecutive cards of the same day, the date of that day (in the format of LEDGER-30.3); on a group's screen, repayment rows count in a run the same as cards (LEDGER-350.3), and on the expense list, the rows of pending payments do (LEDGER-717.1), each with its payment's day (LEDGER-716.2); the date has the role heading and shows once for each run; Trash is ordered by when the expenses were moved to the trash, and the sort order of the expense list and of a group's screen can also be other than by date (LEDGER-121.1), so one day can be split into several runs.
 
 #### Scenario: the expense list
 
@@ -9914,7 +9941,7 @@ WHERE an iPhone or an Android phone, the mobile app SHALL decide as soon as the 
 
 ### Requirement: LEDGER-116.4 Says so when the period has no expenses, with a link to an earlier period that has expenses
 
-WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has no filter (LEDGER-129.2), its period is not the whole period and has no cards and, on the expense list, no pending payment (LEDGER-716.1), and this screen has expenses it can list, the mobile app SHALL show, in place of the cards, that is, below the total above the list on the expense list and below your net (GROUPS-69.7) on a group's screen, the title "No Expenses in <period>", where <period> is the period name, or, for a custom range, "<first day of the range> – <last day of the range>", in the phone region's date format (LEDGER-30.3). When the expenses this screen can list include one dated earlier than the period's first day, the mobile app SHALL put below the title a button with the accessibility label "Show <name>": when the period is a year, <name> is the year of the latest-dated of those expenses, and otherwise the name of its month (LEDGER-108.4); a tap changes the period to that year or that month. When there is no earlier expense, there is no such button. When there is a filter, this title and button are not shown, and when there are no cards, LEDGER-138.1's message shows instead, with its own "Show <name>".
+WHILE the expense list or a group's screen is not searching (LEDGER-126.2), has no filter (LEDGER-129.2), its period is not the whole period and has no cards and, on the expense list, no pending payment (LEDGER-716.2), and this screen has expenses it can list, the mobile app SHALL show, in place of the cards, that is, below the total above the list on the expense list and below your net (GROUPS-69.7) on a group's screen, the title "No Expenses in <period>", where <period> is the period name, or, for a custom range, "<first day of the range> – <last day of the range>", in the phone region's date format (LEDGER-30.3). When the expenses this screen can list include one dated earlier than the period's first day, the mobile app SHALL put below the title a button with the accessibility label "Show <name>": when the period is a year, <name> is the year of the latest-dated of those expenses, and otherwise the name of its month (LEDGER-108.4); a tap changes the period to that year or that month. When there is no earlier expense, there is no such button. When there is a filter, this title and button are not shown, and when there are no cards, LEDGER-138.1's message shows instead, with its own "Show <name>".
 
 #### Scenario: no expenses this month
 
@@ -12899,7 +12926,7 @@ WHILE a shared ledger's expense has not been uploaded yet, that is, this phone h
 
 ### Requirement: LEDGER-245.2 New Expense's category follows the title
 
-WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL, unless a scanned store gives the category (LEDGER-664.1), decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.3), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
+WHILE New Expense's category still follows the title, that is, no category has been chosen on this form yet as LEDGER-246.1 says, the mobile app SHALL, unless a scanned store gives the category (LEDGER-664.1), decide the category on the form each time the title changes: when the title matches a merchant (CATEGORIES-62.4), and the form's space has an unarchived category with the same name as that merchant's default category (compared as in CATEGORIES-4.1), it is that category; otherwise it is the category for when the title matches no merchant, that is, the category the form had when it was opened (LEDGER-14.4, LEDGER-733.1), or, when the form's space has changed, the one changed to as LEDGER-51.2 says, and when that one is deleted while the form is open (CATEGORIES-34.1), it is the form's space's Uncategorized, and when it is archived, it is still that one (LEDGER-17.5); Edit Expense's category does not follow the title.
 
 #### Scenario: matching a merchant
 
@@ -13237,9 +13264,9 @@ IF the store's name looked up for a category (LEDGER-520.1) is empty or only spa
 - **WHEN** Brisbane is a shared ledger that has "Lunch" in Shopping, with no store, "Dinner" in Travel, at a store whose name is one space, and an expense in Health whose title another phone changed to one space (SYNC-5.3), and an empty name, one of one space, one of three spaces, and one of a tab and a line break (CATEGORIES-86.1) are looked up for Brisbane
 - **THEN** each answer is none
 
-### Requirement: LEDGER-252.2 On iOS, the expense form's Store row
+### Requirement: LEDGER-252.3 On iOS, the expense form's Store row
 
-A store is where an expense was spent: a store name, and optionally an address and a location, a location being a latitude and a longitude; a store is optional, and expenses with no store and the other fields work as usual. For the short address a store with an address can also have, see LEDGER-483.1. WHERE iOS, the mobile app SHALL place a row labeled "Store" below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a system menu (LEDGER-100.3): on its right is the store name of the store on the form, or "None" when there is no store, and its accessibility label is "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense opens, the form has no store. For the Store row on Android, see LEDGER-273.1.
+A store is where an expense was spent: a store name, and optionally an address and a location, a location being a latitude and a longitude; a store is optional, and expenses with no store and the other fields work as usual. For the short address a store with an address can also have, see LEDGER-483.1. WHERE iOS, the mobile app SHALL place a row labeled "Store" below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a system menu (LEDGER-100.3): on its right is the store name of the store on the form, or "None" when there is no store, and its accessibility label is "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense opens, the form has no store, unless the payment that it is opened from tells of a shop (LEDGER-732.1). For the Store row on Android, see LEDGER-273.2.
 
 #### Scenario: New Expense
 
@@ -13255,6 +13282,11 @@ A store is where an expense was spent: a store name, and optionally an address a
 
 - **WHEN** the store has only the store name "Night market stall"
 - **THEN** this row is "Store, Night market stall", with no address below it
+
+#### Scenario: opened from a payment
+
+- **WHEN** on iOS, the row of a payment of 4.50 USD at "Bean Bar" is tapped
+- **THEN** this row is "Store, Bean Bar", with no address below it
 
 ### Requirement: LEDGER-253.7 The Store menu lists the recent stores, branches of one name apart
 
@@ -13430,7 +13462,7 @@ IF options of the Store menu with the same store name, letter for letter, would 
 
 ### Requirement: LEDGER-482.1 A short address shows only in the Store menu
 
-The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.2, LEDGER-273.1), in the Store sheet's rows (LEDGER-254.2, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
+The mobile app SHALL show a store's short address nowhere but in the Store menu (LEDGER-480.1): under the form's Store row (LEDGER-252.3, LEDGER-273.2), in the Store sheet's rows (LEDGER-254.2, LEDGER-255.2) and on the details screen (LEDGER-263.2, LEDGER-267.1, LEDGER-276.1), what shows, and what the screen reader reads, is the address.
 
 #### Scenario: the form and the Store sheet
 
@@ -13744,7 +13776,7 @@ WHEN the user chooses a store or removes the store, the mobile app SHALL leave t
 
 ### Requirement: LEDGER-261.1 The store is a field of the form too
 
-The mobile app SHALL count a store on the form that differs from the one when the form was opened, that is, a store on one side and none on the other, or a difference in any of the store name, address and location, as the form having changes (LEDGER-20.1, LEDGER-23.1, LEDGER-24.1; for when two stores are the same store, see LEDGER-253.7); when Discard is tapped to give up, the store the expense has stored is unchanged; while the expense is being saved, the Store row is disabled (LEDGER-25.1).
+The mobile app SHALL count a store on the form that differs from the one when the form was opened, that is, a store on one side and none on the other, or a difference in any of the store name, address and location, as the form having changes (LEDGER-20.2, LEDGER-23.1, LEDGER-24.1; for when two stores are the same store, see LEDGER-253.7); when Discard is tapped to give up, the store the expense has stored is unchanged; while the expense is being saved, the Store row is disabled (LEDGER-25.1).
 
 #### Scenario: only the store changed
 
@@ -13837,7 +13869,7 @@ WHEN a sync changes the recent stores (LEDGER-253.7) while New Expense or Edit E
 
 ### Requirement: LEDGER-262.2 Saving the expense's store
 
-WHEN the user taps Add or Save, the mobile app SHALL save the store on the form in the local data together with the expense, on iOS and Android and for personal and group expenses alike, still there after the app relaunches; when Edit Expense is opened, the Store row is the store this expense has stored (LEDGER-252.2, LEDGER-273.1).
+WHEN the user taps Add or Save, the mobile app SHALL save the store on the form in the local data together with the expense, on iOS and Android and for personal and group expenses alike, still there after the app relaunches; when Edit Expense is opened, the Store row is the store this expense has stored (LEDGER-252.3, LEDGER-273.2).
 
 #### Scenario: adding
 
@@ -13958,7 +13990,7 @@ WHERE iOS, WHEN the user taps the Store row (LEDGER-263.2) or the store map (LED
 
 ### Requirement: LEDGER-265.2 A shared ledger expense's store is synced to the other members
 
-WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.4), a store changed or removed when it is edited is written to that save's event (SYNC-23.6), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.2), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.2), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.2, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.2, LEDGER-273.1) and the recent stores (LEDGER-253.7) show it (SYNC-390.4), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.4). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
+WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync its store to the shared ledger's other members like its other fields, on iOS and Android alike: the store chosen when it is added is written to the expense's first event (sync's SYNC-22.4), a store changed or removed when it is edited is written to that save's event (SYNC-23.6), a store the expense already had before its group became a shared ledger is recorded when the group becomes one (SYNC-410.2), and this phone's snapshots all carry it; the store name, address and location are in the event's contents, encrypted together with the other contents before they are uploaded (SYNC-67.2), and the API cannot see them. Once the other members' phones receive it, the expense's details screen (LEDGER-263.2, LEDGER-276.1), the Store row of Edit Expense (LEDGER-252.3, LEDGER-273.2) and the recent stores (LEDGER-253.7) show it (SYNC-390.4), and once another phone removes the store, there is no store. When two phones each change the same expense's store, what each phone keeps is the one changed later, with its store name, address and location (SYNC-386.1), and there is no message. The stores, and the edits removing a store, that an app which did not yet sync expenses' stores recorded and has not sent yet are sent, when syncing, before uploading, together with the stamp of that time, and compared with other phones' stores for which is later, the later one staying (SYNC-411.4). The store of a personal expense, or of an expense of a group that is not a shared ledger, exists only on this phone, and no event is written for it.
 
 #### Scenario: adding a group expense with a store
 
@@ -13992,7 +14024,7 @@ WHILE an expense belongs to a shared ledger (sync), the mobile app SHALL sync it
 
 ### Requirement: LEDGER-266.6 (manual) Choosing a store and opening the map on a phone
 
-WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.2 to LEDGER-264.5 and LEDGER-480.1 to LEDGER-484.1 say: the Store menu is a system menu, in which a store's option shows a text under its name only when another store's option has the same store name (LEDGER-253.7), the short address Apple Maps gives for the store, or the one built from what it gives before iOS 26, wrapping onto more lines, as the system lays it out, when it does not fit on one, two branches with one store name are two options, and only the one on the form has the menu's mark; the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network; on the details screen the Store row shows the store name in gray with the system's chevron after it, like a row of iOS Settings that shows a value, with nothing in the accent color, the row fades while held down anywhere on it, and tapping it shows that store's place card where the phone can show one (LEDGER-269.3), and opens the Maps app at that store where it cannot (LEDGER-264.5).
+WHILE the user chooses a store and opens the map on an iPhone, the mobile app SHALL work as LEDGER-252.3 to LEDGER-264.5 and LEDGER-480.1 to LEDGER-484.1 say: the Store menu is a system menu, in which a store's option shows a text under its name only when another store's option has the same store name (LEDGER-253.7), the short address Apple Maps gives for the store, or the one built from what it gives before iOS 26, wrapping onto more lines, as the system lays it out, when it does not fit on one, two branches with one store name are two options, and only the one on the form has the menu's mark; the search finds nearby stores, no location permission alert shows, the typed text can be used as usual without a network; on the details screen the Store row shows the store name in gray with the system's chevron after it, like a row of iOS Settings that shows a value, with nothing in the accent color, the row fades while held down anywhere on it, and tapping it shows that store's place card where the phone can show one (LEDGER-269.3), and opens the Maps app at that store where it cannot (LEDGER-264.5).
 
 #### Scenario: all in one go
 
@@ -14296,9 +14328,9 @@ WHILE the user opens, on an iPhone, the details screen of an expense whose store
 - **WHEN** an iPhone before iOS 18 is checked: this scenario is not run on a device or simulator; instead, LEDGER-264.5's tests are read, and the place in the code that decides whether this phone can show the place card
 - **THEN** before iOS 18, it is decided that the phone cannot show the place card, and tapping the store name or the store map searches nothing and opens the Maps app at that branch; the store map is drawn as usual
 
-### Requirement: LEDGER-273.1 On Android, the expense form's Store row
+### Requirement: LEDGER-273.2 On Android, the expense form's Store row
 
-WHERE Android, the mobile app SHALL put a row below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a sheet (LEDGER-101.3): "Store" on the left, and on the right the store name of the store on the form (LEDGER-252.2), or "None" when there is no store, with the accessibility label "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense is opened, the form has no store.
+WHERE Android, the mobile app SHALL put a row below the expense form's amount field, in the same section, which, like the form's other lists, is a row that opens a sheet (LEDGER-101.3): "Store" on the left, and on the right the store name of the store on the form (LEDGER-252.3), or "None" when there is no store, with the accessibility label "Store, <store name>" or "Store, None"; when the store on the form has an address, below this row is the address in gray, at most two lines. When New Expense is opened, the form has no store, unless the payment that it is opened from tells of a shop (LEDGER-732.1).
 
 #### Scenario: New Expense
 
@@ -14314,6 +14346,11 @@ WHERE Android, the mobile app SHALL put a row below the expense form's amount fi
 
 - **WHEN** on Android, "Night market stall", which has only a store name, is chosen on New Expense
 - **THEN** the row is "Store, Night market stall", with no address below it
+
+#### Scenario: opened from a payment
+
+- **WHEN** on Android, the row of a payment of 4.50 USD at "Bean Bar" is tapped
+- **THEN** the row is "Store, Bean Bar", with no address below it
 
 ### Requirement: LEDGER-274.6 On Android, the Store menu is a sheet
 
@@ -14438,7 +14475,7 @@ WHERE Android, WHEN the user taps the store card on the details screen, the mobi
 
 ### Requirement: LEDGER-278.1 (manual) Choosing a store and opening the map on an Android phone
 
-WHILE the user chooses a store and opens the map on an Android phone, the mobile app SHALL work as LEDGER-273.1 to LEDGER-277.1 say: the Store menu and the Store sheet rise from the bottom, the back button closes them (dismissing the keyboard first while it is shown), and no location permission alert shows; the store card on the details screen has Material's ripple effect while held down, and tapping it opens the phone's map app: a store with a location at that location, with the full store name marked, also when the store name has parentheses or is not English, and a store with only a store name searched for by the store name.
+WHILE the user chooses a store and opens the map on an Android phone, the mobile app SHALL work as LEDGER-273.2 to LEDGER-277.1 say: the Store menu and the Store sheet rise from the bottom, the back button closes them (dismissing the keyboard first while it is shown), and no location permission alert shows; the store card on the details screen has Material's ripple effect while held down, and tapping it opens the phone's map app: a store with a location at that location, with the full store name marked, also when the store name has parentheses or is not English, and a store with only a store name searched for by the store name.
 
 #### Scenario: all in one go
 
@@ -14883,7 +14920,7 @@ The mobile app SHALL change in each text of a notification (LEDGER-694.3) only t
 
 ### Requirement: LEDGER-696.3 When a record becomes a recorded payment
 
-WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the recorder records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data, but for those that have no payment and are deleted (LEDGER-697.2). It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.1). The exception is that of backup's BACKUP-122.2: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
+WHEN the app opens (sync: a launch, or coming back to the foreground from the background), or the recorder records a notification while the app is in the foreground, the mobile app SHALL store every record that waits as a recorded payment in the local data, but for those that have no payment and are deleted (LEDGER-697.2). It does this by itself, without an alert or a message: all that changes on the screen is the expense list, which then has the payment (LEDGER-727.2). The exception is that of backup's BACKUP-122.2: while an import or a move replaces the data on the phone, the records wait, also when the user comes back to the app meanwhile.
 
 #### Scenario: a launch
 
@@ -14993,7 +15030,7 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 
 ### Requirement: LEDGER-701.2 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.1. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.2): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.2. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.2): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -15311,7 +15348,7 @@ Behind a dash a bank can also name the shop (`$4.50 – Bean Bar`), so only the 
 - **WHEN** the app is "Example Bank", the title "Card purchase" and the subtitle "Bean Bar, Newtown", and the body is "$4.50 paid"; or the subtitle is empty and the body "$4.50"
 - **THEN** neither is read this way: the titles are "$4.50 paid" and "Card purchase" (LEDGER-712.1)
 
-### Requirement: LEDGER-710.1 The shop behind "at"
+### Requirement: LEDGER-710.2 The shop behind "at"
 
 WHEN the word "at" stands between spaces or line breaks behind an amount (LEDGER-705.1), in the same sentence and with no other amount between, the domain package SHALL take what follows it as the name of the shop. An "at" is passed over when one of these stands behind it:
 
@@ -15321,7 +15358,8 @@ WHEN the word "at" stands between spaces or line breaks behind an amount (LEDGER
 The sentence ends at a `.`, `!` or `?` with a space, a line break or nothing behind it, at a `。`, and at a line break other than one right before the "at". A dot of an amount's mark does not end it, nor does that of "a.m." or "p.m." right before an "at", nor one behind "St", "Dr", "Mr" or "Mrs" right after the "at". The shop's name ends before the first of these:
 
 - a line break, a `,` or a `;`, or the end of the sentence
-- one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", a digit or the name of a day or a month behind it
+- one of the words "on", "with", "using", "from", "via" and "ending", with "your", "my", "the", "card", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", a digit or the name of a day or a month behind it
+- the words "ending in" with a digit behind them
 
 All these words count in capitals or not. The names of days and months are the English ones or their first three letters, as whole words.
 
@@ -15329,6 +15367,16 @@ All these words count in capitals or not. The names of days and months are the E
 
 - **WHEN** the bodies are "You spent $18.40 at Bean Bar using your Everyday Card.", "$64.35 was spent at GREEN GROCER 1234 SYDNEY on card ending 1234.", "Purchase of USD 12.00 at Toys on Wheels on 12 Dec", "PAID $4.50 AT BEAN BAR", "$4.50 at shop.example, thank you", "PURCHASE OF $24.00 AT MAPLE BAKERY ON CARD ENDING 4321", "$4.50 at Cafe on Sunset" and "$4.50 at St. Mary's Cafe. Thank you"
 - **THEN** the titles are "Bean Bar", "GREEN GROCER 1234 SYDNEY", "Toys on Wheels", "BEAN BAR", "shop.example", "MAPLE BAKERY", "Cafe on Sunset" and "St. Mary's Cafe"
+
+#### Scenario: a card or an account behind the shop
+
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar using Visa ending in 1234", "Bean Bar with Visa ending in 1234", "BEAN BAR ON EFTPOS 1234", "Bean Bar from credit card 1234" or "Bean Bar ending in 1234"
+- **THEN** the title is "Bean Bar" or "BEAN BAR"
+
+#### Scenario: one of these words, but not right behind
+
+- **WHEN** the body is "You spent $4.50 at " and then "Visa Cafe", "The Credit Union Bar", "Happy Ending in Newtown", "Bean Bar from Everyday Account 1234" or "Bean Bar from Everyday Account ending in 1234"
+- **THEN** the title is all of that, but "Bean Bar from Everyday Account" in the last one
 
 #### Scenario: a time or a date
 
@@ -15355,7 +15403,7 @@ All these words count in capitals or not. The names of days and months are the E
 The domain package SHALL take as the amounts that a notification's payment may be:
 
 - the body's, when it is in Wallet's form (LEDGER-709.2)
-- else those with a shop behind "at" (LEDGER-710.1) and no other, different amount in the same sentence, when there are any in the body, the subtitle or the title
+- else those with a shop behind "at" (LEDGER-710.2) and no other, different amount in the same sentence, when there are any in the body, the subtitle or the title
 - else all those in these three texts
 
 An amount that no expense can hold (LEDGER-707.1) is not among them, and equal ones in the same currency are one. When exactly one is left, it is the payment's amount. When several are, the payment has no amount, only those that it may be: no amount is shown rather than a wrong one.
@@ -15404,7 +15452,7 @@ An amount that no expense can hold (LEDGER-707.1) is not among them, and equal o
 
 WHEN a notification is not in Wallet's form (LEDGER-709.2), the domain package SHALL take as the payment's title the first of these that there is:
 
-- the shop behind "at" (LEDGER-710.1): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
+- the shop behind "at" (LEDGER-710.2): the first one behind the payment's amount, in the order of the body, the subtitle and the title, or else the only one that these texts name
 - the first of the body, the subtitle and the title that holds a letter or a digit besides the numbers of its amounts and what belongs to their marks
 - the app's name
 
@@ -15565,9 +15613,9 @@ The domain package SHALL take a payment's title from one of its notifications: t
 - **WHEN** "Example Bank" says "You spent $4.50. Available balance $1,204.33", and a minute later "Example Pay" says "$4.50 paid, $1,204.33 left"
 - **THEN** there is one payment without an amount; it may be 4.50 or 1,204.33
 
-### Requirement: LEDGER-716.1 The expense list shows the pending payments
+### Requirement: LEDGER-716.2 The expense list shows the pending payments
 
-The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.2 makes of the recorded payments, without those that an expense takes off (LEDGER-720.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.3), wherever the phone is now.
+The mobile app SHALL show on the expense list, among the cards, one row for each pending payment whose day is in the period. The pending payments are the payments that LEDGER-714.2 makes of the recorded payments, without those that an expense takes off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), and those that were dismissed (LEDGER-741.1). A payment's day is that of the moment at which it arrived (LEDGER-715.1), with the offset from UTC that was kept with its first notification (LEDGER-694.3), wherever the phone is now.
 
 #### Scenario: among the cards
 
@@ -15582,7 +15630,7 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 #### Scenario: without an amount
 
 - **WHEN** the action records "You spent $4.50. Available balance $1,204.33" from "Example Bank"
-- **THEN** there is a row, "You spent $4.50. Available balance $1,204.33", without an amount of its own (LEDGER-722.1)
+- **THEN** there is a row, "You spent $4.50. Available balance $1,204.33", without an amount of its own (LEDGER-722.2)
 
 #### Scenario: the period
 
@@ -15597,12 +15645,17 @@ The mobile app SHALL show on the expense list, among the cards, one row for each
 #### Scenario: after a flight
 
 - **WHEN** a payment of 4.50 USD arrived at `2026-11-17T22:00:00Z` in Sydney, 11 hours ahead of UTC, "Coffee" of 4.50 USD is added with the date `2026-11-18`, and the phone's time zone is then changed to `America/Los_Angeles`
-- **THEN** there is Coffee's card, and no row (LEDGER-720.1)
+- **THEN** there is Coffee's card, and no row (LEDGER-720.2)
 
 #### Scenario: only payments
 
 - **WHEN** the app has no expenses, and a payment arrived today
 - **THEN** below the total are today's date and the payment's row, with no sort button (LEDGER-122.6) and no message (LEDGER-32.4, LEDGER-116.4)
+
+#### Scenario: entered, and dismissed
+
+- **WHEN** payments at "Bean Bar" of 4.50 USD, at "Green Grocer" of 20.00 USD and at "Night Market" of 6.20 USD arrived today; the first is dismissed, and the row of the second is tapped, its amount changed to "18.00", and Add tapped
+- **THEN** there is one row, that of Night Market
 
 ### Requirement: LEDGER-717.1 Where a pending payment stands in each sort order
 
@@ -15640,14 +15693,19 @@ Of payments that arrived at the same moment, the one whose first notification ha
 - **WHEN** today is `2026-11-18`, there are 150 expenses, one on each of the last 150 days, and one payment each on the days of the 60th and the 130th expense, the period is the whole period, and the list is scrolled to its end
 - **THEN** each of the two rows is above the card of its day, and no card is missing or doubled
 
-### Requirement: LEDGER-718.1 A pending payment stays however old it is
+### Requirement: LEDGER-718.2 A pending payment stays however old it is
 
-The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.1), however long ago it arrived: no time makes it go away.
+The mobile app SHALL show a pending payment until an expense takes it off (LEDGER-720.2, LEDGER-739.1), also one that entered it and has left the phone with its group (LEDGER-740.1), or the user dismisses it (LEDGER-741.1), however long ago it arrived: no time makes it go away.
 
 #### Scenario: two years later
 
 - **WHEN** a payment at "Bean Bar" arrived on `2024-11-05`, today is `2026-11-18`, and the period is changed to the whole period
 - **THEN** its row is there, below "Nov 5, 2024"
+
+#### Scenario: dismissed after two years
+
+- **WHEN** after that, the payment is dismissed (LEDGER-742.1)
+- **THEN** its row is gone, and still is after the app is relaunched
 
 ### Requirement: LEDGER-719.1 No pending payments while there is a filter or a search
 
@@ -15668,9 +15726,9 @@ WHILE the expense list has a filter (LEDGER-129.2) or is searching (LEDGER-125.3
 - **WHEN** there are today's "Bean soup" of 8.75 USD and a payment today at "Bean Bar" of 200.00 USD, and "Min" is "100"
 - **THEN** the title "No Matching Expenses" shows (LEDGER-138.1), and there is no row
 
-### Requirement: LEDGER-720.1 An expense takes one payment off the list
+### Requirement: LEDGER-720.2 An expense takes one payment off the list
 
-WHILE an expense that the expense list can list fits a payment, the mobile app SHALL let it take one off the list, whose row does not show: the user has entered that payment already. Which one, LEDGER-721.1 says; one expense takes off one payment, not two, and each payment is taken off by one expense. An expense fits a payment when its date is the payment's day, its currency that of the payment's amount, and that amount its whole amount or what you paid in it, but not your share; a payment without an amount fits with any of the amounts it may be (LEDGER-711.1). This changes nothing in the recorded payments: when the expense no longer fits, or is moved to the trash, the row is there again.
+WHILE an expense that the expense list can list fits a payment, the mobile app SHALL let it take one off the list, whose row does not show: the user has entered that payment already. Which one, LEDGER-721.1 says; one expense takes off one payment, not two, and each payment is taken off by one expense. An expense fits a payment when its date is the payment's day, its currency that of the payment's amount, and that amount its whole amount or what you paid in it, but not your share; a payment without an amount fits with any of the amounts it may be (LEDGER-711.1). An expense that has entered a payment (LEDGER-739.1) takes off that one and no other, and a payment that such an expense keeps off the list, or that was dismissed (LEDGER-741.1), is taken off by no other expense. This changes nothing in the recorded payments: when the expense no longer fits, or is moved to the trash, the row is there again.
 
 #### Scenario: recorded by hand
 
@@ -15732,9 +15790,14 @@ WHILE an expense that the expense list can list fits a payment, the mobile app S
 - **WHEN** today's payment says "You spent $4.50. Available balance $1,204.33", and "Coffee" of 4.50 USD is added with today's date
 - **THEN** its row is gone
 
+#### Scenario: beside an entered and a dismissed payment
+
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar", then at "Green Grocer" and then at "Night Market"; the first is dismissed, the row of the second is tapped, and Add; and then "Coffee" of 4.50 USD is added by hand with today's date
+- **THEN** before Coffee is added there is Night Market's row, and after it no row
+
 ### Requirement: LEDGER-721.1 Which payment an expense takes off
 
-WHEN more than one payment fits an expense (LEDGER-720.1), the mobile app SHALL let the expense take off the first of these that there is, and of several the one that arrived earliest:
+WHEN more than one payment fits an expense (LEDGER-720.2), the mobile app SHALL let the expense take off the first of these that there is, and of several the one that arrived earliest:
 
 - a payment whose title names the expense's store or its title, that is, a store that the expense is at (LEDGER-521.1)
 - a payment that has an amount
@@ -15767,14 +15830,13 @@ When there are several such expenses, the one added first goes first, and each t
 - **WHEN** today "You spent $4.50. Available balance $1,204.33" arrived from "Example Bank", an hour later Wallet's "$4.50" with the subtitle "Bean Bar", and "Snack" of 4.50 USD is added with today's date
 - **THEN** the bank's row is left
 
-### Requirement: LEDGER-722.1 The row of a pending payment
+### Requirement: LEDGER-722.2 The row of a pending payment
 
 The mobile app SHALL show the row of a pending payment as a card (LEDGER-33.6) of the payment's title (LEDGER-715.1), its amount and its category (LEDGER-724.1), with that category's emoji and dot. Only this differs:
 
 - a payment without a title has "Payment" in its place
 - the amount, formatted as LEDGER-40.3 formats a card's, is in the secondary text color; for a payment without an amount there is nothing in its place
 - the lower line has "Pending" on the right, in the secondary text color
-- the row is no button (LEDGER-723.1)
 
 Each line stays one line. When it does not fit, the amount and "Pending" show in full, and the title or the category's name fades out at its end (SHELL-68.1). The row does not say which card was used or which app told of the payment, except where the app's name is the title (LEDGER-712.1).
 
@@ -15803,14 +15865,19 @@ Each line stays one line. When it does not fit, the amount and "Pending" show in
 - **WHEN** the app's language is Traditional Chinese, and a payment arrived today of which nothing is known but "$4.50" in its title
 - **THEN** the row says "付款" in place of "Payment" and "待確認" in place of "Pending"
 
-### Requirement: LEDGER-723.1 A pending payment's row is one element that does nothing
+#### Scenario: a button
 
-The mobile app SHALL make the row of a pending payment one element for the screen reader, which reads, in this order, the title, the amount, "Pending", the category's name (LEDGER-722.1) and the payment's day, and, as on a card, not the emoji or the dot. Without an amount, it leaves that out. The row is no button, has no hint and offers no action, and a tap or a swipe on it does nothing.
+- **WHEN** a payment of 4.50 USD at "Bean Bar" arrived today
+- **THEN** its row is one button, as a card is (LEDGER-723.2)
+
+### Requirement: LEDGER-723.2 A pending payment's row is one button
+
+The mobile app SHALL make the row of a pending payment one button for the screen reader, which reads, in this order, the title, the amount, "Pending", the category's name (LEDGER-722.2) and the payment's day, and, as on a card, not the emoji or the dot. Without an amount, it leaves that out. Its hint is "Opens New Expense", which a tap does (LEDGER-730.1), and its only accessibility action is "Dismiss payment" (LEDGER-742.1).
 
 #### Scenario: the screen reader
 
 - **WHEN** a payment arrived on `2026-11-18` with the title "Everyday Card", the subtitle "Bean Bar" and the body "$4.50", and its category is Food & Dining
-- **THEN** the screen reader reads "Bean Bar, $4.50, Pending, Food & Dining, Nov 18, 2026", without the 🍽️, as one element that is no button and has no hint and no action
+- **THEN** the screen reader reads "Bean Bar, $4.50, Pending, Food & Dining, Nov 18, 2026", without the 🍽️, as one button with the hint "Opens New Expense" and the accessibility action "Dismiss payment"
 
 #### Scenario: without an amount
 
@@ -15820,11 +15887,11 @@ The mobile app SHALL make the row of a pending payment one element for the scree
 #### Scenario: a tap
 
 - **WHEN** the row is tapped
-- **THEN** Expenses still shows, with the row as it was
+- **THEN** New Expense opens (LEDGER-730.1)
 
 ### Requirement: LEDGER-724.1 A pending payment's category
 
-The mobile app SHALL give a pending payment the category that LEDGER-520.1 answers for its title (LEDGER-715.1), looked up for the personal space. For a payment without a title there is nothing to look up, although its row says "Payment" (LEDGER-722.1).
+The mobile app SHALL give a pending payment the category that LEDGER-520.1 answers for its title (LEDGER-715.1), looked up for the personal space. For a payment without a title there is nothing to look up, although its row says "Payment" (LEDGER-722.2).
 
 #### Scenario: the last expense there
 
@@ -15855,9 +15922,9 @@ IF the look-up answers none (LEDGER-525.1), or there is nothing to look up (LEDG
 - **WHEN** an expense "Payment" was added in Shopping, and a payment arrived today of which nothing is known but "$4.50" in its title
 - **THEN** the row says "Payment", and below "Uncategorized"
 
-### Requirement: LEDGER-726.1 Pending payments count nowhere
+### Requirement: LEDGER-726.2 Pending payments count nowhere
 
-The mobile app SHALL count no pending payment and show none anywhere but in the expense list. The total above the list and the number of items (LEDGER-35.7), whether the list has expenses and the period that "Show <name>" names (LEDGER-116.4), Insights, a group's screen and the results of a search are what they are without any.
+The mobile app SHALL count no pending payment, and show none anywhere but in the expense list and on the New Expense that a tap on its row opens (LEDGER-730.1). The total above the list and the number of items (LEDGER-35.7), whether the list has expenses and the period that "Show <name>" names (LEDGER-116.4), Insights, a group's screen and the results of a search are what they are without any.
 
 #### Scenario: the total
 
@@ -15879,9 +15946,14 @@ The mobile app SHALL count no pending payment and show none anywhere but in the 
 - **WHEN** Brisbane has today's "Dinner", and a payment of 4.50 USD at "Bean Bar" arrived today
 - **THEN** Brisbane's screen and Insights show nothing of the payment, and their amounts do not count it
 
-### Requirement: LEDGER-727.1 The rows change with what they rest on
+#### Scenario: while its New Expense is open
 
-WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.3), when an expense is added, edited, moved to the trash or restored, here or by a received event, and when a category's name or color changes.
+- **WHEN** there are no expenses, a payment of 4.50 USD at "Bean Bar" arrived today, and its row is tapped; and then Add is tapped
+- **THEN** the form has "Bean Bar" and "4.50", and the total is "—"; and then it is "$4.50"
+
+### Requirement: LEDGER-727.2 The rows change with what they rest on
+
+WHILE the expense list shows, the mobile app SHALL keep the rows of the pending payments up to date by itself, as it does the cards: whenever it is told of the recorded payments (LEDGER-699.3), when an expense is added, edited, moved to the trash, restored or permanently deleted, here or by a received event or a snapshot, when the event that adds one is not applied (SYNC-351.1), when the phone has joined a group again (LEDGER-740.1), when a payment is dismissed or that is taken back (LEDGER-741.1, LEDGER-745.1), when a read-only copy is deleted (groups' GROUPS-158.2), and when a category's name or color changes.
 
 #### Scenario: a payment comes in
 
@@ -15898,9 +15970,19 @@ WHILE the expense list shows, the mobile app SHALL keep the rows of the pending 
 - **WHEN** a payment's row says "Shopping", and Shopping is renamed "Errands"
 - **THEN** the row says "Errands", and its emoji is 🏷️ in place of 🛍️
 
-### Requirement: LEDGER-728.1 The expense list does not wait for the recorded payments
+#### Scenario: a payment dismissed
 
-WHILE the recorded payments have not been read yet, also when they cannot be, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list. IF a later read fails, the rows SHALL stay as the last one that succeeded gave them, also without an error, until one succeeds again.
+- **WHEN** the rows of payments at "Bean Bar" and "Green Grocer" show, and Bean Bar's payment is dismissed (LEDGER-742.1)
+- **THEN** only Green Grocer's row shows, without anything else being tapped
+
+#### Scenario: the expense that entered it is deleted for good
+
+- **WHEN** Expenses shows, "Fruit" of the shared ledger Brisbane has entered a payment at "Green Grocer", and an event of another phone that permanently deletes Fruit is applied
+- **THEN** Fruit's card is gone, and Green Grocer's row shows, without anything being tapped
+
+### Requirement: LEDGER-728.2 The expense list does not wait for the recorded payments
+
+WHILE the recorded payments have not been read yet, also when they cannot be, the mobile app SHALL show the expense list as it is without any pending payment: its cards, total, messages and search, and no error (SHELL-60.1 does not apply to them). Once they have been read, the rows join the list. IF a later read fails, the rows SHALL stay as the last one that succeeded gave them, also without an error, until one succeeds again. Even then the row of a payment that is dismissed or entered leaves the list (LEDGER-739.1, LEDGER-741.1), and Undo brings it back (LEDGER-745.1).
 
 #### Scenario: a late answer
 
@@ -15916,6 +15998,534 @@ WHILE the recorded payments have not been read yet, also when they cannot be, th
 
 - **WHEN** Expenses shows today's "Lunch" and the row of "Bean Bar", the recorded payments can no longer be read, the action records a payment at "Green Grocer", and Lunch is renamed "Brunch"; then they can be read, and Brunch is renamed "Lunch"
 - **THEN** the list has Bean Bar's row and Brunch's card, and no error; then the rows of Green Grocer and Bean Bar, and Lunch's card
+
+#### Scenario: dismissed, and entered, without an answer
+
+- **WHEN** the rows of "Bean Bar" and "Green Grocer" show, Green Grocer's is tapped, the recorded payments can no longer be read, the action records a payment at "Night Market", and Add is tapped; then Bean Bar's payment is dismissed, and then "Undo" is tapped
+- **THEN** there is only Bean Bar's row; then none; then Bean Bar's again
+
+### Requirement: LEDGER-730.1 A tap on a pending payment's row opens New Expense from it
+
+WHEN the user taps the row of a pending payment (LEDGER-723.2), the mobile app SHALL open New Expense from this payment, with the URL `/expenses/new?payment=<ID>`, in which the ID is that of any one of its recorded payments (LEDGER-694.2). The form shows its fields only once it holds what LEDGER-732.1 and LEDGER-733.1 say. Nothing is saved before the user taps Add: until then the payment is still pending. When a row is tapped two times in a row, or two rows are tapped one right after the other, only one form opens, that of the first tap.
+
+In the scenarios from here to LEDGER-749.1, today is `2026-11-18` and the phone region's currency is USD, where they say nothing else. "Bean Bar's payment" is Wallet's "$4.50" of today, with the title "Everyday Card" and the subtitle "Bean Bar, Newtown"; "Green Grocer's payment" is Wallet's "$20.00" of an hour later, with the title "Everyday Card" and the subtitle "Green Grocer". Both are there, except in a scenario that names other payments: then only those are.
+
+#### Scenario: a tap
+
+- **WHEN** Green Grocer's row is tapped; and then the form is swiped down
+- **THEN** New Expense opens, with the title "Green Grocer" and the amount "20.00"; and then the expense list has both rows, and no expense is saved
+
+#### Scenario: two taps
+
+- **WHEN** Green Grocer's row is tapped two times in a row; or Green Grocer's row, and right after it Bean Bar's
+- **THEN** each time one New Expense opens, with the title "Green Grocer", and once it is closed the expense list shows
+
+#### Scenario: a payment of two notifications, by its URL
+
+- **WHEN** "Example Bank" says "You spent $4.50 today", and 5 minutes later Wallet's "$4.50" arrives, with the subtitle "Bean Bar" (LEDGER-714.1); and `/expenses/new?payment=` followed by the ID of the first of them, or of the second, is opened
+- **THEN** both times New Expense opens with the title "Bean Bar" and the amount "4.50"
+
+### Requirement: LEDGER-731.2 The shop of a payment
+
+The domain package SHALL tell which shop a payment was at: its title (LEDGER-715.1), when that is the shop of LEDGER-709.1 or LEDGER-710.2. With any other title (LEDGER-712.1) it tells of no shop, also when that text happens to be a shop's name, because nothing in the notification says so.
+
+An expense shows its shop to the whole group, so a title that can hold the end of a card's number, a balance, or the card or the account whose number is cut off, is no shop either; it stays the payment's title. That is a title in which
+
+- a digit stands anywhere behind one of the words "card", "cards", "visa", "mastercard", "amex", "eftpos", "debit", "credit", "account", "accounts", "savings", "acct", "a/c", "ending", "available", "avail", "avl" and "bal", as a whole word, in capitals or not;
+- two to four digits end a word right behind a `•`, a `*`, a `…`, two or more `.`, or two or more `x` that no letter or digit stands before, in capitals or not, also with a space between;
+- there is an amount (LEDGER-705.1) or a number with two decimals;
+- the last character is a digit, and in the notification a `,` and another digit follow it: the title ends inside a number; or
+- the last word stands right before the "ending" or the "ending in" that ended the name (LEDGER-710.2): it belongs to the card or the account.
+
+#### Scenario: a shop
+
+- **WHEN** the title of a notification is "Everyday Card", its subtitle "Bean Bar, Newtown" and its body "$4.50"; or its body is "You spent $18.40 at Green Grocer using your Everyday Card."
+- **THEN** the shop is "Bean Bar"; or it is "Green Grocer"
+
+#### Scenario: any other text
+
+- **WHEN** the app is "Example Bank", and the body is "You spent $4.50 today"; or "您的卡片於 12/21 在阿明麵店消費新臺幣1,200元"; or "$4.50", with the title "Green Grocer"; or only "$4.50"
+- **THEN** there is no shop, although the payments have the titles "You spent $4.50 today", "您的卡片於 12/21 在阿明麵店消費新臺幣1,200元", "Green Grocer" and "Example Bank"
+
+#### Scenario: several notifications
+
+- **WHEN** "Example Pay" says "You spent $4.50 today", and a minute later "Example Bank" says "You spent $4.50 at Bean Bar"; or it says "Purchase of $4.50"
+- **THEN** the shop is "Bean Bar"; or there is none
+
+#### Scenario: an amount that is not told
+
+- **WHEN** the body is "You spent $4.50 and earned $0.45 at Bean Bar"; or "Paid $4.50 at Bean Bar. Refund of $2.00 at Green Grocer"
+- **THEN** the shop is "Bean Bar"; or there is none, since the title is the whole text
+
+#### Scenario: the end of a card's number, or a balance
+
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar from Everyday Account 1234", "Bean Bar from Savings 1234", "BEAN BAR Card xx1234", "BEAN BAR ••1234", "BEAN BAR …1234", "BEAN BAR ...1234", "BEAN BAR Avl Bal $204.33", "BEAN BAR Balance JPY 900", "Bean Bar leaving 204.33 in Everyday Account" or "Bean Bar leaving 1,204.33 in Everyday Account"; or it is "$4.50", with the subtitle "Card ending 1234" or "Everyday Card ••1234"
+- **THEN** there is no shop each time; the title is still what stands behind "at", in the last body "Bean Bar leaving 1", or the subtitle
+
+#### Scenario: a card or an account whose number is cut off
+
+- **WHEN** the body is "You spent $4.50 at " and then "Bean Bar from Everyday Account ending in 1234" or "BEAN BAR Everyday Card ending 1234"; or it is "You spent $4.50 at Bean Bar with Visa ending in 1234"
+- **THEN** there is no shop, although the titles are "Bean Bar from Everyday Account" and "BEAN BAR Everyday Card"; or the shop is "Bean Bar"
+
+#### Scenario: a shop with a number
+
+- **WHEN** the body is "You spent $4.50 at " and then "7-Eleven", "STARBUCKS 45678", "GREEN GROCER 1234 SYDNEY", "BALANCE YOGA 1234 SYDNEY", "ELM MAXX 1234", "ELM ORDERS US*2K4AB1", "ELM NO.1234", "PAY *BEAN BAR", "Visa Cafe", "The Credit Union Bar" or "Card House"
+- **THEN** that is the shop; but with "Card House 12" there is none
+
+### Requirement: LEDGER-732.1 What New Expense holds when it is opened from a payment
+
+WHEN New Expense is opened from a payment (LEDGER-730.1), the mobile app SHALL fill in what the payment tells:
+
+- the amount: the payment's, written as LEDGER-5.2 says. When the payment has none, the field is empty, also when it may be one of several (LEDGER-711.1).
+- the form's currency: that of the payment's amount; when it has none, the one that all the amounts that it may be share; and when they share none, that of LEDGER-15.2.
+- the date: the payment's day (LEDGER-716.2), or today when on this phone that day is still to come, as after a flight west (LEDGER-18.1).
+- the title: the name to show (CATEGORIES-85.1) for the payment's shop (LEDGER-731.2).
+- the store: the recent store that LEDGER-661.1 would fill in for a receipt with this shop's name and no address, with its address, short address and location; when that is none, a store with only the name to show.
+
+When the payment tells of no shop, the title is empty and the form has no store, whatever its row says: a bank's text can hold a balance or the end of a card's number, and an expense shows its title to the whole group.
+
+#### Scenario: all of it
+
+- **WHEN** the phone region's currency is AUD, and the row of a payment that arrived on `2026-11-16` is tapped, with the title "Everyday Card", the subtitle "BEAN BAR, Newtown" and the body "US$12.00"; and Add is tapped
+- **THEN** the title is "BEAN BAR", the amount "12.00" with "USD" on its left, the date `2026-11-16`, the Store row "Store, BEAN BAR" with no address below it, and the note is empty; and the expense saved is "BEAN BAR", 1200 USD, `2026-11-16`, at a store with only the store name "BEAN BAR"
+
+#### Scenario: a currency without decimals
+
+- **WHEN** the row of a payment with the subtitle "阿明麵店" and the body "JPY 1,200" is tapped
+- **THEN** the amount is "1200", with "JPY" on its left
+
+#### Scenario: an amount that is not told
+
+- **WHEN** the phone region's currency is AUD, and the row of a payment is tapped that says "You spent US$4.50. Available balance US$1,204.33"; or one that says "You spent US$4.50 and earned €0.45 today"
+- **THEN** the amount is empty, with "USD" on its left; or it is empty, with "AUD" on its left
+
+#### Scenario: no shop
+
+- **WHEN** "Example Bank" says "You spent $4.50 today", and the row of this payment is tapped
+- **THEN** the title is empty, the Store row is "Store, None" and the amount "4.50"
+
+#### Scenario: the end of a card's number
+
+- **WHEN** the row of a payment that says "Purchase of $4.50 at BEAN BAR Card xx1234" is tapped, and "Search Stores…" is chosen in the Store menu
+- **THEN** the title is empty, the Store row "Store, None" and the amount "4.50", and below "NOTIFICATION" is the whole text (LEDGER-749.1); and the field in the Store sheet is empty (LEDGER-733.1)
+
+#### Scenario: a card behind the shop
+
+- **WHEN** a payment says "You spent $4.50 at Bean Bar using Visa ending in 1234", and its row, "Bean Bar", is tapped
+- **THEN** the title is "Bean Bar", and the Store row "Store, Bean Bar"
+
+#### Scenario: a store used before
+
+- **WHEN** the only expense with a store is at the deli on Mill Rd (LEDGER-660.1), and the row of a payment that says "You spent $4.50 at HARBOUR DELI" is tapped; and Add is tapped
+- **THEN** the title is "HARBOUR DELI", and the Store row "Store, Harbour Deli", with "8 Mill Rd, Northcote VIC 3070, Australia" below it; and the store saved has the location of the deli on Mill Rd too
+
+#### Scenario: several branches
+
+- **WHEN** there are expenses at the deli on Quay St and at the deli on Mill Rd, and the row of the same payment is tapped
+- **THEN** the Store row is "Store, HARBOUR DELI", with no address below it
+
+#### Scenario: a merchant on the list
+
+- **WHEN** the only expense with a store is at Starbucks, with the address "8 Mill Rd, Northcote VIC 3070, Australia", and the row of a payment that says "You spent $4.50 at STARBUCKS 45678" is tapped
+- **THEN** the title is "Starbucks", and the Store row "Store, Starbucks", with no address below it
+
+#### Scenario: after a flight west
+
+- **WHEN** a payment at "Bean Bar" arrived at `2026-11-17T22:00:00Z` in Sydney, 11 hours ahead of UTC; an hour later, with the phone's time zone `America/Los_Angeles`, where it is `2026-11-17`, its row is tapped, and Add
+- **THEN** the date is `2026-11-17`; and then Bean Bar's card is below "Nov 17, 2026", and there is no row
+
+### Requirement: LEDGER-733.1 The category of New Expense opened from a payment
+
+WHEN New Expense is opened from a payment, the mobile app SHALL open it with the category that the payment's row shows (LEDGER-724.1, LEDGER-725.1). That is the category the form had when it was opened (LEDGER-245.2). The payment's shop (LEDGER-731.2) counts as the store that a scan read, until a scan reads something on this form (LEDGER-660.1): LEDGER-663.1 and LEDGER-664.1 go by it. The screen reader is not asked to read anything about the category as the form opens (LEDGER-247.1, LEDGER-665.1).
+
+#### Scenario: the category of the last expense there
+
+- **WHEN** "Bean Bar" was added in Shopping, dated `2026-11-01`, and Bean Bar's row is tapped; and the title is changed to "Netflix"
+- **THEN** the category button is "Category, Shopping" both times
+
+#### Scenario: a shop not seen before
+
+- **WHEN** there are no expenses, and Bean Bar's row is tapped; the title is changed to "Netflix", and then to "Lunch"
+- **THEN** the category button is "Category, Uncategorized", then "Category, Entertainment", and then "Category, Uncategorized"; the screen reader reads nothing that starts with "Category set to" before the title is changed
+
+#### Scenario: a group
+
+- **WHEN** there is an expense "Bean Bar" in the personal space in Shopping and one in Brisbane in Travel; Bean Bar's row is tapped, the switch is turned on and Brisbane is selected, and then the switch is turned off
+- **THEN** the category button is "Category, Shopping", then "Category, Travel", and then "Category, Shopping"
+
+#### Scenario: Search Stores
+
+- **WHEN** Bean Bar's row is tapped, and "Search Stores…" is chosen in the Store menu; or the same with the row of a payment that says "You spent $4.50 today"
+- **THEN** the field has "Bean Bar"; or it is empty
+
+### Requirement: LEDGER-734.1 What a payment filled in is no change
+
+WHILE New Expense opened from a payment holds what it held as it opened (LEDGER-732.1, LEDGER-733.1), the mobile app SHALL count it as a form without changes (LEDGER-23.1, LEDGER-24.1). It has changes once the user has changed something, and none again once that is changed back.
+
+#### Scenario: nothing changed
+
+- **WHEN** Bean Bar's row is tapped, and the form is swiped down on iOS, or the back button is pressed on Android
+- **THEN** the form closes, with no alert; Bean Bar's row is still there, and no expense is saved
+
+#### Scenario: changed and changed back
+
+- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte", and the form is swiped down; and then "Keep Editing" is tapped, the title is changed back to "Bean Bar", and the form is swiped down again
+- **THEN** "Discard Changes?" shows; and then the form closes, with no alert
+
+### Requirement: LEDGER-735.1 A receipt scanned on a form that was opened from a payment
+
+WHEN a receipt or an invoice is scanned on New Expense opened from a payment, the mobile app SHALL count the title, the amount, the date and the store that the payment filled in as typed or chosen by the user, so that LEDGER-580.2, LEDGER-581.2, LEDGER-661.1 and LEDGER-666.1 leave them as they are. The scan fills in what the payment left empty, and the items (LEDGER-615.2).
+
+#### Scenario: a payment that tells everything
+
+- **WHEN** Bean Bar's row is tapped, and the deli's receipt (LEDGER-580.2) is scanned
+- **THEN** the title is still "Bean Bar", the amount "4.50", the date `2026-11-18` and the Store row "Store, Bean Bar"; below "ITEMS" are "Soup", "6.50" and "Rye Bread", "4.00"
+
+#### Scenario: a payment without an amount and without a shop
+
+- **WHEN** "Example Bank" says "You spent $4.50. Available balance $1,204.33", the row of this payment is tapped, and the deli's receipt is scanned, and then the grocer's
+- **THEN** the title is "Harbour Deli" and the amount "10.50", and then "Elm Grocer" and "23.00"; the date is `2026-11-18` both times
+
+### Requirement: LEDGER-736.1 New Expense opened with a payment that is not pending
+
+IF New Expense is opened with `/expenses/new?payment=<text>`, and no pending payment (LEDGER-716.2) has a recorded payment with this ID, THEN the mobile app SHALL open it as LEDGER-14.4, LEDGER-15.2 and LEDGER-45.1 say, and show no alert and no error (SHELL-60.1 does not apply to the payments). This is so for a text that is no ID, for a payment that an expense has taken off the list or that was dismissed, and when LEDGER-699.2 gives no recorded payments, as while they are hidden (LEDGER-701.1). It is so too when they cannot be read, or have not been read within 2 seconds; an answer that comes later changes nothing on the form.
+
+#### Scenario: no such payment
+
+- **WHEN** `/expenses/new?payment=00000000-0000-4000-8000-000000000000` is opened, or `/expenses/new?payment=bean-bar`, or `/expenses/new?payment=`
+- **THEN** each time the title, the amount and the note are empty, the date is `2026-11-18`, and the category "Food & Dining"
+
+#### Scenario: a payment that is off the list
+
+- **WHEN** Bean Bar's payment was dismissed, Green Grocer's was entered (LEDGER-738.1), and "Coffee" of 6.20 USD, added by hand today, has taken off a payment of 6.20 USD at "Night Market"; and New Expense is opened with the ID of each of the three
+- **THEN** each time the title and the amount are empty
+
+#### Scenario: an answer that does not come
+
+- **WHEN** New Expense is opened with the ID of Bean Bar's payment, and the reading of the recorded payments fails; or it is held back, and the answer comes after 3 seconds
+- **THEN** 2 seconds after the opening at the latest, New Expense shows with an empty title and amount, and no alert; it is still so after the answer
+
+#### Scenario: a slow answer
+
+- **WHEN** New Expense is opened with the ID of Bean Bar's payment, and the reading of the recorded payments is held back for 1.5 seconds
+- **THEN** New Expense shows with "Bean Bar" and "4.50"
+
+### Requirement: LEDGER-737.1 The form keeps the payment that it was opened from
+
+WHILE New Expense opened from a payment is open, the mobile app SHALL keep this payment and all that is on the form, whatever becomes of the payment or of the recorded payments meanwhile: when an expense takes the payment off the list (LEDGER-720.2), a notification joins it (LEDGER-714.1), or the recorded payments are hidden (LEDGER-701.1) or can no longer be read; when a sync runs; and when the user comes back to the app, or to the form from one of its lists. The form does not close, no field changes, and Add enters this payment (LEDGER-738.1). While the recorded payments are hidden, no other screen shows one (LEDGER-701.1); this form had its payment before, and keeps it until it closes.
+
+#### Scenario: an expense of another phone
+
+- **WHEN** Brisbane is a shared ledger; Bean Bar's row is tapped, the title is changed to "Latte", and another phone's event is applied that adds today's "Coffee" of 4.50 USD, paid by Taylor and split between Taylor and Casey; and then Add is tapped
+- **THEN** the form is still open, with "Latte" and "4.50"; and then the expense list has Latte's card, Coffee's card and Green Grocer's row, and no row of Bean Bar
+
+#### Scenario: another notification
+
+- **WHEN** "Example Bank" says "You spent $4.50 today", the row of this payment is tapped, "Latte" is typed as the title, and Wallet's "$4.50" with the subtitle "Bean Bar" arrives 5 minutes after the bank's; and then Add is tapped
+- **THEN** the title is still "Latte" and the Store row "Store, None"; and then there is Latte's card, and no row
+
+#### Scenario: back to the form
+
+- **WHEN** Bean Bar's row is tapped, Shopping is chosen on the category list, the user leaves the app and comes back to it; and then Add is tapped
+- **THEN** the title is still "Bean Bar", the amount "4.50" and the category "Shopping"; and then there is Bean Bar's card, and no row of Bean Bar
+
+#### Scenario: the recording switch turned off
+
+- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte" and the amount to "4.80", and the recording switch is turned off (SHELL-123.1) while the form is open; and then Add is tapped; and then the switch is turned on again
+- **THEN** the form is still open, with "Latte" and "4.80"; and then there is Latte's card, and no row; and then Latte's card and Green Grocer's row, and no row of Bean Bar
+
+### Requirement: LEDGER-738.1 Adding the expense enters the payment
+
+WHEN the user taps Add on New Expense opened from a payment, the mobile app SHALL save that this expense, by its ID, has entered the payment, in the same SQLite transaction as the expense. When one of the writes fails, none of them is kept: LEDGER-26.1's alert shows, and after the database recovers, tapping Add again saves one expense, which has entered the payment. The expense itself is the one that these fields would give if the user had typed them; nothing in it says that it came from a payment.
+
+#### Scenario: adding
+
+- **WHEN** Green Grocer's row is tapped, and Add; and then the app is relaunched
+- **THEN** the form closes, and the expense list has Green Grocer's card of "$20.00" and Bean Bar's row, and no row of Green Grocer; the same after the relaunch
+
+#### Scenario: another month
+
+- **WHEN** a payment of 6.20 USD at "Night Market" arrived on `2026-10-05`, and the period is October 2026; its row is tapped, `2026-09-30` is chosen as the date, and Add is tapped; and then the period is changed to October 2026
+- **THEN** the period row is "September 2026", with Night Market's card (LEDGER-117.2); and then there is no row
+
+#### Scenario: failing partway through writing
+
+- **WHEN** Green Grocer's row is tapped, and Add; of the writes that save the expense and that it has entered the payment, the earlier ones succeed and a later one fails, whichever it is; and then the database recovers, and Add is tapped again
+- **THEN** "Unable to Save Expense" shows with "Your expense could not be saved. Please try again.", the form is still open with "Green Grocer" and "20.00", no expense is saved, and the payment is still pending; and then one expense is saved, the form closes, and Green Grocer's row is gone
+
+#### Scenario: failing for a group's expense
+
+- **WHEN** Brisbane is a shared ledger, Green Grocer's row is tapped, Brisbane is selected, and Add is tapped while it cannot be saved that the expense has entered the payment
+- **THEN** the same alert shows, no expense is saved, no event waits to be uploaded, and the payment is still pending
+
+### Requirement: LEDGER-739.1 An expense that entered a payment takes off this payment and no other
+
+WHILE an expense that entered a payment (LEDGER-738.1) is stored and not in the trash, the mobile app SHALL keep this payment off the expense list and let the expense take no other payment off it (LEDGER-720.2), whatever the expense's title, store, date, amount and space are or become, and also when the expense list cannot list it, since it does not involve you (LEDGER-64.5).
+
+#### Scenario: two equal payments
+
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar" and then at "Green Grocer"; Green Grocer's row is tapped, the title is changed to "Snack", "No Store" is chosen, and Add is tapped; and then "Coffee" of 4.50 USD is added by hand with today's date
+- **THEN** there is Bean Bar's row, and none of Green Grocer; and then there is no row
+
+#### Scenario: edited afterwards
+
+- **WHEN** a payment of 6.20 USD at "Night Market" arrived on `2026-11-17`, and payments of 4.50 USD today at "Bean Bar" and then at "Green Grocer"; Green Grocer's row is tapped, and Add; and then this expense's amount is changed to "6.20" and its date to `2026-11-17`
+- **THEN** both before and after the change, there are the rows of Bean Bar and Night Market, and none of Green Grocer
+
+#### Scenario: made a group's expense that does not involve you
+
+- **WHEN** after that, the same expense is changed into a Brisbane expense paid by Casey and shared only by Blake
+- **THEN** the expense list has no card of it, and still the rows of Bean Bar and Night Market, and none of Green Grocer
+
+#### Scenario: an earlier notification that is stored late
+
+- **WHEN** Wallet's "$4.50" with the subtitle "Bean Bar" arrived today at 12:05, its row is tapped, the title is changed to "Snack" and the amount to "4.80", and Add is tapped; and "You spent $4.50 today" from "Example Bank", which arrived at 12:00, is stored only when the app is opened again
+- **THEN** there is Snack's card, and no row of this payment
+
+### Requirement: LEDGER-740.1 When an entered payment shows again
+
+WHILE the expense that entered a payment is in the trash or has been permanently deleted, the mobile app SHALL treat the payment as if it had not been entered: unless it was dismissed (LEDGER-741.1), its row shows, another expense can take it off (LEDGER-720.2), and a tap on the row opens New Expense from it. An expense has been permanently deleted when it was deleted on Trash (LEDGER-80.2, LEDGER-81.3), or by another phone, of which an event or a snapshot tells (SYNC-30.1, SYNC-164.2), or when its own event was not applied (SYNC-351.1). Once the expense is restored, LEDGER-739.1 holds for it again, also when another expense has entered the payment meanwhile: both have then, and neither takes off another payment.
+
+An expense that has left the phone with its group has not been permanently deleted: after "Delete Copy" (GROUPS-158.2) its payment stays off the list, unless the expense was in the trash. Once this phone has joined the group again (SHARING-219.2, SHARING-289.6), the payment is off the list only while the group has the expense, not in the trash.
+
+#### Scenario: the trash
+
+- **WHEN** Green Grocer's row is tapped, and Add; the expense is moved to the trash; and then it is restored
+- **THEN** Green Grocer's row is gone, then there again, and then gone again; Bean Bar's row is there all along
+
+#### Scenario: deleted on Trash
+
+- **WHEN** the expense that entered Green Grocer's payment is moved to the trash and deleted there with "Delete Permanently", or with "Empty Trash"; and then the app is relaunched
+- **THEN** Green Grocer's row is there each time, also after the relaunch
+
+#### Scenario: another phone's events
+
+- **WHEN** Brisbane is a shared ledger, and its "Fruit" has entered Green Grocer's payment; events of another phone are applied that move Fruit to the trash, restore it, and permanently delete it
+- **THEN** Green Grocer's row is there after the first, gone after the second, and there after the third
+
+#### Scenario: another phone's snapshot
+
+- **WHEN** Brisbane is a shared ledger, whose "Fruit" has entered Green Grocer's payment and whose "Coffee" has entered Bean Bar's; and a snapshot is imported (SYNC-164.2) that has Fruit, and in which Coffee's record is a tombstone
+- **THEN** there are Fruit's card and Bean Bar's row, and no row of Green Grocer
+
+#### Scenario: an event that is not applied
+
+- **WHEN** Brisbane is a shared ledger, its "Fruit" has entered Green Grocer's payment, and the event that adds Fruit is not applied because of the clock (SYNC-351.1)
+- **THEN** Fruit's card is gone, and Green Grocer's row is there
+
+#### Scenario: Delete Copy
+
+- **WHEN** Brisbane's "Fruit" has entered Green Grocer's payment, and its "Coffee", which has entered Bean Bar's, is in the trash; Brisbane becomes a read-only copy, and "Delete Copy" is tapped on its screen, and then "Delete"
+- **THEN** both before and after "Delete" is tapped, there is Bean Bar's row, and none of Green Grocer
+
+#### Scenario: Delete Copy, and then a personal expense is deleted
+
+- **WHEN** Brisbane's "Fruit" has entered Green Grocer's payment, and the personal expense "Coffee" Bean Bar's; Brisbane has become a read-only copy and is deleted with "Delete Copy"; and then Coffee is deleted on Trash
+- **THEN** there is Bean Bar's row, and none of Green Grocer
+
+#### Scenario: joined again
+
+- **WHEN** after Brisbane, whose "Fruit" has entered Green Grocer's payment and whose "Coffee" has entered Bean Bar's, has become a read-only copy, another phone permanently deletes Coffee, and this phone joins Brisbane again; and then Fruit is moved to the trash. The same when the copy was deleted with "Delete Copy" before
+- **THEN** after joining there are Fruit's card and Bean Bar's row, and no row of Green Grocer; and then both rows are there
+
+#### Scenario: one of two groups joined again
+
+- **WHEN** Brisbane's "Fruit" has entered Green Grocer's payment, and Tokyo's "Tea" Bean Bar's; both groups have become read-only copies and are deleted with "Delete Copy"; and then this phone joins Brisbane again, which still has Fruit
+- **THEN** there is Fruit's card, and no row
+
+#### Scenario: entered again
+
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar" and then at "Green Grocer"; Green Grocer's row is tapped, and Add, and the expense is moved to the trash; Green Grocer's row is tapped again, the title is changed to "Snack", and Add is tapped; and then the first expense is restored
+- **THEN** there are the cards of Green Grocer and Snack and Bean Bar's row, and no row of Green Grocer; when Snack is then moved to the trash, it is the same without Snack's card
+
+#### Scenario: taken off by another expense meanwhile
+
+- **WHEN** the expense that entered Green Grocer's payment is in the trash, and "Fruit" of 20.00 USD is added by hand with today's date
+- **THEN** there is Bean Bar's row, and none of Green Grocer
+
+### Requirement: LEDGER-741.1 A dismissed payment stays off the expense list
+
+WHILE a payment is dismissed (LEDGER-742.1), the mobile app SHALL show no row of it, from the moment the app opens, and let no expense take it off: an expense that fits it (LEDGER-720.2) takes off another payment that it fits, if there is one. This does not end when another notification joins the payment (LEDGER-714.1), or with anything that becomes of an expense; only Undo ends it (LEDGER-745.1). Its recorded payments stay in the local data as they are.
+
+#### Scenario: two equal payments
+
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar" and then at "Green Grocer"; Bean Bar's is dismissed, and "Coffee" of 4.50 USD is added by hand with today's date
+- **THEN** there is Green Grocer's row after the first, and no row after the second
+
+#### Scenario: a notification that comes later
+
+- **WHEN** "Example Bank" says "You spent $4.50 today", this payment is dismissed, and Wallet's "$4.50" with the subtitle "Bean Bar" arrives 14 minutes after the bank's
+- **THEN** there is no row
+
+#### Scenario: an earlier notification that is stored late
+
+- **WHEN** Wallet's "$4.50" with the subtitle "Bean Bar" arrived today at 12:05, and this payment is dismissed; and "You spent $4.50 today" from "Example Bank", which arrived at 12:00, is stored only when the app is opened again
+- **THEN** there is no row
+
+#### Scenario: as the app opens
+
+- **WHEN** Bean Bar's payment is dismissed, and the app is opened again on a slow phone
+- **THEN** Green Grocer's row shows, and Bean Bar's not even for a moment
+
+#### Scenario: the recording switch turned off and on
+
+- **WHEN** Bean Bar's payment is dismissed, and the recording switch is turned off (SHELL-123.1), and then on again
+- **THEN** after the first turn there is no row, and after the second only Green Grocer's
+
+### Requirement: LEDGER-742.1 Dismissing a payment on the expense list
+
+WHEN the user taps the "Dismiss" that the row of a pending payment reveals when swiped left (LEDGER-743.1), or uses the row's accessibility action "Dismiss payment" (LEDGER-723.2), the mobile app SHALL dismiss this payment without asking, and only once that is saved take its row off the list. Tapping or using it again before that is saved still dismisses it only once. The period and the total do not change, and no expense is added.
+
+#### Scenario: the accessibility action
+
+- **WHEN** there is today's "Lunch" of 12.00 USD, the period is the whole period, and "Dismiss payment" is used on Bean Bar's row
+- **THEN** no alert shows; the list has Green Grocer's row and Lunch's card, the period row is "All Time" and the total "1 item"
+
+#### Scenario: before saving finishes
+
+- **WHEN** "Dismiss payment" is used on Bean Bar's row, and used again before saving finishes
+- **THEN** until it is saved, Bean Bar's row is there, and there is no Undo message; then the row leaves, and the screen reader reads out "Bean Bar dismissed. Undo available." only once
+
+#### Scenario: the only payment
+
+- **WHEN** there are no expenses, and Bean Bar's payment, the only one, is dismissed
+- **THEN** the expense list shows "No expenses to display. Add a personal expense or get involved in a group expense." (LEDGER-32.4)
+
+### Requirement: LEDGER-743.1 (e2e) Swiping a pending payment's row left reveals Dismiss
+
+WHEN the user swipes the row of a pending payment left, the mobile app SHALL reveal on its right a button showing "Dismiss" ("不記帳"), whose accessibility label is "Dismiss <title> payment" ("「<title>」的付款不記帳"), or "Dismiss payment" ("付款不記帳") when the payment has no title; tapping it dismisses the payment (LEDGER-742.1). It works as "Delete" does on an expense card: the row swiped all the way left and released dismisses the payment (SHELL-69.1), a drag to the right or a scroll closes the button (LEDGER-88.1), the list does not scroll while the row is dragged left (LEDGER-89.2), and the button looks as SHELL-70.1 says of a card's.
+
+#### Scenario: swiping left
+
+- **WHEN** Bean Bar's row is swiped a little to the left on the expense list
+- **THEN** "Dismiss" is revealed on the right of the row, with the accessibility label "Dismiss Bean Bar payment", New Expense does not open, and the row is still there
+
+#### Scenario: tapping Dismiss
+
+- **WHEN** after that, the revealed "Dismiss" is tapped
+- **THEN** Bean Bar's row leaves the expense list, and "Payment dismissed" and "Undo" show at the bottom of the screen
+
+#### Scenario: swiping all the way left
+
+- **WHEN** Bean Bar's row is swiped all the way left, and released
+- **THEN** it leaves the expense list, and "Payment dismissed" and "Undo" show
+
+### Requirement: LEDGER-744.1 The Undo message after a payment is dismissed
+
+WHEN a payment is dismissed on the expense list (LEDGER-742.1) and that is saved, the mobile app SHALL show the Undo message of LEDGER-73.3 for it: its line is "Payment dismissed" ("這筆付款不記帳"), the accessibility label of "Undo" is "Undo dismissal of <title>" ("復原「<title>」的付款"), and the sentence that the screen reader reads out is "<title> dismissed. Undo available." ("「<title>」的付款不記帳。可復原。"); for a payment without a title they are "Undo dismissal of payment" ("復原這筆付款") and "Payment dismissed. Undo available." ("這筆付款不記帳。可復原。"). It is the same message as that of an expense or a repayment (LEDGER-378.1): what is deleted or dismissed next takes it over, and the one before has no Undo any more. LEDGER-74.2 and LEDGER-413.2 say when it is hidden; the payment then stays dismissed.
+
+#### Scenario: dismissing
+
+- **WHEN** Bean Bar's payment is dismissed
+- **THEN** "Payment dismissed" and "Undo" show at the bottom of the screen; "Undo" is a button with the accessibility label "Undo dismissal of Bean Bar", and the screen reader reads out "Bean Bar dismissed. Undo available."
+
+#### Scenario: without a title
+
+- **WHEN** nothing is known of a payment but "$4.50" (LEDGER-722.2), and it is dismissed
+- **THEN** the accessibility label of "Undo" is "Undo dismissal of payment", and the screen reader reads out "Payment dismissed. Undo available."
+
+#### Scenario: 5 seconds
+
+- **WHEN** Bean Bar's payment is dismissed while the screen reader is off
+- **THEN** 4.9 seconds after it is saved, the message still shows, and at 5 seconds it is hidden; there is no row of Bean Bar
+
+#### Scenario: after an expense, and before one
+
+- **WHEN** today's "Lunch" is moved to the trash, and while the message is still there, Bean Bar's payment is dismissed; and then today's "Taxi" is moved to the trash
+- **THEN** the line changes from "Moved to Trash" to "Payment dismissed", and the button to "Undo dismissal of Bean Bar", with no "Undo deletion of Lunch"; and then they are "Moved to Trash" and "Undo deletion of Taxi"; Lunch stays in the trash, and Bean Bar's payment dismissed
+
+### Requirement: LEDGER-745.1 Undo takes the dismissal back
+
+WHEN the user taps "Undo" on the Undo message of a dismissed payment (LEDGER-744.1), the mobile app SHALL, without asking, take this dismissal back and no other, and once that is saved hide the message and show the payment again, as LEDGER-716.2 and LEDGER-717.1 say: also with a notification that has joined it meanwhile, and not when an expense has entered it (LEDGER-739.1) or takes it off (LEDGER-720.2), nor while it is hidden (LEDGER-701.1). No expense changes, and nor do the period, the filter and the search.
+
+#### Scenario: tapping Undo
+
+- **WHEN** Green Grocer's payment is dismissed, and "Undo" is tapped; and then the app is relaunched
+- **THEN** no alert shows, the message is hidden, and the rows are, from top to bottom, Green Grocer and Bean Bar again; the same after the relaunch
+
+#### Scenario: only the last one
+
+- **WHEN** Bean Bar's payment is dismissed, and then Green Grocer's, and "Undo" is tapped
+- **THEN** there is Green Grocer's row, and none of Bean Bar
+
+#### Scenario: a notification that came meanwhile
+
+- **WHEN** "Example Bank" says "You spent $4.50 today", this payment is dismissed, Wallet's "$4.50" with the subtitle "Bean Bar" arrives a minute after the bank's, while the message is still there, and "Undo" is tapped
+- **THEN** there is one row, that of Bean Bar
+
+#### Scenario: a payment that an expense entered
+
+- **WHEN** payments of 4.50 USD arrived today at "Bean Bar" and then at "Green Grocer"; Green Grocer's row is tapped, the title is changed to "Snack", "No Store" is chosen, and Add is tapped; Snack is moved to the trash, Green Grocer's payment is dismissed, Snack is restored on Trash while the message is still there, and "Undo" is tapped
+- **THEN** there are Snack's card and Bean Bar's row, and no row of Green Grocer
+
+#### Scenario: another period
+
+- **WHEN** a payment at "Night Market" arrived on `2026-10-05`; in October 2026 it is dismissed, "Next period" is tapped, and then "Undo"; and then "Previous period" is tapped
+- **THEN** the period row is still "November 2026"; and then Night Market's row is there
+
+### Requirement: LEDGER-746.1 Shows an alert when a dismissal cannot be saved
+
+IF dismissing a payment (LEDGER-742.1) or its Undo cannot be saved to the local data, THEN the mobile app SHALL show an alert titled "Unable to Update Payment" with the message "Your change could not be saved. Please try again.", and leave the local data and the screen as they were: the row on the list, or the Undo message.
+
+#### Scenario: on the expense list
+
+- **WHEN** while the database cannot be written, "Dismiss payment" is used on Bean Bar's row; and then the database recovers, and it is used again
+- **THEN** the alert titled "Unable to Update Payment" shows, with the message "Your change could not be saved. Please try again.", Bean Bar's row is still there, and no Undo message shows; and then the row leaves, and the Undo message shows
+
+#### Scenario: a write failing partway
+
+- **WHEN** a payment has two notifications, "You spent $4.50 today" from "Example Bank" and, 5 minutes later, Wallet's "$4.50"; it is dismissed, and one write fails after every write before it succeeded, whichever it is; and then the app is relaunched
+- **THEN** the alert shows each time, and the row is there, also after the relaunch
+
+#### Scenario: Undo
+
+- **WHEN** Bean Bar's payment is dismissed, and "Undo" is tapped while the database cannot be written; and then the database recovers, and "Undo" is tapped again
+- **THEN** the alert shows, the Undo message is still there, and there is no row of Bean Bar; and then the row is there, and the message is hidden
+
+### Requirement: LEDGER-747.1 Closing New Expense leaves its payment pending
+
+WHEN the user taps "Cancel" on New Expense opened from a payment, swipes it down to close it, or presses Android's back button, the mobile app SHALL close it as LEDGER-23.1, LEDGER-24.1 and LEDGER-734.1 say, and dismiss nothing: the payment is still pending.
+
+#### Scenario: no changes
+
+- **WHEN** Bean Bar's row is tapped, and then "Cancel"; or the form is swiped down on iOS, or the back button is pressed on Android
+- **THEN** each time the form closes, with no alert; both rows are there, and no expense is saved
+
+#### Scenario: with changes
+
+- **WHEN** Bean Bar's row is tapped, the title is changed to "Latte", and "Cancel" is tapped, or the form swiped down on iOS, or the back button pressed on Android; and then "Discard" is tapped
+- **THEN** each time "Discard Changes?" shows, and the form is still open; and then it closes, both rows are there, and no expense is saved
+
+### Requirement: LEDGER-749.1 New Expense shows what the payment's notifications said
+
+WHILE New Expense opened from a payment is open, the mobile app SHALL show, below the section of the title, the amount and the store and above the category, the heading "NOTIFICATION" ("通知內容") and under it the texts of the notifications that the payment had as the form opened. Of each notification, in the order in which they arrived, these are the title, the subtitle and the body, as LEDGER-694.2 keeps them; when it has the longer text that Android shows once a notification is expanded, that one is there in place of the body. Each text is on a line of its own, whole, with its line breaks. One that is missing or shows nothing has no line, and the app's name is not among them.
+
+The user, and the screen reader, can read these texts but not change them: they are not a field. They stay until the form closes (LEDGER-737.1) and are no change to it (LEDGER-734.1). They are nowhere else: not in the note, not in the expense that is saved, and not on its details screen or its Edit Expense.
+
+#### Scenario: Wallet's notification
+
+- **WHEN** Bean Bar's row is tapped
+- **THEN** between the Store row and the category button are, in order, "NOTIFICATION", "Everyday Card", "Bean Bar, Newtown" and "$4.50", and no "Wallet"
+
+#### Scenario: two notifications
+
+- **WHEN** "Example Bank" says "You spent $4.50 today", with the title "Card purchase", Wallet's "$4.50" with the title "Everyday Card" and the subtitle "Bean Bar, Newtown" arrives 5 minutes later, and the row of this payment is tapped
+- **THEN** below "NOTIFICATION" are, in order, "Card purchase", "You spent $4.50 today", "Everyday Card", "Bean Bar, Newtown" and "$4.50"
+
+#### Scenario: a longer text
+
+- **WHEN** a payment from an Android phone has the title "Card purchase", the body "You spent $4.50…" and the longer text "You spent $4.50 at Bean Bar.", a line break and "Available balance $1,204.33", and its row is tapped
+- **THEN** below "NOTIFICATION" are, in order, "Card purchase", "You spent $4.50 at Bean Bar." and "Available balance $1,204.33", and no "You spent $4.50…"
+
+#### Scenario: until the form closes
+
+- **WHEN** "Example Bank" says "You spent $4.50 today", with the title "Card purchase", and the row of this payment is tapped; "Latte" is typed as the title, Brisbane is selected, the deli's receipt is scanned, the user leaves the app and comes back, a sync runs, and Wallet's "$4.50" arrives 5 minutes after the bank's
+- **THEN** below "NOTIFICATION" are still only "Card purchase" and "You spent $4.50 today"
+
+#### Scenario: nowhere else
+
+- **WHEN** Bean Bar's row is tapped, and Add; then the details screen of this expense is opened, and its Edit Expense; and then New Expense is opened with the + button
+- **THEN** none of the three has "NOTIFICATION" or "Everyday Card", and the expense has no note
 
 ### Requirement: LEDGER-750.1 The listener that Android hands the notifications
 
