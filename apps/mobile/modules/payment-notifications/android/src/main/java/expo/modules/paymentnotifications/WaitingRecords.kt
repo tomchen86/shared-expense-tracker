@@ -59,8 +59,9 @@ internal class WaitingRecords(private val folder: File) {
   /**
    * Writes a file whole or not at all, also when the phone loses its power. One at a time: each is
    * first written under the same name, so that what an ended process left there does not stay.
+   * Deletes the file `without` right before the new one is there, once the phone has room for it.
    */
-  fun write(name: String, text: String) {
+  fun write(name: String, text: String, without: String? = null) {
     folder.mkdirs()
     val unfinished = File(folder, "unfinished")
     try {
@@ -68,6 +69,7 @@ internal class WaitingRecords(private val folder: File) {
         it.write(text.toByteArray())
         it.fd.sync()
       }
+      if (without != null) remove(without)
       if (!unfinished.renameTo(File(folder, name))) throw IOException("The file cannot be written")
     } finally {
       unfinished.delete()

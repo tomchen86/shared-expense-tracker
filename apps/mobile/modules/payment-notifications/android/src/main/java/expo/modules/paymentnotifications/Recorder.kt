@@ -53,14 +53,19 @@ internal class Recorder(folder: File, private val now: () -> Long) {
   private fun turnedOn(): Long? =
     records.read(SWITCH)?.substringBefore(" $ON", "")?.toLongOrNull()
 
-  /** Throws when it cannot be saved, and the switch is then as it was before. */
+  /** Throws when it cannot be saved: the switch and what is remembered are then as they were. */
   @Synchronized
   fun turn(on: Boolean) {
     // Turned on twice, it goes on from the first time.
     if (on && turnedOn() != null) return
-    // First, because nothing of a notification is kept while the switch is off (LEDGER-755.1).
-    records.remove(PAYMENTS)
-    records.write(SWITCH, if (on) "${now()} $ON" else OFF)
+    try {
+      // What is remembered goes before the switch is off, because nothing of a notification is kept
+      // then (LEDGER-755.1), and not before the phone has had room to save that.
+      records.write(SWITCH, if (on) "${now()} $ON" else OFF, without = PAYMENTS)
+    } catch (error: IOException) {
+      if (payments.isNotEmpty()) remember()
+      throw error
+    }
     payments.clear()
   }
 
