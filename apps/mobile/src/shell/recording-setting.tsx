@@ -77,6 +77,8 @@ export function RecordingSettingProvider({
   async function turn(on: boolean) {
     await turnRecordingSwitch(on);
     setRecording(on ? 'on' : 'off');
+    // Android gets its 5 seconds again (LEDGER-764.1).
+    setAccess((was) => (was === 'notConnected' ? 'given' : was));
     if (on) lookAtAccess();
     // Only now: who is told reads the switch again (LEDGER-702.1).
     notifyPaymentsRecorded(database);

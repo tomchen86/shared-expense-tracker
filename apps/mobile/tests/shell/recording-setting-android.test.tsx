@@ -26,8 +26,10 @@ import {
 } from '../acceptance/payment-notifications-app';
 import {
   TITLE,
+  hasText,
   leaveRecording,
   openRecording,
+  recordingRow,
   steps,
   tapStep,
 } from '../acceptance/recording-setting-app';
@@ -43,8 +45,9 @@ import {
 } from '../acceptance/shell-appearance-app';
 
 // Runs on Android. The setting for recording payments where its acceptance tests do not look
-// (shell-recording-setting-android.test.tsx): answers on the access that overtake each other, a
-// question that stays open while the access changes, and the order of the apps' names.
+// (shell-recording-setting-android.test.tsx): answers on the access that overtake each other, or
+// come late after the switch was turned off and on, a question that stays open while the access
+// changes, and the order of the apps' names.
 
 jest.mock(
   '../../src/ledger/recorded-notifications',
@@ -81,6 +84,8 @@ jest.mock('expo-symbols', () => ({
 
 const ALLOWED = 'Notification Access, Allowed';
 const NOT_ALLOWED = 'Notification Access, Not Allowed';
+const NOT_CONNECTED =
+  'Nothing is being recorded, although access is allowed. Restart your phone, then open this app again.';
 
 let phone: Phone;
 
@@ -138,6 +143,29 @@ test('keeps the latest answer on the access when an earlier one comes after it',
   expect(steps()).toEqual([NOT_ALLOWED]);
 });
 
+test('says that nothing is recorded only once Android has had its time again, after off and on', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  listenerConnects(false);
+  await startOn(phone);
+  await openRecording('Not Recording');
+  expect(hasText(NOT_CONNECTED)).toBe(true);
+
+  await tryToTurn(false);
+  const answer = hold('asking for the access');
+  await tryToTurn(true);
+  expect(hasText(NOT_CONNECTED)).toBe(false);
+  // The page is there all the while, and so is its row on Settings.
+  expect(shortcutOn(TITLE)).toBe(true);
+  expect(steps()).toEqual([ALLOWED]);
+  await leaveRecording();
+  expect(recordingRow('On')).toBeTruthy();
+
+  await answer();
+  await openRecording('Not Recording');
+  expect(hasText(NOT_CONNECTED)).toBe(true);
+});
+
 test('opens no page after "Agree" when the access was given while the question stood', async () => {
   recordingSwitchIs('untouched');
   await startOn(phone);
@@ -185,6 +213,7 @@ test('asks nothing when the switch is turned off without the access', async () =
   await tryToTurn(false);
   expect(alertsShown()).toEqual([]);
   expect(recordingSwitch()).toBe('off');
+  expect(steps()).toEqual([]);
 });
 
 test('looks for the apps only while the page is open, and for the access only while the app is', async () => {
