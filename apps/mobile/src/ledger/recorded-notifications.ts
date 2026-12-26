@@ -94,13 +94,13 @@ export const turnRecordingSwitch = async (on: boolean): Promise<void> =>
 export type NotificationAccess = 'missing' | 'given' | 'notConnected';
 
 /**
- * How the access is now. Null where the module knows no such access: on an iPhone and in Jest. Never
- * rejects: what the system does not say is `missing`. When the access is there, the recording switch
- * is on and the listener is not connected, this also has Android connect it, because Android does not
- * do that by itself once the app has let it go (LEDGER-762.1), and answers as soon as it is
- * connected, or with `notConnected` after 5 seconds (LEDGER-764.1). So the app asks each time it is
- * opened or comes to the foreground, and once it has turned the switch on (SHELL-136.1), and nothing
- * that stores or gives a payment waits for the answer.
+ * How the access is now. Null where the module knows no such access: on an iPhone and in Jest. Rejects
+ * only when Android itself fails to say it, and what the app shows then stays as it was. When the
+ * access is there, the recording switch is on and the listener is not connected, this also has Android
+ * connect it, because Android does not do that by itself once the app has let it go (LEDGER-762.1),
+ * and answers as soon as it is connected, or with `notConnected` after 5 seconds (LEDGER-764.1). So
+ * the app asks each time it is opened or comes to the foreground, and once it has turned the switch on
+ * (SHELL-136.1), and nothing that stores or gives a payment waits for the answer.
  */
 export const readNotificationAccess =
   async (): Promise<NotificationAccess | null> =>
@@ -117,7 +117,7 @@ export const openNotificationAccess = async (): Promise<void> =>
 /**
  * The names of the apps on the list (LEDGER-751.1) that are on this phone now, as the phone shows
  * them, in no order; one for which the phone gives no name is left out. Empty on an iPhone and in
- * Jest. Never rejects.
+ * Jest. Rejects only when Android itself fails to say it.
  */
 export const readListedApps = async (): Promise<string[]> =>
   native?.listedApps ? native.listedApps() : [];
