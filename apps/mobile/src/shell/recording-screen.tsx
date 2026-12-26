@@ -10,7 +10,7 @@ import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
 import { WAYS_BACK, stopWaiting, waitForRun } from './recording-run';
 import { RecordingOnAndroid } from './recording-on-android';
-import { Note, RecordingPage, say } from './recording-page';
+import { Note, RecordingPage, pageStyles, say } from './recording-page';
 import { useRecordingSetting } from './recording-setting';
 import { alertSaveFailed } from './settings-screen';
 
@@ -115,7 +115,7 @@ function Step({
 }) {
   const colors = useThemeColors();
   return (
-    <GroupedSection style={styles.nextSection}>
+    <GroupedSection style={pageStyles.nextSection}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
@@ -135,7 +135,6 @@ function Step({
 }
 
 const styles = StyleSheet.create({
-  nextSection: { marginTop: 32 },
   step: {
     minHeight: 52,
     paddingHorizontal: 16,

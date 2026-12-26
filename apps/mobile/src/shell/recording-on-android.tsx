@@ -16,7 +16,7 @@ import { compareLabels } from '../ui/i18n/formats';
 import { message, useLocale, useMessages } from '../ui/i18n/provider';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
-import { Note, RecordingPage, say } from './recording-page';
+import { Note, RecordingPage, pageStyles, say } from './recording-page';
 import { useRecordingSetting } from './recording-setting';
 import { ValueRow, alertSaveFailed } from './settings-screen';
 
@@ -83,7 +83,7 @@ export function RecordingOnAndroid() {
     <RecordingPage note="recording.noteOnAndroid" onTurn={change}>
       {recording === 'off' && <Note>{t('recording.hidden')}</Note>}
       {(isOn || !isMissing) && (
-        <GroupedSection style={styles.nextSection}>
+        <GroupedSection style={pageStyles.nextSection}>
           <ValueRow
             label={t('recording.access')}
             value={value}
@@ -111,8 +111,8 @@ function ListedApps({ names }: { names: string[] }) {
       <Text
         accessibilityRole="header"
         style={[
-          styles.sectionLabel,
-          styles.nextSection,
+          pageStyles.sectionLabel,
+          pageStyles.nextSection,
           { color: colors.textMuted },
         ]}
       >
@@ -124,7 +124,7 @@ function ListedApps({ names }: { names: string[] }) {
             {index > 0 && (
               <View
                 style={[
-                  styles.separator,
+                  pageStyles.separator,
                   { backgroundColor: colors.separator },
                 ]}
               />
@@ -139,13 +139,6 @@ function ListedApps({ names }: { names: string[] }) {
 }
 
 const styles = StyleSheet.create({
-  nextSection: { marginTop: 32 },
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginLeft: 16,
-    marginBottom: 8,
-  },
-  separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
   app: {
     fontSize: fontSizes.body,
     paddingHorizontal: 16,

@@ -56,6 +56,17 @@ export function Note({ children }: { children: string }) {
   );
 }
 
+/** For what stands below the switch. */
+export const pageStyles = StyleSheet.create({
+  nextSection: { marginTop: 32 },
+  sectionLabel: {
+    fontSize: fontSizes.footnote,
+    marginLeft: 16,
+    marginBottom: 8,
+  },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
+});
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
