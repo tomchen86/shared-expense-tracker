@@ -66,8 +66,14 @@ export function WelcomePage({
     <View
       style={[
         styles.page,
-        // Outside what scrolls, so that no text passes under the clock.
-        { backgroundColor: colors.surface, paddingTop: insets.top },
+        // Outside what scrolls, so that no text passes under the clock. The sides are for a phone that
+        // is turned, whose camera or bar is there.
+        {
+          backgroundColor: colors.surface,
+          paddingTop: insets.top,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
       ]}
     >
       <ScrollView
@@ -88,7 +94,7 @@ export function WelcomePage({
               key={row}
               accessible
               accessibilityLabel={[t(name), t(text)].join(
-                t('common.listSeparator'),
+                t('common.speechSeparator'),
               )}
               style={[styles.row, isStacked && styles.stacked]}
             >
