@@ -44,11 +44,11 @@ export const ROWS = {
     add: ['Add Expenses', 'No sign-up, and it works offline.'],
     share: [
       'Share Expenses',
-      'Invite family and friends, and see who owes whom.',
+      'Invite family and friends, and see who owes what.',
     ],
     scan: [
       'Scan Receipts',
-      'Take a photo to fill in the amount and store. Turn it on in Settings.',
+      'Take a photo to fill in the store and the amount. Turn it on in Settings.',
     ],
     record: [
       'Record Payments Automatically',
@@ -57,7 +57,7 @@ export const ROWS = {
   },
   'zh-Hant': {
     add: ['記帳', '不用註冊，沒有網路也能記。'],
-    share: ['一起分帳', '邀請家人朋友，自動算誰該付誰。'],
+    share: ['一起分帳', '邀請家人朋友，自動算每個人應付、應收多少。'],
     scan: ['掃描收據', '拍一張，帶入金額和店家。在「設定」中打開。'],
     record: [
       '自動記帳',
@@ -231,8 +231,9 @@ export async function swipeDownOnThePage() {
   if (!open) throw new Error('The welcome page does not show');
   for (let view: HostView | null = open.root; view; view = view.parent) {
     const { type, props } = view;
+    // A sheet or a modal is an RNSModalScreen on iOS.
     const isSheet =
-      type === 'RNSScreen' &&
+      /^RNS(Modal)?Screen$/.test(String(type)) &&
       ![undefined, 'push', 'fullScreenModal'].includes(props.stackPresentation);
     if (isSheet && !refusesSwipeDown(view))
       await fireEvent(view, 'dismissed', { nativeEvent: { dismissCount: 1 } });

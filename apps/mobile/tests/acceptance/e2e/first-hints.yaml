@@ -13,14 +13,14 @@ tags:
 - waitForAnimationToEnd
 - tapOn: Open Brisbane.*
 - extendedWaitUntil:
-    visible: To invite someone, tap here, then Members\.
+    visible: To invite someone, open this menu, then tap Members\.
     timeout: 15000
 - waitForAnimationToEnd
 # The first tap beside the hint already opens the menu.
 - tapOn: Group actions
 - waitForAnimationToEnd
 - assertVisible: Members
-- assertNotVisible: To invite someone, tap here, then Members\.
+- assertNotVisible: To invite someone, open this menu, then tap Members\.
 - runFlow:
     when:
       platform: Android
@@ -41,7 +41,7 @@ tags:
             - assertNotVisible: Members
 - waitForAnimationToEnd
 - assertNotVisible: Members
-- assertNotVisible: To invite someone, tap here, then Members\.
+- assertNotVisible: To invite someone, open this menu, then tap Members\.
 - tapOn: Settings
 - scrollUntilVisible:
     element: Scan Receipts
@@ -60,7 +60,7 @@ tags:
     timeout: 15000
 - tapOn: Add expense
 - extendedWaitUntil:
-    visible: Take a photo of a receipt to fill in the amount and store\.
+    visible: Take a photo of a receipt to fill in the store and the amount\.
     timeout: 15000
 - waitForAnimationToEnd
 - assertNotVisible: Touch and hold to choose a photo or a file\.
@@ -77,7 +77,7 @@ tags:
       - tapOn: Close
 - waitForAnimationToEnd
 - assertVisible: Expense title
-- assertNotVisible: Take a photo of a receipt to fill in the amount and store\.
+- assertNotVisible: Take a photo of a receipt to fill in the store and the amount\.
 - assertNotVisible: Touch and hold to choose a photo or a file\.
 - tapOn: Cancel
 - waitForAnimationToEnd
@@ -86,4 +86,4 @@ tags:
 - extendedWaitUntil:
     visible: Touch and hold to choose a photo or a file\.
     timeout: 15000
-- assertNotVisible: Take a photo of a receipt to fill in the amount and store\.
+- assertNotVisible: Take a photo of a receipt to fill in the store and the amount\.

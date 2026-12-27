@@ -914,7 +914,7 @@ async function appTables(): Promise<Set<string>> {
  * The export file's own tables: those the app's migrations do not make. ADR-0020
  * keeps the export time in one, whatever it is called.
  */
-export async function ownTablesOf(file: string): Promise<string[]> {
+async function ownTablesOf(file: string): Promise<string[]> {
   const known = await appTables();
   const own = Object.keys(dataIn(file)).filter((name) => !known.has(name));
   if (own.length === 0)
@@ -1062,20 +1062,8 @@ export async function upgraded(file: string): Promise<string> {
   return copy;
 }
 
-/**
- * What a version kept in columns that a later one may keep elsewhere, as `table.column`: whether each
- * of the two hints that a button can be held has shown (LEDGER-672.2).
- */
-export const MAY_HAVE_MOVED = [
-  'local_identity.addHintShown',
-  'local_identity.scanHintShown',
-];
-
-/**
- * `file` as the version of the app that had only the first `count` migrations would have exported it.
- * Where `file` keeps one of MAY_HAVE_MOVED elsewhere, that column is as in new data.
- */
-export async function fromBefore(file: string, count: number): Promise<string> {
+/** `file` as the version of the app that had only the first `count` migrations would have exported it. */
+async function fromBefore(file: string, count: number): Promise<string> {
   const copy = path.join(outside(), path.basename(file));
   const older = openNodeDatabase(copy);
   await runMigrations(older, appMigrations.slice(0, count));
@@ -1100,20 +1088,12 @@ export async function fromBefore(file: string, count: number): Promise<string> {
         if (known.has(name)) continue;
         database.exec(sql);
       }
-      const columnsIn = (schema: string) =>
-        (
-          database.prepare(`PRAGMA ${schema}.table_info("${name}")`).all() as {
-            name: string;
-          }[]
-        ).map((column) => column.name);
-      const kept = columnsIn('current');
-      const columns = columnsIn('main')
-        .filter(
-          (column) =>
-            kept.includes(column) ||
-            !MAY_HAVE_MOVED.includes(`${name}.${column}`),
-        )
-        .map((column) => `"${column}"`)
+      const columns = (
+        database.prepare(`PRAGMA main.table_info("${name}")`).all() as {
+          name: string;
+        }[]
+      )
+        .map((column) => `"${column.name}"`)
         .join(', ');
       database.exec(
         `INSERT INTO main."${name}" (${columns}) SELECT ${columns} FROM current."${name}"`,

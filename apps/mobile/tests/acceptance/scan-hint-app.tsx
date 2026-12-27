@@ -26,8 +26,9 @@ export const SCAN_HINT = 'Touch and hold to choose a photo or a file.';
 /** The three that say what can be done: a phone has shown them unless its seed asks for them. */
 export const FIRST_EXPENSE_HINT = 'Tap + to add your first expense.';
 export const FIRST_SCAN_HINT =
-  'Take a photo of a receipt to fill in the amount and store.';
-export const INVITE_HINT = 'To invite someone, tap here, then Members.';
+  'Take a photo of a receipt to fill in the store and the amount.';
+export const INVITE_HINT =
+  'To invite someone, open this menu, then tap Members.';
 
 /** The form's title in both languages. */
 const NEW_EXPENSE = ['New Expense', '新增支出'];

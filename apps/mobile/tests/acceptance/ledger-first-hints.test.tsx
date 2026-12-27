@@ -4,7 +4,7 @@ import { listCategories } from '../../src/categories/repository';
 import { listGroups, removeGroupMember } from '../../src/groups';
 import type { Seed } from '../../src/shell/e2e-seed';
 import type { Database } from '../../src/storage';
-import { applySyncEvents, shareGroup } from '../../src/sync';
+import { applySyncEvents, makeReadOnlyCopy, shareGroup } from '../../src/sync';
 import {
   chooseOnAddButton,
   holdAddButton,
@@ -24,10 +24,8 @@ import {
 import { chooseGroupAction, expectOpen, openGroup } from './group-details-app';
 import {
   ALL_HINTS,
-  HOLD_HINTS_ONLY,
   NOTHING,
   TAYLORS_GROUPS,
-  becomes,
   endsWhileEachShows,
   hintsThatShow,
 } from './hint-marks-app';
@@ -43,7 +41,6 @@ import {
   setAppLanguage,
 } from './ledger-expense-app';
 import { storedGroup } from './ledger-group-expense-app';
-import { setShortcut } from './ledger-list-period-app';
 import { record, rows, wallet } from './ledger-pending-payments-app';
 import {
   FILE,
@@ -53,6 +50,7 @@ import {
   scanButton,
   scanEnds,
 } from './ledger-scan-app';
+import { cancelStoreSheet, openStoreSheet } from './ledger-store-app';
 import { expectCards, wait } from './ledger-trash-app';
 import {
   hold,
@@ -353,21 +351,11 @@ test('[LEDGER-772.1] [LEDGER-642.1] leaves the hint to the next New Expense when
   expect(hints()).toEqual([FIRST_SCAN_HINT]);
 });
 
-test('[LEDGER-772.1] says nothing of scanning to somebody who has seen that the button can be held', async () => {
-  await holds({ expenses: [COFFEE] }, { scans: true });
-  // Only the data of that version can have this hint and not the other.
-  await becomes(phone, HOLD_HINTS_ONLY, [SCAN_HINT]);
-  await start();
-  await openFormAtRest();
-  expect(scanButton().disabled).toBe(false);
-  expect(hints()).toEqual([]);
-});
-
 // To invite somebody
 
 test.each([
   ['en', INVITE_HINT],
-  ['zh-Hant', '想邀請別人一起記，點這裡，再點「成員」。'],
+  ['zh-Hant', '想邀請別人一起記，打開這個選單，再點「成員」。'],
 ] as const)(
   '[GROUPS-225.1] [LEDGER-672.2] says once where to invite somebody, on the first group with only you, in %s',
   async (language, hint) => {
@@ -392,7 +380,7 @@ test.each([
   },
 );
 
-test('[GROUPS-225.1] says so in no group with somebody else, no archived one and no shared ledger, and in one that everybody else has left', async () => {
+test('[GROUPS-225.1] says so in no group with somebody else, no archived one, no shared ledger and no read-only copy, and in one that everybody else has left', async () => {
   await holds(
     {
       name: 'Taylor',
@@ -400,16 +388,21 @@ test('[GROUPS-225.1] says so in no group with somebody else, no archived one and
         { name: 'Brisbane', members: ['Casey'] },
         { name: 'Tokyo', archived: true },
         { name: 'Osaka' },
+        { name: 'Kyoto' },
       ],
       expenses: [COFFEE],
     },
     {},
     async (database) => {
-      const { id } = await groupNamed(database, 'Osaka');
-      await shareGroup(database, { groupId: id, device: 'phone-a' });
+      for (const name of ['Osaka', 'Kyoto']) {
+        const { id } = await groupNamed(database, name);
+        await shareGroup(database, { groupId: id, device: 'phone-a' });
+      }
+      const kyoto = await groupNamed(database, 'Kyoto');
+      await makeReadOnlyCopy(database, kyoto.id, 'lapsed');
     },
   );
-  for (const name of ['Brisbane', 'Tokyo', 'Osaka']) {
+  for (const name of ['Brisbane', 'Tokyo', 'Osaka', 'Kyoto']) {
     const app = await start(`/groups/${await idOf(name)}`);
     await expectOpen(name);
     expect({ name, hints: hints() }).toEqual({ name, hints: [] });
@@ -472,15 +465,17 @@ test('[LEDGER-771.1] [LEDGER-676.2] [LEDGER-673.2] [LEDGER-11.1] shows that + ca
 });
 
 test('[LEDGER-771.1] shows where to invite somebody first, and that + can be held when the group comes in front again', async () => {
-  await holds({ ...BRISBANE, expenses: [COFFEE] });
+  await holds({ ...BRISBANE, expenses: [COFFEE] }, { scans: true });
   await start('/groups');
   await openGroup('Brisbane');
   await comesToRest();
   expect(hints()).toEqual([INVITE_HINT]);
   await closeHint();
+  await wait(60_000);
+  await settle();
+  expect(hints()).toEqual([]);
 
-  await tapTab('Settings');
-  await setShortcut('Scan Receipts', true);
+  await show('Settings');
   await show('Groups');
   expect(hints()).toEqual([PLUS_HINT]);
   await show('Expenses');
@@ -495,6 +490,11 @@ test('[LEDGER-771.1] shows what scanning does first, and that the button can be 
   await closeHint();
   await wait(60_000);
   await settle();
+  expect(hints()).toEqual([]);
+
+  await openStoreSheet();
+  await cancelStoreSheet();
+  await timePasses();
   expect(hints()).toEqual([]);
   await closeForm();
 

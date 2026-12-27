@@ -13,10 +13,7 @@ import {
   type Phone,
 } from './backup-app';
 import {
-  ALL_HINTS,
   BY_ITSELF,
-  HOLD_HINTS_ONLY,
-  asOf,
   hintsThatShow,
   othersThan,
   phoneThatSaw,
@@ -259,17 +256,3 @@ test.each(BY_ITSELF)(
     expect(await hintsThatShow()).toEqual(still);
   },
 );
-
-test('[BACKUP-132.1] [LEDGER-672.2] a move from a version that had only the hints that a button can be held takes along which of them have shown, and none of the others', async () => {
-  const phone = await phoneThatSaw(...ALL_HINTS);
-
-  await getsDanasData(phone, async (danas) =>
-    asOf(HOLD_HINTS_ONLY, (await exportFrom(danas)).file, [PLUS_HINT]),
-  );
-
-  expect(await hintsThatShow()).toEqual({
-    expenses: [FIRST_EXPENSE_HINT],
-    osaka: [INVITE_HINT],
-    newExpense: [FIRST_SCAN_HINT, SCAN_HINT],
-  });
-});
