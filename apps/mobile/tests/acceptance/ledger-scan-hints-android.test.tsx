@@ -159,7 +159,7 @@ async function seeScanHint() {
   expect(hints()).toEqual([SCAN_HINT]);
 }
 
-test('[LEDGER-670.2] [LEDGER-671.2] [LEDGER-672.1] [LEDGER-673.1] shows each hint once on Android, until its OK is pressed', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] [LEDGER-672.2] [LEDGER-673.1] shows each hint once on Android, until its OK is pressed', async () => {
   const app = await start();
   expect(hints()).toEqual([]);
   await seePlusHint();

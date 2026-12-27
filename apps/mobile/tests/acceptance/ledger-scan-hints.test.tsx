@@ -245,7 +245,7 @@ test('[LEDGER-670.2] shows + its hint the first time that it offers to scan, and
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-670.2] [LEDGER-672.1] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
+test('[LEDGER-670.2] [LEDGER-672.2] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
   await writeBrisbane();
   await start();
   await turnOnInSettings();
@@ -412,7 +412,7 @@ test('[LEDGER-677.2] shows neither on iOS 16, and both once the iPhone has iOS 1
 
 // Once
 
-test('[LEDGER-672.1] shows neither again after the app was closed while it showed', async () => {
+test('[LEDGER-672.2] shows neither again after the app was closed while it showed', async () => {
   const app = await start();
   await seePlusHint();
   await close(app);
@@ -426,7 +426,7 @@ test('[LEDGER-672.1] shows neither again after the app was closed while it showe
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.1] shows neither again once the setting was off and is on', async () => {
+test('[LEDGER-672.2] shows neither again once the setting was off and is on', async () => {
   await writeBrisbane();
   await start();
   await seePlusHint();
@@ -443,7 +443,7 @@ test('[LEDGER-672.1] shows neither again once the setting was off and is on', as
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-672.1] takes to another phone which of the two were seen', async () => {
+test('[LEDGER-672.2] takes to another phone which of the two were seen', async () => {
   const app = await start();
   await seePlusHint();
   await tapTab('Settings');
@@ -465,7 +465,7 @@ test('[LEDGER-672.1] takes to another phone which of the two were seen', async (
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.1] shows both once more after an import of a file from before the hints, also where both were seen', async () => {
+test('[LEDGER-672.2] shows both once more after an import of a file from before the hints, also where both were seen', async () => {
   await start();
   await turnOnInSettings();
   const { copy } = await exportData();
@@ -510,7 +510,7 @@ test.each([
   ['it is closed', closeHint],
   ['another place is pressed', pressBesideHint],
 ])(
-  '[LEDGER-673.1] [LEDGER-672.1] ends each hint when %s, and does nothing else',
+  '[LEDGER-673.1] [LEDGER-672.2] ends each hint when %s, and does nothing else',
   async (_, end) => {
     await start();
     await seePlusHint();

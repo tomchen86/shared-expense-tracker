@@ -2903,14 +2903,19 @@ WHERE the iPhone has iOS 16, the mobile app SHALL show no hint, and none counts 
 - **WHEN** no hint has shown, there is no expense, and the setting is on; the Expenses tab, Brisbane, a group with only you in it, and New Expense are opened on iOS 16; and again once the iPhone has iOS 17
 - **THEN** no hint shows; and then "Tap + to add your first expense." does on the Expenses tab, "To invite someone, tap here, then Members." on Brisbane's screen, and "Take a photo of a receipt to fill in the amount and store." on New Expense
 
-### Requirement: LEDGER-672.1 Each hint shows once
+### Requirement: LEDGER-672.2 Each hint shows once
 
-WHEN a hint has shown (LEDGER-670.2, LEDGER-671.2), whether or not the user closed it, the mobile app SHALL never show that one of the two again: not after a relaunch, and not after the scan setting was turned off and on. An export and a move take along which of the two have shown, and after an import the imported data decides, whatever this phone has shown. In data from a version without the hints, neither has shown.
+WHEN a hint has shown (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, GROUPS-225.1), whether or not the user closed it, the mobile app SHALL never show that one again: not after a relaunch, and not when all that it waits for is so once more, as after the scan setting was turned off and on. An export and a move take along which of them have shown, and after an import the imported data decides, whatever this phone has shown. In data from a version without a hint, that one has not shown (backup's BACKUP-132.1).
 
 #### Scenario: a relaunch
 
 - **WHEN** the hint of + shows, and the app is closed and opened; New Expense is opened, its hint shows, and the app is closed and opened; and New Expense is opened again
 - **THEN** after the first launch only the hint of the scan button shows; and after the second one neither does
+
+#### Scenario: a new user relaunches
+
+- **WHEN** no hint has shown, there is no expense, and the setting is on; "Tap + to add your first expense." shows on the Expenses tab, and the app is closed and opened; Brisbane, a group with only you in it, is opened, "To invite someone, tap here, then Members." shows, and the app is closed and opened; New Expense is opened, "Take a photo of a receipt to fill in the amount and store." shows, and the app is closed and opened; and the three are opened again
+- **THEN** none of these three shows again
 
 #### Scenario: off and on
 
@@ -2924,8 +2929,8 @@ WHEN a hint has shown (LEDGER-670.2, LEDGER-671.2), whether or not the user clos
 
 #### Scenario: a file from before the hints
 
-- **WHEN** a phone on which both hints were seen imports a file, exported by a version without the hints, in which the scan setting is on, and New Expense is opened; and then the form is closed and opened again
-- **THEN** the hint of + shows on the Expenses tab, and that of the scan button on New Expense; and neither does again
+- **WHEN** a phone on which every hint was seen imports a file, exported by a version without any hint, which has an expense and in which the scan setting is on; the Expenses tab is opened, and New Expense three times, one after another
+- **THEN** the hint of + shows on the Expenses tab, "Take a photo of a receipt to fill in the amount and store." on the first New Expense, the hint that the scan button can be held on the second, and none on the third or on the Expenses tab after it
 
 ### Requirement: LEDGER-673.1 What ends a hint
 
