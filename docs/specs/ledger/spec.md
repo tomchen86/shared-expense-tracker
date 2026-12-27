@@ -2848,7 +2848,7 @@ WHEN the user chooses a way to scan on + on an iPhone or an Android phone, the m
 
 WHEN a + button that offers to scan (LEDGER-640.1) is on the screen in front, that screen has come to rest, and this hint has not shown yet (LEDGER-672.2), the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"), unless another hint comes first there (LEDGER-771.1). The Expenses tab and the groups' screens share this one hint. A screen is in front while nothing else of the app covers it: no other screen, and neither the sheet Join Group (SHARING-71.2) nor the welcome page (shell's SHELL-140.1).
 
-In the scenarios from here to LEDGER-676.2, the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown before, unless they say otherwise.
+In the scenarios from here to LEDGER-676.2, the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1 have shown before, unless they say otherwise.
 
 #### Scenario: on the Expenses tab
 
@@ -2902,6 +2902,11 @@ WHERE the iPhone has iOS 16, the mobile app SHALL show no hint, and none counts 
 
 - **WHEN** no hint has shown, there is no expense, and the setting is on; the Expenses tab, Brisbane, a group with only you in it, and New Expense are opened on iOS 16; and again once the iPhone has iOS 17
 - **THEN** no hint shows; and then "Tap + to add your first expense." does on the Expenses tab, "To invite someone, open this menu, then tap Members." on Brisbane's screen, and "Take a photo of a receipt to fill in the store and the amount." on New Expense
+
+#### Scenario: five expenses
+
+- **WHEN** no hint has shown, there are five personal expenses dated today, and the Expenses tab is opened on iOS 16; and again once the iPhone has iOS 17
+- **THEN** no hint shows; and then "Tap the total to see your spending by category." does
 
 ### Requirement: LEDGER-672.2 Each hint shows once
 
@@ -3070,6 +3075,57 @@ WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form 
 
 - **WHEN** no hint has shown on New Expense, "Choose Photo" is chosen on +, the photo picker is closed without choosing anything, the form is closed, and "Add expense" is tapped
 - **THEN** no hint shows on the first form; and "Take a photo of a receipt to fill in the store and the amount." does on the second
+
+### Requirement: LEDGER-773.1 The hint that the total opens Insights
+
+WHEN the Expenses tab is in front (LEDGER-670.2) and has come to rest, the expense list can list five expenses or more and has no filter (LEDGER-129.2), the total above the list is an amount (LEDGER-35.7) and no part of it is scrolled under the header, and this hint has not shown yet (LEDGER-672.2), the mobile app SHALL show beside the total the hint "Tap the total to see your spending by category." ("點一下總額，看錢花在哪些分類。"). A pending payment (LEDGER-720.2) is no expense. A group's screen has no such hint beside its total (GROUPS-68.10).
+
+In the scenarios of this requirement, the hint has not shown before, and today is `2026-11-18`.
+
+#### Scenario: the fifth expense
+
+- **WHEN** there are four personal expenses, two dated today and two dated `2026-10-20`, and the Expenses tab is opened; and "Add expense" is tapped, Coffee run is saved with today's date, and the form closes
+- **THEN** no hint shows with four; and "Tap the total to see your spending by category." shows beside the total once the form has gone
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the same, with the interface in Traditional Chinese
+- **THEN** the hint is "點一下總額，看錢花在哪些分類。"
+
+#### Scenario: no fifth expense
+
+- **WHEN** there are four personal expenses dated today, and besides them Lunch in the trash; Dinner in Brisbane, which does not involve you; or a pending payment; and the Expenses tab is opened
+- **THEN** no hint shows
+
+#### Scenario: from another phone
+
+- **WHEN** there are four personal expenses dated today, the Expenses tab is open, and Casey's "Lunch" in Brisbane, a shared ledger, which involves you, arrives from another phone
+- **THEN** the hint shows
+
+#### Scenario: a dash or a count
+
+- **WHEN** there are five personal expenses dated `2025-11-18`, the Expenses tab is opened, and "Show November 2025" is tapped; or there are four dated today, the period is All Time, the fifth is saved, and the period is changed to this month
+- **THEN** no hint shows while the total is "—", or "5 items"; and then it does
+
+#### Scenario: a search or a filter
+
+- **WHEN** there are four personal expenses dated today; "coffee" is searched for, or Paid by Me is turned on in Filters; Coffee run is saved as the fifth; and the search ends, or the filter is removed
+- **THEN** no hint shows while searching, or with the filter; and then it does
+
+#### Scenario: under Filters
+
+- **WHEN** there are five personal expenses dated `2026-10-20`, "Filters" is tapped, and "This Year" is chosen under Date; and then "Done" is tapped
+- **THEN** no hint shows while Filters is open; and then it does
+
+#### Scenario: scrolled away
+
+- **WHEN** there are four personal expenses dated today, the list is scrolled down until the total is out of view, and Coffee run is saved as the fifth; and then the list is scrolled back to the top
+- **THEN** no hint shows; and then it does
+
+#### Scenario: a group's screen
+
+- **WHEN** Brisbane, which has Casey in it, has five expenses dated today that involve you, and its screen is opened from the Groups tab; and then the Expenses tab
+- **THEN** no hint shows on Brisbane's screen; and then it does on the Expenses tab
 
 ### Requirement: LEDGER-771.1 One hint at a time
 
