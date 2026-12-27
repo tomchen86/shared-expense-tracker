@@ -23,7 +23,11 @@ import { createUuid, type Database } from '../storage';
 import { readLaunchSeed } from '../ui/launch-seed';
 import { phoneSystem } from '../ui/phone-system';
 import { typedKeysAreKept } from '../ui/typed-keys';
-import { saveLocalName, type LocalIdentity } from './identity';
+import {
+  saveLocalHintShown,
+  saveLocalName,
+  type LocalIdentity,
+} from './identity';
 
 /**
  * The data an E2E flow starts from (ADR-0018). The app writes it through the functions the
@@ -238,6 +242,9 @@ export async function applySeed(
     ]);
   // Recorded payments show only while recording is on (LEDGER-701.2).
   if (seed.payments) await turnRecordingSwitch(true);
+  if (!seed.firstHints)
+    for (const hint of ['firstExpense', 'firstScan', 'invite'] as const)
+      await saveLocalHintShown(database, hint);
   return you;
 }
 
@@ -247,11 +254,10 @@ let launchSeedRead = false;
 export async function seedFromLaunch(
   database: Database,
   identity: LocalIdentity,
-): Promise<LocalIdentity> {
-  if (launchSeedRead) return identity;
+): Promise<void> {
+  if (launchSeedRead) return;
   launchSeedRead = true;
   const seed = await readLaunchSeed();
-  return seed === undefined
-    ? identity
-    : applySeed(database, identity, JSON.parse(decodeURIComponent(seed)));
+  if (seed !== undefined)
+    await applySeed(database, identity, JSON.parse(decodeURIComponent(seed)));
 }

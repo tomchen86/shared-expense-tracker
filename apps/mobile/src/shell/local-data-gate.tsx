@@ -132,11 +132,8 @@ export interface LocalDataGateProps {
    * starts again. Everything inside starts again on the new data even if it throws.
    */
   onReplaced?: () => void;
-  /** Writes test data before the first screen shows (ADR-0018), and returns your identity after it. */
-  seed?: (
-    database: Database,
-    identity: LocalIdentity,
-  ) => Promise<LocalIdentity>;
+  /** Writes test data before the first screen shows (ADR-0018). */
+  seed?: (database: Database, identity: LocalIdentity) => Promise<void>;
   children: ReactNode;
 }
 
@@ -171,7 +168,7 @@ export function LocalDataGate({
       const transparencyReady = waitUntilReady();
       const database = await openDatabase();
       if (!active) return;
-      const initialized = await initializeDatabase(
+      const opened = await initializeDatabase(
         database,
         appMigrations,
         development,
@@ -184,16 +181,15 @@ export function LocalDataGate({
           return data;
         },
       );
-      const { appearance } = initialized;
-      const identity = seed
-        ? await seed(database, initialized.identity)
-        : initialized.identity;
+      await seed?.(database, opened.identity);
+      // A seed changes what was read, such as which hints have shown (LEDGER-672.2).
+      const data = seed ? await database.transaction(readLocalData) : opened;
       await transparencyReady;
       if (!active) return;
-      applyAppearanceOption(appearance);
+      applyAppearanceOption(data.appearance);
       setStartup({
         status: 'ready',
-        data: { ...initialized, database, identity },
+        data: { ...data, database },
         starts: 0,
         startedOn: 'launch',
       });
