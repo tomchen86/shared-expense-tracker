@@ -1,0 +1,44 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-674.3] [LEDGER-773.1] [LEDGER-676.3] [LEDGER-35.7] Adds the fifth expense, opens Insights with the first tap on the total beside its hint, and does not meet the hint again'
+tags:
+  - android
+---
+# With four expenses no hint is due yet, so the start finds the tab bar: while a hint shows on iOS,
+# Maestro finds nothing but the hint and its button.
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"expenses":[{"title":"Tea","amount":"4.00"},{"title":"Lunch","amount":"12.00"},{"title":"Bus","amount":"2.00"},{"title":"Rent","amount":"20.00"}],"firstHints":true}'
+- assertVisible: View expense insights\..*
+- assertNotVisible: Tap the total to see your spending by category\.
+- tapOn: Add expense
+- waitForAnimationToEnd
+- tapOn: Expense title
+- inputText: Coffee run
+- tapOn: Amount in .*
+- inputText: '8.75'
+- tapOn:
+    text: Add
+    enabled: true
+- extendedWaitUntil:
+    visible: Tap the total to see your spending by category\.
+    timeout: 15000
+- waitForAnimationToEnd
+# The first tap beside the hint already opens Insights.
+- tapOn: View expense insights\..*
+- waitForAnimationToEnd
+- assertVisible: Breakdown, Category
+- assertNotVisible: Tap the total to see your spending by category\.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Back
+- waitForAnimationToEnd
+- assertVisible: Add expense
+- assertNotVisible: Tap the total to see your spending by category\.
