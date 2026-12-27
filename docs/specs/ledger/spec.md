@@ -3024,13 +3024,13 @@ WHEN a hint is due on a phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-
 - **WHEN** no hint has shown, there are four expenses dated today, a fifth is saved with "Add expense", and the total is tapped while its hint shows; and Insights is left with "Back"
 - **THEN** "Tap the total to see your spending by category." shows; Insights opens; and the hint does not show again
 
-### Requirement: LEDGER-675.2 (manual) Seeing and hearing the hints
+### Requirement: LEDGER-675.3 (manual) Seeing and hearing the hints
 
-WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, GROUPS-225.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
+WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, LEDGER-773.1, GROUPS-225.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
 
-#### Scenario: the five hints
+#### Scenario: the six hints
 
-- **WHEN** each of the five hints shows; the phone changes between light and dark while one shows; and one hint of each button is seen at the largest text
+- **WHEN** each of the six hints shows; the phone changes between light and dark while one shows; and one hint of each button, the total among them, is seen at the largest text
 - **THEN** each hint stands close to its button, leaves the button to be seen, and shows its whole sentence
 
 #### Scenario: a screen reader
