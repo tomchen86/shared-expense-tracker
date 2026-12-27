@@ -23,6 +23,15 @@ import {
 } from './backup-app';
 import { chooseGroupAction, expectOpen, openGroup } from './group-details-app';
 import {
+  ALL_HINTS,
+  HOLD_HINTS_ONLY,
+  NOTHING,
+  TAYLORS_GROUPS,
+  becomes,
+  endsWhileEachShows,
+  hintsThatShow,
+} from './hint-marks-app';
+import {
   addExpenseButton,
   expectForm,
   expectFormClosed,
@@ -345,10 +354,9 @@ test('[LEDGER-772.1] [LEDGER-642.1] leaves the hint to the next New Expense when
 });
 
 test('[LEDGER-772.1] says nothing of scanning to somebody who has seen that the button can be held', async () => {
-  // As after an update from a version with that hint only.
-  await holds({ expenses: [COFFEE] }, { scans: true }, (database) =>
-    database.exec('UPDATE local_identity SET scanHintShown = 1'),
-  );
+  await holds({ expenses: [COFFEE] }, { scans: true });
+  // Only the data of that version can have this hint and not the other.
+  await becomes(phone, HOLD_HINTS_ONLY, [SCAN_HINT]);
   await start();
   await openFormAtRest();
   expect(scanButton().disabled).toBe(false);
@@ -496,31 +504,14 @@ test('[LEDGER-771.1] shows what scanning does first, and that the button can be 
 
 // Once, and what ends it
 
-test('[LEDGER-672.2] shows none of the three again after the app was closed while it showed', async () => {
-  await holds(BRISBANE, { scans: true });
-  let app = await start();
-  expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
-  await close(app);
+test('[LEDGER-672.2] [LEDGER-771.1] shows each hint once though the phone ends the app while it shows, before anything else is saved', async () => {
+  await holds(TAYLORS_GROUPS, { scans: true });
 
-  app = await start('/groups');
-  await openGroup('Brisbane');
-  await comesToRest();
-  expect(hints()).toEqual([INVITE_HINT]);
-  await close(app);
-
-  app = await start('/expenses/new');
-  expect(hints()).toEqual([FIRST_SCAN_HINT]);
-  await close(app);
+  const shown = await endsWhileEachShows(phone);
+  expect(shown).toEqual(ALL_HINTS.map((hint) => [hint]));
 
   await start();
-  expect(hints()).toEqual([PLUS_HINT]);
-  await openFormAtRest();
-  expect(hints()).toEqual([SCAN_HINT]);
-  await closeForm();
-  await show('Groups');
-  await openGroup('Brisbane');
-  await comesToRest();
-  expect(hints()).toEqual([]);
+  expect(await hintsThatShow()).toEqual(NOTHING);
 });
 
 test('[LEDGER-673.2] ends the hint to add the first expense when one arrives from another phone', async () => {

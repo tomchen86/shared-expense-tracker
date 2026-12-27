@@ -13,6 +13,13 @@ import {
 } from './backup-app';
 import { chooseGroupAction, expectOpen, openGroup } from './group-details-app';
 import {
+  ALL_HINTS,
+  NOTHING,
+  TAYLORS_GROUPS,
+  endsWhileEachShows,
+  hintsThatShow,
+} from './hint-marks-app';
+import {
   addExpenseButton,
   expectForm,
   formCount,
@@ -176,6 +183,16 @@ test('[LEDGER-770.1] [LEDGER-771.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-672.2]
   await comesToRest();
   await openBrisbane();
   expect(hints()).toEqual([]);
+});
+
+test('[LEDGER-672.2] [LEDGER-771.1] shows each hint once on Android though the phone ends the app while it shows, before anything else is saved', async () => {
+  await holds(TAYLORS_GROUPS);
+
+  const shown = await endsWhileEachShows(phone);
+  expect(shown).toEqual(ALL_HINTS.map((hint) => [hint]));
+
+  await start();
+  expect(await hintsThatShow()).toEqual(NOTHING);
 });
 
 test('[LEDGER-770.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-673.2] says the three, and the button that closes them, in Traditional Chinese on Android', async () => {
