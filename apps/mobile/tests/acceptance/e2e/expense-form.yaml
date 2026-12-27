@@ -1,14 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
 name: '[LEDGER-11.1] [LEDGER-20.2] [LEDGER-24.1] [LEDGER-21.2] Adds an expense in the sheet, asking first when a change is swiped away'
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Add expense
 - assertVisible: New Expense
 - assertVisible:

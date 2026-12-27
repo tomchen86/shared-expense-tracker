@@ -1,0 +1,30 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[SHELL-148.1] Reaches the end of the welcome page and its button at the largest text'
+---
+# The text size comes from a launch argument, as in date-row-large-text.yaml. No seed: it would pass
+# the page.
+- launchApp:
+    clearState: true
+    arguments:
+      UIPreferredContentSizeCategoryName: UICTContentSizeCategoryAccessibilityXXXL
+- extendedWaitUntil:
+    visible: Welcome
+    timeout: 30000
+- waitForAnimationToEnd
+- assertVisible: Continue
+# Which row is the last depends on what the simulator can do. Both that can be it end with this
+# sentence, and neither fits the first screen at this size.
+- scrollUntilVisible:
+    element: (?s).*Turn it on in Settings\.
+    direction: DOWN
+- scroll
+- scroll
+- waitForAnimationToEnd
+- assertVisible: (?s).*Turn it on in Settings\.
+- assertVisible: Continue
+- tapOn: Continue
+# The hint shows on the Expenses tab alone, and Maestro finds little else beside it on iOS.
+- extendedWaitUntil:
+    visible: Tap \+ to add your first expense\.
+    timeout: 15000
+- assertNotVisible: Continue

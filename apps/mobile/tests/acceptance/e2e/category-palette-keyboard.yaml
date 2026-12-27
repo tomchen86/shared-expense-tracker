@@ -5,14 +5,10 @@ tags:
 ---
 # On a 360×640 dp Android screen the keyboard covers part of the palette, so this also runs there:
 # scripts/e2e-android.sh. A taller screen fits the palette above the keyboard and shows nothing.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Settings
 - waitForAnimationToEnd
 - tapOn: Manage Categories

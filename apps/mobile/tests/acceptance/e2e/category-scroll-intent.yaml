@@ -1,14 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
 name: '[CATEGORIES-47.1] A right swipe closes Remove without editing or navigating back'
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Settings
 - tapOn: Manage Categories
 - waitForAnimationToEnd

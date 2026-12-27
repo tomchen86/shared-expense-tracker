@@ -1,14 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
 name: '[SHELL-24.1] Opens a Settings row with one tap while the keyboard is open'
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Settings
 - assertVisible:
     text: Settings

@@ -1,14 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
 name: '[GROUPS-4.1] Asks for your name before New Group opens, and goes to Settings for it'
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Groups
 - assertVisible: No groups yet. Tap + to create a group.
 - tapOn: Add group
