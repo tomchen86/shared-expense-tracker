@@ -38,7 +38,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | --- | --- | --- | --- |
 | Groups 根畫面 | Reminders 的首頁 | 27.2.1 | `ios27-groups-list__reminders-home-dark.jpg` |
 | 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
-| 歡迎頁（第一次打開 app） | Reminders 第一次打開時的歡迎頁：粗體的大標題靠左；下面每列左邊是圖示，自己一欄，上緣和名稱對齊，右邊是半粗體的名稱，再下面是內文大小的灰色說明；最下面一顆和內容一樣寬、填滿強調色的膠囊按鈕「Continue」；沒有關閉鈕，也沒有別的東西。內容比畫面高時在按鈕上面捲動（SHELL-141.1、SHELL-144.1、SHELL-148.1、SHELL-149.1）。和原廠不同：標題只有「Welcome」，沒有 app 的名稱；原廠是上面露出一截後面畫面的 sheet，我們的蓋住整個畫面，也不能往下滑掉；原廠每列的圖示各有自己的顏色，我們的都用強調色。圖示用 app 已經有的，由上到下是 `plus`、`person.3`、`doc.viewfinder`、`creditcard`，在 Android 上是 `add`、`groups`、`document_scanner`、`payments`。未定：還沒有在 iOS 27 上看過原廠的這一頁 | 26.5 | `sim26-welcome__reminders.png`、`sim26-welcome-dark__reminders.png` |
+| 歡迎頁（第一次打開 app） | Reminders 第一次打開時的歡迎頁：粗體的大標題靠左；下面每列左邊是圖示，自己一欄，上緣和名稱對齊，右邊是半粗體的名稱，再下面是內文大小的灰色說明；最下面一顆和內容一樣寬、填滿強調色的膠囊按鈕「Continue」；沒有關閉鈕，也沒有別的東西。內容比畫面高時在按鈕上面捲動（SHELL-141.1、SHELL-144.1、SHELL-148.1、SHELL-149.1）。和原廠不同：標題只有「Welcome」，沒有 app 的名稱；原廠是上面露出一截後面畫面的 sheet，我們的蓋住整個畫面，也不能往下滑掉；原廠每列的圖示各有自己的顏色，我們的都用強調色；字最大時，原廠的圖示留在左邊、跟著放大，我們的移到名稱上面、不放大，和 26.5 的原廠一樣；原廠的按鈕在內容的最後面，字最大時要捲到底才看得到，我們的一直在畫面上。圖示用 app 已經有的，由上到下是 `plus`、`person.3`、`doc.viewfinder`、`creditcard`，在 Android 上是 `add`、`groups`、`document_scanner`、`payments` | 27.2 | `sim27-welcome__reminders.png`、`sim27-welcome-dark__reminders.png`、`sim27-welcome-largest-text__reminders.png`；26.5 的是 `sim26-welcome__reminders.png`、`sim26-welcome-dark__reminders.png` |
 | Settings 根畫面 | Settings 的首頁。PERIOD MENU 沿用分組列和系統開關，Fortnight 下的 Payday 用共用的日期欄位（SHELL-88.1、SHELL-89.1） | 26.5 | `sim26-settings__settings-root.png` |
 | Settings 根畫面的 Language 列 | APP 區塊的第一列：左邊是「Language」，右邊是灰色的目前選項，點了從這一列跳出系統選單（`MenuField`），選了馬上換語言，不推入畫面（SHELL-92.1、SHELL-93.1）。未定：還沒有在 iOS 27 上對照原廠的選單列 | | |
 | Settings 根畫面的 Scan Receipts 那一區 | PERIOD MENU 和 DATA 之間自己一區，沒有標題：一列系統開關，下面是灰色的小字說明，和其他區塊的說明同一種樣式（SHELL-110.1）。手機不能掃描，或地區的貨幣沒有兩位小數時，整區不顯示。未定：還沒有在原廠 app 裡找過對照的畫面 | | |
@@ -105,9 +105,10 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `DateRange` | 兩個 `DateField` 中間隔著「–」，並排放不下時上下排 | 未定 | LEDGER-112.2、INSIGHTS-46.2 |
 | `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
 | `AddButton` | 自己畫，底是 `GlassSurface`；按住時的選單是系統的（SwiftUI 的 `Menu`，疊在按鈕上，看不見） | 按鈕照 Reminders 裡一個空的列表（26.5）。可以掃描收據時，在 Expenses 和群組的畫面按住它，系統選單從按鈕往上打開，三個選項各有系統符號：離按鈕最近的是 Scan Receipt（`doc.viewfinder`），往上是 Choose Photo（`photo.on.rectangle`）和 Choose File（`folder`），順序交給系統排。owner 看過圖決定的樣子（issue 487），沒有截過原廠的圖 | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1、LEDGER-640.1、LEDGER-641.1 |
-| 按鈕旁的提示，每一種只出現一次：➕ 旁的「記第一筆」和「可以按住」，掃描鈕旁的「掃描會做什麼」和「可以按住」，群組畫面「…」旁的「怎麼邀請」，Expenses 總額旁的「看錢花在哪些分類」 | 系統（TipKit，iOS 17 起；iOS 16 沒有提示） | 系統的提示本來的樣子：一句話，右邊是系統的灰色 ✕，沒有標題、圖示和其他按鈕。➕ 的在按鈕上方，尖端向下指著它，不蓋住分頁列；掃描鈕的在導覽列下面，尖端向上指著它，蓋住表單最上面，不蓋住導覽列的按鈕。「…」的也在導覽列下面，尖端向上指著它，不指旁邊的篩選鈕；「…」是導覽列自己的按鈕，不是 app 的 view，所以位置是向系統問來的。總額的在上面或下面由系統決定，尖端指著它，不蓋住它。提示出現時，旁邊那顆按鈕照樣可以按。沒有截過原廠 app 的圖 | LEDGER-670.2 至 LEDGER-673.3、LEDGER-675.3 至 LEDGER-677.2、LEDGER-770.1 至 LEDGER-773.1、GROUPS-225.1 |
+| 按鈕旁的提示，每一種只出現一次：➕ 旁的「記第一筆」和「可以按住」，掃描鈕旁的「掃描會做什麼」和「可以按住」，群組畫面「…」旁的「怎麼邀請」，Expenses 總額旁的「看錢花在哪些分類」 | 系統（TipKit，iOS 17 起；iOS 16 沒有提示） | 系統的提示本來的樣子：一句話，右邊是系統的灰色 ✕，沒有標題、圖示和其他按鈕。➕ 的在按鈕上方，尖端向下指著它，不蓋住分頁列；掃描鈕的在表單的上緣外面，尖端向下指著它，蓋住後面畫面的一部分，不蓋住表單的按鈕。「…」的在導覽列下面，尖端向上指著它，不指旁邊的篩選鈕；「…」是導覽列自己的按鈕，不是 app 的 view，所以位置是向系統問來的。總額的在上面或下面由系統決定，尖端指著它中間，不蓋住它；在上面時會蓋住期間那一列。提示出現時，旁邊那顆按鈕照樣可以按。沒有截過原廠 app 的圖 | LEDGER-670.2 至 LEDGER-673.3、LEDGER-675.3 至 LEDGER-677.2、LEDGER-770.1 至 LEDGER-773.1、GROUPS-225.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2、LEDGER-447.1、LEDGER-743.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
+| `PageButton` | 系統（SwiftUI）：iOS 26 起是玻璃的強調色按鈕，之前是一般的 | Reminders 歡迎頁最下面的「Continue」（27.2） | SHELL-141.1、SHELL-148.1 |
 | `ShareInvite` | 系統（SwiftUI） | 未定 | SHARING-98.2 |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
@@ -127,6 +128,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | Sheet 的初始高度貼合內容，比整個可用高度矮時是玻璃，區塊和列是半透明的灰底；Store 的 sheet 例外，一打開就是整個可用高度（LEDGER-420.1） | Calendar 的 New Event 一打開就是整個高度，是不透明的 sheet，區塊和列也不透明 | SHELL-66.3、SHELL-67.5 |
 | 搜尋命中備註深處時，開頭用「…」省略整段前文，直接接上粗體的符合文字 | 一般單行文字在尾端截短 | LEDGER-442.1 |
 | 月份和年份的選擇器在同一種 sheet 裡用格子選，只有自訂期間使用兩個日期欄位 | 系統的日期選擇器選到日 | LEDGER-435.1、LEDGER-436.1、LEDGER-112.2、INSIGHTS-46.2 |
+| 歡迎頁最下面的「Continue」在字最大時也一直在畫面上 | Reminders 的在內容的最後面，跟著捲走 | SHELL-148.1 |
 | 只佔一行、放不下的文字在尾端漸層消失 | 顯示「…」 | SHELL-68.1 |
 | 在支出表單選了群組、多了付款人，或換了會多出欄位的分法之後，sheet 先長高，放不下時表單往上捲，把多出來的列捲進看得見的範圍 | 未定：沒有在原廠 app 裡找過選了選項、下面多出列時會不會自己捲動 | LEDGER-400.2 |
 | 支出表單、New Repayment 和 Edit Repayment 打開時沒有欄位取得焦點，按了欄位鍵盤才出現 | Calendar 的 New Event 一打開，標題欄位就有焦點，鍵盤也出現 | 支出表單沒有需求，是 owner 的要求；New Repayment 是 LEDGER-341.2，Edit Repayment 是 LEDGER-372.1 |
