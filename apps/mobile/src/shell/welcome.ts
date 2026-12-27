@@ -27,6 +27,8 @@ export function prepareWelcome() {
     ([recording]) => {
       canRecord = recording !== null;
     },
+    // Android could not say whether the app has the access: Settings has no row then either.
+    () => {},
   );
   return async (
     database: Database,

@@ -41,6 +41,7 @@ import {
 } from '../acceptance/shell-appearance-app';
 import { startEventApi } from '../acceptance/sync-screens-app';
 import type { Database } from '../../src/storage';
+import { phonePreferences } from '../../src/storage/phone-preferences';
 import { openNodeDatabase } from '../../src/storage/node';
 
 // The file that keeps whether the welcome page was passed, on phones whose data an import or a move
@@ -186,3 +187,16 @@ test.each([
     expect(await onPhone(phone, isWelcomePassed)).toBe(isPassed);
   },
 );
+
+test('whether the page was passed and the periods that the phone keeps say nothing of each other', async () => {
+  const phone = newPhone();
+  const periods = '{"kept":"by this phone"}';
+  await onPhone(phone, async (database) => {
+    (await phonePreferences(database)).write(periods);
+    expect(await isWelcomePassed(database)).toBe(false);
+
+    await passWelcome(database);
+    expect(await isWelcomePassed(database)).toBe(true);
+    expect((await phonePreferences(database)).read()).toBe(periods);
+  });
+});
