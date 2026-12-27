@@ -2942,9 +2942,9 @@ WHEN a hint has shown (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, L
 - **WHEN** a phone on which every hint was seen imports a file, exported by a version without any hint, which has an expense and in which the scan setting is on; the Expenses tab is opened, and New Expense three times, one after another
 - **THEN** the hint of + shows on the Expenses tab, "Take a photo of a receipt to fill in the store and the amount." on the first New Expense, the hint that the scan button can be held on the second, and none on the third or on the Expenses tab after it
 
-### Requirement: LEDGER-673.2 What ends a hint
+### Requirement: LEDGER-673.3 What ends a hint
 
-The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.2); that button no longer offering to scan (LEDGER-640.1), for a hint that is about scanning; or an expense being there, for the hint of LEDGER-770.1. A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
+The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.2); that button no longer offering to scan (LEDGER-640.1), for a hint that is about scanning; an expense being there, for the hint of LEDGER-770.1; or the total being no amount any more, or fewer than five expenses being left, for that of LEDGER-773.1. A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
 
 #### Scenario: nothing is pressed
 
@@ -2975,6 +2975,11 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 
 - **WHEN** no hint has shown, there is no expense, Brisbane is a shared ledger, "Tap + to add your first expense." shows on the Expenses tab, and Casey's "Lunch" in Brisbane arrives from another phone
 - **THEN** the hint is gone, and does not show again when the Expenses tab is left and opened
+
+#### Scenario: nothing to tap any more
+
+- **WHEN** today is `2026-11-18`, "Tap the total to see your spending by category." shows, Brisbane is a shared ledger, and on another phone Casey moves its Lunch, dated today, to the trash: the only expense of November, besides five of October; or one of five, all dated today
+- **THEN** the total is "—", or four cards are left; and the hint is gone, and does not show again when "Show October 2026" is tapped, or Coffee run is saved as the fifth
 
 ### Requirement: LEDGER-676.2 The first touch beside a hint counts
 

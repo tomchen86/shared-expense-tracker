@@ -442,7 +442,7 @@ test('[LEDGER-771.1] shows the hint to add an expense first, and that + can be h
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-771.1] [LEDGER-676.2] [LEDGER-673.2] [LEDGER-11.1] shows that + can be held once the first expense was added with the first tap on it', async () => {
+test('[LEDGER-771.1] [LEDGER-676.2] [LEDGER-673.3] [LEDGER-11.1] shows that + can be held once the first expense was added with the first tap on it', async () => {
   await holds({}, { scans: true });
   await start();
   expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
@@ -514,7 +514,7 @@ test('[LEDGER-672.3] [LEDGER-771.1] shows each hint once though the phone ends t
   expect(await hintsThatShow()).toEqual(NOTHING);
 });
 
-test('[LEDGER-673.2] ends the hint to add the first expense when one arrives from another phone', async () => {
+test('[LEDGER-673.3] ends the hint to add the first expense when one arrives from another phone', async () => {
   await holds(
     { name: 'Taylor', groups: [{ name: 'Brisbane', members: ['Casey'] }] },
     {},
@@ -536,7 +536,7 @@ test('[LEDGER-673.2] ends the hint to add the first expense when one arrives fro
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.2] [GROUPS-22.4] opens the menu of Group actions with the first tap on it beside its hint', async () => {
+test('[LEDGER-676.2] [LEDGER-673.3] [GROUPS-22.4] opens the menu of Group actions with the first tap on it beside its hint', async () => {
   await holds({ ...BRISBANE, expenses: [COFFEE] });
   await start('/groups');
   await openGroup('Brisbane');
@@ -550,7 +550,7 @@ test('[LEDGER-676.2] [LEDGER-673.2] [GROUPS-22.4] opens the menu of Group action
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-576.1] holds + and taps the scan button beside the new hints as without one', async () => {
+test('[LEDGER-676.2] [LEDGER-673.3] [LEDGER-641.1] [LEDGER-576.1] holds + and taps the scan button beside the new hints as without one', async () => {
   await holds({}, { scans: true });
   await start();
   expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
