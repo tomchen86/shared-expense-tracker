@@ -391,27 +391,27 @@ The mobile app SHALL put a menu with the accessibility label "Group actions" in 
 
 ### Requirement: GROUPS-225.1 The hint to invite somebody
 
-WHEN the screen of a group of your own with nobody else in it is in front (ledger's LEDGER-670.2) and has come to rest, and this hint has not shown yet (ledger's LEDGER-672.2), the mobile app SHALL show beside "Group actions" (GROUPS-22.4) the hint "To invite someone, tap here, then Members." ("想邀請別人一起記，點這裡，再點「成員」。"). A group of your own is one that is neither archived nor a shared ledger; its former members are nobody in it. It is one hint for all groups.
+WHEN the screen of a group of your own with nobody else in it is in front (ledger's LEDGER-670.2) and has come to rest, and this hint has not shown yet (ledger's LEDGER-672.2), the mobile app SHALL show beside "Group actions" (GROUPS-22.4) the hint "To invite someone, open this menu, then tap Members." ("想邀請別人一起記，打開這個選單，再點「成員」。"). A group of your own is one that is neither archived, nor a shared ledger, nor a read-only copy (sync's SYNC-302.1); its former members are nobody in it. It is one hint for all groups.
 
 #### Scenario: a new group
 
 - **WHEN** Brisbane and Tokyo have only you in them, no hint has shown, and Brisbane's screen is opened, and is still moving into its place; it has come to rest; and Tokyo's screen is opened
-- **THEN** no hint shows; "To invite someone, tap here, then Members." shows beside "Group actions"; and none shows on Tokyo's screen
+- **THEN** no hint shows; "To invite someone, open this menu, then tap Members." shows beside "Group actions"; and none shows on Tokyo's screen
 
 #### Scenario: Traditional Chinese
 
 - **WHEN** the same, with the interface in Traditional Chinese
-- **THEN** the hint on Brisbane's screen is "想邀請別人一起記，點這裡，再點「成員」。"
+- **THEN** the hint on Brisbane's screen is "想邀請別人一起記，打開這個選單，再點「成員」。"
 
 #### Scenario: no group to invite somebody to first
 
-- **WHEN** the hint has not shown, and the screen of a group is opened: Brisbane, in which Casey is too; Tokyo, which has only you in it and is archived; or Osaka, a shared ledger with only you in it
+- **WHEN** the hint has not shown, and the screen of a group is opened: Brisbane, in which Casey is too; Tokyo, which has only you in it and is archived; Osaka, a shared ledger with only you in it; or Kyoto, a read-only copy with only you in it
 - **THEN** no hint shows on any of them
 
 #### Scenario: somebody who left
 
 - **WHEN** the hint has not shown, Casey was removed from Brisbane, which then has only you in it, and its screen is opened
-- **THEN** "To invite someone, tap here, then Members." shows
+- **THEN** "To invite someone, open this menu, then tap Members." shows
 
 ### Requirement: GROUPS-23.2 Opening and closing Members
 

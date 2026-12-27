@@ -2278,7 +2278,7 @@ IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHA
 
 ### Requirement: SHELL-140.1 When the welcome page shows
 
-WHEN the app is launched, the local data has opened and has nothing of the user's own in it, and "Continue" was never tapped on this phone (SHELL-143.1), the mobile app SHALL show the welcome page (SHELL-141.1) where the loading indicator was, before any of its screens. The user's own are a saved name, a group, and an expense, one in the trash included; the default categories and what is set in Settings are not. Only a launch brings the page up, and nothing that becomes of the data after it.
+WHEN the app is launched, the local data has opened and has nothing of the user's own in it, and "Continue" was never tapped on this phone (SHELL-143.1), the mobile app SHALL show the welcome page (SHELL-141.1) where the loading indicator was, before any of its screens. Until the app knows whether to show it, the loading indicator stays, also once the local data is open (SHELL-1.2). The user's own are a saved name, a group, and an expense, one in the trash included; the default categories and the other things set in Settings are not. Only a launch brings the page up, and nothing that becomes of the data after it.
 
 #### Scenario: the first launch
 
@@ -2310,9 +2310,11 @@ WHEN the app is launched, the local data has opened and has nothing of the user'
 The mobile app SHALL show on the welcome page the title "Welcome" ("歡迎使用"), a heading to a screen reader; below it these rows, in this order, those of them that SHELL-142.1 gives the phone, each with an icon, its name and a text; and at the bottom the button "Continue" ("繼續"). It has nothing else.
 
 1. "Add Expenses" ("記帳"): "No sign-up, and it works offline." ("不用註冊，沒有網路也能記。")
-2. "Share Expenses" ("一起分帳"): "Invite family and friends, and see who owes whom." ("邀請家人朋友，自動算誰該付誰。")
-3. "Scan Receipts" ("掃描收據"): "Take a photo to fill in the amount and store. Turn it on in Settings." ("拍一張，帶入金額和店家。在「設定」中打開。")
+2. "Share Expenses" ("一起分帳"): "Invite family and friends, and see who owes what." ("邀請家人朋友，自動算每個人應付、應收多少。")
+3. "Scan Receipts" ("掃描收據"): "Take a photo to fill in the store and the amount. Turn it on in Settings." ("拍一張，帶入金額和店家。在「設定」中打開。")
 4. "Record Payments Automatically" ("自動記帳"): "Payment notifications become expenses once you confirm them. Turn it on in Settings." ("收到付款通知就列進清單，等你確認。在「設定」中打開。")
+
+In the scenarios of SHELL-141.1 and SHELL-142.1, the build names the shortcuts (SHELL-120.2), unless they say otherwise.
 
 #### Scenario: all four
 
@@ -2326,12 +2328,12 @@ The mobile app SHALL show on the welcome page the title "Welcome" ("歡迎使用
 
 ### Requirement: SHELL-142.1 The rows that a phone has
 
-WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses" and "Share Expenses", and "Scan Receipts" and "Record Payments Automatically" each only where the phone has said by then what Settings needs to show the switch "Scan Receipts" (SHELL-110.1) or the row "Record Payments Automatically" (SHELL-120.2). The app asks the phone while the local data is still opening, the page waits for no answer, and its rows stay as they are until "Continue" is tapped.
+WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses" and "Share Expenses", and "Scan Receipts" and "Record Payments Automatically" each only where Settings, with what the phone has said by then, has the switch "Scan Receipts" (SHELL-110.1) or the row "Record Payments Automatically" (SHELL-120.2). The app asks the phone while the local data is still opening, the page waits for no answer, and its rows stay as they are until "Continue" is tapped.
 
 #### Scenario: a phone that can do only one of the two, or neither
 
-- **WHEN** the welcome page shows on an iPhone with iOS 26.5; on one with iOS 27 where the phone region's currency is JPY; and on an Android phone with Android 8.1 that can give no app the access to notifications
-- **THEN** it has "Scan Receipts" and no "Record Payments Automatically"; the other way round; and neither, but "Add Expenses", "Share Expenses" and "Continue"
+- **WHEN** the welcome page shows on an iPhone with iOS 26.5; on one with iOS 27 in a build that names no shortcuts; on one with iOS 27 where the phone region's currency is JPY; and on an Android phone with Android 8.1 that can give no app the access to notifications
+- **THEN** it has "Scan Receipts" and no "Record Payments Automatically"; the same; the other way round; and neither, but "Add Expenses", "Share Expenses" and "Continue"
 
 #### Scenario: the phone answers while the local data opens
 
@@ -2350,7 +2352,7 @@ WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses
 
 ### Requirement: SHELL-143.1 "Continue" closes the welcome page for good
 
-WHEN the user taps "Continue" on the welcome page, the mobile app SHALL close it, show its screens (SHELL-6.1), and never show the page on this phone again, whatever is in the local data. That "Continue" was tapped belongs to the phone and not to the data: no export file has it, and an import leaves it as it is.
+WHEN the user taps "Continue" on the welcome page, the mobile app SHALL close it, show its screens (SHELL-6.1), and never show the page on this phone again, whatever is in the local data. That "Continue" was tapped belongs to the phone and not to the data: no export file has it, and an import or a move leaves it as it is.
 
 #### Scenario: the first launch and the next one
 
@@ -2383,7 +2385,7 @@ WHILE the welcome page is open, the mobile app SHALL keep it open at a swipe dow
 
 ### Requirement: SHELL-145.1 A link waits for "Continue"
 
-WHEN a link launches the app or reaches it while the welcome page is open, the mobile app SHALL leave the page as it is and open what the link leads to once "Continue" is tapped, as it does without the page: Join Group over the Expenses root screen for an invite link (SHARING-71.2), and its screen for any other link.
+WHEN a link launches the app or reaches it while the welcome page is open, the mobile app SHALL leave the page as it is and open what the link leads to once "Continue" is tapped, as it does without the page: Join Group for an invite link (SHARING-71.2), and its screen for any other link.
 
 #### Scenario: launched with an invite link
 

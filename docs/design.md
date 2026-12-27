@@ -38,7 +38,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | --- | --- | --- | --- |
 | Groups 根畫面 | Reminders 的首頁 | 27.2.1 | `ios27-groups-list__reminders-home-dark.jpg` |
 | 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
-| 歡迎頁（第一次打開 app） | 原廠 app 第一次打開時的歡迎頁：大標題在上面，下面每列左邊一個強調色的圖示、右邊粗體的名稱和一句灰色的說明，最下面一顆填滿強調色的「Continue」，內容比畫面高時在按鈕上面捲動（SHELL-141.1、SHELL-144.1、SHELL-148.1、SHELL-149.1）。圖示用 app 已經有的系統符號，由上到下：`plus`、`person.3`、`doc.viewfinder`、`creditcard`。和原廠不同：標題只有「Welcome」，沒有 app 的名稱；整頁不能往下滑掉。還沒有截過對照的圖，大小、間距和按鈕的高度未定 | 未定 | |
+| 歡迎頁（第一次打開 app） | Reminders 第一次打開時的歡迎頁：粗體的大標題靠左；下面每列左邊是圖示，自己一欄，上緣和名稱對齊，右邊是半粗體的名稱，再下面是內文大小的灰色說明；最下面一顆和內容一樣寬、填滿強調色的膠囊按鈕「Continue」；沒有關閉鈕，也沒有別的東西。內容比畫面高時在按鈕上面捲動（SHELL-141.1、SHELL-144.1、SHELL-148.1、SHELL-149.1）。和原廠不同：標題只有「Welcome」，沒有 app 的名稱；原廠是上面露出一截後面畫面的 sheet，我們的蓋住整個畫面，也不能往下滑掉；原廠每列的圖示各有自己的顏色，我們的都用強調色。圖示用 app 已經有的，由上到下是 `plus`、`person.3`、`doc.viewfinder`、`creditcard`，在 Android 上是 `add`、`groups`、`document_scanner`、`payments`。未定：還沒有在 iOS 27 上看過原廠的這一頁 | 26.5 | `sim26-welcome__reminders.png`、`sim26-welcome-dark__reminders.png` |
 | Settings 根畫面 | Settings 的首頁。PERIOD MENU 沿用分組列和系統開關，Fortnight 下的 Payday 用共用的日期欄位（SHELL-88.1、SHELL-89.1） | 26.5 | `sim26-settings__settings-root.png` |
 | Settings 根畫面的 Language 列 | APP 區塊的第一列：左邊是「Language」，右邊是灰色的目前選項，點了從這一列跳出系統選單（`MenuField`），選了馬上換語言，不推入畫面（SHELL-92.1、SHELL-93.1）。未定：還沒有在 iOS 27 上對照原廠的選單列 | | |
 | Settings 根畫面的 Scan Receipts 那一區 | PERIOD MENU 和 DATA 之間自己一區，沒有標題：一列系統開關，下面是灰色的小字說明，和其他區塊的說明同一種樣式（SHELL-110.1）。手機不能掃描，或地區的貨幣沒有兩位小數時，整區不顯示。未定：還沒有在原廠 app 裡找過對照的畫面 | | |

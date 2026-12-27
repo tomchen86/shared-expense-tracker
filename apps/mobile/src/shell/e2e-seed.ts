@@ -27,8 +27,8 @@ import { saveLocalName, type LocalIdentity } from './identity';
 
 /**
  * The data an E2E flow starts from (ADR-0018). The app writes it through the functions the
- * screens use, in the order of these fields, so it ends up as the screens would leave it. A phone
- * that gets one, even an empty one, has passed the welcome page (SHELL-143.1).
+ * screens use, in the order of these fields, so it ends up as the screens would leave it. The launch
+ * that brings one, even an empty one, also passes the welcome page (SHELL-143.1).
  */
 export interface Seed {
   /** Your name, saved before any group exists. */
