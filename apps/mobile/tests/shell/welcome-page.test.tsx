@@ -1,12 +1,12 @@
-import { StyleSheet } from 'react-native';
+import { StatusBar, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { WelcomePage } from '../../src/shell/welcome-page';
 import { useDisplayLocale } from '../../src/ui/use-display-locale';
 import { LanguageProvider } from '../../src/ui/i18n/provider';
 
-// What the acceptance tests of the welcome page leave open: what a screen reader says of a row, and a
-// phone that is turned.
+// What the acceptance tests of the welcome page leave open: what a screen reader says of a row, a phone
+// that is turned, and iOS's status bar.
 
 jest.mock('expo-router', () => ({ usePathname: () => '/' }));
 jest.mock('../../src/ui/use-display-locale', () => ({
@@ -46,4 +46,10 @@ test('the page keeps clear of the camera and the bar of a phone that is turned',
     paddingLeft: 62,
     paddingRight: 48,
   });
+});
+
+test('on iOS the page leaves the status bar to the system', async () => {
+  const setBarStyle = jest.spyOn(StatusBar, 'setBarStyle');
+  await show();
+  expect(setBarStyle).not.toHaveBeenCalled();
 });

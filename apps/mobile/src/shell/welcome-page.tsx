@@ -1,12 +1,16 @@
+import { useEffect } from 'react';
 import {
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
+  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { nativeStatusBarStyle } from '../ui/appearance';
 import type { LabelKey } from '../ui/i18n';
 import { useMessages } from '../ui/i18n/provider';
 import { materialSymbolFrame } from '../ui/material-symbol-frame';
@@ -59,6 +63,12 @@ export function WelcomePage({
   useKeepsLinks();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  // The navigator, which does this for every other screen, is not there yet. A `<StatusBar>` would put
+  // Android's own white icons back when the page goes, after the navigator has set its style.
+  const statusBarStyle = nativeStatusBarStyle(useColorScheme());
+  useEffect(() => {
+    if (statusBarStyle) StatusBar.setBarStyle(`${statusBarStyle}-content`);
+  }, [statusBarStyle]);
   // Beside an icon, the longest words of larger text do not fit on a line.
   const isStacked = useWindowDimensions().fontScale > 1.3;
   const side = isStacked ? styles.sideOfLargeText : styles.side;
