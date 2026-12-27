@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-674.2] [SHELL-143.1] [LEDGER-770.1] Passes the welcome page as a new user does, taps + beside its hint, and meets neither again, also after a restart'
+name: '[LEDGER-674.3] [SHELL-143.1] [LEDGER-770.1] Passes the welcome page as a new user does, taps + beside its hint, and meets neither again, also after a restart'
 tags:
   - android
 ---
