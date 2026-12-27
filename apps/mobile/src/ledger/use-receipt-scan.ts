@@ -171,9 +171,7 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
     if (source) startChosen(source);
   }, [isOffered, disabled, key]);
   const isDue =
-    canOffer &&
-    first !== 'scan' &&
-    ((isOffered && !disabled && first === 'hint') || undefined);
+    canOffer && ((isOffered && !disabled && first === 'hint') || undefined);
   const hint = useHints(
     [
       { name: 'firstScan', isDue },

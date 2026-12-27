@@ -22,11 +22,7 @@ export function useAddExpense(
   const canScan = useCanScan(defaultCurrency());
   const isScanOn = useScanSetting();
   const isOffered = isScanOn && canScan;
-  const hint = useHints([
-    first,
-    // The phone may say only later that it can scan, on a screen long at rest.
-    { name: 'add', isDue: isScanOn && (canScan || undefined) },
-  ]);
+  const hint = useHints([first, { name: 'add', isDue: isOffered }]);
   const open = () =>
     router.navigate({ pathname: '/expenses/new', params: { groupId } });
   return {

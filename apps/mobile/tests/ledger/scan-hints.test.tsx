@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert } from 'react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { writeData } from '../acceptance/backup-app';
 import {
   expectFormClosed,
@@ -27,6 +28,8 @@ import {
   userChooses,
 } from '../acceptance/receipt-scanner-stand-in';
 import {
+  FIRST_EXPENSE_HINT,
+  INVITE_HINT,
   PLUS_HINT,
   SCAN_HINT,
   closeHint,
@@ -44,7 +47,8 @@ import { resetTips } from '../acceptance/tip-stand-in';
 import type { Database } from '../../src/storage';
 
 // What the acceptance tests of the hints leave open: the phone cannot save that one has shown, what
-// happens before a screen has come to rest, and what the hints cost a phone that awaits none.
+// happens before a screen has come to rest, what the hints cost a phone that awaits none, and a
+// phone that reads or answers slowly.
 
 let mockOpen: () => Promise<Database>;
 let mockListRenders = 0;
@@ -189,4 +193,77 @@ test('the scan button says nothing while it scans, when the user was faster than
   await scanEnds();
   await timePasses();
   expect(hints()).toEqual([SCAN_HINT]);
+});
+
+test.each([
+  [
+    'the Expenses tab',
+    /EXISTS \(SELECT 1 FROM expenses\)/,
+    async () => {},
+    FIRST_EXPENSE_HINT,
+  ],
+  [
+    'a group’s screen',
+    /FROM group_members\s+WHERE groupId = \? AND removed = 1/,
+    async () => {
+      await tapTab('Groups');
+      // Its title waits for the read too.
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Open Brisbane' }),
+      );
+      await settle();
+    },
+    INVITE_HINT,
+  ],
+])(
+  'a slow read on %s brings no later hint first',
+  async (_, slow, open, hint) => {
+    const database = path.join(directory, 'new.db');
+    await writeData(
+      { database, temporary: directory },
+      { name: 'Taylor', groups: [{ name: 'Brisbane' }], firstHints: true },
+    );
+    let held = 0;
+    let readOn = () => {};
+    const isRead = new Promise<void>((resolve) => {
+      readOn = resolve;
+    });
+    mockOpen = async () => {
+      const phone = phoneDatabaseWithReads(database);
+      const all: Database['all'] = async (sql, parameters) => {
+        if (slow.test(sql)) {
+          held += 1;
+          await isRead;
+        }
+        return phone.all(sql, parameters);
+      };
+      return { ...phone, all };
+    };
+    await startExpenses();
+    await setScanning(true);
+    await open();
+    await comesToRest();
+    expect(held).toBeGreaterThan(0);
+    expect(hints()).toEqual([]);
+
+    await act(async () => readOn());
+    await timePasses();
+    expect(hints()).toEqual([hint]);
+  },
+);
+
+test('the hint of + shows on a screen long at rest, once the phone has said that it can scan', async () => {
+  const app = await startExpenses();
+  await setScanning(true);
+  // More than one screen may ask whether the phone can scan.
+  for (let asked = 0; asked < 9; asked += 1) hold('android');
+  await restart(app);
+  await comesToRest();
+  await timePasses();
+  expect(hints()).toEqual([]);
+
+  letAllGo();
+  await settle();
+  await timePasses();
+  expect(hints()).toEqual([PLUS_HINT]);
 });
