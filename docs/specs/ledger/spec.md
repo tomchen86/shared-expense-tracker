@@ -3018,6 +3018,83 @@ WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.2, 
 - **WHEN** a hint of each button shows with VoiceOver, or with TalkBack, on, and is closed with its own button
 - **THEN** its sentence is read before that, and after it the button beside it is found with its name, its double tap and its actions (LEDGER-641.1, LEDGER-577.1)
 
+### Requirement: LEDGER-770.1 The hint to add the first expense
+
+WHEN the Expenses tab is in front (LEDGER-670.2) and has come to rest, the local data has no expense, in the trash neither, and this hint has not shown yet (LEDGER-672.2), the mobile app SHALL show beside the + button (LEDGER-11.1) the hint "Tap + to add your first expense." ("點一下 ＋，記第一筆支出。"). A pending payment (LEDGER-720.2) is no expense.
+
+#### Scenario: after the welcome page
+
+- **WHEN** the app is opened for the first time, and the welcome page shows for 60 seconds; "Continue" is tapped (shell's SHELL-143.1); and the Expenses tab has come to rest
+- **THEN** no hint shows over the page or before the tab has come to rest; and then "Tap + to add your first expense." shows beside "Add expense"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the same, with the interface in Traditional Chinese
+- **THEN** the hint is "點一下 ＋，記第一筆支出。"
+
+#### Scenario: there is an expense already
+
+- **WHEN** the hint has not shown, and the only expense is Coffee run, a personal one; Coffee run in the trash; Dinner in Brisbane, which does not involve you; or Coffee run of last year, which the period of the Expenses tab leaves out; and the Expenses tab is opened
+- **THEN** no hint shows
+
+#### Scenario: only a pending payment
+
+- **WHEN** the hint has not shown, there is no expense, one payment is pending, and the Expenses tab is opened
+- **THEN** "Tap + to add your first expense." shows
+
+#### Scenario: on a group's screen
+
+- **WHEN** the hint has not shown, there is no expense, and a link opens Brisbane's screen, in which Casey is too
+- **THEN** no hint shows there
+
+### Requirement: LEDGER-772.1 The hint that says what scanning does
+
+WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form in front (LEDGER-670.2), and neither this hint nor the one of LEDGER-671.2 has shown yet (LEDGER-672.2), the mobile app SHALL show beside the button the hint "Take a photo of a receipt to fill in the amount and store." ("拍下收據，會自動帶入金額和店家。"), unless a scan chosen on + starts at that moment, with what LEDGER-671.2 says of that form and the next one.
+
+#### Scenario: the first New Expense with the button
+
+- **WHEN** no hint has shown, New Expense is opened and closed with the scan setting off; the setting is turned on, New Expense is opened, and it is still moving into its place; and then it has come to rest
+- **THEN** no hint shows on New Expense; and then "Take a photo of a receipt to fill in the amount and store." does, beside "Scan Receipt"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the same, with the interface in Traditional Chinese
+- **THEN** the hint is "拍下收據，會自動帶入金額和店家。"
+
+#### Scenario: a scan chosen on +
+
+- **WHEN** no hint has shown on New Expense, "Choose Photo" is chosen on +, the photo picker is closed without choosing anything, the form is closed, and "Add expense" is tapped
+- **THEN** no hint shows on the first form; and "Take a photo of a receipt to fill in the amount and store." does on the second
+
+#### Scenario: somebody who has seen that the button can be held
+
+- **WHEN** the hint "Touch and hold to choose a photo or a file." has shown, the one that says what scanning does has not, as after an update, and New Expense is opened
+- **THEN** no hint shows
+
+### Requirement: LEDGER-771.1 One hint at a time
+
+WHILE a screen is in front (LEDGER-670.2), the mobile app SHALL show at most one hint on it, and the one that says what can be done there before the one that says that a button can be held: LEDGER-770.1 before LEDGER-670.2 on the Expenses tab, GROUPS-225.1 before LEDGER-670.2 on a group's screen, and LEDGER-772.1 before LEDGER-671.2 on New Expense. A hint that had to wait shows once a screen that it belongs to comes in front again. An app that comes back from the background brings no screen in front again, and neither does a system alert that closes.
+
+#### Scenario: on the Expenses tab
+
+- **WHEN** no hint has shown, there is no expense, the scan setting is on, and the Expenses tab is opened; its hint is closed, and 60 seconds pass; the app goes to the background and comes back; and Settings is opened, and then the Expenses tab
+- **THEN** only "Tap + to add your first expense." shows; then none; none; and then "Touch and hold to scan a receipt."
+
+#### Scenario: from the first expense
+
+- **WHEN** the same, but "Add expense" is tapped while "Tap + to add your first expense." shows, Coffee run is saved, and the form closes
+- **THEN** no hint of + shows over the form, and "Touch and hold to scan a receipt." does on the Expenses tab after it
+
+#### Scenario: from the Expenses tab to a group and back
+
+- **WHEN** no hint has shown, there is an expense, the scan setting is off, Brisbane has only you in it, and its screen is opened from the Groups tab; its hint is closed; the scan setting is turned on in Settings; Brisbane's screen, which the Groups tab still shows, is opened, and then the Expenses tab
+- **THEN** "To invite someone, tap here, then Members." shows on Brisbane's screen; then "Touch and hold to scan a receipt." on Brisbane's screen; and then none
+
+#### Scenario: on New Expense
+
+- **WHEN** no hint has shown on New Expense, the scan setting is on, and New Expense is opened; its hint is closed, and 60 seconds pass; the form is closed, and New Expense is opened again
+- **THEN** only "Take a photo of a receipt to fill in the amount and store." shows; then none; and then "Touch and hold to choose a photo or a file."
+
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 
 The mobile app SHALL put a + button on the Expenses tab's root screen; the screen gives it no accessibility label of its own, so its accessibility label is "Add expense" (SHELL-41.1); a tap opens New Expense, and tapping it two times in a row also opens only one.
