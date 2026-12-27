@@ -2932,9 +2932,9 @@ WHEN a hint has shown (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, G
 - **WHEN** a phone on which every hint was seen imports a file, exported by a version without any hint, which has an expense and in which the scan setting is on; the Expenses tab is opened, and New Expense three times, one after another
 - **THEN** the hint of + shows on the Expenses tab, "Take a photo of a receipt to fill in the amount and store." on the first New Expense, the hint that the scan button can be held on the second, and none on the third or on the Expenses tab after it
 
-### Requirement: LEDGER-673.1 What ends a hint
+### Requirement: LEDGER-673.2 What ends a hint
 
-The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.2); or that button no longer offering to scan (LEDGER-640.1). A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
+The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.2); that button no longer offering to scan (LEDGER-640.1), for a hint that is about scanning; or an expense being there, for the hint of LEDGER-770.1. A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
 
 #### Scenario: nothing is pressed
 
@@ -2944,7 +2944,7 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 #### Scenario: closing it
 
 - **WHEN** a hint is closed with its own button; and another one with a press on an empty place
-- **THEN** the hint is gone each time, no form or picker opens, and an open New Expense stays open
+- **THEN** the hint is gone each time, no form, menu or picker opens, and an open New Expense stays open
 
 #### Scenario: another tab on Android
 
@@ -2960,6 +2960,11 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 
 - **WHEN** the hint of + shows on the Expenses tab, and the phone region's currency becomes JPY
 - **THEN** the hint is gone
+
+#### Scenario: the first expense arrives
+
+- **WHEN** no hint has shown, there is no expense, Brisbane is a shared ledger, "Tap + to add your first expense." shows on the Expenses tab, and Casey's "Lunch" in Brisbane arrives from another phone
+- **THEN** the hint is gone, and does not show again when the Expenses tab is left and opened
 
 ### Requirement: LEDGER-676.1 The first touch beside a hint counts
 

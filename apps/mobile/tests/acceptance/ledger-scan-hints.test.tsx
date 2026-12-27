@@ -495,7 +495,7 @@ async function doesNothing() {
   await comesToForeground();
 }
 
-test('[LEDGER-673.1] keeps each hint for as long as the user does nothing, through a system alert too', async () => {
+test('[LEDGER-673.2] keeps each hint for as long as the user does nothing, through a system alert too', async () => {
   await start();
   await seePlusHint();
   await doesNothing();
@@ -510,7 +510,7 @@ test.each([
   ['it is closed', closeHint],
   ['another place is pressed', pressBesideHint],
 ])(
-  '[LEDGER-673.1] [LEDGER-672.2] ends each hint when %s, and does nothing else',
+  '[LEDGER-673.2] [LEDGER-672.2] ends each hint when %s, and does nothing else',
   async (_, end) => {
     await start();
     await seePlusHint();
@@ -561,7 +561,7 @@ test.each([
     },
   ],
 ])(
-  '[LEDGER-673.1] ends the hint of a group’s + when %s',
+  '[LEDGER-673.2] ends the hint of a group’s + when %s',
   async (_, leave, comeBack) => {
     await writeBrisbane();
     await start();
@@ -592,7 +592,7 @@ test.each([
   ],
   ['Join Group covers it', openInvite, closeInvite],
 ])(
-  '[LEDGER-673.1] ends the hint of the scan button when %s',
+  '[LEDGER-673.2] ends the hint of the scan button when %s',
   async (_, leave, comeBack) => {
     await start();
     await seePlusHint();
@@ -607,7 +607,7 @@ test.each([
   },
 );
 
-test('[LEDGER-673.1] ends the hint of + when + stops offering to scan', async () => {
+test('[LEDGER-673.2] ends the hint of + when + stops offering to scan', async () => {
   await start();
   await seePlusHint();
   await leaveAndComeBack(() => setRegionCurrency('JPY'));
@@ -617,7 +617,7 @@ test('[LEDGER-673.1] ends the hint of + when + stops offering to scan', async ()
 
 // The button beside its hint. The hint is there as the finger comes down.
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint', async () => {
+test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -632,7 +632,7 @@ test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.1] [GROUPS-64.1] opens the group’s form with the first tap on its + beside the hint', async () => {
+test('[LEDGER-676.1] [LEDGER-673.2] [GROUPS-64.1] opens the group’s form with the first tap on its + beside the hint', async () => {
   await writeBrisbane();
   await start();
   await turnOnInSettings();
@@ -651,7 +651,7 @@ test('[LEDGER-676.1] [LEDGER-673.1] [GROUPS-64.1] opens the group’s form with 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-642.1] offers the three ways with the first long press on + beside its hint, and starts the one chosen', async () => {
+test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-642.1] offers the three ways with the first long press on + beside its hint, and starts the one chosen', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -682,7 +682,7 @@ test.each([
     'photos',
   ],
 ])(
-  '[LEDGER-676.1] [LEDGER-673.1] [LEDGER-576.1] [LEDGER-577.1] does what it does without a hint at the first %s on the scan button',
+  '[LEDGER-676.1] [LEDGER-673.2] [LEDGER-576.1] [LEDGER-577.1] does what it does without a hint at the first %s on the scan button',
   async (_, use, source) => {
     await start();
     await seePlusHint();
