@@ -89,7 +89,7 @@ import { becomesInactive, comesToForeground } from './sharing-refresh-app';
 import { push, tapTab } from './shell-tabs-app';
 import { hasIOS16, resetTips } from './tip-stand-in';
 
-// The hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-677.1): when each one
+// The hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-677.2): when each one
 // shows, that it does so once, and what ends it. Android's own are in
 // ledger-scan-hints-android.test.tsx.
 //
@@ -395,7 +395,7 @@ test('[LEDGER-670.2] [LEDGER-671.2] says both in Traditional Chinese', async () 
   expect(hints()).toEqual(['長按即可選擇照片或檔案。']);
 });
 
-test('[LEDGER-677.1] shows neither on iOS 16, and both once the iPhone has iOS 17', async () => {
+test('[LEDGER-677.2] shows neither on iOS 16, and both once the iPhone has iOS 17', async () => {
   await turnOnAndClose();
   hasIOS16(true);
   const app = await start();

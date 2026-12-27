@@ -2889,14 +2889,19 @@ WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form 
 - **WHEN** "Choose Photo" is chosen on +, and the photo picker is open over New Expense; it is closed without choosing anything, or a photo is chosen of which no total is read (LEDGER-582.1); and the form is closed, and "Add expense" is tapped
 - **THEN** no hint shows over the picker, over the alert or on the form after it; and the hint shows on the second New Expense
 
-### Requirement: LEDGER-677.1 No hints on iOS 16
+### Requirement: LEDGER-677.2 No hints on iOS 16
 
-WHERE the iPhone has iOS 16, the mobile app SHALL show neither hint, and neither counts as shown (LEDGER-672.1).
+WHERE the iPhone has iOS 16, the mobile app SHALL show no hint, and none counts as shown (LEDGER-672.2).
 
 #### Scenario: iOS 17 later
 
 - **WHEN** the setting is on, and the Expenses tab and New Expense are opened on iOS 16; and again once the iPhone has iOS 17
-- **THEN** no hint shows; and then both do
+- **THEN** no hint shows; and then both hints that a button can be held do
+
+#### Scenario: a new user
+
+- **WHEN** no hint has shown, there is no expense, and the setting is on; the Expenses tab, Brisbane, a group with only you in it, and New Expense are opened on iOS 16; and again once the iPhone has iOS 17
+- **THEN** no hint shows; and then "Tap + to add your first expense." does on the Expenses tab, "To invite someone, tap here, then Members." on Brisbane's screen, and "Take a photo of a receipt to fill in the amount and store." on New Expense
 
 ### Requirement: LEDGER-672.1 Each hint shows once
 
