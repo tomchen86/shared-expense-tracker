@@ -2,7 +2,9 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, the welcome page, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+
+The welcome page is the page that a new user passes before the app (SHELL-140.1). What a requirement, in any spec, says that the app shows or opens once the local data is open, it shows or opens once that page has gone, unless the requirement names the page.
 
 Once the local data is open, the app shell also sets the error when a screen cannot read the local data, and the actions tapped while a screen is rereading. A screen reading the local data is the screen reading the local data it is to show or to use to decide its actions, such as the Groups root screen reading groups: when it has read them, it has finished reading, and an error while reading is not being able to read the local data; an error while writing to the local data is not failing to read, and is handled by each screen's own alerts, such as SHELL-22.1. A screen comes back to the foreground when it becomes the visible screen again, such as when the tab it is in is switched back to, the user goes back from a screen pushed on top of it, or a sheet covering it closes; a screen that reads the local data again when it comes back to the foreground has not finished rereading from when it comes back to the foreground until it has read again. A bottom sheet is a screen that rises from the bottom of the screen and covers other screens, such as Members, Balances and the expense form.
 
@@ -2273,3 +2275,168 @@ IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHA
 
 - **WHEN** the switch is off after it was on, the access is given, and "Notification Access, Allowed" is tapped on such a phone
 - **THEN** the same alert shows once, and the switch is still off
+
+### Requirement: SHELL-140.1 When the welcome page shows
+
+WHEN the app is launched, the local data has opened and has nothing of the user's own in it, and "Continue" was never tapped on this phone (SHELL-143.1), the mobile app SHALL show the welcome page (SHELL-141.1) where the loading indicator was, before any of its screens. The user's own are a saved name, a group, and an expense, one in the trash included; the default categories and what is set in Settings are not. Only a launch brings the page up, and nothing that becomes of the data after it.
+
+#### Scenario: the first launch
+
+- **WHEN** the app is launched for the first time, the local data has opened, and the app does not know yet whether "Continue" was tapped on this phone; and then it does
+- **THEN** there is only the loading indicator, and no tab bar; and then the welcome page
+
+#### Scenario: something of the user's own
+
+- **WHEN** the app is launched on a phone on which "Continue" was never tapped, as after an update, and in the local data is only the saved name "Taylor"; only the group Brisbane; only the expense Coffee run; or only Coffee run in the trash
+- **THEN** the Expenses tab shows, and no welcome page
+
+#### Scenario: only settings
+
+- **WHEN** the same, and in the local data are the appearance option Dark and the scan setting on, and nothing else
+- **THEN** the welcome page shows
+
+#### Scenario: relaunched before "Continue"
+
+- **WHEN** the welcome page shows, and the app is closed and launched
+- **THEN** the welcome page shows again
+
+#### Scenario: an import with nothing in it
+
+- **WHEN** "Continue" was never tapped on the phone, Taylor's data (backup) is on it, and a file is imported that was exported by an app with nothing of the user's own in it
+- **THEN** after the import the app shows its screens, and no welcome page
+
+### Requirement: SHELL-141.1 What the welcome page has
+
+The mobile app SHALL show on the welcome page the title "Welcome" ("歡迎使用"), a heading to a screen reader; below it these rows, in this order, those of them that SHELL-142.1 gives the phone, each with an icon, its name and a text; and at the bottom the button "Continue" ("繼續"). It has nothing else.
+
+1. "Add Expenses" ("記帳"): "No sign-up, and it works offline." ("不用註冊，沒有網路也能記。")
+2. "Share Expenses" ("一起分帳"): "Invite family and friends, and see who owes whom." ("邀請家人朋友，自動算誰該付誰。")
+3. "Scan Receipts" ("掃描收據"): "Take a photo to fill in the amount and store. Turn it on in Settings." ("拍一張，帶入金額和店家。在「設定」中打開。")
+4. "Record Payments Automatically" ("自動記帳"): "Payment notifications become expenses once you confirm them. Turn it on in Settings." ("收到付款通知就列進清單，等你確認。在「設定」中打開。")
+
+#### Scenario: all four
+
+- **WHEN** the welcome page shows on an iPhone with iOS 27 where receipts can be scanned and the phone region's currency is USD, in English and in Traditional Chinese
+- **THEN** from top to bottom it has "Welcome", the four names, each with its text below it, and "Continue"; and "歡迎使用", "記帳", "一起分帳", "掃描收據" and "自動記帳", each with its text in Traditional Chinese, and "繼續"
+
+#### Scenario: on Android
+
+- **WHEN** the welcome page shows on an Android phone that can scan receipts and give the access to notifications, and the phone region's currency is USD
+- **THEN** it has the same title, rows and button, with the same texts
+
+### Requirement: SHELL-142.1 The rows that a phone has
+
+WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses" and "Share Expenses", and "Scan Receipts" and "Record Payments Automatically" each only where the phone has said by then what Settings needs to show the switch "Scan Receipts" (SHELL-110.1) or the row "Record Payments Automatically" (SHELL-120.2). The app asks the phone while the local data is still opening, the page waits for no answer, and its rows stay as they are until "Continue" is tapped.
+
+#### Scenario: a phone that can do only one of the two, or neither
+
+- **WHEN** the welcome page shows on an iPhone with iOS 26.5; on one with iOS 27 where the phone region's currency is JPY; and on an Android phone with Android 8.1 that can give no app the access to notifications
+- **THEN** it has "Scan Receipts" and no "Record Payments Automatically"; the other way round; and neither, but "Add Expenses", "Share Expenses" and "Continue"
+
+#### Scenario: the phone answers while the local data opens
+
+- **WHEN** on an iPhone with iOS 27 the local data takes 3 seconds to open, and the phone says after 1 second that it can do both
+- **THEN** the page has all four rows as soon as it shows
+
+#### Scenario: the phone answers later
+
+- **WHEN** the phone has answered neither when the local data has opened; it then says that it can do both; and the app is closed and launched before "Continue", and the phone answers in time
+- **THEN** the page shows with the first two rows; it still has only these two; and it has all four
+
+#### Scenario: another currency
+
+- **WHEN** the page shows with "Scan Receipts", and the phone region's currency becomes JPY while the app is in the background, and it comes back
+- **THEN** the page still has "Scan Receipts"
+
+### Requirement: SHELL-143.1 "Continue" closes the welcome page for good
+
+WHEN the user taps "Continue" on the welcome page, the mobile app SHALL close it, show its screens (SHELL-6.1), and never show the page on this phone again, whatever is in the local data. That "Continue" was tapped belongs to the phone and not to the data: no export file has it, and an import leaves it as it is.
+
+#### Scenario: the first launch and the next one
+
+- **WHEN** "Continue" is tapped after the first launch; and the app is closed and launched, with still nothing of the user's own in the local data
+- **THEN** the page is gone, and the tab bar has "Groups", "Expenses" and "Settings", with Expenses selected; and the same after the launch, with no welcome page before it
+
+#### Scenario: an import with nothing in it
+
+- **WHEN** "Continue" was tapped on a phone, it imports a file from a phone with nothing of the user's own in its data, and the app is closed and launched
+- **THEN** no welcome page shows
+
+#### Scenario: a phone on which it was not tapped
+
+- **WHEN** a phone on which "Continue" was tapped and that has nothing of the user's own in its data exports it; a phone that has Taylor's data, and on which "Continue" was never tapped, imports the file; and the app is closed and launched there
+- **THEN** the welcome page shows on the second phone
+
+### Requirement: SHELL-144.1 Nothing else closes the welcome page
+
+WHILE the welcome page is open, the mobile app SHALL keep it open at a swipe down and, on Android, at the back button, which leaves the app as on the root screen of Expenses (SHELL-15.1). When the app is opened again, the page is there.
+
+#### Scenario: a swipe down on iOS
+
+- **WHEN** the user swipes down on the welcome page
+- **THEN** the page stays, and no screen of the app shows
+
+#### Scenario: Android's back button
+
+- **WHEN** the back button is pressed on the welcome page, and the app is opened again
+- **THEN** the app is left, once; and then the welcome page shows, and "Continue" closes it
+
+### Requirement: SHELL-145.1 A link waits for "Continue"
+
+WHEN a link launches the app or reaches it while the welcome page is open, the mobile app SHALL leave the page as it is and open what the link leads to once "Continue" is tapped, as it does without the page: Join Group over the Expenses root screen for an invite link (SHARING-71.2), and its screen for any other link.
+
+#### Scenario: launched with an invite link
+
+- **WHEN** the system launches the app for the first time with the full link of SHARING-71.2's scenarios; and "Continue" is tapped
+- **THEN** the welcome page shows, and no Join Group; and then Join Group covers the Expenses root screen, once
+
+#### Scenario: an invite link while the page is open
+
+- **WHEN** the welcome page is open, and the system hands over the full link; "Continue" is tapped; and "Close" is tapped in Join Group
+- **THEN** the page is as it was, with no Join Group; then Join Group shows; and then the Expenses root screen, with no welcome page
+
+#### Scenario: a link to a screen
+
+- **WHEN** the app is launched for the first time with a link to `/settings`, or such a link reaches it while the welcome page is open; and "Continue" is tapped
+- **THEN** the welcome page shows; and then the Settings root screen, with Settings selected in the tab bar
+
+### Requirement: SHELL-146.1 No welcome page when the phone cannot say whether it was passed
+
+IF the app cannot read whether "Continue" was tapped on this phone, THEN the mobile app SHALL show its screens without the welcome page and without an alert.
+
+#### Scenario: the first launch
+
+- **WHEN** the app is launched with nothing of the user's own in the local data, and it cannot be read whether "Continue" was tapped
+- **THEN** the Expenses tab shows, with no welcome page and no alert
+
+### Requirement: SHELL-147.1 "Continue" closes the welcome page when that cannot be saved
+
+IF it cannot be saved that "Continue" was tapped, THEN the mobile app SHALL close the welcome page all the same, without an alert, and show it again at the next launch at the earliest.
+
+#### Scenario: a full disk
+
+- **WHEN** "Continue" is tapped, and nothing can be saved on the phone; Settings is opened, and then Expenses; and the app is closed and launched, with nothing of the user's own in the local data, and "Continue" is tapped, which can now be saved; and the app is closed and launched
+- **THEN** the page is gone, with no alert, and does not come back; it shows after the first launch; and it does not after the second
+
+### Requirement: SHELL-148.1 (e2e) The welcome page at the largest text
+
+WHILE the phone shows text at its largest size, the mobile app SHALL keep "Continue" on the screen, where it can be tapped, and let the rows of the welcome page be scrolled above it.
+
+#### Scenario: a new user with the largest text
+
+- **WHEN** the app is launched for the first time on an iPhone with the largest accessibility text size; the page is scrolled to its end; and "Continue" is tapped
+- **THEN** "Welcome" and "Continue" show; the text of the last row and "Continue" show; and then the Expenses tab does
+
+### Requirement: SHELL-149.1 (manual) Seeing and hearing the welcome page
+
+WHEN the welcome page shows on an iPhone or an Android phone, the mobile app SHALL show it as the system shows such pages of its own, whole and readable, in light and in dark, and have VoiceOver and TalkBack read it from top to bottom without the icons, each row's name with its text.
+
+#### Scenario: seeing it
+
+- **WHEN** the page shows on a small phone and on a large one, in light and in dark, in both languages, and at the largest text
+- **THEN** no text is cut off or lies under the button, the button is above the bottom safe area, and nothing of the app's screens can be seen
+
+#### Scenario: hearing it
+
+- **WHEN** VoiceOver, or TalkBack, is on, and the user goes through the page from its first element to its last
+- **THEN** it reads "Welcome" as a heading, then each row's name and text together, then "Continue" as a button, and nothing of the app's screens
