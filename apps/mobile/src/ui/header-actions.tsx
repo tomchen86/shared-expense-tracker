@@ -43,6 +43,7 @@ export interface HeaderActionsProps {
     actions: HeaderAction[];
     badge?: boolean;
     badgeLabel?: string;
+    hint?: ButtonHint;
   };
   /**
    * A choice menu (SHELL-54.1, SHELL-55.1): `label` is its accessible name and the

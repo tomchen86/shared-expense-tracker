@@ -105,6 +105,7 @@ export function HeaderActions({
               {/* At the whole row and not in its button: the tooltip's right edge is then the last
                   button's, and it fits a narrow phone. First, so it lies under the buttons. */}
               {scan?.hint && <HintTooltip hint={scan.hint} />}
+              {menu?.hint && <HintTooltip hint={menu.hint} />}
               {edit && (
                 <ActionButton {...edit} icon="edit" color={colors.accent} />
               )}

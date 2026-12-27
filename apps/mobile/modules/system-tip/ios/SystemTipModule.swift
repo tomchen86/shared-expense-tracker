@@ -23,17 +23,26 @@ public class SystemTipModule: Module {
     }
 
     AsyncFunction("show") { [weak self] (tip: Int, tag: Int, text: String) in
-      guard #available(iOS 17.0, *), let self,
-        let button = self.appContext?.findView(withTag: tag, ofType: UIView.self),
-        let window = TipWindow(over: button, tell: { [weak self] in self?.sendEvent($0, ["tip": tip]) })
+      guard let button = self?.appContext?.findView(withTag: tag, ofType: UIView.self)
       else { throw CannotShow() }
-      self.tips[tip] = window
-      window.show(text)
+      try self?.show(tip, over: .view(button), text)
+    }.runOnQueue(.main)
+
+    AsyncFunction("showInBar") { [weak self] (tip: Int, label: String, text: String) in
+      try self?.show(tip, over: .inBar(label), text)
     }.runOnQueue(.main)
 
     AsyncFunction("hide") { [weak self] (tip: Int) in
       self?.tips.removeValue(forKey: tip)?.takeAway()
     }.runOnQueue(.main)
+  }
+
+  private func show(_ tip: Int, over button: TipPlace, _ text: String) throws {
+    guard #available(iOS 17.0, *),
+      let window = TipWindow(over: button, tell: { [weak self] in self?.sendEvent($0, ["tip": tip]) })
+    else { throw CannotShow() }
+    tips[tip] = window
+    window.show(text)
   }
 }
 
@@ -42,7 +51,7 @@ private final class CannotShow: Exception, @unchecked Sendable {
 }
 
 /// A new one each time: TipKit remembers by its `id` that a tip was closed, but whether a hint shows
-/// again is the app's to decide (LEDGER-672.1).
+/// again is the app's to decide (LEDGER-672.2).
 @available(iOS 17.0, *)
 private struct Hint: Tip {
   let id = UUID().uuidString
@@ -50,29 +59,68 @@ private struct Hint: Tip {
   var title: Text { Text(text) }
 }
 
+/// What a tip stands at.
+private enum TipPlace {
+  /// All that a finger on the button can touch.
+  case view(UIView)
+  /// A button of iOS's own bar, which is no view of the app's, by its accessibility label.
+  case inBar(String)
+
+  /// Where the button is now in `app`, or nil when that window does not show it.
+  func place(in app: UIWindow) -> CGRect? {
+    switch self {
+    case .view(let view):
+      return view.window == app ? view.convert(view.bounds, to: nil) : nil
+    case .inBar(let label):
+      guard #available(iOS 17.0, *), let root = app.rootViewController else { return nil }
+      // Looked for each time: React Native Screens makes the bar's buttons anew when one changes. The
+      // glass around the button reaches 4 points further than the place that iOS gives (26.5).
+      return Self.find(label, in: root)?.frame(in: app)?.insetBy(dx: -4, dy: -4)
+    }
+  }
+
+  /// The button named `label` in the bar of the screen that `controller` shows.
+  private static func find(_ label: String, in controller: UIViewController) -> UIBarButtonItem? {
+    let shown: [UIViewController]
+    switch controller {
+    case let tabs as UITabBarController: shown = tabs.selectedViewController.map { [$0] } ?? []
+    case let stack as UINavigationController: shown = stack.topViewController.map { [$0] } ?? []
+    default: shown = controller.children
+    }
+    for each in shown {
+      if let found = find(label, in: each) { return found }
+    }
+    return controller.navigationItem.rightBarButtonItems?.first { $0.accessibilityLabel == label }
+  }
+}
+
 /// A window over the app's that holds the tip, as React Native's alerts have one. The tip is a
 /// presented view controller. Presented in the app's own window, it would be in the way of whatever
 /// opens next: UIKit presents no form, sheet or camera from a controller whose tip has not gone yet,
 /// and closes what was presented from the tip together with it.
 private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate {
-  private let button: UIView
+  private let button: TipPlace
   private let app: UIWindow
   private let tell: (String) -> Void
   /// Where the button is, in this window: a popover stands at a view of its own window.
   private let place = UIView()
   /// The frame it was given last, which a view can give back rounded.
-  private var spot = CGRect.null
-  /// On the button while the tip shows, then on the app's window until this one is hidden.
-  private var finger = FingerDown()
+  private var spot: CGRect
+  /// On the app's window until this one is hidden, since a button in iOS's bar has no view.
+  private let finger = FingerDown()
   private var closing: Task<Void, Never>?
   private var frames: CADisplayLink?
 
   /// Nil when the button is on no screen.
-  init?(over button: UIView, tell: @escaping (String) -> Void) {
-    guard let app = button.window, let scene = app.windowScene else { return nil }
+  init?(over button: TipPlace, tell: @escaping (String) -> Void) {
+    let windows = UIApplication.shared.connectedScenes.flatMap { ($0 as? UIWindowScene)?.windows ?? [] }
+    guard let app = windows.first(where: { button.place(in: $0) != nil }),
+      let scene = app.windowScene, let spot = button.place(in: app)
+    else { return nil }
     self.button = button
     self.app = app
     self.tell = tell
+    self.spot = spot
     super.init(windowScene: scene)
     windowLevel = .normal + 1
     // The appearance that the user chose in the app.
@@ -80,8 +128,13 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
     let root = UIViewController()
     root.view.addSubview(place)
     rootViewController = root
-    finger.down = { tell("touched") }
-    button.addGestureRecognizer(finger)
+    finger.down = { [weak self] touch in
+      guard let self else { return }
+      // The tip has gone, and this window waits until it can be hidden.
+      if !self.isUserInteractionEnabled { return self.hideLater() }
+      if self.spot.contains(touch.location(in: self.app)) { tell("touched") }
+    }
+    app.addGestureRecognizer(finger)
   }
 
   required init?(coder: NSCoder) { nil }
@@ -97,7 +150,7 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
     }
     isHidden = false
     layoutIfNeeded()
-    follow()
+    place.frame = spot
     rootViewController?.present(popover, animated: true)
     frames = CADisplayLink(target: self, selector: #selector(follow))
     frames?.add(to: .main, forMode: .common)
@@ -107,11 +160,12 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
   /// phone was turned React Native lays the button out later than UIKit this window: so each frame
   /// looks, for as long as the tip shows.
   @objc private func follow() {
-    guard button.window != nil else {
+    guard let now = button.place(in: app) else {
+      // iOS may not have placed a bar's new button yet. The app ends the hint when its screen goes.
+      if case .inBar = button { return }
       takeAway()
       return tell("closed")
     }
-    let now = button.convert(button.bounds, to: nil)
     guard now != spot else { return }
     spot = now
     place.frame = now
@@ -129,10 +183,6 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
     isUserInteractionEnabled = false
     closing?.cancel()
     frames?.invalidate()
-    button.removeGestureRecognizer(finger)
-    finger = FingerDown()
-    finger.down = { [weak self] in self?.hideLater() }
-    app.addGestureRecognizer(finger)
     hideLater()
     UIView.animate(withDuration: 0.2) {
       self.alpha = 0
@@ -159,10 +209,9 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
   /// The app's window stays the one that its alerts, pickers and keyboard ask for.
   override var canBecomeKey: Bool { false }
 
-  /// A touch on the button is the app's (LEDGER-676.1), and so is every touch while no tip shows.
+  /// A touch on the button is the app's (LEDGER-676.2), and so is every touch while no tip shows.
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-    guard rootViewController?.presentedViewController != nil,
-      !button.bounds.contains(button.convert(point, from: nil))
+    guard rootViewController?.presentedViewController != nil, !spot.contains(point)
     else { return nil }
     return super.hitTest(point, with: event)
   }
@@ -181,10 +230,10 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
 /// Tells that a finger came down on its view. It recognizes nothing, so the view and what lies in it
 /// hear of the finger as they always do.
 private final class FingerDown: UIGestureRecognizer {
-  var down: () -> Void = {}
+  var down: (UITouch) -> Void = { _ in }
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-    down()
+    touches.forEach(down)
     state = .failed
   }
 }

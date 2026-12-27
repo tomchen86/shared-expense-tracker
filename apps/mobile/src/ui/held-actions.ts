@@ -7,7 +7,7 @@ export interface HeldAction {
   onPress: () => void;
 }
 
-/** A hint beside a button that says what holding it does. The system draws it. */
+/** A hint beside a button that says what it does. The system draws it. */
 export interface ButtonHint {
   text: string;
   /** Whether it is to show now, or the button only has one to come. */
