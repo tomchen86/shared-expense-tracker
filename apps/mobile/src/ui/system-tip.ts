@@ -46,17 +46,18 @@ export const hasTips = (): boolean => builtIn?.hasTips() ?? false;
 let lastTip = 0;
 
 /**
- * Shows `text` in a tip at `button`, the view that holds all that a finger on the button can touch,
- * and gives `takeAway`, which removes the tip and does nothing once it has gone. The tip stays
+ * Shows `text` in a tip at `button` and gives `takeAway`, which removes the tip and does nothing once it has gone. The tip stays
  * through an alert over it, and nothing else ends it: whoever shows it takes it away when a finger
  * comes down on the button, and when the button is no longer in front.
  */
 export function showTip(
-  button: ComponentRef<typeof View>,
+  button: TipPlace,
   text: string,
   listener: TipListener,
 ): () => void {
   if (!builtIn) throw new Error('This phone has no tips');
+  if ('barButton' in button)
+    throw new Error(`No tips at ${button.barButton} in the bar yet`);
   const module = builtIn;
   const tip = (lastTip += 1);
   let isThere = true;

@@ -113,7 +113,7 @@ jest.mock('expo-symbols', () => ({
 
 let phone: Phone;
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   resetPhones();
@@ -122,8 +122,15 @@ beforeEach(() => {
   onAndroid('ready');
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
-  phone = newPhone();
+  phone = await seenPhone();
 });
+
+/** A phone on which the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown (ADR-0018). */
+async function seenPhone() {
+  const seen = newPhone();
+  await writeData(seen, {});
+  return seen;
+}
 
 afterEach(async () => {
   letAllGo();

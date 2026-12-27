@@ -1,4 +1,5 @@
 import { act, fireEvent } from '@testing-library/react-native';
+import { barItemsOn, barTitled } from './group-details-app';
 import { formComesToRest, scanMenu } from './ledger-scan-app';
 import { wait } from './ledger-trash-app';
 import { settle } from './shell-appearance-app';
@@ -13,14 +14,20 @@ import { menuOver } from './swift-menu-app';
 import { closeTip, tipsShown, touchBesideTip } from './tip-stand-in';
 import { pressOutsideTooltip } from './tooltip-stand-in';
 
-// The hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-677.2). The system draws
-// them: on iOS as a tip, for which tip-stand-in stands in, and on Android as a tooltip of Compose, for
-// which tooltip-stand-in does. No other test file knows how a hint is drawn.
+// The hints beside +, the scan button and "Group actions" (LEDGER-670.2 to LEDGER-677.2, LEDGER-770.1
+// to LEDGER-772.1, GROUPS-225.1). The system draws them: on iOS as a tip, for which tip-stand-in
+// stands in, and on Android as a tooltip of Compose, for which tooltip-stand-in does. No other test
+// file knows how a hint is drawn.
 
 type HostView = ReturnType<typeof nativeViews>[number];
 
 export const PLUS_HINT = 'Touch and hold to scan a receipt.';
 export const SCAN_HINT = 'Touch and hold to choose a photo or a file.';
+/** The three that say what can be done: a phone has shown them unless its seed asks for them. */
+export const FIRST_EXPENSE_HINT = 'Tap + to add your first expense.';
+export const FIRST_SCAN_HINT =
+  'Take a photo of a receipt to fill in the amount and store.';
+export const INVITE_HINT = 'To invite someone, tap here, then Members.';
 
 /** The form's title in both languages. */
 const NEW_EXPENSE = ['New Expense', '新增支出'];
@@ -28,8 +35,8 @@ const NEW_EXPENSE = ['New Expense', '新增支出'];
 // Android's tooltips
 
 /** What the app put in this slot of each tooltip that shows. Compose draws nothing beside the slots. */
-const inSlot = (name: 'text' | 'action') =>
-  nativeViews(/ExpoUI/)
+const inSlot = (name: 'text' | 'action', root?: HostView) =>
+  nativeViews(/ExpoUI/, root)
     .filter(({ props }) => props.tooltipShown === true)
     .flatMap((tooltip) => nativeViews(/ExpoUI/, tooltip).filter(isHintContent))
     .flatMap((content) => nativeViews(/ExpoUI/, content))
@@ -87,12 +94,18 @@ function isAround(ref: unknown, view: HostView) {
  * A finger goes down on the button beside the hint, `button` or the menu that lies over it. Android
  * closes the hint, as for any press outside it. On iOS it is the app that has to.
  */
-async function fingerDownOn(button: HostView) {
+async function fingerDownOn(button: HostView | { barButton: string }) {
   if (tipsShown().length === 0)
     return void (await act(async () => pressOutsideTooltip()));
   let isLetThrough = false;
   await act(async () => {
-    isLetThrough = touchBesideTip((view) => isAround(view, button));
+    isLetThrough = touchBesideTip((place) =>
+      'barButton' in place || 'barButton' in button
+        ? 'barButton' in place &&
+          'barButton' in button &&
+          place.barButton === button.barButton
+        : isAround(place, button),
+    );
   });
   // Else the touch does not reach the button: it only closes the hint.
   expect(isLetThrough).toBe(true);
@@ -105,6 +118,17 @@ export const fingerDownOnPlus = (button: HostView) =>
 
 /** The finger goes down on the scan button. */
 export const fingerDownOnScan = (button = scanMenu()!) => fingerDownOn(button);
+
+/**
+ * The finger goes down on "Group actions" on the screen of this group. On Android the hint has to be in
+ * the header of that screen; on iOS it has to name the button as the bar does.
+ */
+export async function fingerDownOnGroupActions(group: string) {
+  const bar = barTitled(group)!;
+  if (tipsShown().length === 0) expect(inSlot('text', bar)).toHaveLength(1);
+  const [menu] = barItemsOn(bar, 'Right').filter(({ type }) => type === 'menu');
+  await fingerDownOn({ barButton: menu?.accessibilityLabel ?? '' });
+}
 
 /** Time passes in which a hint can show, and the system says nothing of any screen. */
 export async function timePasses() {

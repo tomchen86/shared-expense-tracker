@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { StyleSheet } from 'react-native';
 import { screen, within } from '@testing-library/react-native';
+import { writeData } from '../acceptance/backup-app';
 import {
   expectClosed,
   expectOpen,
@@ -78,9 +79,12 @@ jest.mock('expo-symbols', () => ({
 
 let directory: string;
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-hints-android-'));
+  // The hints that say what can be done have shown, as after any seed without `firstHints`.
+  const database = path.join(directory, 'app.db');
+  await writeData({ database, temporary: directory }, {});
   mockOpen = async () => phoneDatabaseWithReads(path.join(directory, 'app.db'));
   allowWrites();
   resetPhone();

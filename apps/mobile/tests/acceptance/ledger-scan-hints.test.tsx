@@ -64,6 +64,7 @@ import {
   userChooses,
 } from './receipt-scanner-stand-in';
 import {
+  FIRST_SCAN_HINT,
   PLUS_HINT,
   SCAN_HINT,
   closeHint,
@@ -91,7 +92,8 @@ import { hasIOS16, resetTips } from './tip-stand-in';
 
 // The hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-677.2): when each one
 // shows, that it does so once, and what ends it. Android's own are in
-// ledger-scan-hints-android.test.tsx.
+// ledger-scan-hints-android.test.tsx, and the hints that say what can be done in
+// ledger-first-hints.test.tsx: here those have shown before.
 //
 // Runs on iOS, on phones of backup-app, which the tests can export from and import into, in Taipei on
 // 2026-11-18, in a region whose currency is USD unless a test says otherwise.
@@ -135,7 +137,7 @@ jest.mock('expo-localization', () => {
 
 let phone: Phone;
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   resetPhones();
@@ -145,8 +147,15 @@ beforeEach(() => {
   forgetLinks();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
-  phone = newPhone();
+  phone = await seenPhone();
 });
+
+/** A phone on which the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown (ADR-0018). */
+async function seenPhone() {
+  const seen = newPhone();
+  await writeData(seen, {});
+  return seen;
+}
 
 afterEach(async () => {
   letAllGo();
@@ -451,7 +460,7 @@ test('[LEDGER-672.2] takes to another phone which of the two were seen', async (
   const { copy } = await exportData();
   await close(app);
 
-  const other = newPhone();
+  const other = await seenPhone();
   const there = await start(other);
   await tapTab('Settings');
   await settle();
@@ -465,7 +474,11 @@ test('[LEDGER-672.2] takes to another phone which of the two were seen', async (
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.2] shows both once more after an import of a file from before the hints, also where both were seen', async () => {
+test('[LEDGER-672.2] [LEDGER-771.1] shows each one once more after an import of a file from before the hints, also where all were seen', async () => {
+  // No hint to add the first expense, for the file has one.
+  await writeData(phone, {
+    expenses: [{ title: 'Coffee run', amount: '8.75' }],
+  });
   await start();
   await turnOnInSettings();
   const { copy } = await exportData();
@@ -480,6 +493,10 @@ test('[LEDGER-672.2] shows both once more after an import of a file from before 
   await importFile(await fromBeforeScanHints(copy));
   await comesToRest();
   expect(hints()).toEqual([PLUS_HINT]);
+  await openNewExpense();
+  await comesToRest();
+  expect(hints()).toEqual([FIRST_SCAN_HINT]);
+  await closeForm();
   await seeScanHint();
   await closeForm();
   expect(await hintsOnBoth()).toEqual(NONE);

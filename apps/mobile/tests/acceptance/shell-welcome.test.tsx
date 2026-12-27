@@ -19,6 +19,7 @@ import {
   setRegionCurrency,
 } from './ledger-expense-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
+import { wait } from './ledger-trash-app';
 import {
   hold as holdRecording,
   recordingSwitchIs,
@@ -29,6 +30,7 @@ import {
   letAllGo,
   resetScanner,
 } from './receipt-scanner-stand-in';
+import { FIRST_EXPENSE_HINT, comesToRest, hints } from './scan-hint-app';
 import {
   WHOLE_LINK,
   TITLE as JOIN_GROUP,
@@ -60,7 +62,7 @@ import {
   welcomeCanBeRead,
   welcomeCanBeSaved,
 } from './shell-welcome-app';
-import { wait } from './ledger-trash-app';
+import { resetTips } from './tip-stand-in';
 
 // The welcome page (SHELL-140.1 to SHELL-147.1): who sees it, what it has, and what ends it. Android's
 // own is in shell-welcome-android.test.tsx; its look, its voice and the largest text are checked on a
@@ -95,6 +97,10 @@ jest.mock(
 
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),
+);
+
+jest.mock('../../src/ui/system-tip', () =>
+  jest.requireActual('./tip-stand-in'),
 );
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
@@ -134,6 +140,7 @@ beforeEach(() => {
   resetPhones();
   resetPhone();
   resetScanner();
+  resetTips();
   resetNotifications();
   recordingSwitchIs('untouched');
   resetWelcome();
@@ -337,6 +344,20 @@ test('[SHELL-142.1] keeps its rows when the phone changes its region', async () 
 });
 
 // What does not end it, and what waits for its end
+
+test('[LEDGER-770.1] [LEDGER-670.2] [SHELL-143.1] shows the first hint of the app only after Continue', async () => {
+  await launch(phone);
+  // The screens can be there under the page, and at rest.
+  if (hasTabBar()) await comesToRest();
+  await wait(60_000);
+  await settle();
+  expect(isWelcomed()).toBe(true);
+  expect(hints()).toEqual([]);
+
+  await tapContinue();
+  await comesToRest();
+  expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
+});
 
 test('[SHELL-144.1] stays at a swipe down', async () => {
   await launch(phone);

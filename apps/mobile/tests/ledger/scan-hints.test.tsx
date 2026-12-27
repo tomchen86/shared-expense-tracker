@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { Alert } from 'react-native';
+import { writeData } from '../acceptance/backup-app';
 import {
   expectFormClosed,
   openNewExpense,
@@ -91,9 +92,12 @@ jest.mock('expo-localization', () => {
 
 let directory: string;
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   directory = fs.mkdtempSync(path.join(os.tmpdir(), 'scan-hints-'));
+  // The hints that say what can be done have shown, as after any seed without `firstHints`.
+  const database = path.join(directory, 'app.db');
+  await writeData({ database, temporary: directory }, {});
   mockOpen = async () => phoneDatabaseWithReads(path.join(directory, 'app.db'));
   allowWrites();
   resetPhone();
