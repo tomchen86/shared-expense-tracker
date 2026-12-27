@@ -2846,7 +2846,7 @@ WHEN the user chooses a way to scan on + on an iPhone or an Android phone, the m
 
 ### Requirement: LEDGER-670.2 The hint that + can be held
 
-WHEN a + button that offers to scan (LEDGER-640.1) is on the screen in front, that screen has come to rest, and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"), unless another hint comes first there (LEDGER-771.1). The Expenses tab and the groups' screens share this one hint. A screen is in front while nothing else of the app covers it: no other screen, and neither the sheet Join Group (SHARING-71.2) nor the welcome page (shell's SHELL-140.1).
+WHEN a + button that offers to scan (LEDGER-640.1) is on the screen in front, that screen has come to rest, and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"), unless another hint comes first there (LEDGER-771.2). The Expenses tab and the groups' screens share this one hint. A screen is in front while nothing else of the app covers it: no other screen, and neither the sheet Join Group (SHARING-71.2) nor the welcome page (shell's SHELL-140.1).
 
 In the scenarios from here to LEDGER-676.3, the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1 have shown before, unless they say otherwise.
 
@@ -2877,7 +2877,7 @@ In the scenarios from here to LEDGER-676.3, the hints of LEDGER-770.1, LEDGER-77
 
 ### Requirement: LEDGER-671.2 The hint that the scan button can be held
 
-WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form in front (LEDGER-670.2), and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless another hint comes first there (LEDGER-771.1), or a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
+WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form in front (LEDGER-670.2), and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless another hint comes first there (LEDGER-771.2), or a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
 
 #### Scenario: the form opens
 
@@ -3137,9 +3137,9 @@ In the scenarios of this requirement, the hint has not shown before, and today i
 - **WHEN** Brisbane, which has Casey in it, has five expenses dated today that involve you, and its screen is opened from the Groups tab; and then the Expenses tab
 - **THEN** no hint shows on Brisbane's screen; and then it does on the Expenses tab
 
-### Requirement: LEDGER-771.1 One hint at a time
+### Requirement: LEDGER-771.2 One hint at a time
 
-WHILE a screen is in front (LEDGER-670.2), the mobile app SHALL show at most one hint on it, and the one that says what can be done there before the one that says that a button can be held: LEDGER-770.1 before LEDGER-670.2 on the Expenses tab, GROUPS-225.1 before LEDGER-670.2 on a group's screen, and LEDGER-772.1 before LEDGER-671.2 on New Expense. A hint that had to wait for another one shows once a screen that it belongs to comes in front again; on New Expense, that is the next New Expense, and not the same form once what covered it has closed (LEDGER-671.2). An app that comes back from the background brings no screen in front again, and neither does a system alert that closes.
+WHILE a screen is in front (LEDGER-670.2), the mobile app SHALL show at most one hint on it, and of those that are due the one that says what can be done there before the one that says that a button can be held: LEDGER-770.1 and LEDGER-773.1 before LEDGER-670.2 on the Expenses tab, GROUPS-225.1 before LEDGER-670.2 on a group's screen, and LEDGER-772.1 before LEDGER-671.2 on New Expense. While the app is still reading what tells whether an earlier one is due, as the expenses and their total, the later one waits; one that is not due, as while the total is "—", holds none back. A hint that had to wait for another one shows once a screen that it belongs to comes in front again; on New Expense, that is the next New Expense, and not the same form once what covered it has closed (LEDGER-671.2). An app that comes back from the background brings no screen in front again, and neither does a system alert that closes.
 
 #### Scenario: on the Expenses tab
 
@@ -3150,6 +3150,21 @@ WHILE a screen is in front (LEDGER-670.2), the mobile app SHALL show at most one
 
 - **WHEN** the same, but "Add expense" is tapped while "Tap + to add your first expense." shows, Coffee run is saved, and the form closes
 - **THEN** no hint of + shows over the form, and "Touch and hold to scan a receipt." does on the Expenses tab after it
+
+#### Scenario: from five expenses
+
+- **WHEN** no hint has shown, there are five personal expenses dated today, the scan setting is on, and the Expenses tab is opened, where the expenses, or only their total, take 60 seconds to be read; the hint that shows is closed, and 60 seconds pass; and Settings is opened, and then the Expenses tab
+- **THEN** no hint shows while they are read; then only "Tap the total to see your spending by category."; then none; and then "Touch and hold to scan a receipt."
+
+#### Scenario: from a total of "—"
+
+- **WHEN** no hint has shown, there are five personal expenses, all dated last month, the scan setting is on, and the Expenses tab is opened; its hint is closed, and the button that shows last month is tapped (LEDGER-116.4); and Settings is opened, and then the Expenses tab
+- **THEN** "Touch and hold to scan a receipt." shows; then none; and then "Tap the total to see your spending by category."
+
+#### Scenario: from a list with a filter
+
+- **WHEN** no hint has shown, there are five personal expenses dated today, the scan setting is on, and the Expenses tab is opened with Paid by Me on in Filters (LEDGER-140.3)
+- **THEN** "Touch and hold to scan a receipt." shows
 
 #### Scenario: from the Expenses tab to a group and back
 

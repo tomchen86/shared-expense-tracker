@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-674.3] [GROUPS-225.1] [LEDGER-772.1] [LEDGER-771.1] Opens Group actions beside the hint to invite somebody, and sees on New Expense what scanning does before how to hold the button'
+name: '[LEDGER-674.3] [GROUPS-225.1] [LEDGER-772.1] [LEDGER-771.2] Opens Group actions beside the hint to invite somebody, and sees on New Expense what scanning does before how to hold the button'
 tags:
   - android
 ---

@@ -157,7 +157,7 @@ async function staysUntilOK(hint: string) {
   expect(hints()).toEqual([]);
 }
 
-test('[LEDGER-770.1] [LEDGER-771.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-672.3] [LEDGER-673.3] shows each of the three once on Android, until its OK is pressed', async () => {
+test('[LEDGER-770.1] [LEDGER-771.2] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-672.3] [LEDGER-673.3] shows each of the three once on Android, until its OK is pressed', async () => {
   await holds(BRISBANE);
   const app = await start();
   await staysUntilOK(FIRST_EXPENSE_HINT);
@@ -185,7 +185,7 @@ test('[LEDGER-770.1] [LEDGER-771.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-672.3]
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-672.3] [LEDGER-771.1] shows each hint once on Android though the phone ends the app while it shows, before anything else is saved', async () => {
+test('[LEDGER-672.3] [LEDGER-771.2] shows each hint once on Android though the phone ends the app while it shows, before anything else is saved', async () => {
   await holds(TAYLORS_GROUPS);
 
   const shown = await endsWhileEachShows(phone);

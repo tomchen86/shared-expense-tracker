@@ -474,7 +474,7 @@ test('[LEDGER-672.3] takes to another phone which of the two were seen', async (
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.3] [LEDGER-771.1] shows each one once more after an import of a file from before the hints, also where all were seen', async () => {
+test('[LEDGER-672.3] [LEDGER-771.2] shows each one once more after an import of a file from before the hints, also where all were seen', async () => {
   // No hint to add the first expense, for the file has one.
   await writeData(phone, {
     expenses: [{ title: 'Coffee run', amount: '8.75' }],

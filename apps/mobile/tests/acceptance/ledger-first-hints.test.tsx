@@ -87,7 +87,7 @@ import { at, created, relayed } from './sync-app';
 import { hasIOS16, resetTips } from './tip-stand-in';
 
 // The hints that say what can be done: to add the first expense, to invite somebody and to scan
-// (LEDGER-770.1, GROUPS-225.1, LEDGER-772.1), and that one hint shows at a time (LEDGER-771.1). Those
+// (LEDGER-770.1, GROUPS-225.1, LEDGER-772.1), and that one hint shows at a time (LEDGER-771.2). Those
 // that a button can be held are in ledger-scan-hints.test.tsx, Android's own in
 // ledger-first-hints-android.test.tsx, and the one after the welcome page in shell-welcome.test.tsx.
 //
@@ -420,7 +420,7 @@ test('[GROUPS-225.1] says so in no group with somebody else, no archived one, no
 
 // One at a time
 
-test('[LEDGER-771.1] shows the hint to add an expense first, and that + can be held only when the Expenses tab is opened again', async () => {
+test('[LEDGER-771.2] shows the hint to add an expense first, and that + can be held only when the Expenses tab is opened again', async () => {
   await holds({}, { scans: true });
   await start();
   expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
@@ -442,7 +442,7 @@ test('[LEDGER-771.1] shows the hint to add an expense first, and that + can be h
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-771.1] [LEDGER-676.3] [LEDGER-673.3] [LEDGER-11.1] shows that + can be held once the first expense was added with the first tap on it', async () => {
+test('[LEDGER-771.2] [LEDGER-676.3] [LEDGER-673.3] [LEDGER-11.1] shows that + can be held once the first expense was added with the first tap on it', async () => {
   await holds({}, { scans: true });
   await start();
   expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
@@ -464,7 +464,7 @@ test('[LEDGER-771.1] [LEDGER-676.3] [LEDGER-673.3] [LEDGER-11.1] shows that + ca
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-771.1] shows where to invite somebody first, and that + can be held when the group comes in front again', async () => {
+test('[LEDGER-771.2] shows where to invite somebody first, and that + can be held when the group comes in front again', async () => {
   await holds({ ...BRISBANE, expenses: [COFFEE] }, { scans: true });
   await start('/groups');
   await openGroup('Brisbane');
@@ -482,7 +482,7 @@ test('[LEDGER-771.1] shows where to invite somebody first, and that + can be hel
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-771.1] shows what scanning does first, and that the button can be held on the next New Expense', async () => {
+test('[LEDGER-771.2] shows what scanning does first, and that the button can be held on the next New Expense', async () => {
   await holds({ expenses: [COFFEE] }, { scans: true });
   await start();
   await openFormAtRest();
@@ -504,7 +504,7 @@ test('[LEDGER-771.1] shows what scanning does first, and that the button can be 
 
 // Once, and what ends it
 
-test('[LEDGER-672.3] [LEDGER-771.1] shows each hint once though the phone ends the app while it shows, before anything else is saved', async () => {
+test('[LEDGER-672.3] [LEDGER-771.2] shows each hint once though the phone ends the app while it shows, before anything else is saved', async () => {
   await holds(TAYLORS_GROUPS, { scans: true });
 
   const shown = await endsWhileEachShows(phone);

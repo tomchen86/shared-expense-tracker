@@ -44,7 +44,7 @@ export const NOTHING: StillShow = { expenses: [], osaka: [], newExpense: [] };
 
 /**
  * Each hint that has shown by itself, and what still shows then. The app shows the hint that the scan
- * button can be held only after the one that says what scanning does (LEDGER-771.1): the two are the
+ * button can be held only after the one that says what scanning does (LEDGER-771.2): the two are the
  * last row.
  */
 export const BY_ITSELF: [Hint[], StillShow][] = [
