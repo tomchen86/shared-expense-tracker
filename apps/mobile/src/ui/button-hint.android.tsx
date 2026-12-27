@@ -21,7 +21,7 @@ import { MaterialHost } from './material.android';
 
 /**
  * Material's rich tooltip, at the view that this lies in and covers, a button or a row of them, or at the
- * part of it that `style` says. Where the tooltip has no room to the right of that place's left edge, its
+ * place that `style` says. Where the tooltip has no room to the right of that place's left edge, its
  * right edge is the place's. It is up to 320 dp wide, and where that does not fit to the left either,
  * Material centers it on the place, off the screen if need be. So a place near the screen's right edge has
  * to end 320 dp or more from the left one. A press outside the tooltip closes it and still reaches what

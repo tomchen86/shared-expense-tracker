@@ -45,6 +45,8 @@ export interface HeaderActionsProps {
     badgeLabel?: string;
     hint?: ButtonHint;
   };
+  /** Whether the screen has a search, whose button Android puts to the right of all of these. */
+  search?: boolean;
   /**
    * A choice menu (SHELL-54.1, SHELL-55.1): `label` is its accessible name and the
    * title of its Android dialog, `title` the title of the iOS menu, `icon` an SF

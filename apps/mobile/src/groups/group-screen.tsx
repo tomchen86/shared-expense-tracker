@@ -192,6 +192,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
     onPress: () =>
       router.navigate({ pathname: `${base}/deleted`, params: { id } }),
   };
+  const canSearch = !!group && periods.cards !== undefined;
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen
@@ -206,6 +207,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       {group && (
         <HeaderActions
           filter={periods.filterAction}
+          search={canSearch}
           menu={{
             label: t('groups.actions'),
             badge: unseen > 0,
@@ -234,7 +236,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
             ) : undefined
           }
           periods={periods}
-          search={!!group && periods.cards !== undefined}
+          search={canSearch}
           scrollEventThrottle={16}
           onScroll={titleScroll.onScroll}
           top={
