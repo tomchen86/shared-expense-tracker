@@ -12,6 +12,7 @@ import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
 import { HintTooltip } from './button-hint.android';
 import { screenReaderActions, type HeldAction } from './held-actions';
+import { useCoversScreens } from './in-front';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
@@ -91,6 +92,7 @@ export function HeaderActions({
   const current = choices?.options.find((option) => option.selected);
   const [listOpen, setListOpen] = useState(false);
   const [scanListOpen, setScanListOpen] = useState(false);
+  useCoversScreens(listOpen);
 
   return (
     <>

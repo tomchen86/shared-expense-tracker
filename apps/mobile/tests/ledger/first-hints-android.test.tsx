@@ -1,9 +1,15 @@
 import { StyleSheet } from 'react-native';
-import { within } from '@testing-library/react-native';
+import { act, screen, within } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { HeaderActions } from '../../src/ui/header-actions.android';
-import type { Seed } from '../../src/shell/e2e-seed';
+import { applySeed, type Seed } from '../../src/shell/e2e-seed';
+import { ensureLocalIdentity } from '../../src/shell/identity';
+import type { Database } from '../../src/storage';
+import {
+  dismissListDialog,
+  listDialog,
+} from '../acceptance/android-dialog-app';
 import {
   newPhone,
   removePhones,
@@ -21,10 +27,19 @@ import {
 import { resetPhone } from '../acceptance/ledger-expense-app';
 import {
   allowReads,
+  cards,
+  expensesRoot,
   phoneDatabaseWithReads,
 } from '../acceptance/ledger-expense-list-app';
+import { pickPeriod } from '../acceptance/ledger-list-period-app';
 import { letAllGo, resetScanner } from '../acceptance/receipt-scanner-stand-in';
-import { INVITE_HINT, comesToRest, hints } from '../acceptance/scan-hint-app';
+import {
+  INSIGHTS_HINT,
+  INVITE_HINT,
+  comesToRest,
+  hints,
+  timePasses,
+} from '../acceptance/scan-hint-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -33,12 +48,15 @@ import {
 import { nativeViews } from '../acceptance/shell-tabs-app';
 
 // What the acceptance tests of the hints that say what can be done leave open on Android: where the
-// tooltip at "Group actions" stands, which decides whether a narrow screen has room for it. On phones on which no hint has shown, on 2026-11-18.
+// tooltip at "Group actions" stands, which decides whether a narrow screen has room for it, and that no
+// hint is used up under a dialog, which is no route. On phones on which no hint has shown, on 2026-11-18.
 
-let mockOpen: () => ReturnType<typeof phoneDatabaseWithReads>;
+/** The database as the app has it: the app hears of what is written through it. */
+let mockAppDatabase: Database;
+let mockOpen: () => Database;
 
 jest.mock('../../src/storage/expo', () => ({
-  openPhoneDatabase: async () => mockOpen(),
+  openPhoneDatabase: async () => (mockAppDatabase = mockOpen()),
 }));
 
 jest.mock('../../src/ledger/receipt-scanner', () =>
@@ -89,6 +107,11 @@ afterEach(async () => {
   await removePhones();
 });
 
+const spent = (count: number): NonNullable<Seed['expenses']> =>
+  Array.from({ length: count }, () => ({
+    title: 'Groceries',
+    amount: '10.00',
+  }));
 const BRISBANE: Seed = { name: 'Taylor', groups: [{ name: 'Brisbane' }] };
 
 async function start(seed: Seed, url = '/') {
@@ -130,4 +153,43 @@ test('the place of a hint at a menu ends with the row where the bar has no searc
   await settle();
   expect(hints()).toEqual(['Open me.']);
   expect(rightOfThePlace('Trip')).toBe(0);
+});
+
+test('the hint at Group actions waits while the menu of that button is open', async () => {
+  await start(BRISBANE, '/groups');
+  await openGroup('Brisbane');
+  const button = within(barTitled('Brisbane')!).getByRole('button', {
+    name: GROUP_ACTIONS,
+  });
+  await act(async () => button.props.onClick?.());
+  expect(listDialog()).toBeDefined();
+  await comesToRest();
+  expect(hints()).toEqual([]);
+
+  await dismissListDialog();
+  await timePasses();
+  expect(hints()).toEqual([INVITE_HINT]);
+});
+
+test('the hint of the total waits while Select Month is open', async () => {
+  await start({ expenses: spent(4) });
+  await comesToRest();
+  await pickPeriod(expensesRoot(), 'Select Month…');
+  // The fifth comes from another phone.
+  await act(async () => {
+    const identity = await mockAppDatabase.transaction(ensureLocalIdentity);
+    await applySeed(mockAppDatabase, identity, {
+      expenses: spent(1),
+      firstHints: true,
+    });
+  });
+  await timePasses();
+  expect(cards()).toHaveLength(5);
+  expect(hints()).toEqual([]);
+
+  await act(async () =>
+    screen.getByRole('button', { name: 'Close Select Month' }).props.onClick(),
+  );
+  await timePasses();
+  expect(hints()).toEqual([INSIGHTS_HINT]);
 });
