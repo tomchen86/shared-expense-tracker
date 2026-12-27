@@ -212,7 +212,7 @@ test('[LEDGER-770.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-673.3] says the three
   ]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.3] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
   await holds();
   await start();
   expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
@@ -225,7 +225,7 @@ test('[LEDGER-676.2] [LEDGER-673.3] [LEDGER-11.1] opens one form with the first 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.3] [GROUPS-22.4] opens the menu of Group actions with the first tap on it beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [GROUPS-22.4] opens the menu of Group actions with the first tap on it beside its hint on Android', async () => {
   await holds({ ...BRISBANE, expenses: [COFFEE] });
   await start('/groups');
   await openBrisbane();
@@ -237,7 +237,7 @@ test('[LEDGER-676.2] [LEDGER-673.3] [GROUPS-22.4] opens the menu of Group action
   await expectOpen('Members');
 });
 
-test('[LEDGER-676.2] [LEDGER-673.3] [LEDGER-576.1] starts the camera with the first tap on the scan button beside what it does on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-576.1] starts the camera with the first tap on the scan button beside what it does on Android', async () => {
   await holds({ expenses: [COFFEE] });
   await start('/expenses/new');
   expect(hints()).toEqual([FIRST_SCAN_HINT]);

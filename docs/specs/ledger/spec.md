@@ -2848,7 +2848,7 @@ WHEN the user chooses a way to scan on + on an iPhone or an Android phone, the m
 
 WHEN a + button that offers to scan (LEDGER-640.1) is on the screen in front, that screen has come to rest, and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"), unless another hint comes first there (LEDGER-771.1). The Expenses tab and the groups' screens share this one hint. A screen is in front while nothing else of the app covers it: no other screen, and neither the sheet Join Group (SHARING-71.2) nor the welcome page (shell's SHELL-140.1).
 
-In the scenarios from here to LEDGER-676.2, the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1 have shown before, unless they say otherwise.
+In the scenarios from here to LEDGER-676.3, the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1 have shown before, unless they say otherwise.
 
 #### Scenario: on the Expenses tab
 
@@ -2981,14 +2981,14 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 - **WHEN** today is `2026-11-18`, "Tap the total to see your spending by category." shows, Brisbane is a shared ledger, and on another phone Casey moves its Lunch, dated today, to the trash: the only expense of November, besides five of October; or one of five, all dated today
 - **THEN** the total is "—", or four cards are left; and the hint is gone, and does not show again when "Show October 2026" is tapped, or Coffee run is saved as the fifth
 
-### Requirement: LEDGER-676.2 The first touch beside a hint counts
+### Requirement: LEDGER-676.3 The first touch beside a hint counts
 
-WHILE a hint shows, the mobile app SHALL do at the first tap and at the first long press on the button beside it what they do without the hint (LEDGER-11.1, GROUPS-22.4, GROUPS-64.1, LEDGER-576.1, LEDGER-577.1, LEDGER-640.1, LEDGER-641.1, LEDGER-642.1).
+WHILE a hint shows, the mobile app SHALL do at the first tap and at the first long press on the button beside it what they do without the hint (LEDGER-11.1, LEDGER-35.7, GROUPS-22.4, GROUPS-64.1, LEDGER-576.1, LEDGER-577.1, LEDGER-640.1, LEDGER-641.1, LEDGER-642.1).
 
 #### Scenario: a tap
 
-- **WHEN** a hint shows, and the button beside it is tapped: "Add expense", "Scan Receipt", or "Group actions"
-- **THEN** the hint is gone, and one New Expense opens, or the document camera, or the menu with "Members"
+- **WHEN** a hint shows, and the button beside it is tapped: "Add expense", "Scan Receipt", "Group actions", or the total
+- **THEN** the hint is gone, and one New Expense opens, or the document camera, the menu with "Members", or one Insights
 
 #### Scenario: a long press
 
