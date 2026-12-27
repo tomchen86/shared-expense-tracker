@@ -13,6 +13,7 @@ import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { PageButton } from '../ui/page-button';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
+import { useKeepsLinks } from './page-links';
 
 /** What a row of the page tells of. */
 export type WelcomeRow = 'add' | 'share' | 'scan' | 'record';
@@ -55,6 +56,7 @@ export function WelcomePage({
   onContinue: () => void;
 }) {
   const t = useMessages();
+  useKeepsLinks();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   // Beside an icon, the longest words of larger text do not fit on a line.

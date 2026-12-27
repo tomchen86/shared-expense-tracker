@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { router, type Href } from 'expo-router';
 import type { InsightChartPreference } from '@shared-expense/domain';
 import { ensureDefaultCategories } from '../categories/repository';
 import {
@@ -47,6 +48,7 @@ import {
   type LocalIdentity,
 } from './identity';
 import { appMigrations } from './migrations';
+import { keptLink } from './page-links';
 import { PeriodPreferencesProvider } from './period-preferences';
 import { RecordingSettingProvider } from './recording-setting';
 import { prepareWelcome } from './welcome';
@@ -150,6 +152,8 @@ type Startup =
       startedOn: StartedOn;
       /** The rows of the welcome page, while it shows in the place of everything inside. */
       welcome?: WelcomeRow[];
+      /** The link that came while the page was open, to open once the screens are there. */
+      link?: string;
     };
 
 export function LocalDataGate({
@@ -228,6 +232,13 @@ export function LocalDataGate({
     [readyDatabase],
   );
 
+  // After the effects of everything inside, so the navigator is there. The first screens of the link's
+  // tab lie under its screen, as they do without the page (SHELL-145.1).
+  const link = startup.status === 'ready' ? startup.link : undefined;
+  useEffect(() => {
+    if (link) router.navigate(link as Href, { withAnchor: true });
+  }, [link]);
+
   if (startup.status === 'ready') {
     const { database } = startup.data;
     async function replaceData(
@@ -262,9 +273,10 @@ export function LocalDataGate({
       );
     }
     function passPage() {
+      const link = keptLink();
       setStartup((current) =>
         current.status === 'ready'
-          ? { ...current, welcome: undefined }
+          ? { ...current, welcome: undefined, link }
           : current,
       );
       // The page has closed all the same, and the next launch can show it again (SHELL-147.1).
