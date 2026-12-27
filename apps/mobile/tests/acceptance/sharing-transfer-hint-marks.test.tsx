@@ -71,6 +71,10 @@ import { resetTips } from './tip-stand-in';
 // sends to another one, then it plays Dana's and the app replaces the data of the new one. An export
 // and an import do the same: see backup-hint-marks.test.tsx.
 
+// Each of these tests starts the app up to eight times. Alone one takes about two seconds, but on a busy
+// machine one has passed the usual limit of 15, and the tests after it then fail too.
+jest.setTimeout(60_000);
+
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),
 );

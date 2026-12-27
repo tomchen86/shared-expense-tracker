@@ -62,6 +62,10 @@ import { resetTips } from './tip-stand-in';
 // file of this version. A move does the same: see sharing-transfer-hint-marks.test.tsx. That it is
 // saved as soon as a hint shows is tested in ledger-first-hints.test.tsx.
 
+// Each of these tests starts the app up to eight times. Alone one takes about two seconds, but on a busy
+// machine one has passed the usual limit of 15, and the tests after it then fail too.
+jest.setTimeout(60_000);
+
 jest.mock('../../src/ledger/receipt-scanner', () =>
   jest.requireActual('./receipt-scanner-stand-in'),
 );

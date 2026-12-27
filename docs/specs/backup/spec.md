@@ -2617,3 +2617,8 @@ WHEN the app opens local data from a version that had only some of the hints or 
 
 - **WHEN** either version exports the same data, and a phone on which all five hints were seen imports the file, or gets it in a move
 - **THEN** the same hints show there as after the update, and the same do not
+
+#### Scenario: no expense left after an update
+
+- **WHEN** a version without any hint has the personal expense Coffee run and no other, the scan setting is off, and the app is updated and opened; and then Coffee run is deleted, the trash is emptied, and the Expenses tab is opened
+- **THEN** no hint shows on the Expenses tab while Coffee run is there; and at the end "Tap + to add your first expense." shows there (ledger's LEDGER-770.1)
