@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, type ComponentRef } from 'react';
-import type { View } from 'react-native';
+import { Pressable, type View } from 'react-native';
+import type { HintedPressableProps } from './button-hint';
 import type { ButtonHint } from './held-actions';
 import { hasTips, showTip } from './system-tip';
 
@@ -37,4 +38,9 @@ export function useTip(hint: ButtonHint | undefined, barButton?: string) {
     };
   }, [text]);
   return button;
+}
+
+/** The tip points at the middle of its edge. */
+export function HintedPressable({ hint, ...props }: HintedPressableProps) {
+  return <Pressable ref={useTip(hint)} {...props} />;
 }

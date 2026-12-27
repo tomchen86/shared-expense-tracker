@@ -51,7 +51,7 @@ private final class CannotShow: Exception, @unchecked Sendable {
 }
 
 /// A new one each time: TipKit remembers by its `id` that a tip was closed, but whether a hint shows
-/// again is the app's to decide (LEDGER-672.2).
+/// again is the app's to decide (LEDGER-672.3).
 @available(iOS 17.0, *)
 private struct Hint: Tip {
   let id = UUID().uuidString
@@ -209,7 +209,7 @@ private final class TipWindow: UIWindow, UIPopoverPresentationControllerDelegate
   /// The app's window stays the one that its alerts, pickers and keyboard ask for.
   override var canBecomeKey: Bool { false }
 
-  /// A touch on the button is the app's (LEDGER-676.2), and so is every touch while no tip shows.
+  /// A touch on the button is the app's (LEDGER-676.3), and so is every touch while no tip shows.
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
     guard rootViewController?.presentedViewController != nil, !spot.contains(point)
     else { return nil }

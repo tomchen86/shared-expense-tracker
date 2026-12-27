@@ -91,16 +91,18 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       () => undefined,
     );
   }
-  const { hint, ...addExpense } = useAddExpense(id, whenUnarchived, {
-    name: 'invite',
-    // Only a group that nobody else is in yet, and that can be changed (GROUPS-225.1). Until it is
-    // read there is no + either, whose hint could come first.
-    isDue:
-      !!group &&
-      !isReadOnlyGroup(group) &&
-      !group.shared &&
-      group.members.length === 1,
-  });
+  const { hint, ...addExpense } = useAddExpense(id, whenUnarchived, [
+    {
+      name: 'invite',
+      // Only a group that nobody else is in yet, and that can be changed (GROUPS-225.1). Until it is
+      // read there is no + either, whose hint could come first.
+      isDue:
+        !!group &&
+        !isReadOnlyGroup(group) &&
+        !group.shared &&
+        group.members.length === 1,
+    },
+  ]);
   // An archived group and a read-only copy can only be looked at (GROUPS-156.2).
   const readOnly = group ? isReadOnlyGroup(group) : false;
   const [deleting, setDeleting] = useState(false);

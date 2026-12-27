@@ -35,9 +35,9 @@ export interface ScreenHint {
 }
 
 /**
- * Which of a screen's `hints` its button is to show, until that has shown and ended (LEDGER-672.2,
- * LEDGER-673.2): at most one while the screen is in front, and the first of them that is due and has
- * not shown (LEDGER-771.1). One that is not known to be due yet holds back those after it. A form is
+ * Which of a screen's `hints` its button is to show, until that has shown and ended (LEDGER-672.3,
+ * LEDGER-673.3): at most one while the screen is in front, and the first of them that is due and has
+ * not shown (LEDGER-771.2). One that is not known to be due yet holds back those after it. A form is
  * in front once, from when it opens until it closes, whatever covers it in between.
  */
 export function useHints(
@@ -71,7 +71,7 @@ export function useHints(
     shows,
     onShow: () => {
       setLatest({ name, isShowing: true });
-      // The user has done nothing that could fail, so nothing tells them (LEDGER-672.2).
+      // The user has done nothing that could fail, so nothing tells them (LEDGER-672.3).
       void save(name).catch(() => {});
     },
     onEnd: () => setLatest({ name, isShowing: false }),

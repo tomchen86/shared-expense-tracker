@@ -10,12 +10,16 @@ import {
   pressOnBar,
 } from '../acceptance/group-details-app';
 import {
+  addExpense,
   openNewExpense,
   resetPhone,
   restart,
   startExpenses,
 } from '../acceptance/ledger-expense-app';
-import { phoneDatabaseWithReads } from '../acceptance/ledger-expense-list-app';
+import {
+  listTotalButton,
+  phoneDatabaseWithReads,
+} from '../acceptance/ledger-expense-list-app';
 import { setScanning } from '../acceptance/ledger-scan-app';
 import {
   hold,
@@ -24,8 +28,10 @@ import {
   resetScanner,
 } from '../acceptance/receipt-scanner-stand-in';
 import {
+  INSIGHTS_HINT,
   PLUS_HINT,
   SCAN_HINT,
+  closeHint,
   comesToRest,
   hints,
   timePasses,
@@ -41,8 +47,8 @@ import { nativeViews } from '../acceptance/shell-tabs-app';
 import type { Database } from '../../src/storage';
 
 // What the acceptance tests of the hints leave open on Android: Join Group, which is a screen of its
-// own there and no route, that a button without a hint has nothing over it, and what a tooltip stands
-// at, which decides whether a narrow screen has room for it.
+// own there and no route, that a button without a hint has nothing over it, what a tooltip stands at,
+// which decides whether a narrow screen has room for it, and that the total stays the same button.
 
 let mockOpen: () => Promise<Database>;
 
@@ -161,15 +167,19 @@ test('nothing lies over + and the scan button while they cannot be held', async 
   expect(tooltips()).toHaveLength(1);
 });
 
-/** The view that the one tooltip stands at: the one that its cover fills. */
-function standsAt() {
+/** The view that the one tooltip lies in, and which part of that it covers. */
+function tooltipPlace() {
   expect(tooltips()).toHaveLength(1);
   let cover = tooltips()[0];
   while (cover.props.pointerEvents !== 'none') cover = cover.parent!;
-  expect(StyleSheet.flatten(cover.props.style)).toEqual(
-    StyleSheet.absoluteFill,
-  );
-  return cover.parent!;
+  return { at: cover.parent!, cover: StyleSheet.flatten(cover.props.style) };
+}
+
+/** The view that the one tooltip stands at: the one that its cover fills. */
+function standsAt() {
+  const { at, cover } = tooltipPlace();
+  expect(cover).toEqual(StyleSheet.absoluteFill);
+  return at;
 }
 
 test('the tooltip of the scan button stands at the buttons on the right of the bar up to the last, that of + at + alone', async () => {
@@ -189,4 +199,29 @@ test('the tooltip of the scan button stands at the buttons on the right of the b
     'Scan Receipt',
     'Add',
   ]);
+});
+
+test('the total is the same button without its hint, with it and after it, and the tooltip stands at its middle', async () => {
+  const database = path.join(directory, 'new.db');
+  const seed = { expenses: Array(4).fill({ title: 'Tea', amount: '3.00' }) };
+  await writeData(
+    { database, temporary: directory },
+    { ...seed, firstHints: true },
+  );
+  mockOpen = async () => phoneDatabaseWithReads(database);
+  await startExpenses();
+  await comesToRest();
+  const button = listTotalButton();
+  expect(tooltips()).toEqual([]);
+
+  await addExpense();
+  await timePasses();
+  expect(hints()).toEqual([INSIGHTS_HINT]);
+  expect(listTotalButton()).toBe(button);
+  const { cover, at } = tooltipPlace();
+  expect(at).toBe(button);
+  expect(cover).toMatchObject({ position: 'absolute', left: '50%', width: 1 });
+
+  await closeHint();
+  expect(listTotalButton()).toBe(button);
 });

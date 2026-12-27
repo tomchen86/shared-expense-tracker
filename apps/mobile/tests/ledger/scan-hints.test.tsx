@@ -13,7 +13,10 @@ import {
   startExpenses,
   watchAlerts,
 } from '../acceptance/ledger-expense-app';
-import { phoneDatabaseWithReads } from '../acceptance/ledger-expense-list-app';
+import {
+  expensesRoot,
+  phoneDatabaseWithReads,
+} from '../acceptance/ledger-expense-list-app';
 import {
   DELI,
   openNewExpenseAtRest,
@@ -42,8 +45,9 @@ import {
   failWrites,
   settle,
 } from '../acceptance/shell-appearance-app';
-import { tapTab } from '../acceptance/shell-tabs-app';
+import { nativeViews, tapTab } from '../acceptance/shell-tabs-app';
 import { resetTips } from '../acceptance/tip-stand-in';
+import type { Seed } from '../../src/shell/e2e-seed';
 import type { Database } from '../../src/storage';
 
 // What the acceptance tests of the hints leave open: the phone cannot save that one has shown, what
@@ -159,6 +163,44 @@ test('a phone that awaits no hint draws no list again for one, with the setting 
   expect(hints()).toEqual([PLUS_HINT]);
   await closeHint();
   expect(await rendersAtRest()).toBe(0);
+});
+
+test('the hints of the Expenses tab cost reads, and draw the list as the total is scrolled away, only until they have shown', async () => {
+  /** What a phone that holds this does for the hint of the first expense and for that of the total. */
+  const cost = async (name: string, seed: Seed) => {
+    const database = path.join(directory, name);
+    await writeData({ database, temporary: directory }, seed);
+    const read = { any: 0, five: 0 };
+    mockOpen = async () => {
+      const phone = phoneDatabaseWithReads(database);
+      const all: Database['all'] = (sql, parameters) => {
+        if (/EXISTS \(SELECT 1 FROM expenses\)/.test(sql)) read.any += 1;
+        if (/LIMIT 5$/.test(sql)) read.five += 1;
+        return phone.all(sql, parameters);
+      };
+      return { ...phone, all };
+    };
+    const app = await startExpenses();
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(nativeViews(/^RCTScrollView$/, expensesRoot())[0], {
+        nativeEvent: {
+          contentOffset: { x: 0, y },
+          contentSize: { width: 400, height: 2000 },
+          layoutMeasurement: { width: 400, height: 800 },
+        },
+      });
+    await scrollTo(-96);
+    await settle();
+    mockListRenders = 0;
+    await scrollTo(600);
+    await settle();
+    await app.unmount();
+    return { ...read, draws: mockListRenders };
+  };
+  expect(await cost('shown.db', {})).toEqual({ any: 0, five: 0, draws: 0 });
+  // The counters do count.
+  const awaited = await cost('new.db', { firstHints: true });
+  for (const count of Object.values(awaited)) expect(count).toBeGreaterThan(0);
 });
 
 test('a screen that comes back is waited for again', async () => {

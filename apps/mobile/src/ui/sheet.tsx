@@ -12,6 +12,7 @@ import { SymbolView } from 'expo-symbols';
 import { FadeText } from './fade-text';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
 import { ActionButton } from './header-actions.android';
+import { useCoversScreens } from './in-front';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
 import { SwipeScrollView } from './swipe-action';
@@ -50,6 +51,7 @@ export function Sheet({
   swipeRows = false,
   children,
 }: SheetProps) {
+  useCoversScreens(visible);
   const Scroll = swipeRows ? SwipeScrollView : ScrollView;
   const colors = useThemeColors();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
