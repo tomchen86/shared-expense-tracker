@@ -35,11 +35,12 @@ export function prepareWelcome() {
     { name }: LocalIdentity,
   ): Promise<WelcomeRow[] | undefined> => {
     try {
+      // The mark first: once it is there, no launch waits for a read of the data.
       const isDue =
         !name &&
+        !(await isWelcomePassed(database)) &&
         !(await hasExpenses(database)) &&
-        (await listGroups(database)).length === 0 &&
-        !(await isWelcomePassed(database));
+        (await listGroups(database)).length === 0;
       if (!isDue) return undefined;
       const rows: WelcomeRow[] = ['add', 'share'];
       if (canScan && canReadReceiptsIn(defaultCurrency())) rows.push('scan');
