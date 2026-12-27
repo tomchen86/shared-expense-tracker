@@ -25,6 +25,7 @@ import { letAllGo, resetScanner } from './receipt-scanner-stand-in';
 import {
   FIRST_EXPENSE_HINT,
   FIRST_SCAN_HINT,
+  INSIGHTS_HINT,
   INVITE_HINT,
   PLUS_HINT,
   SCAN_HINT,
@@ -63,7 +64,7 @@ import {
 import { startEventApi } from './sync-screens-app';
 import { resetTips } from './tip-stand-in';
 
-// Runs on iOS. What a move to a new phone takes along of the hints that have shown (LEDGER-672.2), on
+// Runs on iOS. What a move to a new phone takes along of the hints that have shown (LEDGER-672.3), on
 // the phones of sharing-transfer-app: first the test plays the new phone and gives what Dana's phone
 // sends to another one, then it plays Dana's and the app replaces the data of the new one. An export
 // and an import do the same: see backup-hint-marks.test.tsx.
@@ -186,18 +187,24 @@ const DANAS = {
 test.each([
   [
     [FIRST_EXPENSE_HINT, FIRST_SCAN_HINT, SCAN_HINT],
-    { expenses: [PLUS_HINT], osaka: [INVITE_HINT], newExpense: [] },
+    {
+      expenses: [PLUS_HINT],
+      osaka: [INVITE_HINT],
+      newExpense: [],
+      fiveExpenses: [INSIGHTS_HINT],
+    },
   ],
   [
-    [INVITE_HINT, PLUS_HINT],
+    [INVITE_HINT, PLUS_HINT, INSIGHTS_HINT],
     {
       expenses: [FIRST_EXPENSE_HINT],
       osaka: [],
       newExpense: [FIRST_SCAN_HINT, SCAN_HINT],
+      fiveExpenses: [],
     },
   ],
 ])(
-  '[LEDGER-672.2] [SHARING-342.3] a move sends which hints have shown, where these have: %j',
+  '[LEDGER-672.3] [SHARING-342.3] a move sends which hints have shown, where these have: %j',
   async (seen, still) => {
     const dana = await danasPhone(DANAS);
     await sees(dana.phone, seen);
@@ -244,7 +251,7 @@ async function getsDanasData(
 }
 
 test.each(BY_ITSELF)(
-  '[LEDGER-672.2] a move of data in which only %j has shown decides on a new phone that has shown all the others',
+  '[LEDGER-672.3] a move of data in which only %j has shown decides on a new phone that has shown all the others',
   async (seen, still) => {
     const phone = await phoneThatSaw(...othersThan(seen));
 

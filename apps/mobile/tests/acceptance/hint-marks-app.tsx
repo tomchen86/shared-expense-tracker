@@ -1,12 +1,23 @@
 import * as fs from 'node:fs';
+import { listExpenses } from '../../src/ledger';
+import {
+  deleteTrashedExpenses,
+  moveExpenseToTrash,
+} from '../../src/ledger/trash';
 import type { Database } from '../../src/storage';
 import { close, newPhone, startOn, writeData, type Phone } from './backup-app';
 import { openGroup } from './group-details-app';
-import { expectFormClosed, openNewExpense, press } from './ledger-expense-app';
+import {
+  addExpense,
+  expectFormClosed,
+  openNewExpense,
+  press,
+} from './ledger-expense-app';
 import { storedGroup } from './ledger-group-expense-app';
 import {
   FIRST_EXPENSE_HINT,
   FIRST_SCAN_HINT,
+  INSIGHTS_HINT,
   INVITE_HINT,
   PLUS_HINT,
   SCAN_HINT,
@@ -16,10 +27,13 @@ import {
 } from './scan-hint-app';
 import { tapTab } from './shell-tabs-app';
 
-// Which of the five hints have shown (LEDGER-672.2), as the local data, an export file and a move
+// Which of the six hints have shown (LEDGER-672.3), as the local data, an export file and a move
 // take it along: phones on which some have shown, and what still shows. The tests see that on the
 // screens alone. Where the app keeps it is up to the app: in columns, in a table of its own or in one
 // text.
+//
+// The first hint asks for no expense and the last one for five: a phone here has none, gets five for
+// the last hint and loses them for good.
 
 export const ALL_HINTS = [
   FIRST_EXPENSE_HINT,
@@ -27,6 +41,7 @@ export const ALL_HINTS = [
   FIRST_SCAN_HINT,
   PLUS_HINT,
   SCAN_HINT,
+  INSIGHTS_HINT,
 ];
 type Hint = string;
 
@@ -38,13 +53,20 @@ interface StillShow {
   /** On the screen of Osaka, a group with only you in it. */
   osaka: Hint[];
   newExpense: Hint[];
+  /** On the Expenses tab once there are five expenses. */
+  fiveExpenses: Hint[];
 }
 
-export const NOTHING: StillShow = { expenses: [], osaka: [], newExpense: [] };
+export const NOTHING: StillShow = {
+  expenses: [],
+  osaka: [],
+  newExpense: [],
+  fiveExpenses: [],
+};
 
 /**
  * Each hint that has shown by itself, and what still shows then. The app shows the hint that the scan
- * button can be held only after the one that says what scanning does (LEDGER-771.1): the two are the
+ * button can be held only after the one that says what scanning does (LEDGER-771.2): the two are the
  * last row.
  */
 export const BY_ITSELF: [Hint[], StillShow][] = [
@@ -54,6 +76,7 @@ export const BY_ITSELF: [Hint[], StillShow][] = [
       expenses: [PLUS_HINT],
       osaka: [INVITE_HINT],
       newExpense: [FIRST_SCAN_HINT, SCAN_HINT],
+      fiveExpenses: [INSIGHTS_HINT],
     },
   ],
   [
@@ -62,6 +85,7 @@ export const BY_ITSELF: [Hint[], StillShow][] = [
       expenses: [FIRST_EXPENSE_HINT, PLUS_HINT],
       osaka: [],
       newExpense: [FIRST_SCAN_HINT, SCAN_HINT],
+      fiveExpenses: [INSIGHTS_HINT],
     },
   ],
   [
@@ -70,6 +94,7 @@ export const BY_ITSELF: [Hint[], StillShow][] = [
       expenses: [FIRST_EXPENSE_HINT, PLUS_HINT],
       osaka: [INVITE_HINT],
       newExpense: [SCAN_HINT],
+      fiveExpenses: [INSIGHTS_HINT],
     },
   ],
   [
@@ -78,6 +103,16 @@ export const BY_ITSELF: [Hint[], StillShow][] = [
       expenses: [FIRST_EXPENSE_HINT],
       osaka: [INVITE_HINT],
       newExpense: [FIRST_SCAN_HINT, SCAN_HINT],
+      fiveExpenses: [INSIGHTS_HINT],
+    },
+  ],
+  [
+    [INSIGHTS_HINT],
+    {
+      expenses: [FIRST_EXPENSE_HINT, PLUS_HINT],
+      osaka: [INVITE_HINT],
+      newExpense: [FIRST_SCAN_HINT, SCAN_HINT],
+      fiveExpenses: [],
     },
   ],
   [
@@ -86,6 +121,7 @@ export const BY_ITSELF: [Hint[], StillShow][] = [
       expenses: [FIRST_EXPENSE_HINT, PLUS_HINT],
       osaka: [INVITE_HINT],
       newExpense: [],
+      fiveExpenses: [INSIGHTS_HINT],
     },
   ],
 ];
@@ -104,8 +140,8 @@ export const othersThan = (seen: Hint[]) =>
 /** The hints of one screen: `comeBack` brings it in front once more. */
 async function untilNone(comeBack: () => Promise<void>) {
   const shown: Hint[] = [];
-  // Five hints, and a visit without one: more would never end.
-  for (let visit = 0; visit < 6; visit += 1) {
+  // Six hints, and a visit without one: more would never end.
+  for (let visit = 0; visit < 7; visit += 1) {
     if (visit > 0) await comeBack();
     await comesToRest();
     const now = hints();
@@ -117,16 +153,18 @@ async function untilNone(comeBack: () => Promise<void>) {
 }
 
 /**
- * Goes to the Expenses tab, to Osaka's screen and to New Expense, to each until nothing shows, and
- * gives the hints that did. The scan setting is on, and there is a hint to add the first expense only
- * where there is no expense.
+ * Goes to the Expenses tab, to Osaka's screen and to New Expense, adds five expenses there, and goes
+ * to the Expenses tab once more: to each until nothing shows, and gives the hints that did. The scan
+ * setting is on and there is no expense before.
  */
 export async function hintsThatShow(): Promise<StillShow> {
+  const untilNoneOnExpenses = () =>
+    untilNone(async () => {
+      await tapTab('Settings');
+      await tapTab('Expenses');
+    });
   await tapTab('Expenses');
-  const expenses = await untilNone(async () => {
-    await tapTab('Settings');
-    await tapTab('Expenses');
-  });
+  const expenses = await untilNoneOnExpenses();
   await tapTab('Groups');
   await openGroup('Osaka');
   const osaka = await untilNone(async () => {
@@ -142,7 +180,9 @@ export async function hintsThatShow(): Promise<StillShow> {
   });
   await press('Cancel');
   await expectFormClosed();
-  return { expenses, osaka, newExpense };
+  for (let added = 0; added < 5; added += 1) await addExpense();
+  const fiveExpenses = await untilNoneOnExpenses();
+  return { expenses, osaka, newExpense, fiveExpenses };
 }
 
 // Phones on which some have shown
@@ -159,12 +199,33 @@ export const TAYLORS_GROUPS = {
 const writeGroups = (phone: Phone) =>
   writeData(phone, { ...TAYLORS_GROUPS, firstHints: true }, scans);
 
+/** Of the day on which startOn starts the app, so that the total is an amount. */
+const FIVE_EXPENSES = Array.from({ length: 5 }, () => ({
+  title: 'Coffee run',
+  amount: '8.75',
+  date: '2026-11-18',
+}));
+
+/** Deletes every personal expense for good on a phone whose app is closed. */
+export const deletesExpenses = (phone: Phone) =>
+  writeData(
+    phone,
+    { firstHints: true },
+    async (database, { personalSpaceId }) => {
+      for (const { id } of await listExpenses(database))
+        await moveExpenseToTrash(database, personalSpaceId, id);
+      await deleteTrashedExpenses(database, personalSpaceId);
+    },
+  );
+
 /** Starts the app where `hint` is due, at rest there. */
 async function startAt(phone: Phone, hint: Hint) {
+  if (hint === INSIGHTS_HINT)
+    await writeData(phone, { expenses: FIVE_EXPENSES, firstHints: true });
   const groupNamed = async (name: string) =>
     `/groups/${(await storedGroup(phone.database, name)).id}`;
   const url =
-    hint === FIRST_EXPENSE_HINT
+    hint === FIRST_EXPENSE_HINT || hint === INSIGHTS_HINT
       ? '/'
       : hint === INVITE_HINT
         ? await groupNamed('Osaka')
@@ -181,6 +242,7 @@ async function see(phone: Phone, hint: Hint) {
   const app = await startAt(phone, hint);
   expect(hints()).toEqual([hint]);
   await close(app);
+  await deletesExpenses(phone);
 }
 
 /**
@@ -208,7 +270,7 @@ export async function phoneThatSaw(...seen: Hint[]): Promise<Phone> {
 }
 
 /**
- * Starts the app where each of the five hints is due, one after another, and each time the phone ends
+ * Starts the app where each of the six hints is due, one after another, and each time the phone ends
  * it, which can do nothing more then: what it has not saved by now is lost. Gives what showed each time.
  */
 export async function endsWhileEachShows(phone: Phone): Promise<Hint[][]> {
@@ -221,5 +283,6 @@ export async function endsWhileEachShows(phone: Phone): Promise<Hint[][]> {
     await close(app);
     fs.writeFileSync(phone.database, saved);
   }
+  await deletesExpenses(phone);
   return shown;
 }

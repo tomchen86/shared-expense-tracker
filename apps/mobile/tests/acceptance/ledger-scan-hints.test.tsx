@@ -43,6 +43,7 @@ import {
   setAppLanguage,
   setRegionCurrency,
 } from './ledger-expense-app';
+import { listTotal } from './ledger-expense-list-app';
 import { groupAddButton, rowValue } from './ledger-group-expense-app';
 import { leaveAndComeBack, setShortcut } from './ledger-list-period-app';
 import {
@@ -150,7 +151,7 @@ beforeEach(async () => {
   phone = await seenPhone();
 });
 
-/** A phone on which the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown (ADR-0018). */
+/** A phone on which the hints that say what can be done have shown (LEDGER-771.2, ADR-0018). */
 async function seenPhone() {
   const seen = newPhone();
   await writeData(seen, {});
@@ -238,8 +239,18 @@ const NONE = { onExpenses: [], onForm: [] };
 // When each one shows
 
 test('[LEDGER-670.2] shows + its hint the first time that it offers to scan, and Add group none', async () => {
-  await writeBrisbane();
+  // Five expenses of today, and yet nothing beside their total: that hint has shown too.
+  await writeData(phone, {
+    name: 'Taylor',
+    groups: [{ name: 'Brisbane' }],
+    expenses: Array.from({ length: 5 }, () => ({
+      title: 'Coffee run',
+      amount: '8.75',
+      date: '2026-11-18',
+    })),
+  });
   await start();
+  expect(listTotal()).toEqual(['$43.75']);
   expect(hints()).toEqual([]);
 
   await turnOnInSettings();
@@ -254,7 +265,7 @@ test('[LEDGER-670.2] shows + its hint the first time that it offers to scan, and
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-670.2] [LEDGER-672.2] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
+test('[LEDGER-670.2] [LEDGER-672.3] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
   await writeBrisbane();
   await start();
   await turnOnInSettings();
@@ -421,7 +432,7 @@ test('[LEDGER-677.2] shows neither on iOS 16, and both once the iPhone has iOS 1
 
 // Once
 
-test('[LEDGER-672.2] shows neither again after the app was closed while it showed', async () => {
+test('[LEDGER-672.3] shows neither again after the app was closed while it showed', async () => {
   const app = await start();
   await seePlusHint();
   await close(app);
@@ -435,7 +446,7 @@ test('[LEDGER-672.2] shows neither again after the app was closed while it showe
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.2] shows neither again once the setting was off and is on', async () => {
+test('[LEDGER-672.3] shows neither again once the setting was off and is on', async () => {
   await writeBrisbane();
   await start();
   await seePlusHint();
@@ -452,7 +463,7 @@ test('[LEDGER-672.2] shows neither again once the setting was off and is on', as
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-672.2] takes to another phone which of the two were seen', async () => {
+test('[LEDGER-672.3] takes to another phone which of the two were seen', async () => {
   const app = await start();
   await seePlusHint();
   await tapTab('Settings');
@@ -474,7 +485,7 @@ test('[LEDGER-672.2] takes to another phone which of the two were seen', async (
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.2] [LEDGER-771.1] shows each one once more after an import of a file from before the hints, also where all were seen', async () => {
+test('[LEDGER-672.3] [LEDGER-771.2] shows each one once more after an import of a file from before the hints, also where all were seen', async () => {
   // No hint to add the first expense, for the file has one.
   await writeData(phone, {
     expenses: [{ title: 'Coffee run', amount: '8.75' }],
@@ -512,7 +523,7 @@ async function doesNothing() {
   await comesToForeground();
 }
 
-test('[LEDGER-673.2] keeps each hint for as long as the user does nothing, through a system alert too', async () => {
+test('[LEDGER-673.3] keeps each hint for as long as the user does nothing, through a system alert too', async () => {
   await start();
   await seePlusHint();
   await doesNothing();
@@ -527,7 +538,7 @@ test.each([
   ['it is closed', closeHint],
   ['another place is pressed', pressBesideHint],
 ])(
-  '[LEDGER-673.2] [LEDGER-672.2] ends each hint when %s, and does nothing else',
+  '[LEDGER-673.3] [LEDGER-672.3] ends each hint when %s, and does nothing else',
   async (_, end) => {
     await start();
     await seePlusHint();
@@ -578,7 +589,7 @@ test.each([
     },
   ],
 ])(
-  '[LEDGER-673.2] ends the hint of a group’s + when %s',
+  '[LEDGER-673.3] ends the hint of a group’s + when %s',
   async (_, leave, comeBack) => {
     await writeBrisbane();
     await start();
@@ -609,7 +620,7 @@ test.each([
   ],
   ['Join Group covers it', openInvite, closeInvite],
 ])(
-  '[LEDGER-673.2] ends the hint of the scan button when %s',
+  '[LEDGER-673.3] ends the hint of the scan button when %s',
   async (_, leave, comeBack) => {
     await start();
     await seePlusHint();
@@ -624,7 +635,7 @@ test.each([
   },
 );
 
-test('[LEDGER-673.2] ends the hint of + when + stops offering to scan', async () => {
+test('[LEDGER-673.3] ends the hint of + when + stops offering to scan', async () => {
   await start();
   await seePlusHint();
   await leaveAndComeBack(() => setRegionCurrency('JPY'));
@@ -634,7 +645,7 @@ test('[LEDGER-673.2] ends the hint of + when + stops offering to scan', async ()
 
 // The button beside its hint. The hint is there as the finger comes down.
 
-test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -649,7 +660,7 @@ test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-11.1] opens one form 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.2] [GROUPS-64.1] opens the group’s form with the first tap on its + beside the hint', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [GROUPS-64.1] opens the group’s form with the first tap on its + beside the hint', async () => {
   await writeBrisbane();
   await start();
   await turnOnInSettings();
@@ -668,7 +679,7 @@ test('[LEDGER-676.2] [LEDGER-673.2] [GROUPS-64.1] opens the group’s form with 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-642.1] offers the three ways with the first long press on + beside its hint, and starts the one chosen', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-641.1] [LEDGER-642.1] offers the three ways with the first long press on + beside its hint, and starts the one chosen', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -699,7 +710,7 @@ test.each([
     'photos',
   ],
 ])(
-  '[LEDGER-676.2] [LEDGER-673.2] [LEDGER-576.1] [LEDGER-577.1] does what it does without a hint at the first %s on the scan button',
+  '[LEDGER-676.3] [LEDGER-673.3] [LEDGER-576.1] [LEDGER-577.1] does what it does without a hint at the first %s on the scan button',
   async (_, use, source) => {
     await start();
     await seePlusHint();

@@ -79,8 +79,8 @@ export interface Seed {
    */
   needsTypedKeysKept?: true;
   /**
-   * Not data: with it, none of the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 has shown.
-   * Without it all three have, so that no other flow meets one.
+   * Not data: with it, none of the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1
+   * has shown. Without it all four have, so that no other flow meets one.
    */
   firstHints?: true;
 }

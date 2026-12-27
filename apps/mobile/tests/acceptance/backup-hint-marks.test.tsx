@@ -10,6 +10,7 @@ import {
 import {
   BY_ITSELF,
   NOTHING,
+  deletesExpenses,
   hintsThatShow,
   othersThan,
   phoneThatSaw,
@@ -23,7 +24,7 @@ import {
 } from './shell-appearance-app';
 import { resetTips } from './tip-stand-in';
 
-// Runs on iOS. Which of the hints have shown after an import (LEDGER-672.2). A move does the same: see
+// Runs on iOS. Which of the hints have shown after an import (LEDGER-672.3). A move does the same: see
 // sharing-transfer-hint-marks.test.tsx. That it is saved as soon as a hint shows is tested in
 // ledger-first-hints.test.tsx, and a file from before the hints in ledger-scan-hints.test.tsx.
 
@@ -87,7 +88,7 @@ afterEach(async () => {
 });
 
 test.each(BY_ITSELF)(
-  '[LEDGER-672.2] a file in which only %j has shown decides on a phone that has shown all the others',
+  '[LEDGER-672.3] a file in which only %j has shown decides on a phone that has shown all the others',
   async (seen, still) => {
     const { file } = await exportFrom(await phoneThatSaw(...seen));
     const phone = await phoneThatSaw(...othersThan(seen));
@@ -97,6 +98,7 @@ test.each(BY_ITSELF)(
     expect(await hintsThatShow()).toEqual(still);
 
     await close(app);
+    await deletesExpenses(phone);
     await startOn(phone, { url: '/' });
     expect(await hintsThatShow()).toEqual(NOTHING);
   },

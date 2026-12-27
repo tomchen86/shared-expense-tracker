@@ -12,6 +12,7 @@ import {
   type Phone,
 } from './backup-app';
 import { chooseGroupAction, expectOpen, openGroup } from './group-details-app';
+import { expectInsights, insightsBars } from './insights-app';
 import {
   ALL_HINTS,
   NOTHING,
@@ -28,7 +29,14 @@ import {
   resetPhone,
   setAppLanguage,
 } from './ledger-expense-app';
+import { expensesRoot, listTotal } from './ledger-expense-list-app';
 import { storedGroup } from './ledger-group-expense-app';
+import {
+  chooseDateOption,
+  closeFilters,
+  openFilters,
+  pressTotal,
+} from './ledger-list-period-app';
 import { opened, scanButton, scanEnds } from './ledger-scan-app';
 import { wait } from './ledger-trash-app';
 import {
@@ -40,6 +48,7 @@ import {
 import {
   FIRST_EXPENSE_HINT,
   FIRST_SCAN_HINT,
+  INSIGHTS_HINT,
   INVITE_HINT,
   PLUS_HINT,
   closeHint,
@@ -47,8 +56,10 @@ import {
   fingerDownOnGroupActions,
   fingerDownOnPlus,
   fingerDownOnScan,
+  fingerDownOnTotal,
   hintButtons,
   hints,
+  timePasses,
 } from './scan-hint-app';
 import {
   fakePhoneAppearance,
@@ -57,7 +68,7 @@ import {
 } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 
-// Android's hints that say what can be done (LEDGER-770.1, LEDGER-772.1, GROUPS-225.1): Material's
+// Android's hints that say what can be done (LEDGER-770.1 to LEDGER-773.1, GROUPS-225.1): Material's
 // tooltip, its button, and the first tap beside it. The rest of these rules is tested on iOS
 // (ledger-first-hints.test.tsx).
 //
@@ -134,6 +145,8 @@ const holds = (seed: Seed = {}) =>
 
 const BRISBANE: Seed = { name: 'Taylor', groups: [{ name: 'Brisbane' }] };
 const COFFEE = { title: 'Coffee run', amount: '8.75' };
+const fiveCoffees = (date = '2026-11-18') =>
+  Array.from({ length: 5 }, () => ({ ...COFFEE, date }));
 
 async function start(url = '/') {
   const app = await startOn(phone, { url });
@@ -157,7 +170,7 @@ async function staysUntilOK(hint: string) {
   expect(hints()).toEqual([]);
 }
 
-test('[LEDGER-770.1] [LEDGER-771.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-672.2] [LEDGER-673.2] shows each of the three once on Android, until its OK is pressed', async () => {
+test('[LEDGER-770.1] [LEDGER-771.2] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-672.3] [LEDGER-673.3] shows each of the three that need no expense once on Android, until its OK is pressed', async () => {
   await holds(BRISBANE);
   const app = await start();
   await staysUntilOK(FIRST_EXPENSE_HINT);
@@ -185,7 +198,7 @@ test('[LEDGER-770.1] [LEDGER-771.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-672.2]
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-672.2] [LEDGER-771.1] shows each hint once on Android though the phone ends the app while it shows, before anything else is saved', async () => {
+test('[LEDGER-672.3] [LEDGER-771.2] shows each hint once on Android though the phone ends the app while it shows, before anything else is saved', async () => {
   await holds(TAYLORS_GROUPS);
 
   const shown = await endsWhileEachShows(phone);
@@ -195,7 +208,7 @@ test('[LEDGER-672.2] [LEDGER-771.1] shows each hint once on Android though the p
   expect(await hintsThatShow()).toEqual(NOTHING);
 });
 
-test('[LEDGER-770.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-673.2] says the three, and the button that closes them, in Traditional Chinese on Android', async () => {
+test('[LEDGER-770.1] [LEDGER-772.1] [LEDGER-773.1] [GROUPS-225.1] [LEDGER-673.3] says the four, and the button that closes them, in Traditional Chinese on Android', async () => {
   await holds(BRISBANE);
   setAppLanguage('zh-Hant');
   const { id } = await storedGroup(phone.database, 'Brisbane');
@@ -205,14 +218,18 @@ test('[LEDGER-770.1] [LEDGER-772.1] [GROUPS-225.1] [LEDGER-673.2] says the three
     seen.push([hints(), hintButtons()]);
     await close(app);
   }
+  await holds({ expenses: fiveCoffees() });
+  await start();
+  seen.push([hints(), hintButtons()]);
   expect(seen).toEqual([
     [['點一下 ＋，記第一筆支出。'], ['好']],
     [['拍下收據，會自動帶入金額和店家。'], ['好']],
     [['想邀請別人一起記，打開這個選單，再點「成員」。'], ['好']],
+    [['點一下總額，看錢花在哪些分類。'], ['好']],
   ]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
   await holds();
   await start();
   expect(hints()).toEqual([FIRST_EXPENSE_HINT]);
@@ -225,7 +242,7 @@ test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-11.1] opens one form with the first 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.2] [LEDGER-673.2] [GROUPS-22.4] opens the menu of Group actions with the first tap on it beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [GROUPS-22.4] opens the menu of Group actions with the first tap on it beside its hint on Android', async () => {
   await holds({ ...BRISBANE, expenses: [COFFEE] });
   await start('/groups');
   await openBrisbane();
@@ -237,7 +254,7 @@ test('[LEDGER-676.2] [LEDGER-673.2] [GROUPS-22.4] opens the menu of Group action
   await expectOpen('Members');
 });
 
-test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-576.1] starts the camera with the first tap on the scan button beside what it does on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-576.1] starts the camera with the first tap on the scan button beside what it does on Android', async () => {
   await holds({ expenses: [COFFEE] });
   await start('/expenses/new');
   expect(hints()).toEqual([FIRST_SCAN_HINT]);
@@ -247,4 +264,46 @@ test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-576.1] starts the camera with the fi
   expect(opened()).toEqual(['camera']);
   expect(hints()).toEqual([]);
   await scanEnds();
+});
+
+test('[LEDGER-773.1] [LEDGER-771.2] [LEDGER-673.3] shows the hint of the total before that of + on Android, until its OK is pressed', async () => {
+  await holds({ expenses: fiveCoffees() });
+  await start();
+  await staysUntilOK(INSIGHTS_HINT);
+  expect(insightsBars()).toEqual([]);
+
+  await tapTab('Settings');
+  await tapTab('Expenses');
+  await comesToRest();
+  expect(hints()).toEqual([PLUS_HINT]);
+});
+
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-35.7] opens Insights with the first tap on the total beside its hint on Android', async () => {
+  await holds({ expenses: fiveCoffees() });
+  await start();
+  expect(hints()).toEqual([INSIGHTS_HINT]);
+  await fingerDownOnTotal();
+  await pressTotal(expensesRoot());
+  await expectInsights();
+  expect(insightsBars()).toHaveLength(1);
+  expect(hints()).toEqual([]);
+});
+
+test('[LEDGER-773.1] [LEDGER-109.3] waits while Filters covers the list on Android', async () => {
+  await holds({ expenses: fiveCoffees('2026-10-20') });
+  // The hint of + shows beside the dash, and is over.
+  const app = await start();
+  expect(hints()).toEqual([PLUS_HINT]);
+  await close(app);
+
+  await start();
+  await openFilters('Expenses');
+  await chooseDateOption('This Year');
+  await timePasses();
+  expect(listTotal()).toEqual(['$43.75']);
+  expect(hints()).toEqual([]);
+
+  await closeFilters();
+  await timePasses();
+  expect(hints()).toEqual([INSIGHTS_HINT]);
 });

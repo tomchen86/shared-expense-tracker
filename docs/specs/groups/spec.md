@@ -391,7 +391,7 @@ The mobile app SHALL put a menu with the accessibility label "Group actions" in 
 
 ### Requirement: GROUPS-225.1 The hint to invite somebody
 
-WHEN the screen of a group of your own with nobody else in it is in front (ledger's LEDGER-670.2) and has come to rest, and this hint has not shown yet (ledger's LEDGER-672.2), the mobile app SHALL show beside "Group actions" (GROUPS-22.4) the hint "To invite someone, open this menu, then tap Members." ("想邀請別人一起記，打開這個選單，再點「成員」。"). A group of your own is one that is neither archived, nor a shared ledger, nor a read-only copy (sync's SYNC-302.1); its former members are nobody in it. It is one hint for all groups.
+WHEN the screen of a group of your own with nobody else in it is in front (ledger's LEDGER-670.2) and has come to rest, and this hint has not shown yet (ledger's LEDGER-672.3), the mobile app SHALL show beside "Group actions" (GROUPS-22.4) the hint "To invite someone, open this menu, then tap Members." ("想邀請別人一起記，打開這個選單，再點「成員」。"). A group of your own is one that is neither archived, nor a shared ledger, nor a read-only copy (sync's SYNC-302.1); its former members are nobody in it. It is one hint for all groups.
 
 #### Scenario: a new group
 
