@@ -2844,9 +2844,11 @@ WHEN the user chooses a way to scan on + on an iPhone or an Android phone, the m
 - **WHEN** VoiceOver or TalkBack is on, "Add expense" is focused and double-tapped, the form is closed, and each of the button's three actions is run
 - **THEN** it is read as a button with its name; New Expense opens, without a scan; and then the document camera, the photo picker and the file picker open over it
 
-### Requirement: LEDGER-670.1 The hint that + can be held
+### Requirement: LEDGER-670.2 The hint that + can be held
 
-WHEN a + button that offers to scan (LEDGER-640.1) is for the first time on the screen in front, and that screen has come to rest, the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"). The Expenses tab and the groups' screens share this one hint. A screen is in front while neither another screen of the app nor the sheet Join Group (SHARING-71.2) covers it.
+WHEN a + button that offers to scan (LEDGER-640.1) is on the screen in front, that screen has come to rest, and this hint has not shown yet (LEDGER-672.2), the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"), unless another hint comes first there (LEDGER-771.1). The Expenses tab and the groups' screens share this one hint. A screen is in front while nothing else of the app covers it: no other screen, and neither the sheet Join Group (SHARING-71.2) nor the welcome page (shell's SHELL-140.1).
+
+In the scenarios from here to LEDGER-676.2, the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown before, unless they say otherwise.
 
 #### Scenario: on the Expenses tab
 
@@ -2866,7 +2868,7 @@ WHEN a + button that offers to scan (LEDGER-640.1) is for the first time on the 
 #### Scenario: under a form
 
 - **WHEN** the setting is on, New Expense has come to rest over the Expenses tab before the phone says that it can scan, and then the phone does; and the form is closed
-- **THEN** only the hint of the scan button shows (LEDGER-671.1); and then that of + does
+- **THEN** only the hint of the scan button shows (LEDGER-671.2); and then that of + does
 
 #### Scenario: under Join Group
 
@@ -2875,7 +2877,7 @@ WHEN a + button that offers to scan (LEDGER-640.1) is for the first time on the 
 
 ### Requirement: LEDGER-671.1 The hint that the scan button can be held
 
-WHEN the scan button of a New Expense can for the first time be used (LEDGER-578.1) with that form in front (LEDGER-670.1), the mobile app SHALL show beside it the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
+WHEN the scan button of a New Expense can for the first time be used (LEDGER-578.1) with that form in front (LEDGER-670.2), the mobile app SHALL show beside it the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
 
 #### Scenario: the form opens
 
@@ -2898,7 +2900,7 @@ WHERE the iPhone has iOS 16, the mobile app SHALL show neither hint, and neither
 
 ### Requirement: LEDGER-672.1 Each hint shows once
 
-WHEN a hint has shown (LEDGER-670.1, LEDGER-671.1), whether or not the user closed it, the mobile app SHALL never show that one of the two again: not after a relaunch, and not after the scan setting was turned off and on. An export and a move take along which of the two have shown, and after an import the imported data decides, whatever this phone has shown. In data from a version without the hints, neither has shown.
+WHEN a hint has shown (LEDGER-670.2, LEDGER-671.1), whether or not the user closed it, the mobile app SHALL never show that one of the two again: not after a relaunch, and not after the scan setting was turned off and on. An export and a move take along which of the two have shown, and after an import the imported data decides, whatever this phone has shown. In data from a version without the hints, neither has shown.
 
 #### Scenario: a relaunch
 
@@ -2922,7 +2924,7 @@ WHEN a hint has shown (LEDGER-670.1, LEDGER-671.1), whether or not the user clos
 
 ### Requirement: LEDGER-673.1 What ends a hint
 
-The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.1); or that button no longer offering to scan (LEDGER-640.1). A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
+The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.2); or that button no longer offering to scan (LEDGER-640.1). A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
 
 #### Scenario: nothing is pressed
 
@@ -2979,7 +2981,7 @@ WHEN a + button that offers to scan, or the scan button of New Expense, is seen 
 
 ### Requirement: LEDGER-675.1 (manual) Seeing and hearing the hints
 
-WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.1, LEDGER-671.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
+WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
 
 #### Scenario: both hints
 

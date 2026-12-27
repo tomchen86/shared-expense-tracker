@@ -62,7 +62,7 @@ import {
 } from './shell-appearance-app';
 import { push, tapTab } from './shell-tabs-app';
 
-// Android's hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-676.1): Material's
+// Android's hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-676.1): Material's
 // tooltip, its button, and the gestures beside it. tooltip-stand-in draws it as the phone would. The
 // rest of these rules is tested on iOS.
 //
@@ -159,7 +159,7 @@ async function seeScanHint() {
   expect(hints()).toEqual([SCAN_HINT]);
 }
 
-test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hint once on Android, until its OK is pressed', async () => {
+test('[LEDGER-670.2] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hint once on Android, until its OK is pressed', async () => {
   const app = await start();
   expect(hints()).toEqual([]);
   await seePlusHint();
@@ -198,7 +198,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hin
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-673.1] says both, and the button that closes them, in Traditional Chinese', async () => {
+test('[LEDGER-670.2] [LEDGER-671.1] [LEDGER-673.1] says both, and the button that closes them, in Traditional Chinese', async () => {
   const app = await start();
   await turnOnInSettings();
   await close(app);
@@ -216,7 +216,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-673.1] says both, and the button tha
   expect(hintButtons()).toEqual(['好']);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] shows no hint on Android 8.1, and both once the phone has Android 9', async () => {
+test('[LEDGER-670.2] [LEDGER-671.1] shows no hint on Android 8.1, and both once the phone has Android 9', async () => {
   let app = await start();
   await turnOnInSettings();
   await close(app);
@@ -264,7 +264,7 @@ test('[LEDGER-673.1] ends each hint on Android when another tab is chosen, or it
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-673.1] [LEDGER-670.1] shows the hint on a group’s screen on Android, and ends it when the screen is left', async () => {
+test('[LEDGER-673.1] [LEDGER-670.2] shows the hint on a group’s screen on Android, and ends it when the screen is left', async () => {
   await writeData(phone, { name: 'Taylor', groups: [{ name: 'Brisbane' }] });
   await start();
   await turnOnInSettings();

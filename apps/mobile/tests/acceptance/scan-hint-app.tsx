@@ -13,7 +13,7 @@ import { menuOver } from './swift-menu-app';
 import { closeTip, tipsShown, touchBesideTip } from './tip-stand-in';
 import { pressOutsideTooltip } from './tooltip-stand-in';
 
-// The hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-677.1). The system draws
+// The hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-677.1). The system draws
 // them: on iOS as a tip, for which tip-stand-in stands in, and on Android as a tooltip of Compose, for
 // which tooltip-stand-in does. No other test file knows how a hint is drawn.
 

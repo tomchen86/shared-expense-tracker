@@ -89,7 +89,7 @@ import { becomesInactive, comesToForeground } from './sharing-refresh-app';
 import { push, tapTab } from './shell-tabs-app';
 import { hasIOS16, resetTips } from './tip-stand-in';
 
-// The hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-677.1): when each one
+// The hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-677.1): when each one
 // shows, that it does so once, and what ends it. Android's own are in
 // ledger-scan-hints-android.test.tsx.
 //
@@ -228,7 +228,7 @@ const NONE = { onExpenses: [], onForm: [] };
 
 // When each one shows
 
-test('[LEDGER-670.1] shows + its hint the first time that it offers to scan, and Add group none', async () => {
+test('[LEDGER-670.2] shows + its hint the first time that it offers to scan, and Add group none', async () => {
   await writeBrisbane();
   await start();
   expect(hints()).toEqual([]);
@@ -245,7 +245,7 @@ test('[LEDGER-670.1] shows + its hint the first time that it offers to scan, and
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-670.1] [LEDGER-672.1] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
+test('[LEDGER-670.2] [LEDGER-672.1] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
   await writeBrisbane();
   await start();
   await turnOnInSettings();
@@ -262,7 +262,7 @@ test('[LEDGER-670.1] [LEDGER-672.1] shows the hint on a group’s screen when th
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] shows no hint where nothing can be scanned, nor before the phone has said that it can', async () => {
+test('[LEDGER-670.2] [LEDGER-671.1] shows no hint where nothing can be scanned, nor before the phone has said that it can', async () => {
   await turnOnAndClose();
 
   setRegionCurrency('JPY');
@@ -286,7 +286,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] shows no hint where nothing can be scanned, 
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] shows only the form’s hint while a form covers +, and that of + once the form has closed', async () => {
+test('[LEDGER-670.2] [LEDGER-671.1] shows only the form’s hint while a form covers +, and that of + once the form has closed', async () => {
   await turnOnAndClose();
   // Neither button offers anything until the phone has answered, with the form at rest over +.
   for (let asked = 0; asked < 9; asked += 1) hold('android');
@@ -315,7 +315,7 @@ test.each([
     SCAN_HINT,
   ],
 ])(
-  '[LEDGER-670.1] [LEDGER-671.1] keeps the hint of %s back while Join Group covers it',
+  '[LEDGER-670.2] [LEDGER-671.1] keeps the hint of %s back while Join Group covers it',
   async (_, open, hint) => {
     await turnOnAndClose();
     for (let asked = 0; asked < 9; asked += 1) hold('android');
@@ -382,7 +382,7 @@ test.each([
   },
 );
 
-test('[LEDGER-670.1] [LEDGER-671.1] says both in Traditional Chinese', async () => {
+test('[LEDGER-670.2] [LEDGER-671.1] says both in Traditional Chinese', async () => {
   await turnOnAndClose();
   setAppLanguage('zh-Hant');
   await start();
