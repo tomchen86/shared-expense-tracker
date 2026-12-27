@@ -62,7 +62,7 @@ import {
 } from './shell-appearance-app';
 import { push, tapTab } from './shell-tabs-app';
 
-// Android's hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-676.1): Material's
+// Android's hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-676.2): Material's
 // tooltip, its button, and the gestures beside it. tooltip-stand-in draws it as the phone would. The
 // rest of these rules is tested on iOS.
 //
@@ -281,7 +281,7 @@ test('[LEDGER-673.2] [LEDGER-670.2] shows the hint on a group’s screen on Andr
 
 // The button beside its hint. The hint is there as the finger comes down.
 
-test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
+test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -294,7 +294,7 @@ test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-641.1] [LEDGER-11.1] opens one form 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-641.1] offers the three ways with the first long press on + beside its hint on Android', async () => {
+test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-641.1] offers the three ways with the first long press on + beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -308,7 +308,7 @@ test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-641.1] offers the three ways with th
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-576.1] starts the camera with the first tap on the scan button beside its hint on Android', async () => {
+test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-576.1] starts the camera with the first tap on the scan button beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   await seeScanHint();
@@ -324,7 +324,7 @@ test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-576.1] starts the camera with the fi
   expect(formTitle()).toBe('New Expense');
 });
 
-test('[LEDGER-676.1] [LEDGER-673.2] [LEDGER-577.1] offers a photo and a file with the first long press on the scan button beside its hint on Android', async () => {
+test('[LEDGER-676.2] [LEDGER-673.2] [LEDGER-577.1] offers a photo and a file with the first long press on the scan button beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   await seeScanHint();

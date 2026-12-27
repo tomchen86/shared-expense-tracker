@@ -2966,14 +2966,14 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 - **WHEN** no hint has shown, there is no expense, Brisbane is a shared ledger, "Tap + to add your first expense." shows on the Expenses tab, and Casey's "Lunch" in Brisbane arrives from another phone
 - **THEN** the hint is gone, and does not show again when the Expenses tab is left and opened
 
-### Requirement: LEDGER-676.1 The first touch beside a hint counts
+### Requirement: LEDGER-676.2 The first touch beside a hint counts
 
-WHILE a hint shows, the mobile app SHALL do at the first tap and at the first long press on the button beside it what they do without the hint (LEDGER-11.1, GROUPS-64.1, LEDGER-576.1, LEDGER-577.1, LEDGER-641.1, LEDGER-642.1).
+WHILE a hint shows, the mobile app SHALL do at the first tap and at the first long press on the button beside it what they do without the hint (LEDGER-11.1, GROUPS-22.4, GROUPS-64.1, LEDGER-576.1, LEDGER-577.1, LEDGER-640.1, LEDGER-641.1, LEDGER-642.1).
 
 #### Scenario: a tap
 
-- **WHEN** a hint shows, and the button beside it is tapped: "Add expense", or "Scan Receipt"
-- **THEN** the hint is gone, and one New Expense opens, or the document camera
+- **WHEN** a hint shows, and the button beside it is tapped: "Add expense", "Scan Receipt", or "Group actions"
+- **THEN** the hint is gone, and one New Expense opens, or the document camera, or the menu with "Members"
 
 #### Scenario: a long press
 
