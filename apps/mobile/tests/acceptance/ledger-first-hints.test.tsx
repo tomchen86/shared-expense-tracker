@@ -357,7 +357,7 @@ test.each([
   ['en', INVITE_HINT],
   ['zh-Hant', '想邀請別人一起記，打開這個選單，再點「成員」。'],
 ] as const)(
-  '[GROUPS-225.1] [LEDGER-672.2] says once where to invite somebody, on the first group with only you, in %s',
+  '[GROUPS-225.1] [LEDGER-672.3] says once where to invite somebody, on the first group with only you, in %s',
   async (language, hint) => {
     await holds({
       name: 'Taylor',
@@ -504,7 +504,7 @@ test('[LEDGER-771.1] shows what scanning does first, and that the button can be 
 
 // Once, and what ends it
 
-test('[LEDGER-672.2] [LEDGER-771.1] shows each hint once though the phone ends the app while it shows, before anything else is saved', async () => {
+test('[LEDGER-672.3] [LEDGER-771.1] shows each hint once though the phone ends the app while it shows, before anything else is saved', async () => {
   await holds(TAYLORS_GROUPS, { scans: true });
 
   const shown = await endsWhileEachShows(phone);

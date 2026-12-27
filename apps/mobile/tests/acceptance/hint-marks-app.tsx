@@ -16,7 +16,7 @@ import {
 } from './scan-hint-app';
 import { tapTab } from './shell-tabs-app';
 
-// Which of the five hints have shown (LEDGER-672.2), as the local data, an export file and a move
+// Which of the five hints have shown (LEDGER-672.3), as the local data, an export file and a move
 // take it along: phones on which some have shown, and what still shows. The tests see that on the
 // screens alone. Where the app keeps it is up to the app: in columns, in a table of its own or in one
 // text.
