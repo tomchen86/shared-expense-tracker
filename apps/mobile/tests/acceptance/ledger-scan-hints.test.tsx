@@ -43,6 +43,7 @@ import {
   setAppLanguage,
   setRegionCurrency,
 } from './ledger-expense-app';
+import { listTotal } from './ledger-expense-list-app';
 import { groupAddButton, rowValue } from './ledger-group-expense-app';
 import { leaveAndComeBack, setShortcut } from './ledger-list-period-app';
 import {
@@ -150,7 +151,7 @@ beforeEach(async () => {
   phone = await seenPhone();
 });
 
-/** A phone on which the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown (ADR-0018). */
+/** A phone on which the hints that say what can be done have shown (LEDGER-771.2, ADR-0018). */
 async function seenPhone() {
   const seen = newPhone();
   await writeData(seen, {});
@@ -238,8 +239,18 @@ const NONE = { onExpenses: [], onForm: [] };
 // When each one shows
 
 test('[LEDGER-670.2] shows + its hint the first time that it offers to scan, and Add group none', async () => {
-  await writeBrisbane();
+  // Five expenses of today, and yet nothing beside their total: that hint has shown too.
+  await writeData(phone, {
+    name: 'Taylor',
+    groups: [{ name: 'Brisbane' }],
+    expenses: Array.from({ length: 5 }, () => ({
+      title: 'Coffee run',
+      amount: '8.75',
+      date: '2026-11-18',
+    })),
+  });
   await start();
+  expect(listTotal()).toEqual(['$43.75']);
   expect(hints()).toEqual([]);
 
   await turnOnInSettings();

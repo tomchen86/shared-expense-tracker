@@ -109,7 +109,8 @@ export function holdReads() {
 /**
  * Holds every read outside a transaction that starts from now on, each until the test lets
  * it go: `release(count)` lets the first `count` held reads go on, in the order they started,
- * and every read that starts after that runs as usual. `held()` counts those still held.
+ * or `count` of them after the first `past`, and every read that starts after that runs as usual.
+ * `held()` counts those still held.
  */
 export function holdReadsInTurn() {
   const held: (() => void)[] = [];
@@ -119,10 +120,10 @@ export function holdReadsInTurn() {
     });
   return {
     held: () => held.length,
-    release: (count: number) =>
+    release: (count: number, past = 0) =>
       act(async () => {
         beforeRead = () => Promise.resolve();
-        for (const go of held.splice(0, count)) go();
+        for (const go of held.splice(past, count)) go();
       }),
   };
 }

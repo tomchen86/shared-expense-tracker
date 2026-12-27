@@ -25,6 +25,7 @@ import { letAllGo, resetScanner } from './receipt-scanner-stand-in';
 import {
   FIRST_EXPENSE_HINT,
   FIRST_SCAN_HINT,
+  INSIGHTS_HINT,
   INVITE_HINT,
   PLUS_HINT,
   SCAN_HINT,
@@ -186,14 +187,20 @@ const DANAS = {
 test.each([
   [
     [FIRST_EXPENSE_HINT, FIRST_SCAN_HINT, SCAN_HINT],
-    { expenses: [PLUS_HINT], osaka: [INVITE_HINT], newExpense: [] },
+    {
+      expenses: [PLUS_HINT],
+      osaka: [INVITE_HINT],
+      newExpense: [],
+      fiveExpenses: [INSIGHTS_HINT],
+    },
   ],
   [
-    [INVITE_HINT, PLUS_HINT],
+    [INVITE_HINT, PLUS_HINT, INSIGHTS_HINT],
     {
       expenses: [FIRST_EXPENSE_HINT],
       osaka: [],
       newExpense: [FIRST_SCAN_HINT, SCAN_HINT],
+      fiveExpenses: [],
     },
   ],
 ])(

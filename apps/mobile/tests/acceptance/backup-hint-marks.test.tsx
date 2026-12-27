@@ -10,6 +10,7 @@ import {
 import {
   BY_ITSELF,
   NOTHING,
+  deletesExpenses,
   hintsThatShow,
   othersThan,
   phoneThatSaw,
@@ -97,6 +98,7 @@ test.each(BY_ITSELF)(
     expect(await hintsThatShow()).toEqual(still);
 
     await close(app);
+    await deletesExpenses(phone);
     await startOn(phone, { url: '/' });
     expect(await hintsThatShow()).toEqual(NOTHING);
   },

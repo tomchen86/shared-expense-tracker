@@ -125,7 +125,7 @@ beforeEach(async () => {
   phone = await seenPhone();
 });
 
-/** A phone on which the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown (ADR-0018). */
+/** A phone on which the hints that say what can be done have shown (LEDGER-771.2, ADR-0018). */
 async function seenPhone() {
   const seen = newPhone();
   await writeData(seen, {});
