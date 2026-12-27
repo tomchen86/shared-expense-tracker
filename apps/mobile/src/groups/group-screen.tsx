@@ -91,7 +91,17 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       () => undefined,
     );
   }
-  const addExpense = useAddExpense(id, whenUnarchived);
+  const { hint, ...addExpense } = useAddExpense(id, whenUnarchived, {
+    name: 'invite',
+    // Only a group that nobody else is in yet, and that can be changed (GROUPS-225.1).
+    isDue:
+      group === undefined
+        ? undefined
+        : !!group &&
+          !isReadOnlyGroup(group) &&
+          !group.shared &&
+          group.members.length === 1,
+  });
   // An archived group and a read-only copy can only be looked at (GROUPS-156.2).
   const readOnly = group ? isReadOnlyGroup(group) : false;
   const [deleting, setDeleting] = useState(false);
@@ -199,6 +209,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
             label: t('groups.actions'),
             badge: unseen > 0,
             badgeLabel: t('groups.actionsWithDeleted'),
+            hint: hint?.name === 'invite' ? hint : undefined,
             actions: readOnly
               ? [membersAction, categoriesAction, deletedAction]
               : [
@@ -358,7 +369,12 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
         />
       )}
       {periods.filters}
-      {group && !readOnly && <AddButton {...addExpense} />}
+      {group && !readOnly && (
+        <AddButton
+          {...addExpense}
+          hint={hint?.name === 'add' ? hint : undefined}
+        />
+      )}
     </View>
   );
 }

@@ -1,7 +1,7 @@
 export {
   LocalDataGate,
   useChartType,
-  useHintShown,
+  useHintsShown,
   useListOrder,
   useLocalIdentity,
   useLocalDatabase,

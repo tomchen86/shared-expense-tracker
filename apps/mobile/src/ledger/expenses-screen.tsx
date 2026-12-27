@@ -8,10 +8,12 @@ import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import { useLocale, useMessages } from '../ui/i18n/provider';
 import { ExpenseCard } from './expense-card';
+import { hasExpenses } from './expenses';
 import { PeriodList, useListPeriod } from './list-period-ui';
 import { formatItemCount } from './list-search';
 import { useTrashActions } from './trash-provider';
 import { useAddExpense } from './use-add-expense';
+import { useExpenseRead } from './use-expenses';
 import { useOneForm } from './use-one-form';
 import { fontSizes } from '../ui/sizes';
 
@@ -25,7 +27,14 @@ export function ExpensesScreen() {
   const periods = useListPeriod(undefined);
   const { summary } = periods;
   const openOne = useOneForm();
-  const add = useAddExpense(undefined, openOne);
+  // Only a hint waits for it, so a failure says nothing.
+  const { data: hasAny } = useExpenseRead('any', hasExpenses, {
+    throwOnError: false,
+  });
+  const add = useAddExpense(undefined, openOne, {
+    name: 'firstExpense',
+    isDue: hasAny === undefined ? undefined : !hasAny,
+  });
   // The total includes every matching card in the period, including those outside the viewport
   // (LEDGER-35.7, LEDGER-118.2).
   const amounts = (summary?.totals ?? [])

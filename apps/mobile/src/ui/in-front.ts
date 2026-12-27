@@ -27,7 +27,7 @@ export function useCoversScreens(open: boolean) {
   }, [open]);
 }
 
-/** Whether no other screen and no sheet covers the screen that asks (LEDGER-670.1). */
+/** Whether no other screen and no sheet covers the screen that asks (LEDGER-670.2). */
 export function useInFront() {
   const isCovered = useSyncExternalStore(subscribe, () => sheets > 0);
   return useIsFocused() && !isCovered;

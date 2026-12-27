@@ -7,7 +7,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import {
   LocalDataGate,
   useChartType,
-  useHintShown,
+  useHintsShown,
   useLocalIdentity,
   useReplaceLocalData,
 } from '../../src/shell';
@@ -90,7 +90,7 @@ test('replaceData resolves and starts the inside again on the new data when onRe
 test('the inside starts on the data as the seed left it', async () => {
   function Inside() {
     const { name } = useLocalIdentity();
-    const { hasShown } = useHintShown('firstExpense');
+    const hasShown = useHintsShown().shown.firstExpense;
     return <Text testID="inside">{JSON.stringify({ name, hasShown })}</Text>;
   }
   async function seed() {

@@ -18,7 +18,7 @@ import { MaterialHost } from './material.android';
  * to 320 dp wide, and where that does not fit to the left either, Material centers it on the view, off
  * the screen if need be. So a view near the screen's right edge has to end 320 dp or more from the left
  * one. A press outside the tooltip closes it and still reaches what lies there, as long as it
- * takes no focus and Compose hears of no press on what it stands at (LEDGER-676.1).
+ * takes no focus and Compose hears of no press on what it stands at (LEDGER-676.2).
  *
  * The view around the host keeps every touch for the buttons. The host cannot: React Native asks only
  * its own views for `pointerEvents`, so the host would be what the finger touches. It goes when the

@@ -277,6 +277,14 @@ export async function recordExpenseChanges(
   );
 }
 
+/** Whether the local data holds any expense: anybody's, of any date, in the trash too (LEDGER-770.1). */
+export async function hasExpenses(database: SqlExecutor): Promise<boolean> {
+  const [{ found }] = await database.all<{ found: number }>(
+    'SELECT EXISTS (SELECT 1 FROM expenses) AS found',
+  );
+  return found === 1;
+}
+
 /** Stored expenses in the order of LEDGER-28.1, optionally limited to one space. */
 export async function listExpenses(
   database: SqlExecutor,

@@ -428,9 +428,9 @@ export function useScanSetting(): boolean {
 export function useSaveScanSetting(): LocalDataContextValue['saveScanSetting'] {
   return useLocalData().saveScanSetting;
 }
-export function useHintShown(hint: Hint) {
+export function useHintsShown() {
   const { hintsShown, saveHintShown } = useLocalData();
-  return { hasShown: hintsShown[hint], save: () => saveHintShown(hint) };
+  return { shown: hintsShown, save: saveHintShown };
 }
 
 const styles = StyleSheet.create({

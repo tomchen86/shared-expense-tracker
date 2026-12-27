@@ -2,6 +2,7 @@ import { common } from './common';
 import { backup } from './backup';
 import { categories } from './categories';
 import { groups } from './groups';
+import { hints } from './hints';
 import { join } from './join';
 import { notifications } from './notifications';
 import { sync } from './sync';
@@ -22,6 +23,7 @@ const catalog = {
   ...backup,
   ...categories,
   ...groups,
+  ...hints,
   ...join,
   ...notifications,
   ...sync,
