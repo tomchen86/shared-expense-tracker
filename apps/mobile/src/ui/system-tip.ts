@@ -20,6 +20,13 @@ export interface TipListener {
   closed(): void;
 }
 
+/**
+ * What a tip stands at: the view that holds all that a finger on the button can touch; or a button of
+ * iOS's own bar, which is no view of the app, by its accessibility label in the bar of the screen in
+ * front.
+ */
+export type TipPlace = ComponentRef<typeof View> | { barButton: string };
+
 type TipEvent = (event: { tip: number }) => void;
 
 /** The app's own module. It knows each tip by the number that it is shown with. */

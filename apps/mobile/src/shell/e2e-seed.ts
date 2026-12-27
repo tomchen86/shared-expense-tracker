@@ -72,6 +72,11 @@ export interface Seed {
    * typed while React Native writes a field's text back (ADR-0093).
    */
   needsTypedKeysKept?: true;
+  /**
+   * Not data: with it, none of the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 has shown.
+   * Without it all three have, so that no other flow meets one.
+   */
+  firstHints?: true;
 }
 
 /** The fields of each part, so that a misspelled one fails the flow instead of doing nothing. */
@@ -83,6 +88,7 @@ const FIELDS = {
     'expenses',
     'payments',
     'needsTypedKeysKept',
+    'firstHints',
   ],
   groups: ['name', 'members', 'archived'],
   categories: ['name', 'group', 'color', 'archived'],

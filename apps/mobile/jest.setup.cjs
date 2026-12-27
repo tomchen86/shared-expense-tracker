@@ -42,3 +42,11 @@ jest.mock('@expo/ui/jetpack-compose', () => {
     },
   );
 });
+
+// The one place where the tests pass the welcome page (SHELL-140.1): on every phone "Continue" was
+// tapped before. A test file of the page itself has the phone keep it instead, with
+// `jest.mock('../../src/shell/welcome-mark', …)`, which comes after this and so holds.
+jest.mock('./src/shell/welcome-mark', () => ({
+  isWelcomePassed: async () => true,
+  passWelcome: async () => undefined,
+}));
