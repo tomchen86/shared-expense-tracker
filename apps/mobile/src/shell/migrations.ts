@@ -90,4 +90,12 @@ export const appMigrations: readonly string[] = [
 `,
   recordedPaymentMigration,
   paymentMarksMigration,
+  `
+  ALTER TABLE local_identity ADD COLUMN firstExpenseHintShown INTEGER NOT NULL DEFAULT 0
+    CHECK (firstExpenseHintShown IN (0, 1));
+  ALTER TABLE local_identity ADD COLUMN firstScanHintShown INTEGER NOT NULL DEFAULT 0
+    CHECK (firstScanHintShown IN (0, 1));
+  ALTER TABLE local_identity ADD COLUMN inviteHintShown INTEGER NOT NULL DEFAULT 0
+    CHECK (inviteHintShown IN (0, 1));
+`,
 ];

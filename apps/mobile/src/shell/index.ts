@@ -12,5 +12,5 @@ export {
   useScanSetting,
 } from './local-data-gate';
 export type { LocalDataGateProps } from './local-data-gate';
-export type { HoldHint, LocalIdentity } from './identity';
+export type { Hint, LocalIdentity } from './identity';
 export { appMigrations } from './migrations';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useHintShown, useScanSetting, type HoldHint } from '../shell';
+import { useHintShown, useScanSetting, type Hint } from '../shell';
 import type { ButtonHint } from '../ui/held-actions';
 import { useInFront } from '../ui/in-front';
 
@@ -28,12 +28,12 @@ function useAtRest(isAwaited: boolean) {
 }
 
 /**
- * The hint that a button can be held, until it has shown and ended (LEDGER-670.1 to LEDGER-673.1).
+ * The hint that a button can be held, until it has shown and ended (LEDGER-670.2 to LEDGER-673.2).
  * `isOffered` is whether the button can be held now. The hint shows once that is so on a screen at
  * rest, and ends when one of the two is no longer so.
  */
 export function useHoldHint(
-  hint: HoldHint,
+  hint: Hint,
   text: string,
   isOffered: boolean,
 ): ButtonHint | undefined {
@@ -51,7 +51,7 @@ export function useHoldHint(
     shows,
     onShow: () => {
       setShowing(true);
-      // The user has done nothing that could fail, so nothing tells them (LEDGER-672.1).
+      // The user has done nothing that could fail, so nothing tells them (LEDGER-672.2).
       void save().catch(() => {});
     },
     onEnd: () => setShowing(false),

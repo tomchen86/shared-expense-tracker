@@ -43,7 +43,7 @@ import {
   saveLocalHintShown,
   saveLocalName,
   saveLocalScanSetting,
-  type HoldHint,
+  type Hint,
   type LocalIdentity,
 } from './identity';
 import { appMigrations } from './migrations';
@@ -57,8 +57,8 @@ interface LocalData {
   chartType: InsightChartPreference;
   /** Whether New Expense offers to scan a receipt (SHELL-110.1). */
   scansReceipts: boolean;
-  /** Which of the hints that a button can be held have shown (LEDGER-672.1). */
-  hintsShown: Record<HoldHint, boolean>;
+  /** Which of the hints have shown (LEDGER-672.2). */
+  hintsShown: Record<Hint, boolean>;
   listOrders: Map<string, ListOrder>;
 }
 
@@ -117,7 +117,7 @@ interface LocalDataContextValue extends LocalData {
   saveAppearance: (appearance: AppearanceOption) => Promise<void>;
   saveChartType: (chartType: InsightChartPreference) => Promise<void>;
   saveScanSetting: (scansReceipts: boolean) => Promise<void>;
-  saveHintShown: (hint: HoldHint) => Promise<void>;
+  saveHintShown: (hint: Hint) => Promise<void>;
   changeListOrder: (spaceId: string, order: ListOrder) => Promise<void>;
 }
 
@@ -302,7 +302,7 @@ export function LocalDataGate({
           : current,
       );
     }
-    async function saveHintShown(hint: HoldHint) {
+    async function saveHintShown(hint: Hint) {
       // Before it is saved: when that fails, the hint still shows only once in this run.
       setStartup((current) =>
         current.status === 'ready' && current.data.database === database
@@ -432,7 +432,7 @@ export function useScanSetting(): boolean {
 export function useSaveScanSetting(): LocalDataContextValue['saveScanSetting'] {
   return useLocalData().saveScanSetting;
 }
-export function useHintShown(hint: HoldHint) {
+export function useHintShown(hint: Hint) {
   const { hintsShown, saveHintShown } = useLocalData();
   return { hasShown: hintsShown[hint], save: () => saveHintShown(hint) };
 }

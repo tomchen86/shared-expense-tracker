@@ -77,22 +77,39 @@ export async function saveLocalScanSetting(
   );
 }
 
-/** A hint that a button can be held: + (LEDGER-670.1), or New Expense's scan button (LEDGER-671.1). */
-export type HoldHint = 'add' | 'scan';
+/** The hints. The phone keeps for each whether it has shown, so that it shows once (LEDGER-672.2). */
+export type Hint =
+  /** That + can be held (LEDGER-670.2). */
+  | 'add'
+  /** That New Expense's scan button can be held (LEDGER-671.2). */
+  | 'scan'
+  /** How to add the first expense (LEDGER-770.1). */
+  | 'firstExpense'
+  /** What scanning a receipt does (LEDGER-772.1). */
+  | 'firstScan'
+  /** Where to invite somebody to a group (GROUPS-225.1). */
+  | 'invite';
 
-/** Which of the hints have shown (LEDGER-672.1). */
+/** Which of the hints have shown (LEDGER-672.2). */
 export async function readLocalHintsShown(
   executor: SqlExecutor,
-): Promise<Record<HoldHint, boolean>> {
-  const [row] = await executor.all<Record<`${HoldHint}HintShown`, number>>(
-    'SELECT addHintShown, scanHintShown FROM local_identity WHERE singleton = 1',
+): Promise<Record<Hint, boolean>> {
+  const [row] = await executor.all<Record<`${Hint}HintShown`, number>>(
+    `SELECT addHintShown, scanHintShown, firstExpenseHintShown, firstScanHintShown, inviteHintShown
+     FROM local_identity WHERE singleton = 1`,
   );
-  return { add: row?.addHintShown === 1, scan: row?.scanHintShown === 1 };
+  return {
+    add: row?.addHintShown === 1,
+    scan: row?.scanHintShown === 1,
+    firstExpense: row?.firstExpenseHintShown === 1,
+    firstScan: row?.firstScanHintShown === 1,
+    invite: row?.inviteHintShown === 1,
+  };
 }
 
 export async function saveLocalHintShown(
   database: SqlExecutor,
-  hint: HoldHint,
+  hint: Hint,
 ): Promise<void> {
   await database.run(
     `UPDATE local_identity SET ${hint}HintShown = 1 WHERE singleton = 1`,
