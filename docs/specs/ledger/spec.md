@@ -2875,9 +2875,9 @@ In the scenarios from here to LEDGER-676.2, the hints of LEDGER-770.1, LEDGER-77
 - **WHEN** the setting is on, and an invite link opens Join Group over the Expenses tab, or over New Expense, before the phone says that it can scan, and then the phone does; and Join Group is closed
 - **THEN** no hint shows; and then that of + does, or that of the scan button
 
-### Requirement: LEDGER-671.1 The hint that the scan button can be held
+### Requirement: LEDGER-671.2 The hint that the scan button can be held
 
-WHEN the scan button of a New Expense can for the first time be used (LEDGER-578.1) with that form in front (LEDGER-670.2), the mobile app SHALL show beside it the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
+WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form in front (LEDGER-670.2), and this hint has not shown yet (LEDGER-672.2), the mobile app SHALL show beside the button the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless another hint comes first there (LEDGER-771.1), or a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
 
 #### Scenario: the form opens
 
@@ -2900,7 +2900,7 @@ WHERE the iPhone has iOS 16, the mobile app SHALL show neither hint, and neither
 
 ### Requirement: LEDGER-672.1 Each hint shows once
 
-WHEN a hint has shown (LEDGER-670.2, LEDGER-671.1), whether or not the user closed it, the mobile app SHALL never show that one of the two again: not after a relaunch, and not after the scan setting was turned off and on. An export and a move take along which of the two have shown, and after an import the imported data decides, whatever this phone has shown. In data from a version without the hints, neither has shown.
+WHEN a hint has shown (LEDGER-670.2, LEDGER-671.2), whether or not the user closed it, the mobile app SHALL never show that one of the two again: not after a relaunch, and not after the scan setting was turned off and on. An export and a move take along which of the two have shown, and after an import the imported data decides, whatever this phone has shown. In data from a version without the hints, neither has shown.
 
 #### Scenario: a relaunch
 
@@ -2981,7 +2981,7 @@ WHEN a + button that offers to scan, or the scan button of New Expense, is seen 
 
 ### Requirement: LEDGER-675.1 (manual) Seeing and hearing the hints
 
-WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
+WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.2), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
 
 #### Scenario: both hints
 

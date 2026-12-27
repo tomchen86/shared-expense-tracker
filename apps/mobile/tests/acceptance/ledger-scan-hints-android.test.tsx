@@ -159,7 +159,7 @@ async function seeScanHint() {
   expect(hints()).toEqual([SCAN_HINT]);
 }
 
-test('[LEDGER-670.2] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hint once on Android, until its OK is pressed', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] [LEDGER-672.1] [LEDGER-673.1] shows each hint once on Android, until its OK is pressed', async () => {
   const app = await start();
   expect(hints()).toEqual([]);
   await seePlusHint();
@@ -198,7 +198,7 @@ test('[LEDGER-670.2] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hin
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-670.2] [LEDGER-671.1] [LEDGER-673.1] says both, and the button that closes them, in Traditional Chinese', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] [LEDGER-673.1] says both, and the button that closes them, in Traditional Chinese', async () => {
   const app = await start();
   await turnOnInSettings();
   await close(app);
@@ -216,7 +216,7 @@ test('[LEDGER-670.2] [LEDGER-671.1] [LEDGER-673.1] says both, and the button tha
   expect(hintButtons()).toEqual(['好']);
 });
 
-test('[LEDGER-670.2] [LEDGER-671.1] shows no hint on Android 8.1, and both once the phone has Android 9', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] shows no hint on Android 8.1, and both once the phone has Android 9', async () => {
   let app = await start();
   await turnOnInSettings();
   await close(app);
