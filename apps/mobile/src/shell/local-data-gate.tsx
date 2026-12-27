@@ -49,6 +49,9 @@ import {
 import { appMigrations } from './migrations';
 import { PeriodPreferencesProvider } from './period-preferences';
 import { RecordingSettingProvider } from './recording-setting';
+import { prepareWelcome } from './welcome';
+import { passWelcome } from './welcome-mark';
+import { WelcomePage, type WelcomeRow } from './welcome-page';
 
 interface LocalData {
   database: Database;
@@ -145,6 +148,8 @@ type Startup =
       data: LocalData;
       starts: number;
       startedOn: StartedOn;
+      /** The rows of the welcome page, while it shows in the place of everything inside. */
+      welcome?: WelcomeRow[];
     };
 
 export function LocalDataGate({
@@ -166,6 +171,7 @@ export function LocalDataGate({
     setStartup({ status: 'loading' });
     async function open() {
       const transparencyReady = waitUntilReady();
+      const readWelcome = prepareWelcome();
       const database = await openDatabase();
       if (!active) return;
       const opened = await initializeDatabase(
@@ -185,6 +191,7 @@ export function LocalDataGate({
       // A seed changes what was read, such as which hints have shown (LEDGER-672.2).
       const data = seed ? await database.transaction(readLocalData) : opened;
       await transparencyReady;
+      const welcome = await readWelcome(database, data.identity);
       if (!active) return;
       applyAppearanceOption(data.appearance);
       setStartup({
@@ -192,6 +199,7 @@ export function LocalDataGate({
         data: { ...data, database },
         starts: 0,
         startedOn: 'launch',
+        welcome,
       });
     }
     void open().catch(() => {
@@ -252,6 +260,15 @@ export function LocalDataGate({
             }
           : current,
       );
+    }
+    function passPage() {
+      setStartup((current) =>
+        current.status === 'ready'
+          ? { ...current, welcome: undefined }
+          : current,
+      );
+      // The page has closed all the same, and the next launch can show it again (SHELL-147.1).
+      void passWelcome(database).catch(() => {});
     }
     async function saveName(name: string) {
       await saveLocalName(database, name);
@@ -348,8 +365,14 @@ export function LocalDataGate({
         >
           <PeriodPreferencesProvider database={database}>
             <RecordingSettingProvider database={database}>
-              {/* Everything inside keeps no state from the data that was replaced. */}
-              <Fragment key={startup.starts}>{children}</Fragment>
+              {startup.welcome ? (
+                // Nothing inside is there yet, as while the data loads: so no link, hint or alert
+                // comes over the page, and a screen reader finds the page alone (SHELL-145.1).
+                <WelcomePage rows={startup.welcome} onContinue={passPage} />
+              ) : (
+                // Everything inside keeps no state from the data that was replaced.
+                <Fragment key={startup.starts}>{children}</Fragment>
+              )}
             </RecordingSettingProvider>
           </PeriodPreferencesProvider>
         </LocalDataContext.Provider>

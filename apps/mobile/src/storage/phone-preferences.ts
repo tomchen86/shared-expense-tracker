@@ -8,24 +8,42 @@ export interface PhonePreferences {
 }
 
 /**
- * The file of the settings that belong to this phone and not to its data: beside the database, so
- * neither an export, which is a copy of the database, nor Replace, which writes into it, has them
- * (SHELL-89.1).
+ * A file of what belongs to this phone and not to its data: beside the database and named after it, so
+ * neither an export, which is a copy of the database, nor Replace, which writes into it, has it.
  */
-export async function phonePreferences(
-  database: Database,
-): Promise<PhonePreferences> {
+async function fileBeside(database: Database, ending: string): Promise<File> {
   const [{ file: databaseFile }] = await database.all<{ file: string }>(
     "SELECT file FROM pragma_database_list WHERE name = 'main'",
   );
   if (!databaseFile) throw new Error('The database has no file');
   const path = databaseFile.split('/').map(encodeURIComponent).join('/');
-  const file = new File(`file://${path}.periods.json`);
+  return new File(`file://${path}.${ending}`);
+}
+
+/** The file of the phone's own settings (SHELL-89.1). */
+export async function phonePreferences(
+  database: Database,
+): Promise<PhonePreferences> {
+  const file = await fileBeside(database, 'periods.json');
   return {
     read: () => (file.exists ? file.textSync() : undefined),
     write: (text) => {
       if (!file.exists) file.create({ intermediates: true });
       file.writeSync(text);
+    },
+  };
+}
+
+/**
+ * That something was done on this phone, for good: an empty file, `name`, which is there or is not, and
+ * never half of it.
+ */
+export async function phoneMark(database: Database, name: string) {
+  const file = await fileBeside(database, name);
+  return {
+    isSet: () => file.exists,
+    set: () => {
+      if (!file.exists) file.create({ intermediates: true });
     },
   };
 }

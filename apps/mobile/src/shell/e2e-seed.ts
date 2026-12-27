@@ -28,6 +28,7 @@ import {
   saveLocalName,
   type LocalIdentity,
 } from './identity';
+import { passWelcome } from './welcome-mark';
 
 /**
  * The data an E2E flow starts from (ADR-0018). The app writes it through the functions the
@@ -258,6 +259,8 @@ export async function seedFromLaunch(
   if (launchSeedRead) return;
   launchSeedRead = true;
   const seed = await readLaunchSeed();
-  if (seed !== undefined)
-    await applySeed(database, identity, JSON.parse(decodeURIComponent(seed)));
+  if (seed === undefined) return;
+  // Whatever it holds, so that only a flow without one meets the welcome page.
+  await passWelcome(database);
+  await applySeed(database, identity, JSON.parse(decodeURIComponent(seed)));
 }

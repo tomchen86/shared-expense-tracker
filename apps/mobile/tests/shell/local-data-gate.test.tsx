@@ -13,8 +13,14 @@ import {
 } from '../../src/shell';
 import { useAppearanceOption } from '../../src/shell/local-data-gate';
 import { saveLocalHintShown, saveLocalName } from '../../src/shell/identity';
+import { canScanReceipts } from '../../src/ledger/scan-receipt';
 import type { Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
+
+jest.mock('../../src/ledger/scan-receipt', () => ({
+  ...jest.requireActual<object>('../../src/ledger/scan-receipt'),
+  canScanReceipts: jest.fn(async () => true),
+}));
 
 let directory: string;
 let database: Database;
@@ -111,4 +117,17 @@ test('the inside starts on the data as the seed left it', async () => {
     name: 'Taylor',
     hasShown: true,
   });
+});
+
+test('the phone is asked what it can do before the data has opened, which can take longer', async () => {
+  jest.mocked(canScanReceipts).mockClear();
+  await render(
+    <LocalDataGate
+      development={false}
+      openDatabase={() => new Promise(() => {})}
+    >
+      <Text>Inside</Text>
+    </LocalDataGate>,
+  );
+  expect(canScanReceipts).toHaveBeenCalled();
 });

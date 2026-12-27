@@ -11,7 +11,6 @@ import {
 import { AccessibilityInfo, Alert } from 'react-native';
 import { useRoute } from 'expo-router/react-navigation';
 import {
-  currencyDecimals,
   formatAmount,
   readReceipt,
   tidyStoreName,
@@ -24,7 +23,12 @@ import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { takeScan, waysToScan } from './chosen-scan';
 import { today } from './list-period';
 import type { ReceiptSource } from './receipt-scanner';
-import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
+import {
+  canReadReceiptsIn,
+  canScanReceipts,
+  scanReceipt,
+  type ReceiptScan,
+} from './scan-receipt';
 import { usedStore, type ScannedStore } from './scanned-store';
 import { ITEM_LIMIT } from './split';
 import { hasDiscount, type ExpenseFormEditor } from './use-expense-form';
@@ -32,14 +36,14 @@ import { useHints } from './use-hints';
 
 /**
  * Whether a receipt can be scanned for an expense in `currency`: once the phone has said that it
- * can scan (LEDGER-560.1), and in a currency that a receipt is ever read in (LEDGER-501.1).
+ * can scan (LEDGER-560.1), and in a currency that a receipt is ever read in.
  */
 export function useCanScan(currency: string) {
   const [phoneCan, setPhoneCan] = useState(false);
   useEffect(() => {
     void canScanReceipts().then(setPhoneCan);
   }, []);
-  return phoneCan && currencyDecimals(currency) === 2;
+  return phoneCan && canReadReceiptsIn(currency);
 }
 
 /**

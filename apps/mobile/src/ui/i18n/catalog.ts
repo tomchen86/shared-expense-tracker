@@ -16,6 +16,7 @@ import { recording } from './recording';
 import { scan } from './scan';
 import { move } from './move';
 import { shell } from './shell';
+import { welcome } from './welcome';
 
 // Keep the two forms and their shared contract together in the feature modules.
 const catalog = {
@@ -37,6 +38,7 @@ const catalog = {
   ...scan,
   ...move,
   ...shell,
+  ...welcome,
 };
 
 export type MessageKey = keyof typeof catalog;
