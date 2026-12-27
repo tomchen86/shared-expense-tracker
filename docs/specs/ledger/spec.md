@@ -3004,18 +3004,18 @@ WHEN a hint is due on a phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-
 - **WHEN** no hint has shown, and Brisbane, which has only you in it and an expense, is opened; "Group actions" is tapped while its hint shows, and the menu is closed; "Scan Receipts" is turned on in Settings; and New Expense is opened, closed and opened again
 - **THEN** "To invite someone, tap here, then Members." shows, and then the menu with "Members"; on the first New Expense "Take a photo of a receipt to fill in the amount and store." shows, and on the second one "Touch and hold to choose a photo or a file."
 
-### Requirement: LEDGER-675.1 (manual) Seeing and hearing the hints
+### Requirement: LEDGER-675.2 (manual) Seeing and hearing the hints
 
-WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.2), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
+WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, GROUPS-225.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
 
-#### Scenario: both hints
+#### Scenario: the five hints
 
-- **WHEN** "Scan Receipts" is turned on for the first time, the Expenses tab is opened, and then New Expense; the phone changes between light and dark while a hint shows; and one hint is seen at the largest text
+- **WHEN** each of the five hints shows; the phone changes between light and dark while one shows; and one hint of each button is seen at the largest text
 - **THEN** each hint stands close to its button, leaves the button to be seen, and shows its whole sentence
 
 #### Scenario: a screen reader
 
-- **WHEN** each hint shows with VoiceOver, or with TalkBack, on, and is closed with its own button
+- **WHEN** a hint of each button shows with VoiceOver, or with TalkBack, on, and is closed with its own button
 - **THEN** its sentence is read before that, and after it the button beside it is found with its name, its double tap and its actions (LEDGER-641.1, LEDGER-577.1)
 
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
