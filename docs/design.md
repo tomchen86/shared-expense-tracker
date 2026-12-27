@@ -38,6 +38,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | --- | --- | --- | --- |
 | Groups 根畫面 | Reminders 的首頁 | 27.2.1 | `ios27-groups-list__reminders-home-dark.jpg` |
 | 空的清單和 + 按鈕 | Reminders 裡一個空的列表 | 26.5 | `sim26-empty-list-and-add-button__reminders-empty-list.png` |
+| 歡迎頁（第一次打開 app） | 原廠 app 第一次打開時的歡迎頁：大標題在上面，下面每列左邊一個強調色的圖示、右邊粗體的名稱和一句灰色的說明，最下面一顆填滿強調色的「Continue」，內容比畫面高時在按鈕上面捲動（SHELL-141.1、SHELL-144.1、SHELL-148.1、SHELL-149.1）。圖示用 app 已經有的系統符號，由上到下：`plus`、`person.3`、`doc.viewfinder`、`creditcard`。和原廠不同：標題只有「Welcome」，沒有 app 的名稱；整頁不能往下滑掉。還沒有截過對照的圖，大小、間距和按鈕的高度未定 | 未定 | |
 | Settings 根畫面 | Settings 的首頁。PERIOD MENU 沿用分組列和系統開關，Fortnight 下的 Payday 用共用的日期欄位（SHELL-88.1、SHELL-89.1） | 26.5 | `sim26-settings__settings-root.png` |
 | Settings 根畫面的 Language 列 | APP 區塊的第一列：左邊是「Language」，右邊是灰色的目前選項，點了從這一列跳出系統選單（`MenuField`），選了馬上換語言，不推入畫面（SHELL-92.1、SHELL-93.1）。未定：還沒有在 iOS 27 上對照原廠的選單列 | | |
 | Settings 根畫面的 Scan Receipts 那一區 | PERIOD MENU 和 DATA 之間自己一區，沒有標題：一列系統開關，下面是灰色的小字說明，和其他區塊的說明同一種樣式（SHELL-110.1）。手機不能掃描，或地區的貨幣沒有兩位小數時，整區不顯示。未定：還沒有在原廠 app 裡找過對照的畫面 | | |
@@ -104,7 +105,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `DateRange` | 兩個 `DateField` 中間隔著「–」，並排放不下時上下排 | 未定 | LEDGER-112.2、INSIGHTS-46.2 |
 | `AppearancePicker` | 系統（SwiftUI） | 未定 | SHELL-27.2 |
 | `AddButton` | 自己畫，底是 `GlassSurface`；按住時的選單是系統的（SwiftUI 的 `Menu`，疊在按鈕上，看不見） | 按鈕照 Reminders 裡一個空的列表（26.5）。可以掃描收據時，在 Expenses 和群組的畫面按住它，系統選單從按鈕往上打開，三個選項各有系統符號：離按鈕最近的是 Scan Receipt（`doc.viewfinder`），往上是 Choose Photo（`photo.on.rectangle`）和 Choose File（`folder`），順序交給系統排。owner 看過圖決定的樣子（issue 487），沒有截過原廠的圖 | SHELL-41.1、SHELL-42.1、SHELL-44.1、SHELL-45.1、LEDGER-640.1、LEDGER-641.1 |
-| 按鈕旁的提示：➕ 和掃描鈕可以按住，各出現一次 | 系統（TipKit，iOS 17 起；iOS 16 沒有提示） | 系統的提示本來的樣子：一句話，右邊是系統的灰色 ✕，沒有標題、圖示和其他按鈕。➕ 的在按鈕上方，尖端向下指著它，不蓋住分頁列；掃描鈕的在導覽列下面，尖端向上指著它，蓋住表單最上面，不蓋住導覽列的按鈕。提示出現時，旁邊那顆按鈕照樣可以按。沒有截過原廠 app 的圖 | LEDGER-670.2 至 LEDGER-673.2、LEDGER-675.2 至 LEDGER-677.2 |
+| 按鈕旁的提示，每一種只出現一次：➕ 旁的「記第一筆」和「可以按住」，掃描鈕旁的「掃描會做什麼」和「可以按住」，群組畫面「…」旁的「怎麼邀請」 | 系統（TipKit，iOS 17 起；iOS 16 沒有提示） | 系統的提示本來的樣子：一句話，右邊是系統的灰色 ✕，沒有標題、圖示和其他按鈕。➕ 的在按鈕上方，尖端向下指著它，不蓋住分頁列；掃描鈕的在導覽列下面，尖端向上指著它，蓋住表單最上面，不蓋住導覽列的按鈕。「…」的也在導覽列下面，尖端向上指著它，不指旁邊的篩選鈕；「…」是導覽列自己的按鈕，不是 app 的 view，所以位置是向系統問來的。提示出現時，旁邊那顆按鈕照樣可以按。沒有截過原廠 app 的圖 | LEDGER-670.2 至 LEDGER-673.2、LEDGER-675.2 至 LEDGER-677.2、LEDGER-770.1 至 LEDGER-772.1、GROUPS-225.1 |
 | `SwipeAction` | 自己畫 | 未定 | SHELL-69.1、SHELL-70.1、SHELL-74.1、SHELL-75.2、LEDGER-447.1、LEDGER-743.1 |
 | `InviteAction` | React Native 的 `Button` | 未定 | |
 | `ShareInvite` | 系統（SwiftUI） | 未定 | SHARING-98.2 |
