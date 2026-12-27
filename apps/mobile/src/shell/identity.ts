@@ -77,7 +77,7 @@ export async function saveLocalScanSetting(
   );
 }
 
-/** The hints. The phone keeps for each whether it has shown, so that it shows once (LEDGER-672.2). */
+/** The hints. The phone keeps for each whether it has shown, so that it shows once (LEDGER-672.3). */
 export type Hint =
   /** That + can be held (LEDGER-670.2). */
   | 'add'
@@ -88,14 +88,17 @@ export type Hint =
   /** What scanning a receipt does (LEDGER-772.1). */
   | 'firstScan'
   /** Where to invite somebody to a group (GROUPS-225.1). */
-  | 'invite';
+  | 'invite'
+  /** What a tap on the total above the expense list opens (LEDGER-773.1). */
+  | 'insights';
 
-/** Which of the hints have shown (LEDGER-672.2). */
+/** Which of the hints have shown (LEDGER-672.3). */
 export async function readLocalHintsShown(
   executor: SqlExecutor,
 ): Promise<Record<Hint, boolean>> {
   const [row] = await executor.all<Record<`${Hint}HintShown`, number>>(
-    `SELECT addHintShown, scanHintShown, firstExpenseHintShown, firstScanHintShown, inviteHintShown
+    `SELECT addHintShown, scanHintShown, firstExpenseHintShown, firstScanHintShown, inviteHintShown,
+       insightsHintShown
      FROM local_identity WHERE singleton = 1`,
   );
   return {
@@ -104,6 +107,7 @@ export async function readLocalHintsShown(
     firstExpense: row?.firstExpenseHintShown === 1,
     firstScan: row?.firstScanHintShown === 1,
     invite: row?.inviteHintShown === 1,
+    insights: row?.insightsHintShown === 1,
   };
 }
 

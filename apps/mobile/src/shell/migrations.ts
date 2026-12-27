@@ -97,5 +97,7 @@ export const appMigrations: readonly string[] = [
     CHECK (firstScanHintShown IN (0, 1));
   ALTER TABLE local_identity ADD COLUMN inviteHintShown INTEGER NOT NULL DEFAULT 0
     CHECK (inviteHintShown IN (0, 1));
+  ALTER TABLE local_identity ADD COLUMN insightsHintShown INTEGER NOT NULL DEFAULT 0
+    CHECK (insightsHintShown IN (0, 1));
 `,
 ];

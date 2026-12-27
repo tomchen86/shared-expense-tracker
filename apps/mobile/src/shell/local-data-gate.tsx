@@ -60,7 +60,7 @@ interface LocalData {
   chartType: InsightChartPreference;
   /** Whether New Expense offers to scan a receipt (SHELL-110.1). */
   scansReceipts: boolean;
-  /** Which of the hints have shown (LEDGER-672.2). */
+  /** Which of the hints have shown (LEDGER-672.3). */
   hintsShown: Record<Hint, boolean>;
   listOrders: Map<string, ListOrder>;
 }
@@ -188,7 +188,7 @@ export function LocalDataGate({
         },
       );
       await seed?.(database, opened.identity);
-      // A seed changes what was read, such as which hints have shown (LEDGER-672.2).
+      // A seed changes what was read, such as which hints have shown (LEDGER-672.3).
       const data = seed ? await database.transaction(readLocalData) : opened;
       await transparencyReady;
       const welcome = await readWelcome(database, data.identity);

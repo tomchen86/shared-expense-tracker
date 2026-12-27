@@ -244,7 +244,12 @@ export async function applySeed(
   // Recorded payments show only while recording is on (LEDGER-701.2).
   if (seed.payments) await turnRecordingSwitch(true);
   if (!seed.firstHints)
-    for (const hint of ['firstExpense', 'firstScan', 'invite'] as const)
+    for (const hint of [
+      'firstExpense',
+      'firstScan',
+      'invite',
+      'insights',
+    ] as const)
       await saveLocalHintShown(database, hint);
   return you;
 }

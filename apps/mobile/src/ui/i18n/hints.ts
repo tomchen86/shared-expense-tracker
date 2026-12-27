@@ -14,6 +14,10 @@ export const hints = {
     'To invite someone, open this menu, then tap Members.',
     '想邀請別人一起記，打開這個選單，再點「成員」。',
   ),
+  'hints.insights': label(
+    'Tap the total to see your spending by category.',
+    '點一下總額，看錢花在哪些分類。',
+  ),
   'hints.add': label('Touch and hold to scan a receipt.', '長按即可掃描收據。'),
   'hints.scan': label(
     'Touch and hold to choose a photo or a file.',
