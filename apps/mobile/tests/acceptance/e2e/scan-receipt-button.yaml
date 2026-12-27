@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-585.1] [LEDGER-674.1] Turns on Scan Receipts in Settings, sees each hint once, holds the scan button of New Expense for a photo or a file, and starts the camera’s scan with a tap'
+name: '[LEDGER-585.1] [LEDGER-674.2] Turns on Scan Receipts in Settings, sees each hint once, holds the scan button of New Expense for a photo or a file, and starts the camera’s scan with a tap'
 tags:
   - android
 ---

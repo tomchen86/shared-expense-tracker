@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[LEDGER-645.1] [LEDGER-674.1] Sees the hint of + once, holds + for the three ways to scan, opens New Expense with a tap, and starts the camera’s scan on it from +'
+name: '[LEDGER-645.1] [LEDGER-674.2] Sees the hint of + once, holds + for the three ways to scan, opens New Expense with a tap, and starts the camera’s scan on it from +'
 tags:
   - android
 ---

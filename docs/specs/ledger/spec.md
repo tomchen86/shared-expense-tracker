@@ -2980,19 +2980,29 @@ WHILE a hint shows, the mobile app SHALL do at the first tap and at the first lo
 - **WHEN** a hint shows, and the button beside it is held: "Add expense", or "Scan Receipt"
 - **THEN** the hint is gone, nothing opens by itself, and "Scan Receipt", "Choose Photo" and "Choose File" are offered, or "Choose Photo" and "Choose File"
 
-### Requirement: LEDGER-674.1 (e2e) The hints on a phone
+### Requirement: LEDGER-674.2 (e2e) The hints on a phone
 
-WHEN a + button that offers to scan, or the scan button of New Expense, is seen for the first time on a phone, the mobile app SHALL show its hint, let the first touch on the button do what it does without the hint, and not show it again.
+WHEN a hint is due on a phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, GROUPS-225.1), the mobile app SHALL show it, let the first touch on the button do what it does without the hint, and not show it again.
 
 #### Scenario: held first
 
-- **WHEN** "Scan Receipts" is turned on in Settings, the Expenses tab is opened, "Add expense" is held while its hint shows, and what it offers is closed
+- **WHEN** the hints of LEDGER-770.1, LEDGER-772.1 and GROUPS-225.1 have shown before, "Scan Receipts" is turned on in Settings, the Expenses tab is opened, "Add expense" is held while its hint shows, and what it offers is closed
 - **THEN** "Touch and hold to scan a receipt." shows; then "Scan Receipt", "Choose Photo" and "Choose File" are offered and no form opens; and then neither they nor the hint show
 
 #### Scenario: tapped first
 
-- **WHEN** "Scan Receipts" is turned on in Settings, the Expenses tab is opened, and "Add expense" is tapped while its hint shows; and on New Expense "Scan Receipt" is held while its hint shows, and what it offers is closed
+- **WHEN** the same three have shown before, "Scan Receipts" is turned on in Settings, the Expenses tab is opened, and "Add expense" is tapped while its hint shows; and on New Expense "Scan Receipt" is held while its hint shows, and what it offers is closed
 - **THEN** New Expense opens, and "Touch and hold to choose a photo or a file." shows; and then "Choose Photo" and "Choose File" are offered, and the hint does not show again
+
+#### Scenario: a new user
+
+- **WHEN** the app is opened for the first time, "Continue" is tapped on the welcome page (shell's SHELL-143.1), "Add expense" is tapped while its hint shows, and the form is closed
+- **THEN** "Tap + to add your first expense." shows; New Expense opens; and the hint does not show again
+
+#### Scenario: inviting, and what scanning does
+
+- **WHEN** no hint has shown, and Brisbane, which has only you in it and an expense, is opened; "Group actions" is tapped while its hint shows, and the menu is closed; "Scan Receipts" is turned on in Settings; and New Expense is opened, closed and opened again
+- **THEN** "To invite someone, tap here, then Members." shows, and then the menu with "Members"; on the first New Expense "Take a photo of a receipt to fill in the amount and store." shows, and on the second one "Touch and hold to choose a photo or a file."
 
 ### Requirement: LEDGER-675.1 (manual) Seeing and hearing the hints
 
