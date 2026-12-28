@@ -389,6 +389,30 @@ The mobile app SHALL put a menu with the accessibility label "Group actions" in 
 - **WHEN** after Brisbane is archived, its screen is opened on iOS, or its "Group actions" is tapped on Android
 - **THEN** the iOS menu lists "Members", "Categories" and "Deleted Expenses" in that order; the Android list dialog is these three rows and "Cancel", in that order
 
+### Requirement: GROUPS-225.1 The hint to invite somebody
+
+WHEN the screen of a group of your own with nobody else in it is in front (ledger's LEDGER-670.2) and has come to rest, and this hint has not shown yet (ledger's LEDGER-672.3), the mobile app SHALL show beside "Group actions" (GROUPS-22.4) the hint "To invite someone, open this menu, then tap Members." ("想邀請別人一起記，打開這個選單，再點「成員」。"). A group of your own is one that is neither archived, nor a shared ledger, nor a read-only copy (sync's SYNC-302.1); its former members are nobody in it. It is one hint for all groups.
+
+#### Scenario: a new group
+
+- **WHEN** Brisbane and Tokyo have only you in them, no hint has shown, and Brisbane's screen is opened, and is still moving into its place; it has come to rest; and Tokyo's screen is opened
+- **THEN** no hint shows; "To invite someone, open this menu, then tap Members." shows beside "Group actions"; and none shows on Tokyo's screen
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the same, with the interface in Traditional Chinese
+- **THEN** the hint on Brisbane's screen is "想邀請別人一起記，打開這個選單，再點「成員」。"
+
+#### Scenario: no group to invite somebody to first
+
+- **WHEN** the hint has not shown, and the screen of a group is opened: Brisbane, in which Casey is too; Tokyo, which has only you in it and is archived; Osaka, a shared ledger with only you in it; or Kyoto, a read-only copy with only you in it
+- **THEN** no hint shows on any of them
+
+#### Scenario: somebody who left
+
+- **WHEN** the hint has not shown, Casey was removed from Brisbane, which then has only you in it, and its screen is opened
+- **THEN** "To invite someone, open this menu, then tap Members." shows
+
 ### Requirement: GROUPS-23.2 Opening and closing Members
 
 WHEN the user chooses "Members" in Group actions, the mobile app SHALL open Members, which rises from the bottom of the screen and covers the group's screen, with the title "Members" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); when removing is not in progress and Members' name field is not saving either, tapping Close, swiping Members down or pressing Android's back button SHALL close Members and go back to the group's screen.

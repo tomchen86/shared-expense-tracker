@@ -11,7 +11,6 @@ import {
 import { AccessibilityInfo, Alert } from 'react-native';
 import { useRoute } from 'expo-router/react-navigation';
 import {
-  currencyDecimals,
   formatAmount,
   readReceipt,
   tidyStoreName,
@@ -24,22 +23,27 @@ import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { takeScan, waysToScan } from './chosen-scan';
 import { today } from './list-period';
 import type { ReceiptSource } from './receipt-scanner';
-import { canScanReceipts, scanReceipt, type ReceiptScan } from './scan-receipt';
+import {
+  canReadReceiptsIn,
+  canScanReceipts,
+  scanReceipt,
+  type ReceiptScan,
+} from './scan-receipt';
 import { usedStore, type ScannedStore } from './scanned-store';
 import { ITEM_LIMIT } from './split';
 import { hasDiscount, type ExpenseFormEditor } from './use-expense-form';
-import { useHoldHint } from './use-hold-hint';
+import { useHints } from './use-hints';
 
 /**
  * Whether a receipt can be scanned for an expense in `currency`: once the phone has said that it
- * can scan (LEDGER-560.1), and in a currency that a receipt is ever read in (LEDGER-501.1).
+ * can scan (LEDGER-560.1), and in a currency that a receipt is ever read in.
  */
 export function useCanScan(currency: string) {
   const [phoneCan, setPhoneCan] = useState(false);
   useEffect(() => {
     void canScanReceipts().then(setPhoneCan);
   }, []);
-  return phoneCan && currencyDecimals(currency) === 2;
+  return phoneCan && canReadReceiptsIn(currency);
 }
 
 /**
@@ -59,7 +63,8 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
   const { key } = useRoute();
   const atRest = useContext(OpenedNewExpenses).includes(key);
   const canScan = useCanScan(editor.currency);
-  const isOffered = useScanSetting() && canScan && !editor.isEdit;
+  const canOffer = useScanSetting() && !editor.isEdit;
+  const isOffered = canOffer && canScan;
   const { saving } = editor;
   // A scan ends long after the render that started it, and goes by the form as it is then.
   const latest = useRef(editor);
@@ -154,7 +159,7 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
 
   const disabled = !atRest || saving || stage !== undefined;
   // What comes first once the button can be used: the scan chosen on + (LEDGER-642.1), or else the
-  // hint, which this form never shows after such a scan (LEDGER-671.1).
+  // hints, which this form never shows after such a scan (LEDGER-671.2, LEDGER-772.1).
   const [first, setFirst] = useState<'scan' | 'hint'>();
   const startChosen = useEffectEvent(
     (source: ReceiptSource) => void start(source),
@@ -165,16 +170,22 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
     setFirst((decided) => decided ?? (source ? 'scan' : 'hint'));
     if (source) startChosen(source);
   }, [isOffered, disabled, key]);
-  const hint = useHoldHint(
-    'scan',
-    t('scan.holdScan'),
-    isOffered && !disabled && first === 'hint',
+  const isDue =
+    canOffer && ((isOffered && !disabled && first === 'hint') || undefined);
+  const next = useHints(
+    [
+      { name: 'firstScan', isDue },
+      { name: 'scan', isDue },
+    ],
+    { isForm: true },
   );
 
   const [camera, ...held] = waysToScan(t, (source) => void start(source));
   return {
     /** The header's scan button, where New Expense has one (LEDGER-575.1). */
-    button: isOffered ? { ...camera, disabled, held, hint } : undefined,
+    button: isOffered
+      ? { ...camera, disabled, held, hint: next?.hint }
+      : undefined,
     reading: stage === 'reading',
     stop: end,
   };

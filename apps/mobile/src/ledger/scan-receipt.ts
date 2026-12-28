@@ -1,4 +1,5 @@
 import {
+  currencyDecimals,
   readInvoice,
   type ReceiptLine,
   type ReceiptReading,
@@ -34,6 +35,10 @@ const isNewEnough = (android: number | null) =>
  */
 export const canScanReceipts = (): Promise<boolean> =>
   androidLevel().then(isNewEnough, () => false);
+
+/** Whether a receipt is ever read in `currency` (LEDGER-501.1). */
+export const canReadReceiptsIn = (currency: string) =>
+  currencyDecimals(currency) === 2;
 
 /**
  * Has the system download the document camera ahead of the first scan with it, where it is not

@@ -2,6 +2,7 @@ import { common } from './common';
 import { backup } from './backup';
 import { categories } from './categories';
 import { groups } from './groups';
+import { hints } from './hints';
 import { join } from './join';
 import { notifications } from './notifications';
 import { sync } from './sync';
@@ -15,6 +16,7 @@ import { recording } from './recording';
 import { scan } from './scan';
 import { move } from './move';
 import { shell } from './shell';
+import { welcome } from './welcome';
 
 // Keep the two forms and their shared contract together in the feature modules.
 const catalog = {
@@ -22,6 +24,7 @@ const catalog = {
   ...backup,
   ...categories,
   ...groups,
+  ...hints,
   ...join,
   ...notifications,
   ...sync,
@@ -35,6 +38,7 @@ const catalog = {
   ...scan,
   ...move,
   ...shell,
+  ...welcome,
 };
 
 export type MessageKey = keyof typeof catalog;

@@ -50,6 +50,8 @@ export function HeaderActions({
 }: HeaderActionsProps) {
   const colors = useThemeColors();
   const scanButton = useTip(scan?.hint);
+  const menuLabel = menu?.badge ? (menu.badgeLabel ?? menu.label) : menu?.label;
+  useTip(menu?.hint, menuLabel);
   return (
     <>
       <Stack.Toolbar placement="left">
@@ -99,9 +101,7 @@ export function HeaderActions({
             icon="ellipsis.circle"
             // Beside the filter button, each button has a glass circle of its own (SHELL-90.1).
             separateBackground={!!filter}
-            accessibilityLabel={
-              menu.badge ? (menu.badgeLabel ?? menu.label) : menu.label
-            }
+            accessibilityLabel={menuLabel}
           >
             {/* No text: the patched bar item draws UIKit's dot for an empty badge. */}
             {menu.badge && <Stack.Toolbar.Badge />}

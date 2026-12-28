@@ -10,6 +10,7 @@ import { fillMaxWidth, padding } from '@expo/ui/jetpack-compose/modifiers';
 import { SymbolView } from 'expo-symbols';
 import type { InviteActionProps } from './invite-action';
 import { MaterialHost } from './material.android';
+import { PageButton } from './page-button.android';
 import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
 import { fontSizes } from './sizes';
@@ -33,28 +34,9 @@ export function ShareInvite({
   onPress,
 }: Pick<InviteActionProps, 'label' | 'onPress'>) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={({ pressed }) => pressed && styles.pressed}
-    >
-      {/* Touch and TalkBack use the same target. Only that target opens the share sheet. */}
-      <View
-        pointerEvents="none"
-        importantForAccessibility="no-hide-descendants"
-      >
-        <MaterialHost matchContents={{ vertical: true }}>
-          <Button
-            modifiers={[fillMaxWidth()]}
-            contentPadding={{ top: 14, bottom: 14 }}
-          >
-            <ShareSymbol />
-            <Text style={{ typography: 'labelLarge' }}>{label}</Text>
-          </Button>
-        </MaterialHost>
-      </View>
-    </Pressable>
+    <PageButton label={label} onPress={onPress}>
+      <ShareSymbol />
+    </PageButton>
   );
 }
 
@@ -123,7 +105,6 @@ export function InviteAction({
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.7 },
   button: { alignSelf: 'center' },
   inline: {
     minHeight: 48,

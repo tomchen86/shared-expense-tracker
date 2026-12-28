@@ -43,6 +43,7 @@ import {
   setAppLanguage,
   setRegionCurrency,
 } from './ledger-expense-app';
+import { listTotal } from './ledger-expense-list-app';
 import { groupAddButton, rowValue } from './ledger-group-expense-app';
 import { leaveAndComeBack, setShortcut } from './ledger-list-period-app';
 import {
@@ -64,6 +65,7 @@ import {
   userChooses,
 } from './receipt-scanner-stand-in';
 import {
+  FIRST_SCAN_HINT,
   PLUS_HINT,
   SCAN_HINT,
   closeHint,
@@ -89,9 +91,10 @@ import { becomesInactive, comesToForeground } from './sharing-refresh-app';
 import { push, tapTab } from './shell-tabs-app';
 import { hasIOS16, resetTips } from './tip-stand-in';
 
-// The hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-677.1): when each one
+// The hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-677.2): when each one
 // shows, that it does so once, and what ends it. Android's own are in
-// ledger-scan-hints-android.test.tsx.
+// ledger-scan-hints-android.test.tsx, and the hints that say what can be done in
+// ledger-first-hints.test.tsx: here those have shown before.
 //
 // Runs on iOS, on phones of backup-app, which the tests can export from and import into, in Taipei on
 // 2026-11-18, in a region whose currency is USD unless a test says otherwise.
@@ -135,7 +138,7 @@ jest.mock('expo-localization', () => {
 
 let phone: Phone;
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   resetPhones();
@@ -145,8 +148,15 @@ beforeEach(() => {
   forgetLinks();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
-  phone = newPhone();
+  phone = await seenPhone();
 });
+
+/** A phone on which the hints that say what can be done have shown (LEDGER-771.2, ADR-0018). */
+async function seenPhone() {
+  const seen = newPhone();
+  await writeData(seen, {});
+  return seen;
+}
 
 afterEach(async () => {
   letAllGo();
@@ -228,9 +238,19 @@ const NONE = { onExpenses: [], onForm: [] };
 
 // When each one shows
 
-test('[LEDGER-670.1] shows + its hint the first time that it offers to scan, and Add group none', async () => {
-  await writeBrisbane();
+test('[LEDGER-670.2] shows + its hint the first time that it offers to scan, and Add group none', async () => {
+  // Five expenses of today, and yet nothing beside their total: that hint has shown too.
+  await writeData(phone, {
+    name: 'Taylor',
+    groups: [{ name: 'Brisbane' }],
+    expenses: Array.from({ length: 5 }, () => ({
+      title: 'Coffee run',
+      amount: '8.75',
+      date: '2026-11-18',
+    })),
+  });
   await start();
+  expect(listTotal()).toEqual(['$43.75']);
   expect(hints()).toEqual([]);
 
   await turnOnInSettings();
@@ -245,7 +265,7 @@ test('[LEDGER-670.1] shows + its hint the first time that it offers to scan, and
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-670.1] [LEDGER-672.1] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
+test('[LEDGER-670.2] [LEDGER-672.3] shows the hint on a group’s screen when that comes first, once it has come to rest, and then not on the Expenses tab', async () => {
   await writeBrisbane();
   await start();
   await turnOnInSettings();
@@ -262,7 +282,7 @@ test('[LEDGER-670.1] [LEDGER-672.1] shows the hint on a group’s screen when th
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] shows no hint where nothing can be scanned, nor before the phone has said that it can', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] shows no hint where nothing can be scanned, nor before the phone has said that it can', async () => {
   await turnOnAndClose();
 
   setRegionCurrency('JPY');
@@ -286,7 +306,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] shows no hint where nothing can be scanned, 
   expect(hints()).toEqual([PLUS_HINT]);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] shows only the form’s hint while a form covers +, and that of + once the form has closed', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] shows only the form’s hint while a form covers +, and that of + once the form has closed', async () => {
   await turnOnAndClose();
   // Neither button offers anything until the phone has answered, with the form at rest over +.
   for (let asked = 0; asked < 9; asked += 1) hold('android');
@@ -315,7 +335,7 @@ test.each([
     SCAN_HINT,
   ],
 ])(
-  '[LEDGER-670.1] [LEDGER-671.1] keeps the hint of %s back while Join Group covers it',
+  '[LEDGER-670.2] [LEDGER-671.2] keeps the hint of %s back while Join Group covers it',
   async (_, open, hint) => {
     await turnOnAndClose();
     for (let asked = 0; asked < 9; asked += 1) hold('android');
@@ -332,7 +352,7 @@ test.each([
   },
 );
 
-test('[LEDGER-671.1] shows the scan button its own hint once it can be used, also when that of + has shown', async () => {
+test('[LEDGER-671.2] shows the scan button its own hint once it can be used, also when that of + has shown', async () => {
   await start();
   await seePlusHint();
 
@@ -353,7 +373,7 @@ test.each([
     ['Unable to Read Total'],
   ],
 ] as const)(
-  '[LEDGER-671.1] [LEDGER-642.1] leaves the hint to the next New Expense when a scan chosen on + starts on this one and %s',
+  '[LEDGER-671.2] [LEDGER-642.1] leaves the hint to the next New Expense when a scan chosen on + starts on this one and %s',
   async (_, prepare, titles) => {
     await start();
     await seePlusHint();
@@ -382,7 +402,7 @@ test.each([
   },
 );
 
-test('[LEDGER-670.1] [LEDGER-671.1] says both in Traditional Chinese', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] says both in Traditional Chinese', async () => {
   await turnOnAndClose();
   setAppLanguage('zh-Hant');
   await start();
@@ -395,7 +415,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] says both in Traditional Chinese', async () 
   expect(hints()).toEqual(['長按即可選擇照片或檔案。']);
 });
 
-test('[LEDGER-677.1] shows neither on iOS 16, and both once the iPhone has iOS 17', async () => {
+test('[LEDGER-677.2] shows neither on iOS 16, and both once the iPhone has iOS 17', async () => {
   await turnOnAndClose();
   hasIOS16(true);
   const app = await start();
@@ -412,7 +432,7 @@ test('[LEDGER-677.1] shows neither on iOS 16, and both once the iPhone has iOS 1
 
 // Once
 
-test('[LEDGER-672.1] shows neither again after the app was closed while it showed', async () => {
+test('[LEDGER-672.3] shows neither again after the app was closed while it showed', async () => {
   const app = await start();
   await seePlusHint();
   await close(app);
@@ -426,7 +446,7 @@ test('[LEDGER-672.1] shows neither again after the app was closed while it showe
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.1] shows neither again once the setting was off and is on', async () => {
+test('[LEDGER-672.3] shows neither again once the setting was off and is on', async () => {
   await writeBrisbane();
   await start();
   await seePlusHint();
@@ -443,7 +463,7 @@ test('[LEDGER-672.1] shows neither again once the setting was off and is on', as
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-672.1] takes to another phone which of the two were seen', async () => {
+test('[LEDGER-672.3] takes to another phone which of the two were seen', async () => {
   const app = await start();
   await seePlusHint();
   await tapTab('Settings');
@@ -451,7 +471,7 @@ test('[LEDGER-672.1] takes to another phone which of the two were seen', async (
   const { copy } = await exportData();
   await close(app);
 
-  const other = newPhone();
+  const other = await seenPhone();
   const there = await start(other);
   await tapTab('Settings');
   await settle();
@@ -465,7 +485,11 @@ test('[LEDGER-672.1] takes to another phone which of the two were seen', async (
   expect(await hintsOnBoth()).toEqual(NONE);
 });
 
-test('[LEDGER-672.1] shows both once more after an import of a file from before the hints, also where both were seen', async () => {
+test('[LEDGER-672.3] [LEDGER-771.2] shows each one once more after an import of a file from before the hints, also where all were seen', async () => {
+  // No hint to add the first expense, for the file has one.
+  await writeData(phone, {
+    expenses: [{ title: 'Coffee run', amount: '8.75' }],
+  });
   await start();
   await turnOnInSettings();
   const { copy } = await exportData();
@@ -480,6 +504,10 @@ test('[LEDGER-672.1] shows both once more after an import of a file from before 
   await importFile(await fromBeforeScanHints(copy));
   await comesToRest();
   expect(hints()).toEqual([PLUS_HINT]);
+  await openNewExpense();
+  await comesToRest();
+  expect(hints()).toEqual([FIRST_SCAN_HINT]);
+  await closeForm();
   await seeScanHint();
   await closeForm();
   expect(await hintsOnBoth()).toEqual(NONE);
@@ -495,7 +523,7 @@ async function doesNothing() {
   await comesToForeground();
 }
 
-test('[LEDGER-673.1] keeps each hint for as long as the user does nothing, through a system alert too', async () => {
+test('[LEDGER-673.3] keeps each hint for as long as the user does nothing, through a system alert too', async () => {
   await start();
   await seePlusHint();
   await doesNothing();
@@ -510,7 +538,7 @@ test.each([
   ['it is closed', closeHint],
   ['another place is pressed', pressBesideHint],
 ])(
-  '[LEDGER-673.1] [LEDGER-672.1] ends each hint when %s, and does nothing else',
+  '[LEDGER-673.3] [LEDGER-672.3] ends each hint when %s, and does nothing else',
   async (_, end) => {
     await start();
     await seePlusHint();
@@ -561,7 +589,7 @@ test.each([
     },
   ],
 ])(
-  '[LEDGER-673.1] ends the hint of a group’s + when %s',
+  '[LEDGER-673.3] ends the hint of a group’s + when %s',
   async (_, leave, comeBack) => {
     await writeBrisbane();
     await start();
@@ -592,7 +620,7 @@ test.each([
   ],
   ['Join Group covers it', openInvite, closeInvite],
 ])(
-  '[LEDGER-673.1] ends the hint of the scan button when %s',
+  '[LEDGER-673.3] ends the hint of the scan button when %s',
   async (_, leave, comeBack) => {
     await start();
     await seePlusHint();
@@ -607,7 +635,7 @@ test.each([
   },
 );
 
-test('[LEDGER-673.1] ends the hint of + when + stops offering to scan', async () => {
+test('[LEDGER-673.3] ends the hint of + when + stops offering to scan', async () => {
   await start();
   await seePlusHint();
   await leaveAndComeBack(() => setRegionCurrency('JPY'));
@@ -617,7 +645,7 @@ test('[LEDGER-673.1] ends the hint of + when + stops offering to scan', async ()
 
 // The button beside its hint. The hint is there as the finger comes down.
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -632,7 +660,7 @@ test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.1] [GROUPS-64.1] opens the group’s form with the first tap on its + beside the hint', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [GROUPS-64.1] opens the group’s form with the first tap on its + beside the hint', async () => {
   await writeBrisbane();
   await start();
   await turnOnInSettings();
@@ -651,7 +679,7 @@ test('[LEDGER-676.1] [LEDGER-673.1] [GROUPS-64.1] opens the group’s form with 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-642.1] offers the three ways with the first long press on + beside its hint, and starts the one chosen', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-641.1] [LEDGER-642.1] offers the three ways with the first long press on + beside its hint, and starts the one chosen', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -682,7 +710,7 @@ test.each([
     'photos',
   ],
 ])(
-  '[LEDGER-676.1] [LEDGER-673.1] [LEDGER-576.1] [LEDGER-577.1] does what it does without a hint at the first %s on the scan button',
+  '[LEDGER-676.3] [LEDGER-673.3] [LEDGER-576.1] [LEDGER-577.1] does what it does without a hint at the first %s on the scan button',
   async (_, use, source) => {
     await start();
     await seePlusHint();

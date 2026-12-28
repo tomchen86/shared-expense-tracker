@@ -91,7 +91,18 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       () => undefined,
     );
   }
-  const addExpense = useAddExpense(id, whenUnarchived);
+  const { next, ...addExpense } = useAddExpense(id, whenUnarchived, [
+    {
+      name: 'invite',
+      // Only a group that nobody else is in yet, and that can be changed (GROUPS-225.1). Until it is
+      // read there is no + either, whose hint could come first.
+      isDue:
+        !!group &&
+        !isReadOnlyGroup(group) &&
+        !group.shared &&
+        group.members.length === 1,
+    },
+  ]);
   // An archived group and a read-only copy can only be looked at (GROUPS-156.2).
   const readOnly = group ? isReadOnlyGroup(group) : false;
   const [deleting, setDeleting] = useState(false);
@@ -181,6 +192,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
     onPress: () =>
       router.navigate({ pathname: `${base}/deleted`, params: { id } }),
   };
+  const canSearch = !!group && periods.cards !== undefined;
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen
@@ -195,10 +207,12 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       {group && (
         <HeaderActions
           filter={periods.filterAction}
+          search={canSearch}
           menu={{
             label: t('groups.actions'),
             badge: unseen > 0,
             badgeLabel: t('groups.actionsWithDeleted'),
+            hint: next?.name === 'invite' ? next.hint : undefined,
             actions: readOnly
               ? [membersAction, categoriesAction, deletedAction]
               : [
@@ -222,7 +236,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
             ) : undefined
           }
           periods={periods}
-          search={!!group && periods.cards !== undefined}
+          search={canSearch}
           scrollEventThrottle={16}
           onScroll={titleScroll.onScroll}
           top={
@@ -358,7 +372,12 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
         />
       )}
       {periods.filters}
-      {group && !readOnly && <AddButton {...addExpense} />}
+      {group && !readOnly && (
+        <AddButton
+          {...addExpense}
+          hint={next?.name === 'add' ? next.hint : undefined}
+        />
+      )}
     </View>
   );
 }

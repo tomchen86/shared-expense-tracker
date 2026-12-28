@@ -219,6 +219,19 @@ export async function readListCount(
   return { count, any: count > 0, totals: [] };
 }
 
+/** Whether the expense list can list five expenses, of any dates (LEDGER-773.1). Looks for no more. */
+export async function hasFiveExpenses(
+  database: SqlExecutor,
+  identity: ListIdentity,
+): Promise<boolean> {
+  const sql = new Parameters();
+  const found = await database.all(
+    `SELECT 1 FROM expenses AS e WHERE ${inList(sql, identity, undefined)} LIMIT 5`,
+    sql.values,
+  );
+  return found.length === 5;
+}
+
 /** The count and totals of what the list shows, and what it says when it shows nothing. */
 export async function readListSummary(
   database: SqlExecutor,

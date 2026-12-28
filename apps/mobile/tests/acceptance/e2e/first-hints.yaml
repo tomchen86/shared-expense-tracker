@@ -1,0 +1,89 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-674.3] [GROUPS-225.1] [LEDGER-772.1] [LEDGER-771.2] Opens Group actions beside the hint to invite somebody, and sees on New Expense what scanning does before how to hold the button'
+tags:
+  - android
+---
+# On Android, run this on an emulator image without the Play Store, for the reason given in
+# scan-receipt-button.yaml.
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{"name":"Taylor","groups":[{"name":"Brisbane"}],"expenses":[{"title":"Coffee run","amount":"8.75","group":"Brisbane"}],"firstHints":true}'
+- tapOn: Groups
+- waitForAnimationToEnd
+- tapOn: Open Brisbane.*
+- extendedWaitUntil:
+    visible: To invite someone, open this menu, then tap Members\.
+    timeout: 15000
+- waitForAnimationToEnd
+# The first tap beside the hint already opens the menu.
+- tapOn: Group actions
+- waitForAnimationToEnd
+- assertVisible: Members
+- assertNotVisible: To invite someone, open this menu, then tap Members\.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: Cancel
+# As in scan-receipt-button.yaml: the press that closes iOS's menu runs once more only when it was
+# dropped, since a second one would close a hint that wrongly stayed.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - retry:
+          maxRetries: 1
+          commands:
+            - tapOn:
+                point: 3%,50%
+            - waitForAnimationToEnd
+            - assertNotVisible: Members
+- waitForAnimationToEnd
+- assertNotVisible: Members
+- assertNotVisible: To invite someone, open this menu, then tap Members\.
+- tapOn: Settings
+- scrollUntilVisible:
+    element: Scan Receipts
+    direction: DOWN
+# The last rows of Settings stand under iOS's floating tab bar, which Maestro counts as visible.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scroll
+      - waitForAnimationToEnd
+- tapOn: Scan Receipts
+- tapOn: Expenses
+- extendedWaitUntil:
+    visible: Touch and hold to scan a receipt\.
+    timeout: 15000
+- tapOn: Add expense
+- extendedWaitUntil:
+    visible: Take a photo of a receipt to fill in the store and the amount\.
+    timeout: 15000
+- waitForAnimationToEnd
+- assertNotVisible: Touch and hold to choose a photo or a file\.
+# Closed with its own button: on iOS a press on Cancel would only close the hint.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn: OK
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: Close
+- waitForAnimationToEnd
+- assertVisible: Expense title
+- assertNotVisible: Take a photo of a receipt to fill in the store and the amount\.
+- assertNotVisible: Touch and hold to choose a photo or a file\.
+- tapOn: Cancel
+- waitForAnimationToEnd
+- assertNotVisible: Expense title
+- tapOn: Add expense
+- extendedWaitUntil:
+    visible: Touch and hold to choose a photo or a file\.
+    timeout: 15000
+- assertNotVisible: Take a photo of a receipt to fill in the store and the amount\.

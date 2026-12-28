@@ -1,14 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
 name: '[SHELL-40.1] [SHELL-39.1] Selects Dark with one tap and keeps it after a restart'
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Settings
 - assertVisible:
     text: Settings

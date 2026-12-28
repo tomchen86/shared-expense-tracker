@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
+import { useCoversScreens } from './in-front';
 import { useThemeColors } from './theme';
 import { fontSizes, radii } from './sizes';
 
@@ -27,6 +28,7 @@ export function PeriodPicker({
 }: PeriodPickerProps) {
   const t = useMessages();
   const colors = useThemeColors();
+  useCoversScreens(visible);
   return (
     <Modal
       transparent

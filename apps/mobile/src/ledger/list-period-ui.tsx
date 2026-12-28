@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from 'react';
 import {
   Alert,
@@ -33,11 +32,13 @@ import Animated, {
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import { useListOrder, useLocalIdentity } from '../shell';
+import { HintedPressable } from '../ui/button-hint';
 import { DateField } from '../ui/date-field';
 import { DateRange } from '../ui/date-range';
 import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderSearch } from '../ui/header-search';
+import type { ButtonHint } from '../ui/held-actions';
 import { MenuField } from '../ui/menu-field';
 import { Sheet } from '../ui/sheet';
 import {
@@ -400,14 +401,12 @@ function Filters({
 const RANGE_SHIFT = 300;
 
 /**
- * Keeps `into` at the height of the screen's title bar, which changes as a large title closes,
- * without the list rendering again each time it does.
+ * Tells the height of the screen's title bar, which changes as a large title closes, without the list
+ * rendering again each time it does.
  */
-function TitleBarHeight({ into }: { into: RefObject<number> }) {
+function TitleBarHeight({ onHeight }: { onHeight: (height: number) => void }) {
   const height = useHeaderHeight();
-  useLayoutEffect(() => {
-    into.current = height;
-  });
+  useLayoutEffect(() => onHeight(height), [height, onHeight]);
   return null;
 }
 
@@ -460,6 +459,10 @@ interface PeriodListProps extends Pick<
     plain?: boolean;
     accessibilityLabel: string;
     onPress?: () => void;
+    /** For a total that has `onPress`. */
+    hint?: ButtonHint;
+    /** Hears whether no part of the total is under the header, each time that can have changed. */
+    onInView?: (isInView: boolean) => void;
   };
   /** What stands under the total and stays while the periods change. */
   summary?: ReactNode;
@@ -515,23 +518,47 @@ function PeriodListBody({
   const clear = () => filter.change(() => NO_FILTER);
   const showCapsules = filtered || periods.amountPopoverOpen;
   const activeText = searching ? periods.searchText : '';
-  const latestOnScroll = useRef(onScroll);
+  const latest = useRef({ onScroll, onInView: total?.onInView });
   useLayoutEffect(() => {
-    latestOnScroll.current = onScroll;
+    latest.current = { onScroll, onInView: total?.onInView };
   });
   // Where the list is, and where it rests: under a see-through title bar that is a negative
   // offset, which the list reports as it opens.
   const position = useRef<{ y: number; rest: number }>(undefined);
-  const scrolled = useCallback<NonNullable<typeof onScroll>>((event) => {
-    const { y } = event.nativeEvent.contentOffset;
-    position.current = { y, rest: position.current?.rest ?? Math.min(y, 0) };
-    latestOnScroll.current?.(event);
-  }, []);
-
-  const list = useRef<FlatList<ListItem>>(null);
   const titleBarHeight = useRef(0);
   const rowTop = useRef<number>(undefined);
   const rowHeight = useRef(0);
+  const totalTop = useRef(0);
+  /** How much of the top of the list is out of sight: scrolled away, or under the title bar. */
+  const outOfSight = useCallback(() => {
+    const at = position.current;
+    return at ? at.y + Math.min(-at.rest, titleBarHeight.current) : 0;
+  }, []);
+  const lookAtTotal = useCallback(
+    () =>
+      latest.current.onInView?.(
+        outOfSight() <= (rowTop.current ?? 0) + totalTop.current,
+      ),
+    [outOfSight],
+  );
+  const scrolled = useCallback<NonNullable<typeof onScroll>>(
+    (event) => {
+      const { y } = event.nativeEvent.contentOffset;
+      position.current = { y, rest: position.current?.rest ?? Math.min(y, 0) };
+      latest.current.onScroll?.(event);
+      lookAtTotal();
+    },
+    [lookAtTotal],
+  );
+  const titleBarChanged = useCallback(
+    (height: number) => {
+      titleBarHeight.current = height;
+      lookAtTotal();
+    },
+    [lookAtTotal],
+  );
+
+  const list = useRef<FlatList<ListItem>>(null);
   const previous = useRef({ period: periods.key, text: activeText });
   useLayoutEffect(() => {
     const last = previous.current;
@@ -547,13 +574,12 @@ function PeriodListBody({
         rowTop.current === undefined
       )
         return;
-      const covered = Math.min(-at.rest, titleBarHeight.current);
-      if (at.y + covered < rowTop.current + rowHeight.current) return;
+      if (outOfSight() < rowTop.current + rowHeight.current) return;
     }
     // Animated: iOS then opens a large title that had closed, as when a finger scrolls there. A
     // jump to the same offset opens it too, and leaves the content the title's height too low.
     list.current?.scrollToOffset({ offset: at.rest, animated: true });
-  }, [activeText, periods.key]);
+  }, [activeText, periods.key, outOfSight]);
   const { steps } = periods;
   const shown = periods.rows ?? NO_ITEMS;
   // One sideways swipe for the top of the list and all that slides with it (LEDGER-114.3): to the
@@ -669,7 +695,13 @@ function PeriodListBody({
                   />
                 </Animated.View>
               )}
-              <Animated.View style={pageStyle}>
+              <Animated.View
+                style={[styles.totalPlace, pageStyle]}
+                onLayout={(event) => {
+                  totalTop.current = event.nativeEvent.layout.y;
+                  lookAtTotal();
+                }}
+              >
                 <TotalLine {...total} />
               </Animated.View>
               {summary && (
@@ -796,7 +828,7 @@ function PeriodListBody({
         />
       )}
       {/* Everything is the list's header: the list is here to scroll, and for the cards' list. */}
-      <TitleBarHeight into={titleBarHeight} />
+      <TitleBarHeight onHeight={titleBarChanged} />
       <SwipeFlatList
         listRef={list}
         refreshControl={refreshControl}
@@ -824,6 +856,7 @@ function TotalLine({
   plain,
   accessibilityLabel,
   onPress,
+  hint,
 }: NonNullable<PeriodListProps['total']>) {
   const t = useMessages();
 
@@ -848,7 +881,8 @@ function TotalLine({
       </View>
     );
   return (
-    <Pressable
+    <HintedPressable
+      hint={hint}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={t('filters.openInsights')}
@@ -859,7 +893,7 @@ function TotalLine({
       <Text accessible={false} style={{ color: colors.textMuted }}>
         ›
       </Text>
-    </Pressable>
+    </HintedPressable>
   );
 }
 
@@ -990,12 +1024,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // The place is measured, so the space above the total is not in it.
+  totalPlace: { marginTop: 8 },
   total: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    marginTop: 8,
     paddingHorizontal: 16,
   },
   shrinks: { flexShrink: 1 },

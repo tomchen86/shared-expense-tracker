@@ -7,12 +7,20 @@ import { act, render, screen } from '@testing-library/react-native';
 import {
   LocalDataGate,
   useChartType,
+  useHintsShown,
   useLocalIdentity,
   useReplaceLocalData,
 } from '../../src/shell';
 import { useAppearanceOption } from '../../src/shell/local-data-gate';
+import { saveLocalHintShown, saveLocalName } from '../../src/shell/identity';
+import { canScanReceipts } from '../../src/ledger/scan-receipt';
 import type { Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
+
+jest.mock('../../src/ledger/scan-receipt', () => ({
+  ...jest.requireActual<object>('../../src/ledger/scan-receipt'),
+  canScanReceipts: jest.fn(async () => true),
+}));
 
 let directory: string;
 let database: Database;
@@ -83,4 +91,43 @@ test('replaceData resolves and starts the inside again on the new data when onRe
     chartType: 'bar',
   });
   expect(mounts).toBe(2);
+});
+
+test('the inside starts on the data as the seed left it', async () => {
+  function Inside() {
+    const { name } = useLocalIdentity();
+    const hasShown = useHintsShown().shown.firstExpense;
+    return <Text testID="inside">{JSON.stringify({ name, hasShown })}</Text>;
+  }
+  async function seed() {
+    await saveLocalName(database, 'Taylor');
+    await saveLocalHintShown(database, 'firstExpense');
+  }
+  await render(
+    <LocalDataGate
+      development={false}
+      openDatabase={async () => database}
+      seed={seed}
+    >
+      <Inside />
+    </LocalDataGate>,
+  );
+  const inside = await screen.findByTestId('inside');
+  expect(JSON.parse(inside.props.children)).toEqual({
+    name: 'Taylor',
+    hasShown: true,
+  });
+});
+
+test('the phone is asked what it can do before the data has opened, which can take longer', async () => {
+  jest.mocked(canScanReceipts).mockClear();
+  await render(
+    <LocalDataGate
+      development={false}
+      openDatabase={() => new Promise(() => {})}
+    >
+      <Text>Inside</Text>
+    </LocalDataGate>,
+  );
+  expect(canScanReceipts).toHaveBeenCalled();
 });

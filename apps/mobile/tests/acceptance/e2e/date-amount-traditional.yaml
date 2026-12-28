@@ -22,11 +22,16 @@ name: '[SHELL-79.2] [LEDGER-30.3] [LEDGER-40.3] Traditional Chinese in Taiwan on
 - assertVisible: '.*Coffee\W+\$8\.75\W.*\d{4}年\d{1,2}月\d{1,2}日.*'
 - assertVisible: '\d{4}年\d{1,2}月\d{1,2}日'
 # An empty list has neither a dated card nor a section heading.
+- runScript:
+    file: common/encode-seed.js
+    env:
+      SEED: '{}'
 - launchApp:
     clearState: true
     arguments:
       AppleLanguages: '(zh-Hant-TW)'
       AppleLocale: zh_TW
+      seed: ${output.seed}
 - extendedWaitUntil:
     visible: 新增支出
     timeout: 30000

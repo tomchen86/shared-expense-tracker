@@ -23,11 +23,17 @@ import { createUuid, type Database } from '../storage';
 import { readLaunchSeed } from '../ui/launch-seed';
 import { phoneSystem } from '../ui/phone-system';
 import { typedKeysAreKept } from '../ui/typed-keys';
-import { saveLocalName, type LocalIdentity } from './identity';
+import {
+  saveLocalHintShown,
+  saveLocalName,
+  type LocalIdentity,
+} from './identity';
+import { passWelcome } from './welcome-mark';
 
 /**
  * The data an E2E flow starts from (ADR-0018). The app writes it through the functions the
- * screens use, in the order of these fields, so it ends up as the screens would leave it.
+ * screens use, in the order of these fields, so it ends up as the screens would leave it. The launch
+ * that brings one, even an empty one, also passes the welcome page (SHELL-143.1).
  */
 export interface Seed {
   /** Your name, saved before any group exists. */
@@ -72,6 +78,12 @@ export interface Seed {
    * typed while React Native writes a field's text back (ADR-0093).
    */
   needsTypedKeysKept?: true;
+  /**
+   * Not data: with it, the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1 stay as
+   * they are, and in a new database none has shown. Without it all four have, so that no other flow
+   * meets one.
+   */
+  firstHints?: true;
 }
 
 /** The fields of each part, so that a misspelled one fails the flow instead of doing nothing. */
@@ -83,6 +95,7 @@ const FIELDS = {
     'expenses',
     'payments',
     'needsTypedKeysKept',
+    'firstHints',
   ],
   groups: ['name', 'members', 'archived'],
   categories: ['name', 'group', 'color', 'archived'],
@@ -231,6 +244,14 @@ export async function applySeed(
     ]);
   // Recorded payments show only while recording is on (LEDGER-701.2).
   if (seed.payments) await turnRecordingSwitch(true);
+  if (!seed.firstHints)
+    for (const hint of [
+      'firstExpense',
+      'firstScan',
+      'invite',
+      'insights',
+    ] as const)
+      await saveLocalHintShown(database, hint);
   return you;
 }
 
@@ -240,11 +261,12 @@ let launchSeedRead = false;
 export async function seedFromLaunch(
   database: Database,
   identity: LocalIdentity,
-): Promise<LocalIdentity> {
-  if (launchSeedRead) return identity;
+): Promise<void> {
+  if (launchSeedRead) return;
   launchSeedRead = true;
   const seed = await readLaunchSeed();
-  return seed === undefined
-    ? identity
-    : applySeed(database, identity, JSON.parse(decodeURIComponent(seed)));
+  if (seed === undefined) return;
+  // Whatever it holds, so that only a flow without one meets the welcome page.
+  await passWelcome(database);
+  await applySeed(database, identity, JSON.parse(decodeURIComponent(seed)));
 }

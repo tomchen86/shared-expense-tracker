@@ -2,8 +2,8 @@ import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { useIsFocused } from 'expo-router/react-navigation';
 
 /**
- * How many open sheets are no routes, such as Join Group. The navigation does not know of them, so
- * the screen under one still counts as focused.
+ * How many open sheets and dialogs are no routes, such as Join Group. The navigation does not know of
+ * them, so the screen under one still counts as focused.
  */
 let sheets = 0;
 const listeners = new Set<() => void>();
@@ -18,7 +18,7 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** For a sheet that is no route: while it is `open`, no screen is in front. */
+/** For a sheet or a dialog that is no route: while it is `open`, no screen is in front. */
 export function useCoversScreens(open: boolean) {
   useLayoutEffect(() => {
     if (!open) return;
@@ -27,7 +27,7 @@ export function useCoversScreens(open: boolean) {
   }, [open]);
 }
 
-/** Whether no other screen and no sheet covers the screen that asks (LEDGER-670.1). */
+/** Whether no other screen and no sheet covers the screen that asks (LEDGER-670.2). */
 export function useInFront() {
   const isCovered = useSyncExternalStore(subscribe, () => sheets > 0);
   return useIsFocused() && !isCovered;

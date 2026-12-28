@@ -5,14 +5,10 @@ tags:
 ---
 # Also runs on the small Android screen of scripts/e2e-android.sh (ADR-0014). The phone is in
 # English. No launch argument here names a language: one would win over what the app stores.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Settings
 - waitForAnimationToEnd
 - scrollUntilVisible:

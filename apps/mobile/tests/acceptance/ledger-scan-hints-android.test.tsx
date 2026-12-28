@@ -62,7 +62,7 @@ import {
 } from './shell-appearance-app';
 import { push, tapTab } from './shell-tabs-app';
 
-// Android's hints that + and the scan button can be held (LEDGER-670.1 to LEDGER-676.1): Material's
+// Android's hints that + and the scan button can be held (LEDGER-670.2 to LEDGER-676.3): Material's
 // tooltip, its button, and the gestures beside it. tooltip-stand-in draws it as the phone would. The
 // rest of these rules is tested on iOS.
 //
@@ -113,7 +113,7 @@ jest.mock('expo-symbols', () => ({
 
 let phone: Phone;
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   resetPhones();
@@ -122,8 +122,15 @@ beforeEach(() => {
   onAndroid('ready');
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
-  phone = newPhone();
+  phone = await seenPhone();
 });
+
+/** A phone on which the hints that say what can be done have shown (LEDGER-771.2, ADR-0018). */
+async function seenPhone() {
+  const seen = newPhone();
+  await writeData(seen, {});
+  return seen;
+}
 
 afterEach(async () => {
   letAllGo();
@@ -159,7 +166,7 @@ async function seeScanHint() {
   expect(hints()).toEqual([SCAN_HINT]);
 }
 
-test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hint once on Android, until its OK is pressed', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] [LEDGER-672.3] [LEDGER-673.3] shows each hint once on Android, until its OK is pressed', async () => {
   const app = await start();
   expect(hints()).toEqual([]);
   await seePlusHint();
@@ -198,7 +205,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-672.1] [LEDGER-673.1] shows each hin
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-673.1] says both, and the button that closes them, in Traditional Chinese', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] [LEDGER-673.3] says both, and the button that closes them, in Traditional Chinese', async () => {
   const app = await start();
   await turnOnInSettings();
   await close(app);
@@ -216,7 +223,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] [LEDGER-673.1] says both, and the button tha
   expect(hintButtons()).toEqual(['好']);
 });
 
-test('[LEDGER-670.1] [LEDGER-671.1] shows no hint on Android 8.1, and both once the phone has Android 9', async () => {
+test('[LEDGER-670.2] [LEDGER-671.2] shows no hint on Android 8.1, and both once the phone has Android 9', async () => {
   let app = await start();
   await turnOnInSettings();
   await close(app);
@@ -235,7 +242,7 @@ test('[LEDGER-670.1] [LEDGER-671.1] shows no hint on Android 8.1, and both once 
   await seeScanHint();
 });
 
-test('[LEDGER-673.1] ends each hint on Android when an empty place is pressed, and does nothing else', async () => {
+test('[LEDGER-673.3] ends each hint on Android when an empty place is pressed, and does nothing else', async () => {
   await start();
   await seePlusHint();
   await pressBesideHint();
@@ -249,7 +256,7 @@ test('[LEDGER-673.1] ends each hint on Android when an empty place is pressed, a
   expect(opened()).toEqual([]);
 });
 
-test('[LEDGER-673.1] ends each hint on Android when another tab is chosen, or its form is closed', async () => {
+test('[LEDGER-673.3] ends each hint on Android when another tab is chosen, or its form is closed', async () => {
   await start();
   await seePlusHint();
   await tapTab('Settings');
@@ -264,7 +271,7 @@ test('[LEDGER-673.1] ends each hint on Android when another tab is chosen, or it
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-673.1] [LEDGER-670.1] shows the hint on a group’s screen on Android, and ends it when the screen is left', async () => {
+test('[LEDGER-673.3] [LEDGER-670.2] shows the hint on a group’s screen on Android, and ends it when the screen is left', async () => {
   await writeData(phone, { name: 'Taylor', groups: [{ name: 'Brisbane' }] });
   await start();
   await turnOnInSettings();
@@ -281,7 +288,7 @@ test('[LEDGER-673.1] [LEDGER-670.1] shows the hint on a group’s screen on Andr
 
 // The button beside its hint. The hint is there as the finger comes down.
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-641.1] [LEDGER-11.1] opens one form with the first tap on + beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -294,7 +301,7 @@ test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] [LEDGER-11.1] opens one form 
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] offers the three ways with the first long press on + beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-641.1] offers the three ways with the first long press on + beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   const button = addExpenseButton();
@@ -308,7 +315,7 @@ test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-641.1] offers the three ways with th
   expect(hints()).toEqual([]);
 });
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-576.1] starts the camera with the first tap on the scan button beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-576.1] starts the camera with the first tap on the scan button beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   await seeScanHint();
@@ -324,7 +331,7 @@ test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-576.1] starts the camera with the fi
   expect(formTitle()).toBe('New Expense');
 });
 
-test('[LEDGER-676.1] [LEDGER-673.1] [LEDGER-577.1] offers a photo and a file with the first long press on the scan button beside its hint on Android', async () => {
+test('[LEDGER-676.3] [LEDGER-673.3] [LEDGER-577.1] offers a photo and a file with the first long press on the scan button beside its hint on Android', async () => {
   await start();
   await seePlusHint();
   await seeScanHint();

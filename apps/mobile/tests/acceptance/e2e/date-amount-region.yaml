@@ -25,11 +25,16 @@ name: "[LEDGER-30.3] [LEDGER-40.3] Shows the date field, the date above the card
 - tapOn: Add expense
 - assertVisible: New Expense
 - assertVisible: \d{1,2} [A-Z][a-z]{2,3} \d{4}
+- runScript:
+    file: common/encode-seed.js
+    env:
+      SEED: '{}'
 - launchApp:
     clearState: true
     arguments:
       AppleLanguages: '(en,zh-Hant-TW)'
       AppleLocale: zh_TW
+      seed: ${output.seed}
 - extendedWaitUntil:
     visible:
       text: Expenses
@@ -44,6 +49,7 @@ name: "[LEDGER-30.3] [LEDGER-40.3] Shows the date field, the date above the card
     arguments:
       AppleLanguages: '(vi-VN)'
       AppleLocale: vi_VN
+      seed: ${output.seed}
 - extendedWaitUntil:
     visible:
       text: Expenses

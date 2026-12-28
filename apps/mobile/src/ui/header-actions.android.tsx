@@ -12,6 +12,7 @@ import { SymbolView, type AndroidSymbol } from 'expo-symbols';
 import type { HeaderAction, HeaderActionsProps } from './header-actions';
 import { HintTooltip } from './button-hint.android';
 import { screenReaderActions, type HeldAction } from './held-actions';
+import { useCoversScreens } from './in-front';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
@@ -80,6 +81,7 @@ export function HeaderActions({
   filter,
   scan,
   menu,
+  search,
   choices,
 }: HeaderActionsProps) {
   const t = useMessages();
@@ -90,6 +92,7 @@ export function HeaderActions({
   const current = choices?.options.find((option) => option.selected);
   const [listOpen, setListOpen] = useState(false);
   const [scanListOpen, setScanListOpen] = useState(false);
+  useCoversScreens(listOpen || scanListOpen);
 
   return (
     <>
@@ -103,8 +106,15 @@ export function HeaderActions({
           headerRight: () => (
             <View style={styles.row}>
               {/* At the whole row and not in its button: the tooltip's right edge is then the last
-                  button's, and it fits a narrow phone. First, so it lies under the buttons. */}
+                  button's, and it fits a narrow phone. The button of the search is the bar's own and
+                  not in the row. First, so it lies under the buttons. */}
               {scan?.hint && <HintTooltip hint={scan.hint} />}
+              {menu?.hint && (
+                <HintTooltip
+                  hint={menu.hint}
+                  style={search ? styles.upToSearch : undefined}
+                />
+              )}
               {edit && (
                 <ActionButton {...edit} icon="edit" color={colors.accent} />
               )}
@@ -194,6 +204,7 @@ export function HeaderActions({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
+  upToSearch: { ...StyleSheet.absoluteFill, right: -48 },
   button: {
     width: 48,
     height: 48,

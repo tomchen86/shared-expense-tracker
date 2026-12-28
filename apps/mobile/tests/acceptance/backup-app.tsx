@@ -441,6 +441,16 @@ function Probe() {
 
 const TEST_ROUTES = { './(tabs)/(expenses)/backup-probe.tsx': Probe };
 
+/** The next launch, however a test does it, is on `phone`, in Taipei at 2026-11-18 14:32. */
+export function takePhone(
+  phone: Phone,
+  { timeZone = 'Asia/Taipei', now = '2026-11-18T06:32:00Z' } = {},
+) {
+  running.phone = phone;
+  jest.useFakeTimers();
+  setPhoneClock(timeZone, now);
+}
+
 /** Starts the app on `phone`, on Settings unless `url` says otherwise, in Taipei at 2026-11-18 14:32. */
 export async function startOn(
   phone: Phone,
@@ -450,11 +460,9 @@ export async function startOn(
     now = '2026-11-18T06:32:00Z',
   } = {},
 ) {
-  running.phone = phone;
   // Set before the app starts as well, as startExpenses does: the expense list opens on the
   // month of the day the app starts on (LEDGER-107.3).
-  jest.useFakeTimers();
-  setPhoneClock(timeZone, now);
+  takePhone(phone, { timeZone, now });
   const app = await startApp(url, TEST_ROUTES);
   setPhoneClock(timeZone, now);
   await settle();
@@ -1024,7 +1032,7 @@ export const fromBeforePersonalItems = (file: string): Promise<string> =>
 
 /**
  * `file` as the version of the app that had the scan setting (SHELL-111.1) and no hints yet
- * (LEDGER-672.1) would have exported it: the migrations up to the one that adds the setting,
+ * (LEDGER-672.3) would have exported it: the migrations up to the one that adds the setting,
  * whatever comes after it.
  */
 export const fromBeforeScanHints = (file: string): Promise<string> =>

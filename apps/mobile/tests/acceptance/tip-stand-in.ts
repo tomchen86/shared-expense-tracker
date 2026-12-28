@@ -1,5 +1,4 @@
-import type { View } from 'react-native';
-import type { TipListener } from '../../src/ui/system-tip';
+import type { TipListener, TipPlace } from '../../src/ui/system-tip';
 
 // What the acceptance tests put in the place of ui/system-tip, the one file through which the app
 // reaches iOS's tips (ADR-0059). A test file stands in for it with
@@ -13,9 +12,12 @@ import type { TipListener } from '../../src/ui/system-tip';
 // button it stands at reaches the button and leaves the tip there, and only the app can end it then.
 // So can only the app when the button's screen is left or covered. Two tips that show at once are
 // both here, for a test to see.
+//
+// A tip at a button of iOS's own bar, such as "Group actions", stands at no view: the app names the
+// button instead.
 
 interface Tip {
-  button: View;
+  button: TipPlace;
   text: string;
   listener: TipListener;
 }
@@ -36,7 +38,7 @@ export function hasIOS16(is: boolean) {
 
 export const hasTips = () => !isOnIOS16;
 
-export function showTip(button: View, text: string, listener: TipListener) {
+export function showTip(button: TipPlace, text: string, listener: TipListener) {
   if (isOnIOS16) throw new Error('iOS 16 has no tips');
   if (!button) throw new Error('A tip needs a button to stand at');
   const tip = { button, text, listener };
@@ -57,10 +59,10 @@ export function closeTip() {
 }
 
 /**
- * A finger goes down somewhere, and `isInside` says whether that is in a view. Gives whether a tip
- * lets the touch through. Call it in `act`.
+ * A finger goes down somewhere, and `isInside` says whether that is in the place of a tip. Gives
+ * whether a tip lets the touch through. Call it in `act`.
  */
-export function touchBesideTip(isInside: (view: View) => boolean) {
+export function touchBesideTip(isInside: (place: TipPlace) => boolean) {
   const touched = tips.filter(({ button }) => isInside(button));
   for (const { listener } of touched) listener.touched();
   return touched.length > 0;

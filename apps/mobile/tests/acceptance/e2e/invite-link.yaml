@@ -7,14 +7,10 @@ tags:
 # whether the part after the # comes through. Each platform does it its own way, so this also runs
 # on Android: scripts/e2e-android.sh. The build for the flows names no API, so a link whose secret
 # came through gets as far as needing the network, and one without a secret is refused at once.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Settings
 - assertVisible:
     text: Settings

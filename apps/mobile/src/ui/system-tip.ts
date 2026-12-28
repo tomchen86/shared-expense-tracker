@@ -15,10 +15,17 @@ export interface TipListener {
   touched(): void;
   /**
    * The tip has gone, and not by `takeAway`: its close button was pressed, or another place, which
-   * hears nothing of that press; or the system took it away or could not show it.
+   * hears nothing of that press; or the system took it away.
    */
   closed(): void;
 }
+
+/**
+ * What a tip stands at: the view that holds all that a finger on the button can touch; or a button of
+ * iOS's own bar, which is no view of the app, by its accessibility label in the bar of the screen in
+ * front.
+ */
+export type TipPlace = ComponentRef<typeof View> | { barButton: string };
 
 type TipEvent = (event: { tip: number }) => void;
 
@@ -28,6 +35,8 @@ const builtIn = requireOptionalNativeModule<
     hasTips(): boolean;
     /** `button` is a view's tag. Rejects when the tip cannot show. */
     show(tip: number, button: number | null, text: string): Promise<void>;
+    /** The same at a button of the bar, by its label. */
+    showInBar(tip: number, button: string, text: string): Promise<void>;
     /** Does nothing for a tip that is not there. */
     hide(tip: number): Promise<void>;
   }
@@ -39,16 +48,16 @@ export const hasTips = (): boolean => builtIn?.hasTips() ?? false;
 let lastTip = 0;
 
 /**
- * Shows `text` in a tip at `button`, the view that holds all that a finger on the button can touch,
- * and gives `takeAway`, which removes the tip and does nothing once it has gone. The tip stays
- * through an alert over it, and nothing else ends it: whoever shows it takes it away when a finger
- * comes down on the button, and when the button is no longer in front.
+ * Shows `text` in a tip at `button`, and gives `takeAway` once it shows, which removes the tip and
+ * does nothing when that has gone. Fails when the system cannot show it, as when the button is on no
+ * screen. The tip stays through an alert over it, and nothing else ends it: whoever shows it takes it
+ * away when a finger comes down on the button, and when the button is no longer in front.
  */
-export function showTip(
-  button: ComponentRef<typeof View>,
+export async function showTip(
+  button: TipPlace,
   text: string,
   listener: TipListener,
-): () => void {
+): Promise<() => void> {
   if (!builtIn) throw new Error('This phone has no tips');
   const module = builtIn;
   const tip = (lastTip += 1);
@@ -59,19 +68,23 @@ export function showTip(
     for (const each of heard) each.remove();
     void module.hide(tip);
   };
-  const close = () => {
-    if (!isThere) return;
-    takeAway();
-    listener.closed();
-  };
   const heard = [
     module.addListener('touched', (event) => {
       if (event.tip === tip) listener.touched();
     }),
     module.addListener('closed', (event) => {
-      if (event.tip === tip) close();
+      if (event.tip !== tip) return;
+      takeAway();
+      listener.closed();
     }),
   ];
-  module.show(tip, findNodeHandle(button) ?? null, text).catch(close);
+  try {
+    await ('barButton' in button
+      ? module.showInBar(tip, button.barButton, text)
+      : module.show(tip, findNodeHandle(button) ?? null, text));
+  } catch (error) {
+    takeAway();
+    throw error;
+  }
   return takeAway;
 }

@@ -2844,9 +2844,11 @@ WHEN the user chooses a way to scan on + on an iPhone or an Android phone, the m
 - **WHEN** VoiceOver or TalkBack is on, "Add expense" is focused and double-tapped, the form is closed, and each of the button's three actions is run
 - **THEN** it is read as a button with its name; New Expense opens, without a scan; and then the document camera, the photo picker and the file picker open over it
 
-### Requirement: LEDGER-670.1 The hint that + can be held
+### Requirement: LEDGER-670.2 The hint that + can be held
 
-WHEN a + button that offers to scan (LEDGER-640.1) is for the first time on the screen in front, and that screen has come to rest, the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"). The Expenses tab and the groups' screens share this one hint. A screen is in front while neither another screen of the app nor the sheet Join Group (SHARING-71.2) covers it.
+WHEN a + button that offers to scan (LEDGER-640.1) is on the screen in front, that screen has come to rest, and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Touch and hold to scan a receipt." ("長按即可掃描收據。"), unless another hint comes first there (LEDGER-771.2). The Expenses tab and the groups' screens share this one hint. A screen is in front while nothing else of the app covers it: no other screen, and neither the sheet Join Group (SHARING-71.2) nor the welcome page (shell's SHELL-140.1).
+
+In the scenarios from here to LEDGER-676.3, the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1 have shown before, unless they say otherwise.
 
 #### Scenario: on the Expenses tab
 
@@ -2866,16 +2868,16 @@ WHEN a + button that offers to scan (LEDGER-640.1) is for the first time on the 
 #### Scenario: under a form
 
 - **WHEN** the setting is on, New Expense has come to rest over the Expenses tab before the phone says that it can scan, and then the phone does; and the form is closed
-- **THEN** only the hint of the scan button shows (LEDGER-671.1); and then that of + does
+- **THEN** only the hint of the scan button shows (LEDGER-671.2); and then that of + does
 
 #### Scenario: under Join Group
 
 - **WHEN** the setting is on, and an invite link opens Join Group over the Expenses tab, or over New Expense, before the phone says that it can scan, and then the phone does; and Join Group is closed
 - **THEN** no hint shows; and then that of + does, or that of the scan button
 
-### Requirement: LEDGER-671.1 The hint that the scan button can be held
+### Requirement: LEDGER-671.2 The hint that the scan button can be held
 
-WHEN the scan button of a New Expense can for the first time be used (LEDGER-578.1) with that form in front (LEDGER-670.1), the mobile app SHALL show beside it the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
+WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form in front (LEDGER-670.2), and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Touch and hold to choose a photo or a file." ("長按即可選擇照片或檔案。"), unless another hint comes first there (LEDGER-771.2), or a scan chosen on + starts at that moment (LEDGER-642.1): that form shows no hint later either, and the next New Expense does.
 
 #### Scenario: the form opens
 
@@ -2887,23 +2889,38 @@ WHEN the scan button of a New Expense can for the first time be used (LEDGER-578
 - **WHEN** "Choose Photo" is chosen on +, and the photo picker is open over New Expense; it is closed without choosing anything, or a photo is chosen of which no total is read (LEDGER-582.1); and the form is closed, and "Add expense" is tapped
 - **THEN** no hint shows over the picker, over the alert or on the form after it; and the hint shows on the second New Expense
 
-### Requirement: LEDGER-677.1 No hints on iOS 16
+### Requirement: LEDGER-677.2 No hints on iOS 16
 
-WHERE the iPhone has iOS 16, the mobile app SHALL show neither hint, and neither counts as shown (LEDGER-672.1).
+WHERE the iPhone has iOS 16, the mobile app SHALL show no hint, and none counts as shown (LEDGER-672.3).
 
 #### Scenario: iOS 17 later
 
 - **WHEN** the setting is on, and the Expenses tab and New Expense are opened on iOS 16; and again once the iPhone has iOS 17
-- **THEN** no hint shows; and then both do
+- **THEN** no hint shows; and then both hints that a button can be held do
 
-### Requirement: LEDGER-672.1 Each hint shows once
+#### Scenario: a new user
 
-WHEN a hint has shown (LEDGER-670.1, LEDGER-671.1), whether or not the user closed it, the mobile app SHALL never show that one of the two again: not after a relaunch, and not after the scan setting was turned off and on. An export and a move take along which of the two have shown, and after an import the imported data decides, whatever this phone has shown. In data from a version without the hints, neither has shown.
+- **WHEN** no hint has shown, there is no expense, and the setting is on; the Expenses tab, Brisbane, a group with only you in it, and New Expense are opened on iOS 16; and again once the iPhone has iOS 17
+- **THEN** no hint shows; and then "Tap + to add your first expense." does on the Expenses tab, "To invite someone, open this menu, then tap Members." on Brisbane's screen, and "Take a photo of a receipt to fill in the store and the amount." on New Expense
+
+#### Scenario: five expenses
+
+- **WHEN** no hint has shown, there are five personal expenses dated today, and the Expenses tab is opened on iOS 16; and again once the iPhone has iOS 17
+- **THEN** no hint shows; and then "Tap the total to see your spending by category." does
+
+### Requirement: LEDGER-672.3 Each hint shows once
+
+WHEN a hint has shown (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, LEDGER-773.1, GROUPS-225.1), whether or not the user closed it, the mobile app SHALL never show that one again: not after a relaunch, even where the phone ended the app while the hint showed, and not when all that it waits for is so once more, as after the scan setting was turned off and on. An export and a move take along which of them have shown, and after an import or a move the data that came decides for each of them, whatever this phone has shown. In data from a version without the hints, none of them has shown.
 
 #### Scenario: a relaunch
 
 - **WHEN** the hint of + shows, and the app is closed and opened; New Expense is opened, its hint shows, and the app is closed and opened; and New Expense is opened again
 - **THEN** after the first launch only the hint of the scan button shows; and after the second one neither does
+
+#### Scenario: a new user relaunches
+
+- **WHEN** no hint has shown, there is no expense, and the setting is on; the app is opened on the Expenses tab, on the screen of Osaka, a group with only you in it, on New Expense, on the screen of Brisbane, which has Casey in it, on New Expense again, and, once there are five expenses dated today, on the Expenses tab; each time a hint shows, and the phone ends the app while it does; and then the app is opened once more
+- **THEN** these were, in this order, "Tap + to add your first expense.", "To invite someone, open this menu, then tap Members.", "Take a photo of a receipt to fill in the store and the amount.", the hint of +, the hint that the scan button can be held, and "Tap the total to see your spending by category."; and none of the six shows again
 
 #### Scenario: off and on
 
@@ -2915,14 +2932,19 @@ WHEN a hint has shown (LEDGER-670.1, LEDGER-671.1), whether or not the user clos
 - **WHEN** a phone on which only the hint of + was seen exports its data, and another phone on which neither was seen imports the file; New Expense is opened there; and that app is closed and opened
 - **THEN** the hint of + does not show on the second phone; that of the scan button does; and neither shows after that
 
+#### Scenario: each by itself
+
+- **WHEN** of the six hints only one has shown on a phone, or only the two of the scan button, and the phone exports its data or moves to a new phone; and the phone that gets the data has shown all the others
+- **THEN** there what has shown on the first phone does not show, and each of the others does once more
+
 #### Scenario: a file from before the hints
 
-- **WHEN** a phone on which both hints were seen imports a file, exported by a version without the hints, in which the scan setting is on, and New Expense is opened; and then the form is closed and opened again
-- **THEN** the hint of + shows on the Expenses tab, and that of the scan button on New Expense; and neither does again
+- **WHEN** a phone on which every hint was seen imports a file, exported by a version without any hint, which has an expense and in which the scan setting is on; the Expenses tab is opened, and New Expense three times, one after another
+- **THEN** the hint of + shows on the Expenses tab, "Take a photo of a receipt to fill in the store and the amount." on the first New Expense, the hint that the scan button can be held on the second, and none on the third or on the Expenses tab after it
 
-### Requirement: LEDGER-673.1 What ends a hint
+### Requirement: LEDGER-673.3 What ends a hint
 
-The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.1); or that button no longer offering to scan (LEDGER-640.1). A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
+The mobile app SHALL keep a hint on the screen until one of these ends it: its own button, which on Android is "OK" ("好"); a press anywhere else; the first touch on the button beside it; its screen being no longer in front (LEDGER-670.2); that button no longer offering to scan (LEDGER-640.1), for a hint that is about scanning; an expense being there, for the hint of LEDGER-770.1; or the total being no amount any more, or fewer than five expenses being left, for that of LEDGER-773.1. A press anywhere else only closes the hint on iOS, and on Android also does what it does without the hint. A system alert over the hint does not end it.
 
 #### Scenario: nothing is pressed
 
@@ -2932,7 +2954,7 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 #### Scenario: closing it
 
 - **WHEN** a hint is closed with its own button; and another one with a press on an empty place
-- **THEN** the hint is gone each time, no form or picker opens, and an open New Expense stays open
+- **THEN** the hint is gone each time, no form, menu or picker opens, and an open New Expense stays open
 
 #### Scenario: another tab on Android
 
@@ -2949,47 +2971,210 @@ The mobile app SHALL keep a hint on the screen until one of these ends it: its o
 - **WHEN** the hint of + shows on the Expenses tab, and the phone region's currency becomes JPY
 - **THEN** the hint is gone
 
-### Requirement: LEDGER-676.1 The first touch beside a hint counts
+#### Scenario: the first expense arrives
 
-WHILE a hint shows, the mobile app SHALL do at the first tap and at the first long press on the button beside it what they do without the hint (LEDGER-11.1, GROUPS-64.1, LEDGER-576.1, LEDGER-577.1, LEDGER-641.1, LEDGER-642.1).
+- **WHEN** no hint has shown, there is no expense, Brisbane is a shared ledger, "Tap + to add your first expense." shows on the Expenses tab, and Casey's "Lunch" in Brisbane arrives from another phone
+- **THEN** the hint is gone, and does not show again when the Expenses tab is left and opened
+
+#### Scenario: nothing to tap any more
+
+- **WHEN** today is `2026-11-18`, "Tap the total to see your spending by category." shows, Brisbane is a shared ledger, and on another phone Casey moves its Lunch, dated today, to the trash: the only expense of November, besides five of October; or one of five, all dated today
+- **THEN** the total is "—", or four cards are left; and the hint is gone, and does not show again when "Show October 2026" is tapped, or Coffee run is saved as the fifth
+
+### Requirement: LEDGER-676.3 The first touch beside a hint counts
+
+WHILE a hint shows, the mobile app SHALL do at the first tap and at the first long press on the button beside it what they do without the hint (LEDGER-11.1, LEDGER-35.7, GROUPS-22.4, GROUPS-64.1, LEDGER-576.1, LEDGER-577.1, LEDGER-640.1, LEDGER-641.1, LEDGER-642.1).
 
 #### Scenario: a tap
 
-- **WHEN** a hint shows, and the button beside it is tapped: "Add expense", or "Scan Receipt"
-- **THEN** the hint is gone, and one New Expense opens, or the document camera
+- **WHEN** a hint shows, and the button beside it is tapped: "Add expense", "Scan Receipt", "Group actions", or the total
+- **THEN** the hint is gone, and one New Expense opens, or the document camera, the menu with "Members", or one Insights
 
 #### Scenario: a long press
 
-- **WHEN** a hint shows, and the button beside it is held: "Add expense", or "Scan Receipt"
+- **WHEN** the scan setting is on, a hint shows, and the button beside it is held: "Add expense", or "Scan Receipt"
 - **THEN** the hint is gone, nothing opens by itself, and "Scan Receipt", "Choose Photo" and "Choose File" are offered, or "Choose Photo" and "Choose File"
 
-### Requirement: LEDGER-674.1 (e2e) The hints on a phone
+### Requirement: LEDGER-674.3 (e2e) The hints on a phone
 
-WHEN a + button that offers to scan, or the scan button of New Expense, is seen for the first time on a phone, the mobile app SHALL show its hint, let the first touch on the button do what it does without the hint, and not show it again.
+WHEN a hint is due on a phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, LEDGER-773.1, GROUPS-225.1), the mobile app SHALL show it, let the first touch on the button do what it does without the hint, and not show it again.
 
 #### Scenario: held first
 
-- **WHEN** "Scan Receipts" is turned on in Settings, the Expenses tab is opened, "Add expense" is held while its hint shows, and what it offers is closed
+- **WHEN** the hints of LEDGER-770.1, LEDGER-772.1, LEDGER-773.1 and GROUPS-225.1 have shown before, "Scan Receipts" is turned on in Settings, the Expenses tab is opened, "Add expense" is held while its hint shows, and what it offers is closed
 - **THEN** "Touch and hold to scan a receipt." shows; then "Scan Receipt", "Choose Photo" and "Choose File" are offered and no form opens; and then neither they nor the hint show
 
 #### Scenario: tapped first
 
-- **WHEN** "Scan Receipts" is turned on in Settings, the Expenses tab is opened, and "Add expense" is tapped while its hint shows; and on New Expense "Scan Receipt" is held while its hint shows, and what it offers is closed
+- **WHEN** the same four have shown before, "Scan Receipts" is turned on in Settings, the Expenses tab is opened, and "Add expense" is tapped while its hint shows; and on New Expense "Scan Receipt" is held while its hint shows, and what it offers is closed
 - **THEN** New Expense opens, and "Touch and hold to choose a photo or a file." shows; and then "Choose Photo" and "Choose File" are offered, and the hint does not show again
 
-### Requirement: LEDGER-675.1 (manual) Seeing and hearing the hints
+#### Scenario: a new user
 
-WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.1, LEDGER-671.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
+- **WHEN** the app is opened for the first time, "Continue" is tapped on the welcome page (shell's SHELL-143.1), "Add expense" is tapped while its hint shows, and the form is closed
+- **THEN** "Tap + to add your first expense." shows; New Expense opens; and the hint does not show again
 
-#### Scenario: both hints
+#### Scenario: inviting, and what scanning does
 
-- **WHEN** "Scan Receipts" is turned on for the first time, the Expenses tab is opened, and then New Expense; the phone changes between light and dark while a hint shows; and one hint is seen at the largest text
+- **WHEN** no hint has shown, and Brisbane, which has only you in it and an expense, is opened; "Group actions" is tapped while its hint shows, and the menu is closed; "Scan Receipts" is turned on in Settings; and New Expense is opened, closed and opened again
+- **THEN** "To invite someone, open this menu, then tap Members." shows, and then the menu with "Members"; on the first New Expense "Take a photo of a receipt to fill in the store and the amount." shows, and on the second one "Touch and hold to choose a photo or a file."
+
+#### Scenario: the total
+
+- **WHEN** no hint has shown, there are four expenses dated today, a fifth is saved with "Add expense", and the total is tapped while its hint shows; and Insights is left with "Back"
+- **THEN** "Tap the total to see your spending by category." shows; Insights opens; and the hint does not show again
+
+### Requirement: LEDGER-675.3 (manual) Seeing and hearing the hints
+
+WHEN a hint shows on an iPhone or an Android phone (LEDGER-670.2, LEDGER-671.2, LEDGER-770.1, LEDGER-772.1, LEDGER-773.1, GROUPS-225.1), the mobile app SHALL show it whole, close to its button and not over it, and have VoiceOver and TalkBack read its sentence and close it with its own button.
+
+#### Scenario: the six hints
+
+- **WHEN** each of the six hints shows; the phone changes between light and dark while one shows; and one hint of each button, the total among them, is seen at the largest text
 - **THEN** each hint stands close to its button, leaves the button to be seen, and shows its whole sentence
 
 #### Scenario: a screen reader
 
-- **WHEN** each hint shows with VoiceOver, or with TalkBack, on, and is closed with its own button
+- **WHEN** a hint of each button shows with VoiceOver, or with TalkBack, on, and is closed with its own button
 - **THEN** its sentence is read before that, and after it the button beside it is found with its name, its double tap and its actions (LEDGER-641.1, LEDGER-577.1)
+
+### Requirement: LEDGER-770.1 The hint to add the first expense
+
+WHEN the Expenses tab is in front (LEDGER-670.2) and has come to rest, the local data has no expense, in the trash neither, and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the + button (LEDGER-11.1) the hint "Tap + to add your first expense." ("點一下 ＋，記第一筆支出。"). A pending payment (LEDGER-720.2) is no expense.
+
+#### Scenario: after the welcome page
+
+- **WHEN** the app is opened for the first time, and the welcome page shows for 60 seconds; "Continue" is tapped (shell's SHELL-143.1); and the Expenses tab has come to rest
+- **THEN** no hint shows over the page or before the tab has come to rest; and then "Tap + to add your first expense." shows beside "Add expense"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the same, with the interface in Traditional Chinese
+- **THEN** the hint is "點一下 ＋，記第一筆支出。"
+
+#### Scenario: there is an expense already
+
+- **WHEN** the hint has not shown, and the only expense is Coffee run, a personal one; Coffee run in the trash; Dinner in Brisbane, which does not involve you; or Coffee run of last year, which the period of the Expenses tab leaves out; and the Expenses tab is opened
+- **THEN** no hint shows
+
+#### Scenario: only a pending payment
+
+- **WHEN** the hint has not shown, there is no expense, one payment is pending, and the Expenses tab is opened
+- **THEN** "Tap + to add your first expense." shows
+
+#### Scenario: on a group's screen
+
+- **WHEN** the hint has not shown, there is no expense, and a link opens Brisbane's screen, in which Casey is too
+- **THEN** no hint shows there
+
+### Requirement: LEDGER-772.1 The hint that says what scanning does
+
+WHEN the scan button of a New Expense can be used (LEDGER-578.1) with that form in front (LEDGER-670.2), and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the button the hint "Take a photo of a receipt to fill in the store and the amount." ("拍下收據，會自動帶入金額和店家。"), unless a scan chosen on + starts at that moment, with what LEDGER-671.2 says of that form and the next one.
+
+#### Scenario: the first New Expense with the button
+
+- **WHEN** no hint has shown, New Expense is opened and closed with the scan setting off; the setting is turned on, New Expense is opened, and it is still moving into its place; and then it has come to rest
+- **THEN** no hint shows on New Expense; and then "Take a photo of a receipt to fill in the store and the amount." does, beside "Scan Receipt"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the same, with the interface in Traditional Chinese
+- **THEN** the hint is "拍下收據，會自動帶入金額和店家。"
+
+#### Scenario: a scan chosen on +
+
+- **WHEN** no hint has shown on New Expense, "Choose Photo" is chosen on +, the photo picker is closed without choosing anything, the form is closed, and "Add expense" is tapped
+- **THEN** no hint shows on the first form; and "Take a photo of a receipt to fill in the store and the amount." does on the second
+
+### Requirement: LEDGER-773.1 The hint that the total opens Insights
+
+WHEN the Expenses tab is in front (LEDGER-670.2) and has come to rest, the expense list can list five expenses or more and has no filter (LEDGER-129.2), the total above the list is an amount (LEDGER-35.7) and no part of it is scrolled under the header, and this hint has not shown yet (LEDGER-672.3), the mobile app SHALL show beside the total the hint "Tap the total to see your spending by category." ("點一下總額，看錢花在哪些分類。"). A pending payment (LEDGER-720.2) is no expense. A group's screen has no such hint beside its total (GROUPS-68.10).
+
+In the scenarios of this requirement, the hint has not shown before, and today is `2026-11-18`.
+
+#### Scenario: the fifth expense
+
+- **WHEN** there are four personal expenses, two dated today and two dated `2026-10-20`, and the Expenses tab is opened; and "Add expense" is tapped, Coffee run is saved with today's date, and the form closes
+- **THEN** no hint shows with four; and "Tap the total to see your spending by category." shows beside the total once the form has gone
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the same, with the interface in Traditional Chinese
+- **THEN** the hint is "點一下總額，看錢花在哪些分類。"
+
+#### Scenario: no fifth expense
+
+- **WHEN** there are four personal expenses dated today, and besides them Lunch in the trash; Dinner in Brisbane, which does not involve you; or a pending payment; and the Expenses tab is opened
+- **THEN** no hint shows
+
+#### Scenario: from another phone
+
+- **WHEN** there are four personal expenses dated today, the Expenses tab is open, and Casey's "Lunch" in Brisbane, a shared ledger, which involves you, arrives from another phone
+- **THEN** the hint shows
+
+#### Scenario: a dash or a count
+
+- **WHEN** there are five personal expenses dated `2025-11-18`, the Expenses tab is opened, and "Show November 2025" is tapped; or there are four dated today, the period is All Time, the fifth is saved, and the period is changed to this month
+- **THEN** no hint shows while the total is "—", or "5 items"; and then it does
+
+#### Scenario: a search or a filter
+
+- **WHEN** there are four personal expenses dated today; "coffee" is searched for, or Paid by Me is turned on in Filters; Coffee run is saved as the fifth; and the search ends, or the filter is removed
+- **THEN** no hint shows while searching, or with the filter; and then it does
+
+#### Scenario: under Filters
+
+- **WHEN** there are five personal expenses dated `2026-10-20`, "Filters" is tapped, and "This Year" is chosen under Date; and then "Done" is tapped
+- **THEN** no hint shows while Filters is open; and then it does
+
+#### Scenario: scrolled away
+
+- **WHEN** there are four personal expenses dated today, the list is scrolled down until the total is out of view, and Coffee run is saved as the fifth; and then the list is scrolled back to the top
+- **THEN** no hint shows; and then it does
+
+#### Scenario: a group's screen
+
+- **WHEN** Brisbane, which has Casey in it, has five expenses dated today that involve you, and its screen is opened from the Groups tab; and then the Expenses tab
+- **THEN** no hint shows on Brisbane's screen; and then it does on the Expenses tab
+
+### Requirement: LEDGER-771.2 One hint at a time
+
+WHILE a screen is in front (LEDGER-670.2), the mobile app SHALL show at most one hint on it, and of those that are due the one that says what can be done there before the one that says that a button can be held: LEDGER-770.1 and LEDGER-773.1 before LEDGER-670.2 on the Expenses tab, GROUPS-225.1 before LEDGER-670.2 on a group's screen, and LEDGER-772.1 before LEDGER-671.2 on New Expense. While the app is still reading what tells whether an earlier one is due, as the expenses and their total, the later one waits; one that is not due, as while the total is "—", holds none back. A hint that had to wait for another one shows once a screen that it belongs to comes in front again; on New Expense, that is the next New Expense, and not the same form once what covered it has closed (LEDGER-671.2). An app that comes back from the background brings no screen in front again, and neither does a system alert that closes.
+
+#### Scenario: on the Expenses tab
+
+- **WHEN** no hint has shown, there is no expense, the scan setting is on, and the Expenses tab is opened; its hint is closed, and 60 seconds pass; the app goes to the background and comes back; and Settings is opened, and then the Expenses tab
+- **THEN** only "Tap + to add your first expense." shows; then none; none; and then "Touch and hold to scan a receipt."
+
+#### Scenario: from the first expense
+
+- **WHEN** the same, but "Add expense" is tapped while "Tap + to add your first expense." shows, Coffee run is saved, and the form closes
+- **THEN** no hint of + shows over the form, and "Touch and hold to scan a receipt." does on the Expenses tab after it
+
+#### Scenario: from five expenses
+
+- **WHEN** no hint has shown, there are five personal expenses dated today, the scan setting is on, and the Expenses tab is opened, where the expenses, or only their total, take 60 seconds to be read; the hint that shows is closed, and 60 seconds pass; and Settings is opened, and then the Expenses tab
+- **THEN** no hint shows while they are read; then only "Tap the total to see your spending by category."; then none; and then "Touch and hold to scan a receipt."
+
+#### Scenario: from a total of "—"
+
+- **WHEN** no hint has shown, there are five personal expenses, all dated last month, the scan setting is on, and the Expenses tab is opened; its hint is closed, and the button that shows last month is tapped (LEDGER-116.4); and Settings is opened, and then the Expenses tab
+- **THEN** "Touch and hold to scan a receipt." shows; then none; and then "Tap the total to see your spending by category."
+
+#### Scenario: from a list with a filter
+
+- **WHEN** no hint has shown, there are five personal expenses dated today, the scan setting is on, and the Expenses tab is opened with Paid by Me on in Filters (LEDGER-140.3)
+- **THEN** "Touch and hold to scan a receipt." shows
+
+#### Scenario: from the Expenses tab to a group and back
+
+- **WHEN** no hint has shown, there is an expense, the scan setting is on, Brisbane has only you in it, and its screen is opened from the Groups tab; its hint is closed, and 60 seconds pass; Settings is opened, and then Brisbane's screen, which the Groups tab still shows; and then the Expenses tab
+- **THEN** only "To invite someone, open this menu, then tap Members." shows on Brisbane's screen; then none; then "Touch and hold to scan a receipt." on Brisbane's screen; and then none
+
+#### Scenario: on New Expense
+
+- **WHEN** no hint has shown on New Expense, the scan setting is on, and New Expense is opened; its hint is closed, and 60 seconds pass; "Search Stores…" is chosen, and "Cancel" is tapped on the Store sheet; the form is closed, and New Expense is opened again
+- **THEN** only "Take a photo of a receipt to fill in the store and the amount." shows; then none; none on the same form after the sheet; and then "Touch and hold to choose a photo or a file."
 
 ### Requirement: LEDGER-11.1 The + button on the Expenses tab opens New Expense
 

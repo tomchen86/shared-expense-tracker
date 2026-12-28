@@ -16,6 +16,7 @@ jest.mock('expo', () => {
   const module = {
     hasTips: () => true,
     show: jest.fn(),
+    showInBar: jest.fn(),
     hide: jest.fn(),
     addListener: (name: string, listener: MockListener) => {
       heard[name].add(listener);
@@ -41,6 +42,7 @@ jest.mock('react-native', () => ({
 
 const native = requireOptionalNativeModule<{
   show: jest.Mock;
+  showInBar: jest.Mock;
   hide: jest.Mock;
   tell(name: 'touched' | 'closed', tip: number): void;
   listenerCount(): number;
@@ -48,21 +50,22 @@ const native = requireOptionalNativeModule<{
 
 const button = { tag: 42 } as unknown as ComponentRef<typeof View>;
 
-function show(text = 'Hold me.') {
+async function show(text = 'Hold me.') {
   const listener = { touched: jest.fn(), closed: jest.fn() };
-  const takeAway = showTip(button, text, listener);
+  const takeAway = await showTip(button, text, listener);
   const tip = native.show.mock.calls.at(-1)![0] as number;
   return { listener, takeAway, tip };
 }
 
 beforeEach(() => {
   native.show.mockReset().mockResolvedValue(undefined);
+  native.showInBar.mockReset().mockResolvedValue(undefined);
   native.hide.mockReset().mockResolvedValue(undefined);
 });
 
-test('shows the text at the button, and tells of a finger on it, with the tip still there', () => {
+test('shows the text at the button, and tells of a finger on it, with the tip still there', async () => {
   expect(hasTips()).toBe(true);
-  const { listener, takeAway, tip } = show('Hold me.');
+  const { listener, takeAway, tip } = await show('Hold me.');
   expect(native.show.mock.calls).toEqual([[tip, 42, 'Hold me.']]);
 
   native.tell('touched', tip);
@@ -71,8 +74,8 @@ test('shows the text at the button, and tells of a finger on it, with the tip st
   takeAway();
 });
 
-test('takes a tip away once, and tells nothing of it after that', () => {
-  const { listener, takeAway, tip } = show();
+test('takes a tip away once, and tells nothing of it after that', async () => {
+  const { listener, takeAway, tip } = await show();
   takeAway();
   takeAway();
   expect(native.hide.mock.calls).toEqual([[tip]]);
@@ -84,9 +87,9 @@ test('takes a tip away once, and tells nothing of it after that', () => {
   expect(native.listenerCount()).toBe(0);
 });
 
-test('tells once that the user closed it, and only the one that shows it', () => {
-  const first = show();
-  const second = show();
+test('tells once that the user closed it, and only the one that shows it', async () => {
+  const first = await show();
+  const second = await show();
   native.tell('closed', first.tip);
   native.tell('closed', first.tip);
   expect(first.listener.closed).toHaveBeenCalledTimes(1);
@@ -96,14 +99,28 @@ test('tells once that the user closed it, and only the one that shows it', () =>
   second.takeAway();
 });
 
-test('a tip that could not show counts as closed, unless it was taken away before that', async () => {
-  native.show.mockRejectedValue(new Error('The button is on no screen'));
-  const left = show();
-  const taken = show();
-  taken.takeAway();
-  await Promise.resolve();
-  await Promise.resolve();
-  expect(left.listener.closed).toHaveBeenCalledTimes(1);
-  expect(taken.listener.closed).not.toHaveBeenCalled();
+test('shows the text at a button of the bar, by its label', async () => {
+  const listener = { touched: jest.fn(), closed: jest.fn() };
+  const takeAway = await showTip({ barButton: 'More' }, 'Tap me.', listener);
+  const [[tip, ...shown]] = native.showInBar.mock.calls;
+  expect(shown).toEqual(['More', 'Tap me.']);
+  expect(native.show).not.toHaveBeenCalled();
+
+  native.tell('touched', tip);
+  expect(listener.touched).toHaveBeenCalledTimes(1);
+  takeAway();
+  expect(native.hide.mock.calls).toEqual([[tip]]);
+});
+
+test('a tip that the system could not show fails, and leaves nothing behind', async () => {
+  const failure = new Error('The button is on no screen');
+  native.show.mockRejectedValue(failure);
+  native.showInBar.mockRejectedValue(failure);
+  const listener = { touched: jest.fn(), closed: jest.fn() };
+  await expect(showTip(button, 'Hold me.', listener)).rejects.toBe(failure);
+  await expect(
+    showTip({ barButton: 'More' }, 'Tap me.', listener),
+  ).rejects.toBe(failure);
+  expect(listener.closed).not.toHaveBeenCalled();
   expect(native.listenerCount()).toBe(0);
 });

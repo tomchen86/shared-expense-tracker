@@ -1,0 +1,44 @@
+appId: com.tomchen.sharedexpensetracker
+name: '[LEDGER-674.3] [SHELL-143.1] [LEDGER-770.1] Passes the welcome page as a new user does, taps + beside its hint, and meets neither again, also after a restart'
+tags:
+  - android
+---
+# The one flow that starts as a new user does: any seed passes the page and counts the hint as
+# shown (common/launch-with-seed.yaml).
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: Welcome
+    timeout: 30000
+- waitForAnimationToEnd
+# A row's name and its text can be one element.
+- assertVisible: Add Expenses.*
+- assertVisible: Share Expenses.*
+- assertNotVisible: Tap \+ to add your first expense\.
+- tapOn: Continue
+# While the hint shows on iOS, Maestro finds nothing but the hint and its button.
+- extendedWaitUntil:
+    visible: Tap \+ to add your first expense\.
+    timeout: 15000
+- waitForAnimationToEnd
+- assertNotVisible: Welcome
+# The first tap beside the hint already counts.
+- tapOn: Add expense
+- waitForAnimationToEnd
+- assertVisible: New Expense
+- assertNotVisible: Tap \+ to add your first expense\.
+- tapOn: Cancel
+- waitForAnimationToEnd
+- assertNotVisible: New Expense
+- assertVisible: Add expense
+- assertNotVisible: Tap \+ to add your first expense\.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: Expenses
+      selected: true
+    timeout: 30000
+- waitForAnimationToEnd
+- assertNotVisible: Welcome
+- assertNotVisible: Tap \+ to add your first expense\.

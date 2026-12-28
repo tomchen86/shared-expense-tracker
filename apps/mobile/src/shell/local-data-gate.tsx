@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { router, type Href } from 'expo-router';
 import type { InsightChartPreference } from '@shared-expense/domain';
 import { ensureDefaultCategories } from '../categories/repository';
 import {
@@ -43,12 +44,16 @@ import {
   saveLocalHintShown,
   saveLocalName,
   saveLocalScanSetting,
-  type HoldHint,
+  type Hint,
   type LocalIdentity,
 } from './identity';
 import { appMigrations } from './migrations';
+import { keptLink } from './page-links';
 import { PeriodPreferencesProvider } from './period-preferences';
 import { RecordingSettingProvider } from './recording-setting';
+import { prepareWelcome } from './welcome';
+import { passWelcome } from './welcome-mark';
+import { WelcomePage, type WelcomeRow } from './welcome-page';
 
 interface LocalData {
   database: Database;
@@ -57,8 +62,8 @@ interface LocalData {
   chartType: InsightChartPreference;
   /** Whether New Expense offers to scan a receipt (SHELL-110.1). */
   scansReceipts: boolean;
-  /** Which of the hints that a button can be held have shown (LEDGER-672.1). */
-  hintsShown: Record<HoldHint, boolean>;
+  /** Which of the hints have shown (LEDGER-672.3). */
+  hintsShown: Record<Hint, boolean>;
   listOrders: Map<string, ListOrder>;
 }
 
@@ -117,7 +122,7 @@ interface LocalDataContextValue extends LocalData {
   saveAppearance: (appearance: AppearanceOption) => Promise<void>;
   saveChartType: (chartType: InsightChartPreference) => Promise<void>;
   saveScanSetting: (scansReceipts: boolean) => Promise<void>;
-  saveHintShown: (hint: HoldHint) => Promise<void>;
+  saveHintShown: (hint: Hint) => Promise<void>;
   changeListOrder: (spaceId: string, order: ListOrder) => Promise<void>;
 }
 
@@ -132,11 +137,8 @@ export interface LocalDataGateProps {
    * starts again. Everything inside starts again on the new data even if it throws.
    */
   onReplaced?: () => void;
-  /** Writes test data before the first screen shows (ADR-0018), and returns your identity after it. */
-  seed?: (
-    database: Database,
-    identity: LocalIdentity,
-  ) => Promise<LocalIdentity>;
+  /** Writes test data before the first screen shows (ADR-0018). */
+  seed?: (database: Database, identity: LocalIdentity) => Promise<void>;
   children: ReactNode;
 }
 
@@ -148,6 +150,10 @@ type Startup =
       data: LocalData;
       starts: number;
       startedOn: StartedOn;
+      /** The rows of the welcome page, while it shows in the place of everything inside. */
+      welcome?: WelcomeRow[];
+      /** The link that came while the page was open, to open once the screens are there. */
+      link?: string;
     };
 
 export function LocalDataGate({
@@ -169,9 +175,10 @@ export function LocalDataGate({
     setStartup({ status: 'loading' });
     async function open() {
       const transparencyReady = waitUntilReady();
+      const readWelcome = prepareWelcome();
       const database = await openDatabase();
       if (!active) return;
-      const initialized = await initializeDatabase(
+      const opened = await initializeDatabase(
         database,
         appMigrations,
         development,
@@ -184,18 +191,19 @@ export function LocalDataGate({
           return data;
         },
       );
-      const { appearance } = initialized;
-      const identity = seed
-        ? await seed(database, initialized.identity)
-        : initialized.identity;
+      await seed?.(database, opened.identity);
+      // A seed changes what was read, such as which hints have shown (LEDGER-672.3).
+      const data = seed ? await database.transaction(readLocalData) : opened;
       await transparencyReady;
+      const welcome = await readWelcome(database, data.identity);
       if (!active) return;
-      applyAppearanceOption(appearance);
+      applyAppearanceOption(data.appearance);
       setStartup({
         status: 'ready',
-        data: { ...initialized, database, identity },
+        data: { ...data, database },
         starts: 0,
         startedOn: 'launch',
+        welcome,
       });
     }
     void open().catch(() => {
@@ -223,6 +231,13 @@ export function LocalDataGate({
     () => readyDatabase && watchWaitingPayments(readyDatabase),
     [readyDatabase],
   );
+
+  // After the effects of everything inside, so the navigator is there. The first screens of the link's
+  // tab lie under its screen, as they do without the page (SHELL-145.1).
+  const link = startup.status === 'ready' ? startup.link : undefined;
+  useEffect(() => {
+    if (link) router.navigate(link as Href, { withAnchor: true });
+  }, [link]);
 
   if (startup.status === 'ready') {
     const { database } = startup.data;
@@ -256,6 +271,16 @@ export function LocalDataGate({
             }
           : current,
       );
+    }
+    function passPage() {
+      const link = keptLink();
+      setStartup((current) =>
+        current.status === 'ready'
+          ? { ...current, welcome: undefined, link }
+          : current,
+      );
+      // The page has closed all the same, and the next launch can show it again (SHELL-147.1).
+      void passWelcome(database).catch(() => {});
     }
     async function saveName(name: string) {
       await saveLocalName(database, name);
@@ -302,7 +327,7 @@ export function LocalDataGate({
           : current,
       );
     }
-    async function saveHintShown(hint: HoldHint) {
+    async function saveHintShown(hint: Hint) {
       // Before it is saved: when that fails, the hint still shows only once in this run.
       setStartup((current) =>
         current.status === 'ready' && current.data.database === database
@@ -352,8 +377,14 @@ export function LocalDataGate({
         >
           <PeriodPreferencesProvider database={database}>
             <RecordingSettingProvider database={database}>
-              {/* Everything inside keeps no state from the data that was replaced. */}
-              <Fragment key={startup.starts}>{children}</Fragment>
+              {startup.welcome ? (
+                // Nothing inside is there yet, as while the data loads: so no link, hint or alert
+                // comes over the page, and a screen reader finds the page alone (SHELL-145.1).
+                <WelcomePage rows={startup.welcome} onContinue={passPage} />
+              ) : (
+                // Everything inside keeps no state from the data that was replaced.
+                <Fragment key={startup.starts}>{children}</Fragment>
+              )}
             </RecordingSettingProvider>
           </PeriodPreferencesProvider>
         </LocalDataContext.Provider>
@@ -432,9 +463,9 @@ export function useScanSetting(): boolean {
 export function useSaveScanSetting(): LocalDataContextValue['saveScanSetting'] {
   return useLocalData().saveScanSetting;
 }
-export function useHintShown(hint: HoldHint) {
+export function useHintsShown() {
   const { hintsShown, saveHintShown } = useLocalData();
-  return { hasShown: hintsShown[hint], save: () => saveHintShown(hint) };
+  return { shown: hintsShown, save: saveHintShown };
 }
 
 const styles = StyleSheet.create({

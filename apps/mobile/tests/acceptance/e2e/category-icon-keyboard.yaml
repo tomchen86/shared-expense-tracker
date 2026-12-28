@@ -5,14 +5,10 @@ tags:
 ---
 # The icons are the last section of the category form, so on a 360×640 dp Android screen the
 # keyboard covers them: this also runs there, with scripts/e2e-android.sh.
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Settings
 - waitForAnimationToEnd
 - tapOn: Manage Categories

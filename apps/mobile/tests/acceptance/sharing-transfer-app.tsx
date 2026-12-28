@@ -1500,6 +1500,8 @@ export async function danasPhone({
         name,
         members,
       })),
+      // Else this first part counts the hints that say what can be done as shown.
+      firstHints: seed.firstHints,
     },
     async (database, identity) => {
       made.identity = await applySeed(database, identity, seed);

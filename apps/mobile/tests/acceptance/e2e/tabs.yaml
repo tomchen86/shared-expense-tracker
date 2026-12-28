@@ -1,12 +1,9 @@
 appId: com.tomchen.sharedexpensetracker
 name: '[SHELL-6.1] Opens on the tabs with Expenses selected'
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
+- runFlow:
+    file: common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - assertVisible: Groups
 - assertVisible: Settings
