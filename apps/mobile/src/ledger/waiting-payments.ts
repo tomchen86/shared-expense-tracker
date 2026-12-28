@@ -122,7 +122,7 @@ export async function storeWaitingPayments(database: Database): Promise<void> {
     if (!isRecord(record)) continue;
     const row = paymentOf(record);
     if (row === null) await forget(name);
-    // It came in too (LEDGER-780.1). Nobody waits for that: neither a payment of this round nor an export.
+    // It came in too (LEDGER-780.1). No payment and no export waits for the phone to keep that.
     else if (row === 'noPayment')
       void keepPaymentCameIn(database).then(() => forget(name));
     else payments.push({ file: name, row });
