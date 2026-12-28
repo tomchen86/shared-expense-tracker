@@ -1932,15 +1932,16 @@ The mobile app SHALL show at the top of the recording screen the switch "Record 
 - **WHEN** the recording screen is opened on an Android phone where the switch was never turned on, in English and in Traditional Chinese
 - **THEN** it has the same switch, off, and "Adds a payment to your expenses as pending when its notification arrives, such as one from Google Wallet. The notification itself is not shared with anyone."; and "收到付款通知時，例如「Google 錢包」的通知，會先在支出清單列為待確認。通知本身不會分享給任何人。"
 
-### Requirement: SHELL-122.2 What the recording screen shows below the switch on an iPhone
+### Requirement: SHELL-122.3 What the recording screen shows below the switch on an iPhone
 
 WHILE the recording screen is open on an iPhone, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch as it is then. Its counterpart on Android: SHELL-130.1.
 
 - Never turned on on this phone: nothing.
-- On: three steps in this order, each a button with a text below it. They are the same each time: the app does not keep which of them the user has done.
+- On: in this order, the three steps, and the button for what not everybody needs. SHELL-126.1, SHELL-150.1 and SHELL-153.1 say which of the steps have a checkmark; the first two are buttons with the same text below them whether they are done or not.
   1. "1. Get the Shortcut" ("1. 取得捷徑"), with "In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”." ("在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。")
   2. "2. Run It Once" ("2. 執行一次"), with "Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”." ("等幾秒鐘。如果螢幕上方出現詢問，請點一下「允許」。")
-  3. "Add Your Bank's App" ("加入銀行 App"), with "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app." ("「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。")
+  3. "3. Make a Payment" ("3. 付款一次"), which is no button, with what SHELL-150.1 and SHELL-157.1 have below it
+  4. "Add Your Bank's App" ("加入銀行 App"), a button without a number, with "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app." ("「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。")
 - Turned off after it was on: "Payments that were recorded before are hidden, not deleted." ("之前記下的付款只是隱藏，沒有刪除。"), and below it, as a text of its own, "If you added the shortcut, it is still in the Shortcuts app but records nothing. To delete it, touch and hold it there, then tap “Delete”." ("如果加入過捷徑，它還在「捷徑」App 中，但不會記錄任何付款。如要刪除，請在那裡長按它，再點一下「刪除」。")
 
 #### Scenario: never turned on
@@ -1951,7 +1952,7 @@ WHILE the recording screen is open on an iPhone, the mobile app SHALL show below
 #### Scenario: turned on
 
 - **WHEN** the switch is turned on there
-- **THEN** below it are, in this order, "1. Get the Shortcut", "2. Run It Once" and "Add Your Bank's App", each a button with its text below it, and nothing says how to delete a shortcut
+- **THEN** below it are, in this order, "1. Get the Shortcut", "2. Run It Once", "3. Make a Payment" and "Add Your Bank's App", each with its text below it and all but the third a button, and nothing says how to delete a shortcut
 
 #### Scenario: turned off again
 
@@ -1961,7 +1962,7 @@ WHILE the recording screen is open on an iPhone, the mobile app SHALL show below
 #### Scenario: Traditional Chinese
 
 - **WHEN** the interface is in Traditional Chinese, and the switch is on
-- **THEN** the buttons are "1. 取得捷徑", "2. 執行一次" and "加入銀行 App", each with its text in Traditional Chinese below it
+- **THEN** there are "1. 取得捷徑", "2. 執行一次", "3. 付款一次" and "加入銀行 App", each with its text in Traditional Chinese below it, and all but the third are buttons
 
 ### Requirement: SHELL-123.2 Turning the recording switch
 
@@ -2092,7 +2093,7 @@ WHILE the recording screen is open on Android, the mobile app SHALL show below S
 - While the switch is on with the access, and Android does not connect the listener (ledger's LEDGER-764.1): below that row, "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again." ("已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。").
 - While the switch is on, the apps on this phone whose payments are recorded; and whatever the switch is, when none of them is on this phone, that there is none (SHELL-135.1).
 
-There is nothing else below the switch: neither a step nor a word about a shortcut. Its counterpart on an iPhone: SHELL-122.2.
+There is nothing else below the switch: neither a step nor a word about a shortcut. Its counterpart on an iPhone: SHELL-122.3.
 
 #### Scenario: never turned on
 
@@ -2283,7 +2284,7 @@ IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHA
 
 ### Requirement: SHELL-150.1 The first payment, the third step on an iPhone
 
-WHILE the recording switch is on, the mobile app SHALL show on the recording screen of an iPhone, right below the second step (SHELL-122.2), a third: "3. Make a Payment" ("3. 付款一次"). It is no button and opens nothing, because the user pays as always. Its counterpart on Android: SHELL-151.1.
+WHILE the recording switch is on, the mobile app SHALL show on the recording screen of an iPhone, right below the second step (SHELL-122.3), a third: "3. Make a Payment" ("3. 付款一次"). It is no button and opens nothing, because the user pays as always. Its counterpart on Android: SHELL-151.1.
 
 - Until a payment has come in on this phone (ledger's LEDGER-780.1), it has below it "Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses." ("還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。").
 - From then on it has a checkmark, and no text below it. Its accessibility label is then "3. Make a Payment, Done" ("3. 付款一次，已完成"). Neither a later run nor turning the switch off takes this checkmark away.
@@ -2447,7 +2448,7 @@ WHEN a payment comes in (ledger's LEDGER-780.1) while the recording screen or Se
 
 ### Requirement: SHELL-157.1 What to look at when no payment comes on an iPhone
 
-WHILE the recording switch is on, the first two steps are done (SHELL-126.1) and no payment has come in on this iPhone (ledger's LEDGER-780.1), the mobile app SHALL show below SHELL-150.1's text, as a text of its own, "If it does not: in the shortcut, tap “Edit”, then the arrow after “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings." ("如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"). The app cannot see either of the two. As long as the first two steps are not done, they are what is missing, and the text of the second says what to tap when iOS asks (SHELL-122.2).
+WHILE the recording switch is on, the first two steps are done (SHELL-126.1) and no payment has come in on this iPhone (ledger's LEDGER-780.1), the mobile app SHALL show below SHELL-150.1's text, as a text of its own, "If it does not: in the shortcut, tap “Edit”, then the arrow after “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings." ("如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"). The app cannot see either of the two. As long as the first two steps are not done, they are what is missing, and the text of the second says what to tap when iOS asks (SHELL-122.3).
 
 #### Scenario: before the run and after it
 
