@@ -39,7 +39,7 @@ export const RUN_DONE = '2. Run It Once, Done';
 export const PAY = '3. Make a Payment';
 export const PAY_DONE = '3. Make a Payment, Done';
 export const NOT_YET =
-  'Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses.';
+  'Not finished yet. Once the first two steps are done, the next payment you make with Apple Pay shows up in Expenses.';
 export const LOOK_AT =
   "If it does not: in the Shortcuts app, open the shortcut that you added, tap “Edit”, then the arrow at the end of the sentence with “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings.";
 export const ADD_BANK = "Add Your Bank's App";

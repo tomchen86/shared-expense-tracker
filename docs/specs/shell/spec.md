@@ -2302,13 +2302,13 @@ IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHA
 
 WHILE the recording switch is on, the mobile app SHALL show on the recording screen of an iPhone, right below the second step (SHELL-122.3), a third: "3. Make a Payment" ("3. 付款一次"). It is no button and opens nothing, because the user pays as always. Its counterpart on Android: SHELL-151.1.
 
-- Until a payment has come in on this phone (ledger's LEDGER-780.1), it has below it "Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses." ("還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。").
+- Until a payment has come in on this phone (ledger's LEDGER-780.1), it has below it "Not finished yet. Once the first two steps are done, the next payment you make with Apple Pay shows up in Expenses." ("還沒設定完。做完前兩步後，下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。").
 - From then on it has a checkmark, and no text below it. Its accessibility label is then "3. Make a Payment, Done" ("3. 付款一次，已完成"). Neither a later run nor turning the switch off takes this checkmark away.
 
 #### Scenario: no payment yet
 
 - **WHEN** the switch is turned on for the first time, and the recording screen is left and opened again
-- **THEN** both times "3. Make a Payment" is between "2. Run It Once" with its text and "Add Your Bank's App", is no button, and has below it "Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses."
+- **THEN** both times "3. Make a Payment" is between "2. Run It Once" with its text and "Add Your Bank's App", is no button, and has below it "Not finished yet. Once the first two steps are done, the next payment you make with Apple Pay shows up in Expenses."
 
 #### Scenario: a run is no payment
 
@@ -2328,7 +2328,7 @@ WHILE the recording switch is on, the mobile app SHALL show on the recording scr
 #### Scenario: Traditional Chinese
 
 - **WHEN** the interface is in Traditional Chinese, and the recording screen is opened before and after the first payment
-- **THEN** it has "3. 付款一次" with "還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。"; and "3. 付款一次，已完成" without it
+- **THEN** it has "3. 付款一次" with "還沒設定完。做完前兩步後，下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。"; and "3. 付款一次，已完成" without it
 
 ### Requirement: SHELL-151.1 The first payment on Android
 
@@ -2469,7 +2469,7 @@ WHILE the recording switch is on, the first two steps are done (SHELL-126.2) and
 #### Scenario: before the run and after it
 
 - **WHEN** the recording screen is opened with nothing done; "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-success`; it is tapped again, and Shortcuts opens the app with the link of `x-error`
-- **THEN** the text is not there; then it is, below "Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses."; and then it is not
+- **THEN** the text is not there; then it is, below "Not finished yet. Once the first two steps are done, the next payment you make with Apple Pay shows up in Expenses."; and then it is not
 
 #### Scenario: after the first payment
 
@@ -2479,7 +2479,7 @@ WHILE the recording switch is on, the first two steps are done (SHELL-126.2) and
 #### Scenario: Traditional Chinese
 
 - **WHEN** the interface is in Traditional Chinese, and a run ended well
-- **THEN** below "還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。" is "如果沒有出現：請在「捷徑」App 打開你加入的捷徑，點一下「編輯」，再點一下「錢包」那一句最後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"
+- **THEN** below "還沒設定完。做完前兩步後，下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。" is "如果沒有出現：請在「捷徑」App 打開你加入的捷徑，點一下「編輯」，再點一下「錢包」那一句最後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"
 
 ### Requirement: SHELL-140.1 When the welcome page shows
 
