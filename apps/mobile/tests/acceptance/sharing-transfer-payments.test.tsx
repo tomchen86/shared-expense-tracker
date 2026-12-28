@@ -31,7 +31,12 @@ import {
   stillWaiting,
   writeRecord,
 } from './payment-notifications-app';
-import { recordingRow } from './recording-setting-app';
+import {
+  ALL_DONE,
+  openRecording,
+  recordingRow,
+  whatIsDone,
+} from './recording-setting-app';
 import {
   API,
   T,
@@ -493,17 +498,20 @@ describe('BACKUP-122.2', () => {
 
 describe('BACKUP-127.1', () => {
   test.each([
-    ['on', 'untouched', 'Off'],
+    ['on', 'untouched', [], 'Off', []],
     // What came in on the old phone did not come in on this one.
-    ['off', 'on', 'Not Finished'],
+    ['off', 'on', [], 'Not Finished', []],
+    ['off', 'on', ['$12.00'], 'On', ALL_DONE],
   ] as const)(
-    '[BACKUP-127.1] [SHELL-154.1] [LEDGER-780.1] a move from a phone where the recording switch is %s leaves the new phone’s, %s, as it was',
-    async (theirs, ours, value) => {
+    '[BACKUP-127.1] [SHELL-154.1] [LEDGER-780.1] a move from a phone where the recording switch is %s leaves the new phone’s, %s, as it was, and what is done there once %j came in',
+    async (theirs, ours, cameIn, value, done) => {
       recordingSwitchIs(theirs);
       writeRecord(COFFEE, { at: T - 60_000 });
       const dana = await danasBundle();
       recordingSwitchIs(ours);
+      for (const body of cameIn) writeRecord({ body }, { at: T - 1000 });
       const { phone, app } = await startNewPhone();
+      await waitFor(() => expect(bodiesIn(phone.database)).toEqual(cameIn));
       await openMove();
       await pressInMove(SHOW);
       await until(() => qrCodes().length === 1, 'the QR code');
@@ -519,7 +527,8 @@ describe('BACKUP-127.1', () => {
       await settle();
       await startOn(phone);
       await tapTab('Settings');
-      await waitFor(() => expect(recordingRow(value)).toBeTruthy());
+      await openRecording(value);
+      expect(whatIsDone()).toEqual(done);
     },
   );
 

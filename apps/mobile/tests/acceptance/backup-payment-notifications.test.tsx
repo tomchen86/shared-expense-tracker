@@ -564,6 +564,7 @@ describe('the first payment on this phone', () => {
     await waitFor(() =>
       expect(bodiesIn(sams.database)).toEqual(['$4.50', '$12.00']),
     );
+    await tapTab('Settings');
     await expectRow('On');
   });
 });

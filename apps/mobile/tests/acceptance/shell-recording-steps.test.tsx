@@ -178,7 +178,7 @@ describe('the steps', () => {
   });
 
   test('[SHELL-150.1] [SHELL-157.1] is not finished by a run, and says what to look at only while a run ended well and no payment came', async () => {
-    await startOnSteps();
+    const app = await startOnSteps();
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
 
     await run('x-success');
@@ -213,6 +213,7 @@ describe('the steps', () => {
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS_DONE]));
     await leaveRecording();
     await openRecording('On');
+    expect(whatIsDone()).toEqual([PAY_DONE]);
 
     await actionRecords({ body: '$12.00' });
     await expectDone(ALL_DONE);
