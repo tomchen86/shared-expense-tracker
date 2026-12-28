@@ -1970,7 +1970,7 @@ WHEN the user turns the recording switch, the mobile app SHALL apply it at once 
 
 #### Scenario: on, and off again
 
-- **WHEN** the switch is turned on, the user goes back to Settings, and the app is relaunched; and the same with the switch turned off
+- **WHEN** on an iPhone on which a payment has come in (ledger's LEDGER-780.1), the switch is turned on, the user goes back to Settings, and the app is relaunched; and the same with the switch turned off
 - **THEN** the row on Settings has "On" on its right before the relaunch and after it, and the action finds the switch on; and it has "Off", and the action finds it off; Shortcuts was not opened
 
 #### Scenario: on Android
@@ -1994,7 +1994,7 @@ IF the recording switch cannot be saved, THEN the mobile app SHALL show SHELL-33
 
 ### Requirement: SHELL-125.1 What the steps open
 
-WHEN the user taps a step on the recording screen, the mobile app SHALL open it in the Shortcuts app, for the shortcut that the build names for the interface language:
+WHEN the user taps a button below the switch on the recording screen (SHELL-122.3), the mobile app SHALL open what it is for in the Shortcuts app, for the shortcut that the build names for the interface language:
 
 - "1. Get the Shortcut": the shortcut's iCloud link, with which the user adds it.
 - "2. Run It Once": `shortcuts://x-callback-url/run-shortcut`, which runs the shortcut that has the name in `name`. `x-success`, `x-cancel` and `x-error` each have a link on the app's own scheme, with which Shortcuts opens the app again after the run.
@@ -2004,12 +2004,12 @@ What stands in these links behind an `=` is percent-encoded, a space as `%20`.
 
 #### Scenario: in English
 
-- **WHEN** the build names for English the shortcut "Coffee & Cards" with the link `https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef`, and the three steps are tapped one after the other
+- **WHEN** the build names for English the shortcut "Coffee & Cards" with the link `https://www.icloud.com/shortcuts/0123456789abcdef0123456789abcdef`, and the three buttons are tapped one after the other
 - **THEN** that link is opened; then `shortcuts://x-callback-url/run-shortcut?name=Coffee%20%26%20Cards` with the three links back behind it; then `shortcuts://open-shortcut?name=Coffee%20%26%20Cards`
 
 #### Scenario: in Traditional Chinese
 
-- **WHEN** the build names for Traditional Chinese the shortcut "咖啡 1" with the link `https://www.icloud.com/shortcuts/fedcba9876543210fedcba9876543210`, the interface is in that language, and the three steps are tapped one after the other
+- **WHEN** the build names for Traditional Chinese the shortcut "咖啡 1" with the link `https://www.icloud.com/shortcuts/fedcba9876543210fedcba9876543210`, the interface is in that language, and the three buttons are tapped one after the other
 - **THEN** that link is opened, "咖啡 1" is run, and "咖啡 1" is shown
 
 ### Requirement: SHELL-126.2 A run that ended well
@@ -2091,11 +2091,11 @@ IF a link of SHELL-125.1 back into the app opens it while no run waits, THEN the
 
 ### Requirement: SHELL-129.1 Shows an alert when Shortcuts cannot be opened
 
-IF the phone cannot open what a step opens (SHELL-125.1), as with a link that starts with `shortcuts://` when the Shortcuts app was deleted, THEN the mobile app SHALL show an alert with the title "Unable to Open Shortcuts" ("無法打開「捷徑」") and the message "The Shortcuts app may not be on this phone. You can get it from the App Store." ("這部手機可能沒有「捷徑」App。你可以從 App Store 下載。").
+IF the phone cannot open what one of the buttons opens (SHELL-125.1), as with a link that starts with `shortcuts://` when the Shortcuts app was deleted, THEN the mobile app SHALL show an alert with the title "Unable to Open Shortcuts" ("無法打開「捷徑」") and the message "The Shortcuts app may not be on this phone. You can get it from the App Store." ("這部手機可能沒有「捷徑」App。你可以從 App Store 下載。").
 
 #### Scenario: the Shortcuts app was deleted
 
-- **WHEN** the Shortcuts app is not on the phone, and the three steps are tapped one after the other
+- **WHEN** the Shortcuts app is not on the phone, and the three buttons are tapped one after the other
 - **THEN** the first opens the shortcut's iCloud link in the browser, and no alert shows; after the second and after the third "Unable to Open Shortcuts" shows once with "The Shortcuts app may not be on this phone. You can get it from the App Store."
 
 ### Requirement: SHELL-130.2 What the recording screen shows below the switch on Android
@@ -2533,7 +2533,7 @@ In the scenarios of SHELL-141.1 and SHELL-142.1, the build names the shortcuts (
 
 ### Requirement: SHELL-142.1 The rows that a phone has
 
-WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses" and "Share Expenses", and "Scan Receipts" and "Record Payments Automatically" each only where Settings, with what the phone has said by then, has the switch "Scan Receipts" (SHELL-110.1) or the row "Record Payments Automatically" (SHELL-120.3). The app asks the phone while the local data is still opening, the page waits for no answer, and its rows stay as they are until "Continue" is tapped.
+WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses" and "Share Expenses", and "Scan Receipts" and "Record Payments Automatically" each only where Settings, with what the phone has said by then, has the switch "Scan Receipts" (SHELL-110.1) or the row "Record Payments Automatically" (SHELL-120.3), whether or not it has said what is done (SHELL-154.1). The app asks the phone while the local data is still opening, the page waits for no answer, and its rows stay as they are until "Continue" is tapped.
 
 #### Scenario: a phone that can do only one of the two, or neither
 

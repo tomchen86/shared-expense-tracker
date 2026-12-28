@@ -2530,7 +2530,7 @@ WHEN an import replaces the data on the phone, the mobile app SHALL leave the ph
 #### Scenario: from on to off, and from off to on
 
 - **WHEN** a phone with the switch on exports the recorded payment "$4.50", and a phone on which it was never turned on imports the file; and a phone with it off exports, and one with it on imports
-- **THEN** on the second phone the row on Settings has "Off", also after a relaunch, and the recorded payment is hidden; and on the fourth it has "On"
+- **THEN** on the second phone the switch is off, also after a relaunch, and the recorded payment is hidden; and on the fourth it is on
 
 ### Requirement: BACKUP-127.1 A move leaves the recording switch of both phones as it is
 
