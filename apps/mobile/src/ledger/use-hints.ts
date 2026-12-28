@@ -43,7 +43,7 @@ export interface ScreenHint {
 export function useHints(
   hints: ScreenHint[],
   { isForm = false } = {},
-): (ButtonHint & { name: Hint }) | undefined {
+): { name: Hint; hint: ButtonHint } | undefined {
   const t = useMessages();
   const { shown, save } = useHintsShown();
   const isInFront = useInFront();
@@ -67,13 +67,15 @@ export function useHints(
   const { name } = next;
   return {
     name,
-    text: t(`hints.${name}`),
-    shows,
-    onShow: () => {
-      setLatest({ name, isShowing: true });
-      // The user has done nothing that could fail, so nothing tells them (LEDGER-672.3).
-      void save(name).catch(() => {});
+    hint: {
+      text: t(`hints.${name}`),
+      shows,
+      onShow: () => {
+        setLatest({ name, isShowing: true });
+        // The user has done nothing that could fail, so nothing tells them (LEDGER-672.3).
+        void save(name).catch(() => {});
+      },
+      onEnd: () => setLatest({ name, isShowing: false }),
     },
-    onEnd: () => setLatest({ name, isShowing: false }),
   };
 }

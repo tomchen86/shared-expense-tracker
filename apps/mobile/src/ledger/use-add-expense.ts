@@ -22,7 +22,7 @@ export function useAddExpense(
   const canScan = useCanScan(defaultCurrency());
   const isScanOn = useScanSetting();
   const isOffered = isScanOn && canScan;
-  const hint = useHints([...first, { name: 'add', isDue: isOffered }]);
+  const next = useHints([...first, { name: 'add', isDue: isOffered }]);
   const open = () =>
     router.navigate({ pathname: '/expenses/new', params: { groupId } });
   return {
@@ -37,6 +37,6 @@ export function useAddExpense(
           }),
         )
       : undefined,
-    hint,
+    next,
   };
 }

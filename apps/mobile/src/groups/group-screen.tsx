@@ -91,7 +91,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       () => undefined,
     );
   }
-  const { hint, ...addExpense } = useAddExpense(id, whenUnarchived, [
+  const { next, ...addExpense } = useAddExpense(id, whenUnarchived, [
     {
       name: 'invite',
       // Only a group that nobody else is in yet, and that can be changed (GROUPS-225.1). Until it is
@@ -212,7 +212,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
             label: t('groups.actions'),
             badge: unseen > 0,
             badgeLabel: t('groups.actionsWithDeleted'),
-            hint: hint?.name === 'invite' ? hint : undefined,
+            hint: next?.name === 'invite' ? next.hint : undefined,
             actions: readOnly
               ? [membersAction, categoriesAction, deletedAction]
               : [
@@ -375,7 +375,7 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
       {group && !readOnly && (
         <AddButton
           {...addExpense}
-          hint={hint?.name === 'add' ? hint : undefined}
+          hint={next?.name === 'add' ? next.hint : undefined}
         />
       )}
     </View>

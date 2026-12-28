@@ -172,7 +172,7 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
   }, [isOffered, disabled, key]);
   const isDue =
     canOffer && ((isOffered && !disabled && first === 'hint') || undefined);
-  const hint = useHints(
+  const next = useHints(
     [
       { name: 'firstScan', isDue },
       { name: 'scan', isDue },
@@ -183,7 +183,9 @@ export function useReceiptScan(editor: ExpenseFormEditor) {
   const [camera, ...held] = waysToScan(t, (source) => void start(source));
   return {
     /** The header's scan button, where New Expense has one (LEDGER-575.1). */
-    button: isOffered ? { ...camera, disabled, held, hint } : undefined,
+    button: isOffered
+      ? { ...camera, disabled, held, hint: next?.hint }
+      : undefined,
     reading: stage === 'reading',
     stop: end,
   };

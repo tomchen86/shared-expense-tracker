@@ -56,7 +56,7 @@ export function ExpensesScreen() {
   const spent = amounts
     ? t('ledger.spent', { period: periods.name, amounts })
     : t('ledger.nothing', { period: periods.name });
-  const { hint, ...add } = useAddExpense(undefined, openOne, [
+  const { next, ...add } = useAddExpense(undefined, openOne, [
     {
       name: 'firstExpense',
       isDue: hasAny === undefined ? undefined : !hasAny,
@@ -102,7 +102,7 @@ export function ExpensesScreen() {
                     params: periods.insights(),
                   })
               : undefined,
-            hint: hint?.name === 'insights' ? hint : undefined,
+            hint: next?.name === 'insights' ? next.hint : undefined,
             onInView: shown.insights ? undefined : setTotalInView,
           }
         }
@@ -140,7 +140,10 @@ export function ExpensesScreen() {
         }
         onPaymentDismiss={(payment) => void dismissPayment(payment)}
       />
-      <AddButton {...add} hint={hint?.name === 'insights' ? undefined : hint} />
+      <AddButton
+        {...add}
+        hint={next?.name === 'insights' ? undefined : next?.hint}
+      />
       {periods.filters}
     </SafeAreaView>
   );
