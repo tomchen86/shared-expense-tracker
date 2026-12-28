@@ -67,8 +67,9 @@ import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
 // (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
 // how the switch is, a read that the switch is turned off under and one that fails, the checkmarks
 // themselves and a second run while it shows, a run that failed and cannot be saved, a payment that
-// comes in before the phone has said what is done, how the step that is no button looks, what ends the wait for a run and what does not, two quick turns of the switch,
-// and a link to the screen on a phone without the setting.
+// comes in before the phone has said what is done, or of which it keeps only a part, the switch off
+// and on again, how the step that is no button looks, what ends the wait for a run and what does not,
+// two quick turns of the switch, and a link to the screen on a phone without the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
   jest.requireActual('../acceptance/recording-shortcuts-stand-in'),
@@ -231,6 +232,41 @@ test('goes by a payment that comes in, and not by what the phone says later of t
   expect(recordingRow('On')).toBeTruthy();
   await openRecording('On');
   expect(whatIsDone()).toEqual(ALL_DONE);
+});
+
+test('does not show the steps before the phone has said of each whether it is done', async () => {
+  let answer: (isMarked: boolean) => void = () => undefined;
+  const before = new Promise<boolean>((resolve) => {
+    answer = resolve;
+  });
+  jest.spyOn(recordingMarks, 'isMarked').mockReturnValue(before);
+  const { keepMark } = recordingMarks;
+  jest
+    .spyOn(recordingMarks, 'keepMark')
+    .mockImplementation(async (database, mark, isSet) => {
+      if (mark === 'shortcutRan') throw new Error('disk full');
+      await keepMark(database, mark, isSet);
+    });
+  await startOn(phone);
+  // Of the two things that it shows, the phone can keep only that it came in.
+  await actionRecords({ body: '$4.50' });
+  await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+  await settle();
+  expect(hasRecordingRow()).toBe(false);
+
+  await act(async () => answer(true));
+  await openRecording('On');
+  expect(whatIsDone()).toEqual(ALL_DONE);
+});
+
+test('has the checkmarks at once when the switch is turned off and on again', async () => {
+  await startOnSteps();
+  await tapStep(RUN);
+  await comesBackWith('x-success');
+  await turnRecording(false);
+  expect(steps()).toEqual([]);
+  await turnRecording(true);
+  expect(steps()).toEqual([GET_DONE, RUN_DONE, ADD_BANK]);
 });
 
 test('draws the step that is no button as one element, with its name in the color of plain text', async () => {
