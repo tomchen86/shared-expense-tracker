@@ -439,7 +439,7 @@ describe('SHELL-126.2 and SHELL-127.2', () => {
     await tapStep(RUN);
     expect(steps()).toEqual(NOTHING);
     expect(checkmarks()).toBe(0);
-    // Another tab does not leave the screen (SHELL-128.1).
+    // Another tab does not leave the screen (SHELL-128.2).
     await tapTab('Expenses');
     await tapTab('Settings');
 
@@ -526,7 +526,7 @@ describe('SHELL-126.2 and SHELL-127.2', () => {
   });
 });
 
-describe('SHELL-128.1', () => {
+describe('SHELL-128.2', () => {
   /** The links that a run gives Shortcuts, from one on another phone, whose app is closed again. */
   async function knownLinks() {
     recordingSwitchIs('on');
@@ -538,7 +538,7 @@ describe('SHELL-128.1', () => {
     return links;
   }
 
-  test('[SHELL-128.1] does nothing for a link that a website opens, on the recording screen', async () => {
+  test('[SHELL-128.2] does nothing for a link that a website opens, on the recording screen', async () => {
     const links = await knownLinks();
     await startOnSteps();
 
@@ -550,7 +550,7 @@ describe('SHELL-128.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHELL-128.1] leaves the steps done when a website opens the link of a run that failed', async () => {
+  test('[SHELL-128.2] leaves the steps done when a website opens the link of a run that failed', async () => {
     const app = await startOnSteps();
     await tapStep(RUN);
     const failed = linkBack('x-error');
@@ -563,7 +563,7 @@ describe('SHELL-128.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHELL-128.1] [SHARING-74.2] does nothing for one while an expense is being typed', async () => {
+  test('[SHELL-128.2] [SHARING-74.2] does nothing for one while an expense is being typed', async () => {
     const links = await knownLinks();
     await startOn(phone);
     await tapTab('Expenses');
@@ -579,7 +579,7 @@ describe('SHELL-128.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHELL-128.1] takes one answer for a run', async () => {
+  test('[SHELL-128.2] takes one answer for a run', async () => {
     await startOnSteps();
     await tapStep(RUN);
     await comesBackWith('x-success');
@@ -589,7 +589,7 @@ describe('SHELL-128.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
-  test('[SHELL-128.1] takes none once the switch was turned off or the screen was left', async () => {
+  test('[SHELL-128.2] takes none once the switch was turned off or the screen was left', async () => {
     await startOnSteps();
     await tapStep(RUN);
     await turnRecording(false);
@@ -607,7 +607,7 @@ describe('SHELL-128.1', () => {
   });
 
   test.each(['x-success', 'x-error'] as const)(
-    '[SHELL-128.1] [SHARING-74.2] opens as usual when the link of %s starts the app, and takes no step as done',
+    '[SHELL-128.2] [SHARING-74.2] opens as usual when the link of %s starts the app, and takes no step as done',
     async (way) => {
       const app = await startOnSteps();
       await tapStep(RUN);
@@ -626,7 +626,7 @@ describe('SHELL-128.1', () => {
   );
 });
 
-test('[SHELL-129.1] [SHELL-128.1] says so when Shortcuts is not there, but not for the link that the browser opens, and waits for no run', async () => {
+test('[SHELL-129.1] [SHELL-128.2] says so when Shortcuts is not there, but not for the link that the browser opens, and waits for no run', async () => {
   await startOnSteps();
   shortcutsCannotBeOpened();
 
