@@ -1961,7 +1961,7 @@ WHILE the recording screen is open on an iPhone, the mobile app SHALL show below
 
 #### Scenario: Traditional Chinese
 
-- **WHEN** the interface is in Traditional Chinese, and the switch is on
+- **WHEN** the interface is in Traditional Chinese, the switch is on, and no payment has come in
 - **THEN** there are "1. 取得捷徑", "2. 執行一次", "3. 付款一次" and "加入銀行 App", each with its text in Traditional Chinese below it, and all but the third are buttons
 
 ### Requirement: SHELL-123.2 Turning the recording switch
@@ -2312,7 +2312,7 @@ WHILE the recording switch is on, the mobile app SHALL show on the recording scr
 
 #### Scenario: a run is no payment
 
-- **WHEN** "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-success`
+- **WHEN** no payment has come in, "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-success`
 - **THEN** "3. Make a Payment" has no checkmark, and its text still starts with "Not finished yet."
 
 #### Scenario: the first payment
@@ -2322,7 +2322,7 @@ WHILE the recording switch is on, the mobile app SHALL show on the recording scr
 
 #### Scenario: a run that fails later
 
-- **WHEN** after that "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-error`
+- **WHEN** after that "2. Run It Once, Done" is tapped, and Shortcuts opens the app with the link of `x-error`
 - **THEN** the screen still has "3. Make a Payment, Done", and the row on Settings has "On"
 
 #### Scenario: Traditional Chinese
@@ -2402,7 +2402,7 @@ WHEN a payment comes in on an iPhone (ledger's LEDGER-780.1), the mobile app SHA
 
 #### Scenario: after a run that failed
 
-- **WHEN** after that "2. Run It Once" is tapped, Shortcuts opens the app with the link of `x-error`, and the action records "$12.00"
+- **WHEN** after that "2. Run It Once, Done" is tapped, Shortcuts opens the app with the link of `x-error`, and the action records "$12.00"
 - **THEN** the first two steps have no checkmark after the run, and have it again after the payment
 
 ### Requirement: SHELL-154.1 What is done belongs to the phone

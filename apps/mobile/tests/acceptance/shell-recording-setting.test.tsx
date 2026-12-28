@@ -464,7 +464,11 @@ describe('SHELL-126.2 and SHELL-127.2', () => {
     await tapStep(GET_DONE);
     await tapStep(RUN_DONE);
     const [run, get, runAgain] = opened();
-    expect([get, runAgain]).toEqual([RECORDING_SHORTCUTS.en.link, run]);
+    expect(get).toBe(RECORDING_SHORTCUTS.en.link);
+    // The links back may differ from run to run.
+    const [first, second] = [run, runAgain].map(readLink);
+    expect(second.address).toBe(first.address);
+    expect(second.values.name).toBe(first.values.name);
     expect(steps()).toEqual(DONE);
   });
 

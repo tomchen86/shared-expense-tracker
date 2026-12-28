@@ -16888,7 +16888,7 @@ Capitals and small letters are the same. An English word counts when no letter f
 
 ### Requirement: LEDGER-760.1 What tells of no payment is not kept on Android
 
-IF the words of a notification that the listener recorded say that it tells of no payment (LEDGER-759.1), THEN the mobile app SHALL delete its record when it finds it (LEDGER-696.3) and store nothing, as it does with one without an amount (LEDGER-691.2). What the action records on iOS is stored whatever its words say.
+IF the words of a notification that the listener recorded say that it tells of no payment (LEDGER-759.1), THEN the mobile app SHALL delete its record when it finds it (LEDGER-696.3) and store nothing (that it came in is kept: LEDGER-780.1), as it does with one without an amount (LEDGER-691.2). What the action records on iOS is stored whatever its words say.
 
 #### Scenario: a refund on Android
 
@@ -16989,7 +16989,7 @@ WHEN it takes in a record, the mobile app SHALL keep that a payment has come in 
 
 ### Requirement: LEDGER-782.1 A payment is stored even if the phone cannot keep that it came in
 
-IF the phone cannot save that a payment has come in (LEDGER-780.1), THEN the mobile app SHALL store the payment, delete its record and write an export file with it all the same, without an alert. The next payment that comes in is one more chance to save it.
+IF the phone cannot save that a payment has come in (LEDGER-780.1), THEN the mobile app SHALL store the payment and delete its record all the same, without an alert, and an export has the payment. The next payment that comes in is one more chance to save it.
 
 #### Scenario: the first payment, and then another
 
