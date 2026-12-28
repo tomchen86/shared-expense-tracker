@@ -59,7 +59,12 @@ import {
   stillWaiting,
   writeRecord,
 } from './payment-notifications-app';
-import { TITLE, openRecording, turnRecording } from './recording-setting-app';
+import {
+  TITLE,
+  TURNED_ON,
+  openRecording,
+  turnRecording,
+} from './recording-setting-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -198,7 +203,7 @@ test('[LEDGER-701.2] gives nothing before the phone has said how the switch is, 
 
 test('[LEDGER-702.1] [LEDGER-701.2] tells those who show the payments when the switch is turned, off and on', async () => {
   await startWithTwoPayments();
-  await openRecording('On');
+  await openRecording(TURNED_ON);
   // What a list would show: it reads again whenever it is told.
   const shown: Promise<(string | null)[]>[] = [];
   const end = subscribeToRecordedPayments(appConnection(), () => {
@@ -222,7 +227,7 @@ test('[LEDGER-703.1] stores a payment that waited when the switch was turned off
   writeRecord({ body: '$4.50' }, { at: ARRIVED });
   paymentsCanBeStored(phone.database, false);
   const app = await startOn(phone);
-  await openRecording('On');
+  await openRecording(TURNED_ON);
   await turnRecording(false);
   expect(Object.keys(stillWaiting())).toHaveLength(1);
   await close(app);
@@ -274,7 +279,7 @@ describe('the expense list', () => {
   /** Opens the recording screen, with Expenses open behind it. */
   async function openRecordingOver() {
     await tapTab('Settings');
-    await openRecording('On');
+    await openRecording(TURNED_ON);
   }
 
   test('[LEDGER-702.1] [LEDGER-701.2] loses its payments when the switch is turned off, and has them again when it is on', async () => {
@@ -376,7 +381,7 @@ describe('what became of a payment', () => {
     await expectRows(['Green Grocer']);
 
     await tapTab('Settings');
-    await openRecording('On');
+    await openRecording(TURNED_ON);
     await turnRecording(false);
     await expectRows([]);
     await turnRecording(true);

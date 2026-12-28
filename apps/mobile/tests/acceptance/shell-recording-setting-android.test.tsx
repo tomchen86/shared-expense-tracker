@@ -22,18 +22,23 @@ import {
   accessCanBeOpened,
   accessIs,
   accessOpened,
+  bodiesIn,
   hold,
   listedAppsAre,
   listenerConnects,
   listenerIsConnected,
+  listenerRecords,
   recordingSwitch,
   recordingSwitchIs,
   resetNotifications,
   switchCanBeSaved,
+  writeRecord,
 } from './payment-notifications-app';
 import {
   HIDDEN,
   TITLE,
+  checkmarks,
+  hasLabel,
   hasRecordingRow,
   hasText,
   leaveRecording,
@@ -116,6 +121,14 @@ const NOT_ALLOWED = `${ACCESS}, Not Allowed`;
 const NOTHING_YET = 'Nothing is recorded until you allow it.';
 const NOT_CONNECTED =
   'Nothing is being recorded, although access is allowed. Restart your phone, then open this app again.';
+/** The row for the first payment, with what is below it until one has come in. */
+const PAY = 'Make a Payment';
+const PAY_DONE = 'Make a Payment, Done';
+const WAITING = [
+  PAY,
+  'Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives.',
+  'If it does not, turn on payment notifications in your bank or wallet app.',
+];
 const FROM = 'RECORDS PAYMENTS FROM';
 const NOT_HERE =
   "If your bank's app is not here, its payments are not recorded.";
@@ -232,7 +245,7 @@ describe('SHELL-120.2', () => {
     ['off', true, 'Off'],
     ['on', true, 'On'],
   ] as const)(
-    '[SHELL-120.2] with the switch %s and the access %s the row has %s',
+    '[SHELL-120.2] [SHELL-152.1] with the switch %s and the access %s the row has %s',
     async (recording, access, value) => {
       recordingSwitchIs(recording);
       accessIs(access);
@@ -359,7 +372,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-120.2] [SHELL-121.2] [SHELL-130.1] [SHELL-135.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-120.2] [SHELL-121.2] [SHELL-130.1] [SHELL-135.1] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);
@@ -381,7 +394,19 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
       '範例銀行',
       '如果這裡沒有你的銀行 App，它的付款不會記錄。',
     ];
-    await expectSaid([...above, '已允許', ...listed], CHINESE);
+    await expectSaid(
+      [
+        ...[...above, '已允許', '付款一次'],
+        '還沒設定完。下次付款時，只要收到付款通知，這筆付款就會出現在「支出」中。',
+        '如果沒有出現，請在銀行或錢包 App 中打開付款通知。',
+        ...listed,
+      ],
+      CHINESE,
+    );
+
+    await listenerRecords({ body: '$4.50' });
+    await expectSaid([...above, '已允許', '付款一次', ...listed], CHINESE);
+    expect(hasLabel('付款一次，已完成', CHINESE)).toBe(true);
   });
 });
 
@@ -541,6 +566,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
 
     await expectSaid([
       ...ON,
+      ...WAITING,
       FROM,
       'Example Bank',
       'Example Pay',
@@ -580,13 +606,13 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     await expectSaid([...ON, NO_APP]);
   });
 
-  test('[SHELL-135.1] looks again which there are when the user comes back', async () => {
+  test('[SHELL-135.1] [SHELL-151.1] looks again which there are when the user comes back', async () => {
     await startOnPage('on', true);
     await expectSaid([...ON, NO_APP]);
 
     await awayAndBack(() => listedAppsAre('Example Bank'));
 
-    await expectSaid([...ON, FROM, 'Example Bank', NOT_HERE]);
+    await expectSaid([...ON, ...WAITING, FROM, 'Example Bank', NOT_HERE]);
   });
 
   test.each(['/', '/settings', '/settings/recording'])(
@@ -695,6 +721,64 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     await openRecording('Not Allowed');
 
     await expectSaid([...ON, NO_APP]);
+  });
+});
+
+describe('the first payment', () => {
+  const ON = [TITLE, NOTE, ACCESS, 'Allowed'];
+  const APPS = [FROM, 'Example Bank', NOT_HERE];
+
+  beforeEach(() => listedAppsAre('Example Bank'));
+
+  test('[SHELL-151.1] says that a payment is missing, in a row that is no button, while one can come in', async () => {
+    await startOnPage('on', true);
+
+    await expectSaid([...ON, ...WAITING, ...APPS]);
+    for (const text of WAITING) expect(hasText(text)).toBe(true);
+    expect(hasLabel(PAY_DONE)).toBe(false);
+    expect(steps()).toEqual([ALLOWED]);
+  });
+
+  test('[SHELL-151.1] [SHELL-156.1] is done at once by the first payment, and still is when the access was taken away and given again', async () => {
+    await startOnPage('on', true);
+    await expectSaid([...ON, ...WAITING, ...APPS]);
+
+    await listenerRecords({ body: '$4.50' });
+    await expectSaid([...ON, PAY, ...APPS]);
+    expect(hasLabel(PAY_DONE)).toBe(true);
+    expect(checkmarks('android')).toBe(1);
+
+    await awayAndBack(() => accessIs(false));
+    await expectSaid([
+      ...[TITLE, NOTE, ACCESS, 'Not Allowed', NOTHING_YET],
+      ...APPS,
+    ]);
+    await awayAndBack(() => accessIs(true));
+    await expectSaid([...ON, PAY, ...APPS]);
+    expect(hasLabel(PAY_DONE)).toBe(true);
+    expect(alertsShown()).toEqual([]);
+  });
+
+  const REFUND = { body: 'Refund of $12.00 from Bean Bar' };
+
+  test('[LEDGER-780.1] [SHELL-151.1] counts a refund that came while the app was closed, which is no payment', async () => {
+    recordingSwitchIs('on');
+    writeRecord(REFUND);
+    await startOnPage('on', true);
+
+    await expectSaid([...ON, PAY, ...APPS]);
+    expect(hasLabel(PAY_DONE)).toBe(true);
+    expect(bodiesIn(phone.database)).toEqual([]);
+  });
+
+  test('[LEDGER-780.1] [SHELL-156.1] counts a refund at once while the page is open', async () => {
+    await startOnPage('on', true);
+    await expectSaid([...ON, ...WAITING, ...APPS]);
+
+    await listenerRecords(REFUND);
+    await expectSaid([...ON, PAY, ...APPS]);
+    expect(hasLabel(PAY_DONE)).toBe(true);
+    expect(bodiesIn(phone.database)).toEqual([]);
   });
 });
 

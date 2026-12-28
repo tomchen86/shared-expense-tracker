@@ -16932,6 +16932,75 @@ IF the listener is not connected 5 seconds after the app has asked Android for i
 - **WHEN** the app is opened with the switch on and the access given, in two builds made for this check: one whose listener says after 2 seconds that it is connected, and one whose listener never says so
 - **THEN** the row on Settings has "On" with the first, without "Not Recording" before that, and "Not Recording" with the second, 5 seconds after the app was opened
 
+### Requirement: LEDGER-780.1 A payment has come in on this phone
+
+WHEN the app takes in a record that waits, the mobile app SHALL keep on this phone, for good, that a payment has come in (shell's SHELL-154.1). It takes a record in when it stores it as a recorded payment (LEDGER-696.3) and, on Android, also when it deletes it because its words tell of no payment (LEDGER-760.1): either shows that notifications reach the app. How the recording switch is by then does not matter (LEDGER-703.1). Nothing else is a payment that has come in: neither a record without an amount (LEDGER-691.2) or one that the app cannot read (LEDGER-698.1), nor a run of the shortcut by hand (shell's SHELL-125.1), which hands over no text, nor a recorded payment that an import or a move brings.
+
+In the scenarios of LEDGER-780.1 to LEDGER-782.1, the recording switch is on, and no payment has come in before. On an iPhone, the row "Record Payments Automatically" on Settings then has "Not Finished", and "On" once one has (shell's SHELL-152.1).
+
+#### Scenario: a payment
+
+- **WHEN** the action records "$4.50" while the app is closed, and the app is opened
+- **THEN** the row has "On", also after a relaunch
+
+#### Scenario: a refund on Android
+
+- **WHEN** the listener records "Refund of $12.00 from Bean Bar" while the app is closed, and the recording screen is opened
+- **THEN** it has "Make a Payment, Done" (shell's SHELL-151.1), and there is no recorded payment
+
+#### Scenario: what is not taken in
+
+- **WHEN** a record with the body "Your code is 482915" and one of a later version of the app wait, and the app is opened
+- **THEN** the row has "Not Finished"
+
+#### Scenario: a payment that an import brings
+
+- **WHEN** a file with the recorded payment "$4.50" of another phone is imported
+- **THEN** the row has "Not Finished", and Expenses has the payment
+
+#### Scenario: a payment that waits during an import
+
+- **WHEN** "Replace" is tapped for a file without a recorded payment, and the action records "$12.00" before the data is replaced
+- **THEN** after the import the row has "On" (backup's BACKUP-122.2)
+
+#### Scenario: a payment that an export stores
+
+- **WHEN** the action has recorded "$4.50" while the phone could not store it, and "Export Data" is tapped once it can
+- **THEN** the row has "On"
+
+#### Scenario: the switch is turned off first
+
+- **WHEN** the action has recorded "$4.50" while the phone could not store it, the switch is turned off, the app is relaunched once the phone can, and the switch is turned on
+- **THEN** the row has "On"
+
+### Requirement: LEDGER-781.1 A payment has come in once it is stored
+
+WHEN it takes in a record, the mobile app SHALL keep that a payment has come in (LEDGER-780.1) only once the payment is stored in the local data, and before it deletes the record (LEDGER-697.2): an app that ends in between finds the record again, and keeps it then.
+
+#### Scenario: a payment that cannot be stored
+
+- **WHEN** the action records "$4.50" while the phone cannot write to the local data, and the app is opened; and it is opened again once the phone can
+- **THEN** the row has "Not Finished"; and then "On"
+
+#### Scenario: a record that is still being deleted
+
+- **WHEN** the action records "$4.50" while the app is open, and the phone has not finished deleting the record
+- **THEN** the row has "On" already
+
+### Requirement: LEDGER-782.1 A payment is stored even if the phone cannot keep that it came in
+
+IF the phone cannot save that a payment has come in (LEDGER-780.1), THEN the mobile app SHALL store the payment, delete its record and write an export file with it all the same, without an alert. The next payment that comes in is one more chance to save it.
+
+#### Scenario: the first payment, and then another
+
+- **WHEN** the action records "$4.50" while the phone cannot save that a payment has come in, and "$12.00" once it can
+- **THEN** after the first there is one recorded payment, no record waits, no alert shows, and the row has "Not Finished"; after the second there are two, and the row has "On"
+
+#### Scenario: an export
+
+- **WHEN** "$4.50" waits, the phone cannot save that a payment has come in, and "Export Data" is tapped
+- **THEN** the share sheet opens with a file that has the payment, and no alert shows
+
 ### Requirement: LEDGER-763.1 The longer text in the body's place
 
 WHERE a notification's longer text (LEDGER-754.1) holds an amount, and its title, subtitle and body together hold none or have the same ones (LEDGER-705.1), equal ones counted once, the domain package SHALL read the longer text in the body's place, in all that LEDGER-709.2 to LEDGER-715.1 say of the body: on Android the sentence with the amount, or the shop's name in it, can show only once the notification is expanded. When the longer text has other amounts than these three, such as a balance too, only the body is read.

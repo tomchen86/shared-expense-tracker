@@ -494,9 +494,10 @@ describe('BACKUP-122.2', () => {
 describe('BACKUP-127.1', () => {
   test.each([
     ['on', 'untouched', 'Off'],
-    ['off', 'on', 'On'],
+    // What came in on the old phone did not come in on this one.
+    ['off', 'on', 'Not Finished'],
   ] as const)(
-    '[BACKUP-127.1] a move from a phone where the recording switch is %s leaves the new phone’s, %s, as it was',
+    '[BACKUP-127.1] [SHELL-154.1] [LEDGER-780.1] a move from a phone where the recording switch is %s leaves the new phone’s, %s, as it was',
     async (theirs, ours, value) => {
       recordingSwitchIs(theirs);
       writeRecord(COFFEE, { at: T - 60_000 });
@@ -522,7 +523,7 @@ describe('BACKUP-127.1', () => {
     },
   );
 
-  test('[BACKUP-127.1] a move leaves the old phone’s recording switch as it was', async () => {
+  test('[BACKUP-127.1] [SHELL-154.1] a move leaves the old phone’s recording switch as it was, and what is done there', async () => {
     const dana = await danaOpensMove();
     const peer = newPhoneShowsQr();
     await read(peer.pairing);

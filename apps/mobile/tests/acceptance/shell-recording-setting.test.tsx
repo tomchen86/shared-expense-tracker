@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import {
   alertsShown,
   close,
@@ -24,11 +24,14 @@ import {
   recordingSwitchIs,
   resetNotifications,
   switchCanBeSaved,
+  writeRecord,
 } from './payment-notifications-app';
 import { resetScanner } from './receipt-scanner-stand-in';
+import { holdMarks, resetMarks } from './recording-marks-stand-in';
 import {
   ADD_BANK,
   GET,
+  GET_DONE,
   HIDDEN,
   NOTE,
   NOT_OPENED,
@@ -38,6 +41,8 @@ import {
   STEPS,
   STILL_THERE,
   TITLE,
+  TURNED_ON,
+  checkmarks,
   comesBackWith,
   hasRecordingRow,
   hasText,
@@ -131,6 +136,8 @@ const CHINESE_STEPS = [
   '在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。',
   '2. 執行一次',
   '等幾秒鐘。如果螢幕上方出現詢問，請點一下「允許」。',
+  '3. 付款一次',
+  '還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。',
   '加入銀行 App',
   '「錢包」可能漏掉一些付款，例如沒有用 Apple Pay，或走 eftpos 這類國內刷卡網路的付款。如要一併記錄，請先在銀行 App 打開付款通知，再到捷徑點一下「編輯」，點一下「錢包」旁邊的 ＋，選擇銀行 App。',
 ];
@@ -150,6 +157,7 @@ beforeEach(() => {
   resetPhones();
   resetPhone();
   resetNotifications();
+  resetMarks();
   recordingSwitchIs('untouched');
   resetScanner();
   forgetLinks();
@@ -182,8 +190,18 @@ async function tryToTurn(on: boolean) {
 async function startOnSteps() {
   recordingSwitchIs('on');
   const app = await startOn(phone);
-  await openRecording('On');
+  await openRecording(TURNED_ON);
   return app;
+}
+
+/** The phone, with the switch on, takes in a payment, its first unless there was one, and is closed. */
+async function paymentCameIn() {
+  recordingSwitchIs('on');
+  writeRecord({ body: '$4.50' });
+  const app = await startOn(phone);
+  await waitFor(() => expect(recordingRow('On')).toBeTruthy());
+  await settle();
+  await close(app);
 }
 
 describe('SHELL-120.2', () => {
@@ -228,6 +246,19 @@ describe('SHELL-120.2', () => {
     expect(between(SCAN_NOTE, 'DATA')).toEqual([]);
 
     await answer();
+    const [title, value, ...more] = between(SCAN_NOTE, 'DATA');
+    expect([title, ...more]).toEqual([TITLE]);
+    expect(TURNED_ON).toContain(value);
+  });
+
+  test('[SHELL-120.2] shows nothing of it before the phone has said what is done, and then what holds', async () => {
+    await paymentCameIn();
+    const say = holdMarks();
+    await startOn(phone);
+    expect(between(SCAN_NOTE, 'DATA')).toEqual([]);
+
+    await act(async () => say());
+    await settle();
     expect(between(SCAN_NOTE, 'DATA')).toEqual([TITLE, 'On']);
   });
 });
@@ -242,7 +273,7 @@ describe('SHELL-121.2 and SHELL-122.2', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-122.2] shows the three steps while it is on, each time', async () => {
+  test('[SHELL-122.2] shows the three steps and the button for the bank’s app while it is on, each time', async () => {
     const app = await startOn(phone);
     await openRecording('Off');
     await turnRecording(true);
@@ -251,14 +282,14 @@ describe('SHELL-121.2 and SHELL-122.2', () => {
     await close(app);
 
     await startOn(phone);
-    await openRecording('On');
+    await openRecording(TURNED_ON);
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
   });
 
   test('[SHELL-122.2] says that the payments are hidden and the shortcut is still there once it was turned off, also after a relaunch, and not once it is on again', async () => {
     recordingSwitchIs('on');
     const app = await startOn(phone);
-    await openRecording('On');
+    await openRecording(TURNED_ON);
     await turnRecording(false);
     expect(said()).toBe(plain([TITLE, NOTE, HIDDEN, STILL_THERE]));
     expect(hasText(HIDDEN)).toBe(true);
@@ -277,7 +308,7 @@ describe('SHELL-121.2 and SHELL-122.2', () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);
-    await openRecording('開啟', CHINESE, '，');
+    await openRecording(TURNED_ON, CHINESE, '，');
     expect(screen.getByRole('switch', { name: CHINESE })).toBeTruthy();
     expect(said(CHINESE)).toBe(
       plain([CHINESE, CHINESE_NOTE, ...CHINESE_STEPS]),
@@ -300,11 +331,12 @@ describe('SHELL-121.2 and SHELL-122.2', () => {
 
 describe('SHELL-123.2 and SHELL-124.1', () => {
   test.each([
-    [true, 'untouched', 'Off', 'On'],
+    [true, 'off', 'Off', 'On'],
     [false, 'on', 'On', 'Off'],
   ] as const)(
     '[SHELL-123.2] applies the switch turned to %s at once, keeps it where the action looks, and opens nothing',
     async (on, before, valueBefore, value) => {
+      await paymentCameIn();
       recordingSwitchIs(before);
       const app = await startOn(phone);
       await openRecording(valueBefore);
@@ -325,7 +357,7 @@ describe('SHELL-123.2 and SHELL-124.1', () => {
 
   test.each([
     [true, 'untouched', 'Off', [TITLE, NOTE]],
-    [false, 'on', 'On', [TITLE, NOTE, ...STEPS]],
+    [false, 'on', TURNED_ON, [TITLE, NOTE, ...STEPS]],
   ] as const)(
     '[SHELL-124.1] says that the switch turned to %s could not be saved, leaves all as it was, and lets the user try again',
     async (on, before, value, texts) => {
@@ -359,22 +391,16 @@ const ENCODED =
 
 describe('SHELL-125.1', () => {
   test.each([
-    ['en', TITLE, 'On', ', ', [GET, RUN, ADD_BANK]],
-    [
-      'zh-Hant',
-      CHINESE,
-      '開啟',
-      '，',
-      ['1. 取得捷徑', '2. 執行一次', '加入銀行 App'],
-    ],
+    ['en', TITLE, ', ', [GET, RUN, ADD_BANK]],
+    ['zh-Hant', CHINESE, '，', ['1. 取得捷徑', '2. 執行一次', '加入銀行 App']],
   ] as const)(
     '[SHELL-125.1] opens the shortcut of the interface’s language, %s, in Shortcuts',
-    async (language, title, value, comma, [get, run, addBank]) => {
+    async (language, title, comma, [get, run, addBank]) => {
       const { link, name } = RECORDING_SHORTCUTS[language];
       setAppLanguage(language);
       recordingSwitchIs('on');
       await startOn(phone);
-      await openRecording(value, title, comma);
+      await openRecording(TURNED_ON, title, comma);
 
       await tapStep(get, title);
       expect(opened()).toEqual([link]);
@@ -405,22 +431,43 @@ describe('SHELL-125.1', () => {
 });
 
 describe('SHELL-126.1 and SHELL-127.1', () => {
-  test('[SHELL-126.1] marks the step as done after a run that ended well, until the screen is left', async () => {
-    await startOnSteps();
+  const NOTHING = [GET, RUN, ADD_BANK];
+  const DONE = [GET_DONE, RUN_DONE, ADD_BANK];
+
+  test('[SHELL-126.1] marks the first two steps as done after a run that ended well, also once the screen was left and after a relaunch', async () => {
+    const app = await startOnSteps();
     await tapStep(RUN);
-    expect(steps()).toEqual([GET, RUN, ADD_BANK]);
+    expect(steps()).toEqual(NOTHING);
+    expect(checkmarks()).toBe(0);
     // Another tab does not leave the screen (SHELL-128.1).
     await tapTab('Expenses');
     await tapTab('Settings');
 
     await comesBackWith('x-success');
-    expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
+    expect(steps()).toEqual(DONE);
+    expect(checkmarks()).toBe(2);
     expect(recordingScreens()).toBe(1);
     expect(alertsShown()).toEqual([]);
 
     await leaveRecording();
-    await openRecording('On');
-    expect(steps()).toEqual([GET, RUN, ADD_BANK]);
+    await openRecording(TURNED_ON);
+    expect(steps()).toEqual(DONE);
+    await close(app);
+
+    await startOnSteps();
+    expect(steps()).toEqual(DONE);
+  });
+
+  test('[SHELL-126.1] opens what a step is for also when it is done, and leaves it done meanwhile', async () => {
+    await startOnSteps();
+    await tapStep(RUN);
+    await comesBackWith('x-success');
+
+    await tapStep(GET_DONE);
+    await tapStep(RUN_DONE);
+    const [run, get, runAgain] = opened();
+    expect([get, runAgain]).toEqual([RECORDING_SHORTCUTS.en.link, run]);
+    expect(steps()).toEqual(DONE);
   });
 
   test('[SHELL-127.1] says what to do after a run that found no shortcut or was not allowed', async () => {
@@ -430,32 +477,36 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
 
     await comesBackWith('x-error');
     expect(alertsShown()).toEqual([NOT_RUN]);
-    expect(steps()).toEqual([GET, RUN, ADD_BANK]);
+    expect(steps()).toEqual(NOTHING);
     expect(recordingScreens()).toBe(1);
   });
 
-  test('[SHELL-126.1] [SHELL-127.1] says the same after a run that was stopped, and marks the next one that ends well until one fails', async () => {
-    await startOnSteps();
+  test('[SHELL-126.1] [SHELL-127.1] says the same after a run that was stopped, and takes the first two steps as done from the next one that ends well until one fails', async () => {
+    const app = await startOnSteps();
     await tapStep(RUN);
     await comesBackWith('x-cancel');
     expect(alertsShown()).toEqual([NOT_RUN]);
 
     await tapStep(RUN);
     await comesBackWith('x-success');
-    expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
+    expect(steps()).toEqual(DONE);
     expect(alertsShown()).toHaveLength(1);
 
     await tapStep(RUN_DONE);
     await comesBackWith('x-error');
-    expect(steps()).toEqual([GET, RUN, ADD_BANK]);
+    expect(steps()).toEqual(NOTHING);
     expect(alertsShown()).toEqual([NOT_RUN, NOT_RUN]);
+    await close(app);
+
+    await startOnSteps();
+    expect(steps()).toEqual(NOTHING);
   });
 
-  test('[SHELL-127.1] says it in Traditional Chinese', async () => {
+  test('[SHELL-126.1] [SHELL-127.1] says it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     await startOn(phone);
-    await openRecording('開啟', CHINESE, '，');
+    await openRecording(TURNED_ON, CHINESE, '，');
     await tapStep('2. 執行一次', CHINESE);
 
     await comesBackWith('x-error');
@@ -468,24 +519,28 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
 
     await tapStep('2. 執行一次', CHINESE);
     await comesBackWith('x-success');
-    expect(steps(CHINESE)).toContain('2. 執行一次，已完成');
+    expect(steps(CHINESE).slice(0, 2)).toEqual([
+      '1. 取得捷徑，已完成',
+      '2. 執行一次，已完成',
+    ]);
   });
 });
 
 describe('SHELL-128.1', () => {
-  /** The links that a run gives Shortcuts, from a run on this phone that is over; ends on Settings. */
+  /** The links that a run gives Shortcuts, from one on another phone, whose app is closed again. */
   async function knownLinks() {
-    await startOnSteps();
+    recordingSwitchIs('on');
+    const app = await startOn(newPhone());
+    await openRecording(TURNED_ON);
     await tapStep(RUN);
     const links = [linkBack('x-error'), linkBack('x-success')];
-    await comesBackWith('x-success');
-    await leaveRecording();
+    await close(app);
     return links;
   }
 
   test('[SHELL-128.1] does nothing for a link that a website opens, on the recording screen', async () => {
     const links = await knownLinks();
-    await openRecording('On');
+    await startOnSteps();
 
     for (const link of links) {
       await receiveLink(link);
@@ -495,8 +550,22 @@ describe('SHELL-128.1', () => {
     expect(alertsShown()).toEqual([]);
   });
 
+  test('[SHELL-128.1] leaves the steps done when a website opens the link of a run that failed', async () => {
+    const app = await startOnSteps();
+    await tapStep(RUN);
+    const failed = linkBack('x-error');
+    await comesBackWith('x-success');
+    await close(app);
+
+    await startOnSteps();
+    await receiveLink(failed);
+    expect(steps()).toEqual([GET_DONE, RUN_DONE, ADD_BANK]);
+    expect(alertsShown()).toEqual([]);
+  });
+
   test('[SHELL-128.1] [SHARING-74.2] does nothing for one while an expense is being typed', async () => {
     const links = await knownLinks();
+    await startOn(phone);
     await tapTab('Expenses');
     await openNewExpense();
     await fireEvent.changeText(titleField(), 'Bean Bar');
@@ -516,7 +585,7 @@ describe('SHELL-128.1', () => {
     await comesBackWith('x-success');
 
     await comesBackWith('x-error');
-    expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
+    expect(steps()).toEqual([GET_DONE, RUN_DONE, ADD_BANK]);
     expect(alertsShown()).toEqual([]);
   });
 
@@ -532,13 +601,13 @@ describe('SHELL-128.1', () => {
     await leaveRecording();
 
     await comesBackWith('x-error');
-    expect(recordingRow('On')).toBeTruthy();
+    expect(recordingRow(TURNED_ON)).toBeTruthy();
     expect(recordingScreens()).toBe(0);
     expect(alertsShown()).toEqual([]);
   });
 
   test.each(['x-success', 'x-error'] as const)(
-    '[SHELL-128.1] [SHARING-74.2] opens as usual when the link of %s starts the app',
+    '[SHELL-128.1] [SHARING-74.2] opens as usual when the link of %s starts the app, and takes no step as done',
     async (way) => {
       const app = await startOnSteps();
       await tapStep(RUN);
@@ -549,6 +618,10 @@ describe('SHELL-128.1', () => {
       expect(selectedTab()).toBe('Expenses');
       expect(isOpen('Expenses')).toBe(true);
       expect(alertsShown()).toEqual([]);
+
+      await tapTab('Settings');
+      await openRecording(TURNED_ON);
+      expect(steps()).toEqual([GET, RUN, ADD_BANK]);
     },
   );
 });
@@ -576,7 +649,7 @@ test('[SHELL-129.1] says it in Traditional Chinese', async () => {
   setAppLanguage('zh-Hant');
   recordingSwitchIs('on');
   await startOn(phone);
-  await openRecording('開啟', CHINESE, '，');
+  await openRecording(TURNED_ON, CHINESE, '，');
   shortcutsCannotBeOpened();
 
   await tapStep('2. 執行一次', CHINESE);

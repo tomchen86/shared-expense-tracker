@@ -24,12 +24,15 @@ import {
 import {
   ADD_BANK,
   GET,
+  GET_DONE,
   HIDDEN,
   NOT_OPENED,
   NOT_RUN,
   RUN,
   RUN_DONE,
   TITLE,
+  TURNED_ON,
+  checkmarks,
   comesBackWith,
   hasRecordingRow,
   hasText,
@@ -43,8 +46,6 @@ import {
   forgetLinks,
   receiveLink,
 } from '../acceptance/sharing-invite-link-app';
-import { screenOf } from '../acceptance/group-details-app';
-import { iconNames } from '../acceptance/shell-actions-app';
 import {
   fakePhoneAppearance,
   fakeReduceTransparency,
@@ -54,8 +55,8 @@ import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
 
 // The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
-// how the switch is, a read that the switch is turned off under and one that fails, the checkmark
-// itself and a second run while it shows, what ends the wait for a run and what does not, two quick turns of the switch,
+// how the switch is, a read that the switch is turned off under and one that fails, the checkmarks
+// themselves and a second run while it shows, what ends the wait for a run and what does not, two quick turns of the switch,
 // and a link to the screen on a phone without the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
@@ -114,7 +115,7 @@ afterEach(async () => {
 
 async function startOnSteps() {
   await startOn(phone);
-  await openRecording('On');
+  await openRecording(TURNED_ON);
 }
 
 test('gives the payments, and has no setting, where the phone fails to say how the switch is', async () => {
@@ -166,31 +167,28 @@ test('gives no payment to a read that fails while the switch is off, and rejects
   expect(await failingRead()).toEqual([]);
 });
 
-test('draws the checkmark after a run that ended well, and takes it away after one that did not', async () => {
-  const checkmarks = () =>
-    iconNames(screenOf(TITLE), 'ios').filter((name) => name === 'checkmark')
-      .length;
+test('draws two checkmarks after a run that ended well, and takes them away after one that did not', async () => {
   await startOnSteps();
   expect(checkmarks()).toBe(0);
 
   await tapStep(RUN);
   await comesBackWith('x-success');
-  expect(checkmarks()).toBe(1);
+  expect(checkmarks()).toBe(2);
 
   await tapStep(RUN_DONE);
   await comesBackWith('x-error');
   expect(checkmarks()).toBe(0);
 });
 
-test('keeps the checkmark while the shortcut runs again', async () => {
+test('keeps the checkmarks while the shortcut runs again', async () => {
   await startOnSteps();
   await tapStep(RUN);
   await comesBackWith('x-success');
 
   await tapStep(RUN_DONE);
-  expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
+  expect(steps()).toEqual([GET_DONE, RUN_DONE, ADD_BANK]);
   await comesBackWith('x-success');
-  expect(steps()).toEqual([GET, RUN_DONE, ADD_BANK]);
+  expect(steps()).toEqual([GET_DONE, RUN_DONE, ADD_BANK]);
   expect(alertsShown()).toEqual([]);
 });
 

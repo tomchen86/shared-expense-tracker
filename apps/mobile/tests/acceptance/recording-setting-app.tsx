@@ -13,33 +13,53 @@ import {
   screenOf,
 } from './group-details-app';
 import { linesIn } from './ledger-expense-list-app';
+import { iconNames } from './shell-actions-app';
 import { setShortcut } from './ledger-list-period-app';
 import { receiveLink } from './sharing-invite-link-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { settle } from './shell-appearance-app';
 import { navigationBars, titleOfBar } from './shell-tabs-app';
 
-// The setting for recording payments (SHELL-120.2 to SHELL-129.1): the row on Settings, the
-// recording screen behind it, and the Shortcuts app. The phone's switch is payment-notifications-app's.
+// The setting for recording payments (SHELL-120.2 to SHELL-129.1, SHELL-150.1 to SHELL-157.1): the row
+// on Settings, the recording screen behind it, and the Shortcuts app. The phone's switch is
+// payment-notifications-app's, and what it keeps of the steps that are done recording-marks-stand-in's.
 // Shortcuts is a stand-in for React Native's Linking.openURL, which notes what the app opens; it
 // opens the app again as Shortcuts does, with the links that the app gave it.
 
 export const TITLE = 'Record Payments Automatically';
+/**
+ * What the row can have on its right while the switch of an iPhone is on, whether a payment has come in
+ * or not (SHELL-152.1), in both languages: for tests that are about neither.
+ */
+export const TURNED_ON = ['On', 'Not Finished', '開啟', '未完成'];
 export const GET = '1. Get the Shortcut';
+export const GET_DONE = '1. Get the Shortcut, Done';
 export const RUN = '2. Run It Once';
 export const RUN_DONE = '2. Run It Once, Done';
+export const PAY = '3. Make a Payment';
+export const PAY_DONE = '3. Make a Payment, Done';
+export const NOT_YET =
+  'Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses.';
+export const LOOK_AT =
+  "If it does not: in the shortcut, tap “Edit”, then the arrow after “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings.";
 export const ADD_BANK = "Add Your Bank's App";
 export const NOTE =
   'Adds a payment to your expenses as pending when its notification arrives, such as one from Wallet. The notification itself is not shared with anyone.';
-/** The three steps, each with the text below it. */
-export const STEPS = [
-  GET,
-  'In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”.',
-  RUN,
-  'Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”.',
+const GET_NOTE =
+  'In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”.';
+const RUN_NOTE =
+  'Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”.';
+/** What does not need to be done, with the text below it. */
+const BANK = [
   ADD_BANK,
   "Wallet can miss payments, such as ones made without Apple Pay or on a national card network like eftpos. To record those too, turn on payment notifications in your bank's app. Then, in the shortcut, tap “Edit”, tap + next to “Wallet”, and choose your bank's app.",
 ];
+/** What stands below the switch while it is on, with nothing done yet. */
+export const STEPS = [GET, GET_NOTE, RUN, RUN_NOTE, PAY, NOT_YET, ...BANK];
+/** The same after a run that ended well. */
+export const STEPS_RUN = [...STEPS.slice(0, 6), LOOK_AT, ...BANK];
+/** The same once a payment has come in. */
+export const STEPS_DONE = [GET, GET_NOTE, RUN, RUN_NOTE, PAY, ...BANK];
 export const HIDDEN =
   'Payments that were recorded before are hidden, not deleted.';
 export const STILL_THERE =
@@ -55,9 +75,16 @@ export const NOT_OPENED = [
 
 // The two screens
 
-/** The row on Settings, by what it says; null when there is none. */
-export const recordingRow = (value: string, title = TITLE, comma = ', ') =>
-  screen.queryByRole('button', { name: `${title}${comma}${value}` });
+type RowValue = string | readonly string[];
+
+/** The row on Settings, by what it says, or by one of several; null when there is none. */
+export const recordingRow = (value: RowValue, title = TITLE, comma = ', ') =>
+  [value]
+    .flat()
+    .map((one) =>
+      screen.queryByRole('button', { name: `${title}${comma}${one}` }),
+    )
+    .find((row) => row !== null) ?? null;
 
 /** Whether Settings has anything of the setting. */
 export const hasRecordingRow = (settings = 'Settings') =>
@@ -70,7 +97,7 @@ async function press(button: NonNullable<ReturnType<typeof recordingRow>>) {
 
 /** Opens the recording screen from the row on Settings, which has `value` on its right. */
 export async function openRecording(
-  value: string,
+  value: RowValue,
   title = TITLE,
   comma?: string,
 ) {
@@ -79,7 +106,7 @@ export async function openRecording(
   await expectOpen(title);
 }
 
-export const leaveRecording = () => goBackFrom(TITLE);
+export const leaveRecording = (title = TITLE) => goBackFrom(title);
 
 /** Turns the switch on the recording screen, and is sure that it turned. */
 export const turnRecording = (on: boolean) => setShortcut(TITLE, on);
@@ -105,6 +132,23 @@ export const plain = (texts: readonly string[]) =>
 /** The buttons of the recording screen, by their names, from top to bottom. */
 export const steps = (title = TITLE) =>
   within(screenOf(title)).queryAllByRole('button').map(accessibleName);
+
+/** Whether something on the recording screen that is no button has this accessibility label. */
+export const hasLabel = (name: string, title = TITLE) =>
+  within(screenOf(title)).queryAllByLabelText(name).length > 0 &&
+  !steps(title).includes(name);
+
+/** The steps of an iPhone that are done, by the names that a screen reader reads. */
+export const whatIsDone = () => [
+  ...steps().filter((name) => [GET_DONE, RUN_DONE].includes(name)),
+  ...(hasLabel(PAY_DONE) ? [PAY_DONE] : []),
+];
+export const ALL_DONE = [GET_DONE, RUN_DONE, PAY_DONE];
+
+/** How many checkmarks are to be seen on the recording screen, whatever a screen reader reads. */
+export const checkmarks = (system: 'ios' | 'android' = 'ios') =>
+  iconNames(screenOf(TITLE), system).filter((name) => name?.startsWith('check'))
+    .length;
 
 export async function tapStep(name: string, title = TITLE) {
   const step = within(screenOf(title)).queryByRole('button', { name });

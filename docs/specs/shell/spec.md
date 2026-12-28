@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, the welcome page, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, the welcome page, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The steps are the numbered rows on the recording screen of an iPhone; a step that has its checkmark is done, and what is done belongs to this phone too (SHELL-154.1). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 The welcome page is the page that a new user passes before the app (SHELL-140.1). What a requirement, in any spec, says that the app shows or opens once the local data is open, it shows or opens once that page has gone, unless the requirement names the page.
 
@@ -2275,6 +2275,189 @@ IF the phone has neither of SHELL-134.1's pages to open, THEN the mobile app SHA
 
 - **WHEN** the switch is off after it was on, the access is given, and "Notification Access, Allowed" is tapped on such a phone
 - **THEN** the same alert shows once, and the switch is still off
+
+### Requirement: SHELL-150.1 The first payment, the third step on an iPhone
+
+WHILE the recording switch is on, the mobile app SHALL show on the recording screen of an iPhone, right below the second step (SHELL-122.2), a third: "3. Make a Payment" ("3. 付款一次"). It is no button and opens nothing, because the user pays as always. Its counterpart on Android: SHELL-151.1.
+
+- Until a payment has come in on this phone (ledger's LEDGER-780.1), it has below it "Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses." ("還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。").
+- From then on it has a checkmark, and no text below it. Its accessibility label is then "3. Make a Payment, Done" ("3. 付款一次，已完成"). Neither a later run nor turning the switch off takes this checkmark away.
+
+#### Scenario: no payment yet
+
+- **WHEN** the switch is turned on for the first time, and the recording screen is left and opened again
+- **THEN** both times "3. Make a Payment" is between "2. Run It Once" with its text and "Add Your Bank's App", is no button, and has below it "Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses."
+
+#### Scenario: a run is no payment
+
+- **WHEN** "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-success`
+- **THEN** "3. Make a Payment" has no checkmark, and its text still starts with "Not finished yet."
+
+#### Scenario: the first payment
+
+- **WHEN** the action records "$4.50" while the app is closed, and the recording screen is opened
+- **THEN** it has "3. Make a Payment, Done", and nothing on the screen says "Not finished yet."
+
+#### Scenario: a run that fails later
+
+- **WHEN** after that "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-error`
+- **THEN** the screen still has "3. Make a Payment, Done", and the row on Settings has "On"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the interface is in Traditional Chinese, and the recording screen is opened before and after the first payment
+- **THEN** it has "3. 付款一次" with "還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。"; and "3. 付款一次，已完成" without it
+
+### Requirement: SHELL-151.1 The first payment on Android
+
+WHILE a payment can come in on an Android phone, the mobile app SHALL show on the recording screen, between "Notification Access" (SHELL-130.1) and the apps whose payments are recorded (SHELL-135.1), the row "Make a Payment" ("付款一次"). One can come in while the recording switch is on, the access is given, Android connects the listener, and an app that is on the list is on the phone; while one of these is missing, the screen says so already, and does not have the row, nor does it before the phone has said how they are. It is no button and opens nothing. Its counterpart on an iPhone: SHELL-150.1.
+
+- Until a payment has come in on this phone (ledger's LEDGER-780.1), it has below it "Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives." ("還沒設定完。下次付款時，只要收到付款通知，這筆付款就會出現在「支出」中。") and, as a text of its own, "If it does not, turn on payment notifications in your bank or wallet app." ("如果沒有出現，請在銀行或錢包 App 中打開付款通知。").
+- From then on it has a checkmark, and no text below it. Its accessibility label is then "Make a Payment, Done" ("付款一次，已完成"). When the row is there again after it was gone, it still has it.
+
+#### Scenario: no payment yet
+
+- **WHEN** the switch is on, the access is given, "Example Bank" is on the list and on the phone, and the recording screen is opened
+- **THEN** between "Notification Access" with "Allowed" and "RECORDS PAYMENTS FROM" is "Make a Payment", which is no button, with "Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives." and "If it does not, turn on payment notifications in your bank or wallet app." below it
+
+#### Scenario: the first payment
+
+- **WHEN** the listener records "$4.50" while the app is closed, and the recording screen is opened on that phone
+- **THEN** it has "Make a Payment, Done", and neither of the two texts
+
+#### Scenario: none can come in
+
+- **WHEN** the recording screen is opened on that phone with the access not given; with the access given and a listener that Android does not connect; with the switch off after it was on; and with everything in order but no app that is on the list
+- **THEN** there is no "Make a Payment" on it, and no "Not finished yet."
+
+#### Scenario: the access is taken away and given again
+
+- **WHEN** a payment has come in, the recording screen is open, and the user takes the access away in Android's settings and comes back; and then gives it again and comes back
+- **THEN** the row is gone; and then it is there as "Make a Payment, Done"
+
+#### Scenario: an app that is new on the phone
+
+- **WHEN** the switch is on, the access is given, no app that is on the list is on the phone, the recording screen is open, and the user leaves the app, installs "Example Bank" and comes back
+- **THEN** "Make a Payment" is there, right above "RECORDS PAYMENTS FROM"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the interface is in Traditional Chinese, and the recording screen is opened before and after the first payment
+- **THEN** it has "付款一次" with "還沒設定完。下次付款時，只要收到付款通知，這筆付款就會出現在「支出」中。" and "如果沒有出現，請在銀行或錢包 App 中打開付款通知。"; and "付款一次，已完成" without them
+
+### Requirement: SHELL-152.1 Settings says that the setup on an iPhone is not finished
+
+WHILE the recording switch of an iPhone is on and no payment has come in on it (ledger's LEDGER-780.1), the mobile app SHALL show "Not Finished" ("未完成") on the right of SHELL-120.2's row, in place of "On". On Android the row never says so.
+
+#### Scenario: until the first payment
+
+- **WHEN** the switch is turned on for the first time on an iPhone, and the user goes back to Settings; "2. Run It Once" is tapped, Shortcuts opens the app with the link of `x-success`, and the user goes back to Settings; and the action records "$4.50"
+- **THEN** the row has "Not Finished"; it still has it; and then it has "On"
+
+#### Scenario: turned off
+
+- **WHEN** the switch is turned off before a payment has come in
+- **THEN** the row has "Off"
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the switch is on, no payment has come in, and the interface is in Traditional Chinese
+- **THEN** the row has "未完成", and is the button "自動記帳，未完成"
+
+#### Scenario: on Android
+
+- **WHEN** Settings is opened on an Android phone with the switch on and the access given, on which no payment has come in
+- **THEN** the row has "On"
+
+### Requirement: SHELL-153.1 A payment shows that the first two steps are done
+
+WHEN a payment comes in on an iPhone (ledger's LEDGER-780.1), the mobile app SHALL show SHELL-126.1's checkmarks on the first two steps, as after a run that ended well: only a shortcut that was added and allowed hands the app a payment. Each payment does so, not only the first, also after a run that did not end well has taken them away (SHELL-127.1).
+
+#### Scenario: without a run
+
+- **WHEN** nothing was run, the action records "$4.50", and the recording screen is opened
+- **THEN** it has "1. Get the Shortcut, Done", "2. Run It Once, Done" and "3. Make a Payment, Done"
+
+#### Scenario: after a run that failed
+
+- **WHEN** after that "2. Run It Once" is tapped, Shortcuts opens the app with the link of `x-error`, and the action records "$12.00"
+- **THEN** the first two steps have no checkmark after the run, and have it again after the payment
+
+### Requirement: SHELL-154.1 What is done belongs to the phone
+
+The mobile app SHALL keep on the phone, and not in its data, which steps of the recording screen are done (SHELL-126.1, SHELL-153.1) and that a payment has come in (ledger's LEDGER-780.1), as it keeps the recording switch (SHELL-123.2). A relaunch and turning the switch off and on again leave it as it is. No export file has it, and an import or a move leaves it as it is, on the phone that the data comes from and on the one that it comes to.
+
+#### Scenario: relaunched, and turned off and on
+
+- **WHEN** a run ended well on an iPhone, and "$4.50" came in; the app is relaunched; and the switch is turned off, the app is relaunched, and the switch is turned on
+- **THEN** each time that the switch is on, all three steps are done, and the row on Settings has "On"
+
+#### Scenario: an import from a phone where all is done
+
+- **WHEN** that iPhone exports its data, and one with the switch on, on which nothing is done, imports the file, and is relaunched
+- **THEN** Expenses has the payment of "$4.50" there, no step is done, before the relaunch and after it, and the row on Settings has "Not Finished"
+
+#### Scenario: an import where all is done
+
+- **WHEN** an iPhone on which nothing is done exports its data, and the first iPhone imports the file, and is relaunched
+- **THEN** all three steps are done on the first one, before the relaunch and after it, and its row on Settings has "On"
+
+#### Scenario: a move
+
+- **WHEN** Dana moves from an iPhone on which all is done to a new one with the switch on, on which nothing is done
+- **THEN** the row on Settings has "On" on the old one, and "Not Finished" on the new one
+
+### Requirement: SHELL-155.1 A phone that cannot read or save what is done
+
+IF the phone cannot read what SHELL-154.1 keeps, or cannot save it, THEN the mobile app SHALL take it as not done, without an alert, and do everything else as always: Settings has its row, the recording screen its switch and its steps, and each of them can be used. What holds then for the payment itself: ledger's LEDGER-782.1.
+
+#### Scenario: it cannot be read
+
+- **WHEN** on an iPhone with the switch on and all three steps done, the app is launched, and the phone cannot read what is done; the row on Settings is tapped; and the switch is turned off
+- **THEN** the row has "Not Finished"; the recording screen opens with the three steps, none of them done; the switch is off; and no alert shows
+
+#### Scenario: a run that cannot be saved
+
+- **WHEN** "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-success`, while the phone cannot save that; and it is tapped again and ends well once the phone can
+- **THEN** no step is done, and no alert shows; and then the first two steps are done
+
+### Requirement: SHELL-156.1 A payment that comes in while the app is open
+
+WHEN a payment comes in (ledger's LEDGER-780.1) while the recording screen or Settings is open, the mobile app SHALL show there at once what is done by then (SHELL-150.1 to SHELL-153.1), without anything being tapped and without an alert.
+
+#### Scenario: the recording screen on an iPhone
+
+- **WHEN** the recording screen is open with nothing done, and the action records "$4.50"
+- **THEN** all three steps are done, "Not finished yet." is gone, and the screen is still the recording screen
+
+#### Scenario: Settings
+
+- **WHEN** Settings is open with "Not Finished", the user leaves the app, the action records "$4.50", and the user comes back
+- **THEN** the row has "On"
+
+#### Scenario: the recording screen on Android
+
+- **WHEN** the recording screen is open with "Make a Payment" on two Android phones, and the listener records "$4.50" on one and "Refund of $12.00 from Bean Bar" on the other
+- **THEN** both have "Make a Payment, Done", without the two texts
+
+### Requirement: SHELL-157.1 What to look at when no payment comes on an iPhone
+
+WHILE the recording switch is on, the first two steps are done (SHELL-126.1) and no payment has come in on this iPhone (ledger's LEDGER-780.1), the mobile app SHALL show below SHELL-150.1's text, as a text of its own, "If it does not: in the shortcut, tap “Edit”, then the arrow after “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings." ("如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"). The app cannot see either of the two. As long as the first two steps are not done, they are what is missing, and the text of the second says what to tap when iOS asks (SHELL-122.2).
+
+#### Scenario: before the run and after it
+
+- **WHEN** the recording screen is opened with nothing done; "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-success`; it is tapped again, and Shortcuts opens the app with the link of `x-error`
+- **THEN** the text is not there; then it is, below "Not finished yet. The next time you pay with Apple Pay, the payment shows up in Expenses."; and then it is not
+
+#### Scenario: after the first payment
+
+- **WHEN** a run ended well, and the action records "$4.50"
+- **THEN** the text is gone
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the interface is in Traditional Chinese, and a run ended well
+- **THEN** below "還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。" is "如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"
 
 ### Requirement: SHELL-140.1 When the welcome page shows
 

@@ -51,11 +51,13 @@ import {
   writeRecord,
 } from './payment-notifications-app';
 import {
+  TURNED_ON,
   leaveRecording,
   openRecording,
   recordingRow,
   turnRecording,
 } from './recording-setting-app';
+import { marksCanBeSaved, resetMarks } from './recording-marks-stand-in';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import {
   fakePhoneAppearance,
@@ -132,6 +134,7 @@ beforeEach(async () => {
   resetPhones();
   resetPhone();
   resetNotifications();
+  resetMarks();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
   phone = newPhone();
@@ -498,7 +501,7 @@ describe('BACKUP-125.1', () => {
     await leaveRecording();
     const on = (await exportData()).copy;
 
-    await openRecording('On');
+    await openRecording(TURNED_ON);
     await turnRecording(false);
     await leaveRecording();
     expect(await listRecordedPayments(appConnection())).toEqual([]);
@@ -514,11 +517,62 @@ describe('BACKUP-125.1', () => {
   });
 });
 
+describe('the first payment on this phone', () => {
+  const expectRow = (value: 'On' | 'Not Finished') =>
+    waitFor(() => expect(recordingRow(value)).toBeTruthy());
+
+  test('[LEDGER-780.1] counts one that an export stores', async () => {
+    writeRecord(COFFEE, { at: ARRIVED });
+    paymentsCanBeStored(phone.database, false);
+    await startOn(phone);
+    await expectRow('Not Finished');
+
+    paymentsCanBeStored(phone.database, true);
+    await exportData();
+    await expectRow('On');
+  });
+
+  test('[LEDGER-782.1] is in the export file also when the phone cannot keep that it came in', async () => {
+    await startOn(phone);
+    marksCanBeSaved(false);
+    writeRecord(COFFEE, { at: ARRIVED });
+
+    const { copy } = await exportData();
+    expect(bodiesIn(copy)).toEqual(['$4.50']);
+    await expectNothingWaits();
+    await expectRow('Not Finished');
+    expect(alertsShown()).toEqual([]);
+  });
+
+  test('[LEDGER-780.1] does not count one that an import brings, but one that waits meanwhile', async () => {
+    const { file } = await exportWithCoffee();
+    const sams = newPhone();
+    await writeSamsData(sams);
+    await startOn(sams);
+    await importFile(file);
+    await waitFor(() => expect(bodiesIn(sams.database)).toEqual(['$4.50']));
+    await tapTab('Settings');
+    await expectRow('Not Finished');
+
+    await chooseFile(file);
+    expect((await nextAlert(2))[0]).toBe(REPLACE);
+    const goOn = holdNextStatement();
+    await pressAlertButton('Replace');
+    await actionRecords({ body: '$12.00' }, { at: ARRIVED + 60_000 });
+    await goOn();
+
+    await waitFor(() =>
+      expect(bodiesIn(sams.database)).toEqual(['$4.50', '$12.00']),
+    );
+    await expectRow('On');
+  });
+});
+
 describe('BACKUP-126.1', () => {
   test.each([
     ['on', 'untouched', 'Off', []],
-    ['untouched', 'on', 'On', ['$4.50']],
-    ['off', 'on', 'On', ['$4.50']],
+    ['untouched', 'on', TURNED_ON, ['$4.50']],
+    ['off', 'on', TURNED_ON, ['$4.50']],
   ] as const)(
     '[BACKUP-126.1] an import from a phone where the recording switch is %s leaves this phone’s, %s, as it was',
     async (theirs, ours, value, shown) => {
