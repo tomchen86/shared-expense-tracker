@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GroupedSection } from '../ui/grouped-section';
 import type { LabelKey } from '../ui/i18n';
 import { message, useMessages } from '../ui/i18n/provider';
+import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
 import { useRecordingSetting } from './recording-setting';
@@ -96,6 +97,7 @@ export function Step({
         <SymbolView
           name={{ ios: 'checkmark', android: 'check' }}
           size={20}
+          style={materialSymbolFrame}
           tintColor={colors.accent}
         />
       )}

@@ -324,3 +324,19 @@ test('has a refund that came in as the first payment over a relaunch, and shows 
   await settle();
   expect(hasLabel('Make a Payment, Done')).toBe(true);
 });
+
+test('leaves the checkmark room to grow with the text, as Android scales it like a letter', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  listedAppsAre('Example Bank');
+  writeRecord({ body: 'Refund of $12.00 from Bean Bar' });
+  await startOn(phone);
+  await openRecording('On');
+
+  const [, checkmark] = (await screen.findByLabelText('Make a Payment, Done'))
+    .children;
+  if (!checkmark || typeof checkmark === 'string')
+    throw new Error('no checkmark behind the name');
+  // A fixed frame cut it off at the largest text.
+  expect(checkmark).toHaveStyle({ width: 'auto', height: 'auto' });
+});
