@@ -430,11 +430,11 @@ describe('SHELL-125.1', () => {
   );
 });
 
-describe('SHELL-126.1 and SHELL-127.1', () => {
+describe('SHELL-126.2 and SHELL-127.1', () => {
   const NOTHING = [GET, RUN, ADD_BANK];
   const DONE = [GET_DONE, RUN_DONE, ADD_BANK];
 
-  test('[SHELL-126.1] marks the first two steps as done after a run that ended well, also once the screen was left and after a relaunch', async () => {
+  test('[SHELL-126.2] marks the first two steps as done after a run that ended well, also once the screen was left and after a relaunch', async () => {
     const app = await startOnSteps();
     await tapStep(RUN);
     expect(steps()).toEqual(NOTHING);
@@ -458,7 +458,7 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
     expect(steps()).toEqual(DONE);
   });
 
-  test('[SHELL-126.1] opens what a step is for also when it is done, and leaves it done meanwhile', async () => {
+  test('[SHELL-126.2] opens what a step is for also when it is done, and leaves it done meanwhile', async () => {
     await startOnSteps();
     await tapStep(RUN);
     await comesBackWith('x-success');
@@ -481,7 +481,7 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
     expect(recordingScreens()).toBe(1);
   });
 
-  test('[SHELL-126.1] [SHELL-127.1] says the same after a run that was stopped, and takes the first two steps as done from the next one that ends well until one fails', async () => {
+  test('[SHELL-126.2] [SHELL-127.1] says the same after a run that was stopped, and takes the first two steps as done from the next one that ends well until one fails', async () => {
     const app = await startOnSteps();
     await tapStep(RUN);
     await comesBackWith('x-cancel');
@@ -502,7 +502,7 @@ describe('SHELL-126.1 and SHELL-127.1', () => {
     expect(steps()).toEqual(NOTHING);
   });
 
-  test('[SHELL-126.1] [SHELL-127.1] says it in Traditional Chinese', async () => {
+  test('[SHELL-126.2] [SHELL-127.1] says it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     await startOn(phone);

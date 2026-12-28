@@ -1937,7 +1937,7 @@ The mobile app SHALL show at the top of the recording screen the switch "Record 
 WHILE the recording screen is open on an iPhone, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch as it is then. Its counterpart on Android: SHELL-130.1.
 
 - Never turned on on this phone: nothing.
-- On: in this order, the three steps, and the button for what not everybody needs. SHELL-126.1, SHELL-150.1 and SHELL-153.1 say which of the steps have a checkmark; the first two are buttons with the same text below them whether they are done or not.
+- On: in this order, the three steps, and the button for what not everybody needs. SHELL-126.2, SHELL-150.1 and SHELL-153.1 say which of the steps have a checkmark; the first two are buttons with the same text below them whether they are done or not.
   1. "1. Get the Shortcut" ("1. 取得捷徑"), with "In Shortcuts, tap “Set Up Shortcut”, turn on “Automation”, and tap “Add Shortcut”." ("在「捷徑」中點一下「設定捷徑」，打開「自動化操作」，再點一下「加入捷徑」。")
   2. "2. Run It Once" ("2. 執行一次"), with "Wait a few seconds. If iOS asks at the top of the screen, tap “Allow”." ("等幾秒鐘。如果螢幕上方出現詢問，請點一下「允許」。")
   3. "3. Make a Payment" ("3. 付款一次"), which is no button, with what SHELL-150.1 and SHELL-157.1 have below it
@@ -2012,14 +2012,24 @@ What stands in these links behind an `=` is percent-encoded, a space as `%20`.
 - **WHEN** the build names for Traditional Chinese the shortcut "咖啡 1" with the link `https://www.icloud.com/shortcuts/fedcba9876543210fedcba9876543210`, the interface is in that language, and the three steps are tapped one after the other
 - **THEN** that link is opened, "咖啡 1" is run, and "咖啡 1" is shown
 
-### Requirement: SHELL-126.1 A run that ended well
+### Requirement: SHELL-126.2 A run that ended well
 
-WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once" was tapped (SHELL-128.1 says until when), the mobile app SHALL show a checkmark on that row, whose accessibility label is then "2. Run It Once, Done" ("2. 執行一次，已完成"), until the recording screen is left (SHELL-128.1) or a later run ends otherwise (SHELL-127.1). The user is on the recording screen as they left it, and nothing of this is kept.
+WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once" was tapped (SHELL-128.1 says until when), the mobile app SHALL show a checkmark on the first step and on the second, whose accessibility labels are then "1. Get the Shortcut, Done" ("1. 取得捷徑，已完成") and "2. Run It Once, Done" ("2. 執行一次，已完成"): only a shortcut that was added can run. Both checkmarks stay, also when the recording screen is left and after a relaunch (SHELL-154.1), until a later run ends otherwise (SHELL-127.1). A step that is done can be tapped as before (SHELL-125.1). The user is on the recording screen as they left it.
 
 #### Scenario: allowed
 
 - **WHEN** "2. Run It Once" is tapped, the user taps "Allow" in Shortcuts, and Shortcuts opens the app with the link of `x-success` and its `result` behind it
-- **THEN** the recording screen shows, once, with "2. Run It Once, Done" and no alert; after the user goes back to Settings and opens the screen again, the row is "2. Run It Once"
+- **THEN** the recording screen shows, once, with "1. Get the Shortcut, Done" and "2. Run It Once, Done" and no alert; both are there too after the user goes back to Settings and opens the screen again, and after a relaunch
+
+#### Scenario: tapped once more
+
+- **WHEN** "1. Get the Shortcut, Done" is then tapped, and after it "2. Run It Once, Done"
+- **THEN** the shortcut's iCloud link is opened, and the shortcut is run; both steps still have their checkmarks while no link back has opened the app
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the interface is in Traditional Chinese, and a run ended well
+- **THEN** the first two steps are the buttons "1. 取得捷徑，已完成" and "2. 執行一次，已完成"
 
 ### Requirement: SHELL-127.1 A run that did not end well
 
@@ -2377,7 +2387,7 @@ WHILE the recording switch of an iPhone is on and no payment has come in on it (
 
 ### Requirement: SHELL-153.1 A payment shows that the first two steps are done
 
-WHEN a payment comes in on an iPhone (ledger's LEDGER-780.1), the mobile app SHALL show SHELL-126.1's checkmarks on the first two steps, as after a run that ended well: only a shortcut that was added and allowed hands the app a payment. Each payment does so, not only the first, also after a run that did not end well has taken them away (SHELL-127.1).
+WHEN a payment comes in on an iPhone (ledger's LEDGER-780.1), the mobile app SHALL show SHELL-126.2's checkmarks on the first two steps, as after a run that ended well: only a shortcut that was added and allowed hands the app a payment. Each payment does so, not only the first, also after a run that did not end well has taken them away (SHELL-127.1).
 
 #### Scenario: without a run
 
@@ -2391,7 +2401,7 @@ WHEN a payment comes in on an iPhone (ledger's LEDGER-780.1), the mobile app SHA
 
 ### Requirement: SHELL-154.1 What is done belongs to the phone
 
-The mobile app SHALL keep on the phone, and not in its data, which steps of the recording screen are done (SHELL-126.1, SHELL-153.1) and that a payment has come in (ledger's LEDGER-780.1), as it keeps the recording switch (SHELL-123.2). A relaunch and turning the switch off and on again leave it as it is. No export file has it, and an import or a move leaves it as it is, on the phone that the data comes from and on the one that it comes to.
+The mobile app SHALL keep on the phone, and not in its data, which steps of the recording screen are done (SHELL-126.2, SHELL-153.1) and that a payment has come in (ledger's LEDGER-780.1), as it keeps the recording switch (SHELL-123.2). A relaunch and turning the switch off and on again leave it as it is. No export file has it, and an import or a move leaves it as it is, on the phone that the data comes from and on the one that it comes to.
 
 #### Scenario: relaunched, and turned off and on
 
@@ -2448,7 +2458,7 @@ WHEN a payment comes in (ledger's LEDGER-780.1) while the recording screen or Se
 
 ### Requirement: SHELL-157.1 What to look at when no payment comes on an iPhone
 
-WHILE the recording switch is on, the first two steps are done (SHELL-126.1) and no payment has come in on this iPhone (ledger's LEDGER-780.1), the mobile app SHALL show below SHELL-150.1's text, as a text of its own, "If it does not: in the shortcut, tap “Edit”, then the arrow after “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings." ("如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"). The app cannot see either of the two. As long as the first two steps are not done, they are what is missing, and the text of the second says what to tap when iOS asks (SHELL-122.3).
+WHILE the recording switch is on, the first two steps are done (SHELL-126.2) and no payment has come in on this iPhone (ledger's LEDGER-780.1), the mobile app SHALL show below SHELL-150.1's text, as a text of its own, "If it does not: in the shortcut, tap “Edit”, then the arrow after “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings." ("如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"). The app cannot see either of the two. As long as the first two steps are not done, they are what is missing, and the text of the second says what to tap when iOS asks (SHELL-122.3).
 
 #### Scenario: before the run and after it
 
