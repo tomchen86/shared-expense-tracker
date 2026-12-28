@@ -1,6 +1,6 @@
 // The way back from Shortcuts after "2. Run It Once" (SHELL-125.1). Any website or app can open
 // these links, so one counts only while a run waits, and says nothing but how that run ended
-// (SHELL-128.1).
+// (SHELL-128.2).
 
 const BACK = 'shared-expense-tracker://recording-run/';
 

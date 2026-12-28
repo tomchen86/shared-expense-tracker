@@ -45,7 +45,7 @@ class PaymentNotificationsModule : Module() {
     AsyncFunction("remove") { name: String -> records.remove(name) }
 
     AsyncFunction("recording") {
-      // Up to Android 10 a phone with little memory gives no app the access (SHELL-120.2).
+      // Up to Android 10 a phone with little memory gives no app the access (SHELL-120.3).
       val canRecord =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ||
           !context.getSystemService(ActivityManager::class.java).isLowRamDevice
