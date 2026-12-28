@@ -1,4 +1,4 @@
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, StyleSheet } from 'react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { listRecordedPayments } from '../../src/ledger';
 import {
@@ -12,6 +12,7 @@ import {
 } from '../acceptance/backup-app';
 import { resetPhone } from '../acceptance/ledger-expense-app';
 import {
+  actionRecords,
   appConnection,
   bodiesIn,
   holdNextStatement,
@@ -23,11 +24,13 @@ import {
 } from '../acceptance/payment-notifications-app';
 import {
   ADD_BANK,
+  ALL_DONE,
   GET,
   GET_DONE,
   HIDDEN,
   NOT_OPENED,
   NOT_RUN,
+  PAY,
   RUN,
   RUN_DONE,
   TITLE,
@@ -37,11 +40,18 @@ import {
   hasRecordingRow,
   hasText,
   openRecording,
+  recordingRow,
   shortcutsCanBeOpened,
   steps,
   tapStep,
   turnRecording,
+  whatIsDone,
 } from '../acceptance/recording-setting-app';
+import {
+  marksCanBeSaved,
+  recordingMarks,
+  resetMarks,
+} from '../acceptance/recording-marks-stand-in';
 import {
   forgetLinks,
   receiveLink,
@@ -56,7 +66,8 @@ import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
 // The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
 // how the switch is, a read that the switch is turned off under and one that fails, the checkmarks
-// themselves and a second run while it shows, what ends the wait for a run and what does not, two quick turns of the switch,
+// themselves and a second run while it shows, a run that failed and cannot be saved, a payment that
+// comes in before the phone has said what is done, how the step that is no button looks, what ends the wait for a run and what does not, two quick turns of the switch,
 // and a link to the screen on a phone without the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
@@ -100,6 +111,7 @@ beforeEach(async () => {
   resetPhones();
   resetPhone();
   resetNotifications();
+  resetMarks();
   forgetLinks();
   shortcutsCanBeOpened();
   fakePhoneAppearance('light');
@@ -190,6 +202,49 @@ test('keeps the checkmarks while the shortcut runs again', async () => {
   await comesBackWith('x-success');
   expect(steps()).toEqual([GET_DONE, RUN_DONE, ADD_BANK]);
   expect(alertsShown()).toEqual([]);
+});
+
+test('takes the checkmarks away after a run that failed also when the phone cannot save that', async () => {
+  await startOnSteps();
+  await tapStep(RUN);
+  await comesBackWith('x-success');
+  expect(steps()).toEqual([GET_DONE, RUN_DONE, ADD_BANK]);
+
+  marksCanBeSaved(false);
+  await tapStep(RUN_DONE);
+  await comesBackWith('x-error');
+  expect(steps()).toEqual([GET, RUN, ADD_BANK]);
+  expect(alertsShown()).toEqual([NOT_RUN]);
+});
+
+test('goes by a payment that comes in, and not by what the phone says later of the time before it', async () => {
+  let answer: (isMarked: boolean) => void = () => undefined;
+  const before = new Promise<boolean>((resolve) => {
+    answer = resolve;
+  });
+  jest.spyOn(recordingMarks, 'isMarked').mockReturnValue(before);
+  await startOn(phone);
+  await actionRecords({ body: '$4.50' });
+
+  await act(async () => answer(false));
+  await settle();
+  expect(recordingRow('On')).toBeTruthy();
+  await openRecording('On');
+  expect(whatIsDone()).toEqual(ALL_DONE);
+});
+
+test('draws the step that is no button as one element, with its name in the color of plain text', async () => {
+  await startOnSteps();
+  expect(screen.getByLabelText(PAY).props.accessible).toBe(true);
+
+  const colorsOf = (text: string) =>
+    screen
+      .getAllByText(text)
+      .map(({ props }) => StyleSheet.flatten(props.style).color);
+  const [color] = colorsOf(PAY);
+  // The switch's name.
+  expect(colorsOf(TITLE)).toContain(color);
+  expect(colorsOf(RUN)).not.toContain(color);
 });
 
 test.each([GET, ADD_BANK])(

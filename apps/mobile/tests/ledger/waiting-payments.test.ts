@@ -9,7 +9,10 @@ import {
 } from '../../src/ledger/waiting-payments';
 import { runMigrations, type Database } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
-import { holdUntilLoaded } from '../../src/sync/replacements';
+import {
+  countLocalDataReplacement,
+  holdUntilLoaded,
+} from '../../src/sync/replacements';
 import {
   actionRecords,
   hold,
@@ -18,10 +21,17 @@ import {
   stillWaiting,
   writeRecord,
 } from '../acceptance/payment-notifications-app';
+import {
+  marksCanBeSaved,
+  recordingMarks,
+  resetMarks,
+} from '../acceptance/recording-marks-stand-in';
 import { comesToForeground } from '../acceptance/sharing-refresh-app';
+import { holdNextMarks } from './slow-marks';
 
 // How waiting payments are stored, beyond the acceptance tests: "Replace" is tapped just as a
-// round deletes its files, where no screen can stop the app; a stored payment has changed, or
+// round deletes its files, or while the phone keeps that a payment came in, where no screen can stop
+// the app; a phone that takes its time over that, or cannot; a stored payment has changed, or
 // the watch ends while the app runs, which nothing does yet; and what a round leaves alone or
 // takes for no value.
 
@@ -37,18 +47,28 @@ let database: Database;
 
 beforeEach(async () => {
   resetNotifications();
+  resetMarks();
   database = openNodeDatabase(':memory:');
   await runMigrations(database, [recordedPaymentMigration]);
 });
 
-afterEach(() => database.close());
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await database.close();
+});
 
 const bodies = async () =>
   (await listRecordedPayments(database)).map(({ body }) => body);
 
+const replaceTheData = () =>
+  database.transaction(async (transaction) => {
+    countLocalDataReplacement(database);
+    await transaction.run('DELETE FROM recorded_payments');
+  });
+
 /** The data is replaced by one without a payment, and what waits is stored after that. */
 async function theDataIsReplaced(letGo: () => void) {
-  await database.run('DELETE FROM recorded_payments');
+  await replaceTheData();
   letGo();
   await storeWaitingPayments(database);
 }
@@ -90,6 +110,72 @@ test('deletes no more files once Replace is tapped', async () => {
   await theDataIsReplaced(letGo);
   expect(await bodies()).toHaveLength(1);
   expect(stillWaiting()).toEqual({});
+});
+
+test('keeps the files when Replace is tapped while the phone keeps that a payment came in', async () => {
+  writeRecord({ body: '$4.50' });
+  const { asked, goOn } = holdNextMarks();
+  const round = storeWaitingPayments(database);
+  await asked;
+  expect(await bodies()).toEqual(['$4.50']);
+
+  const letGo = holdUntilLoaded(database);
+  goOn();
+  await round;
+
+  expect(Object.keys(stillWaiting())).toHaveLength(1);
+  await theDataIsReplaced(letGo);
+  expect(await bodies()).toEqual(['$4.50']);
+  expect(stillWaiting()).toEqual({});
+});
+
+test('keeps the files also when the data has been replaced by the time that the phone has kept it', async () => {
+  writeRecord({ body: '$4.50' });
+  const { asked, goOn } = holdNextMarks();
+  const round = storeWaitingPayments(database);
+  await asked;
+
+  const letGo = holdUntilLoaded(database);
+  await replaceTheData();
+  letGo();
+  goOn();
+  await round;
+
+  expect(await bodies()).toEqual([]);
+  expect(Object.keys(stillWaiting())).toHaveLength(1);
+  await storeWaitingPayments(database);
+  expect(await bodies()).toEqual(['$4.50']);
+  expect(stillWaiting()).toEqual({});
+});
+
+test('stores every payment of a round before the phone has kept that one came in, and deletes the files after it', async () => {
+  writeRecord({ body: '$4.50' }, { at: 1_000 });
+  writeRecord({ body: '$12.00' }, { at: 0 });
+  const { asked, goOn } = holdNextMarks();
+  const round = storeWaitingPayments(database);
+  await asked;
+  expect(await bodies()).toEqual(['$4.50', '$12.00']);
+  expect(Object.keys(stillWaiting())).toHaveLength(2);
+
+  goOn();
+  await round;
+  expect(stillWaiting()).toEqual({});
+});
+
+test('has kept that a payment came in once it tells of the payment, and tells of it also when it could not', async () => {
+  const kept: Promise<boolean>[] = [];
+  subscribeToRecordedPayments(database, () => {
+    kept.push(recordingMarks.isMarked(database, 'paymentCameIn'));
+  });
+  marksCanBeSaved(false);
+  writeRecord({ body: '$4.50' });
+  await storeWaitingPayments(database);
+  expect(stillWaiting()).toEqual({});
+
+  marksCanBeSaved(true);
+  writeRecord({ body: '$12.00' });
+  await storeWaitingPayments(database);
+  expect(await Promise.all(kept)).toEqual([false, true]);
 });
 
 test('leaves a payment that is there as it is when it finds its file again', async () => {

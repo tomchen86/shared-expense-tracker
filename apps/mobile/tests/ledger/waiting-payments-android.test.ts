@@ -1,3 +1,4 @@
+import { waitFor } from '@testing-library/react-native';
 import { listRecordedPayments } from '../../src/ledger';
 import {
   paymentMarksMigration,
@@ -15,6 +16,12 @@ import {
   stillWaiting,
   writeRecord,
 } from '../acceptance/payment-notifications-app';
+import {
+  marksCanBeSaved,
+  recordingMarks,
+  resetMarks,
+} from '../acceptance/recording-marks-stand-in';
+import { holdNextMarks } from './slow-marks';
 
 // Runs on Android only: what the acceptance tests leave open of the records that the listener
 // leaves.
@@ -31,6 +38,7 @@ let database: Database;
 
 beforeEach(async () => {
   resetNotifications('android');
+  resetMarks();
   recordingSwitchIs('on');
   database = openNodeDatabase(':memory:');
   await runMigrations(database, [
@@ -39,7 +47,10 @@ beforeEach(async () => {
   ]);
 });
 
-afterEach(() => database.close());
+afterEach(async () => {
+  jest.restoreAllMocks();
+  await database.close();
+});
 
 const bodies = async () =>
   (await listRecordedPayments(database)).map(({ body }) => body);
@@ -55,6 +66,51 @@ test('stores nothing of a refund that came while the data was replaced', async (
 
   expect(await bodies()).toEqual(['$4.50']);
   expect(stillWaiting()).toEqual({});
+});
+
+const REFUND = { body: 'Refund of $12.00 from Bean Bar' };
+const hasCome = () => recordingMarks.isMarked(database, 'paymentCameIn');
+
+test('does not take a record without an amount for a payment that came in', async () => {
+  writeRecord({ title: 'Example Bank', body: 'Your code is 482915' });
+  await storeWaitingPayments(database);
+  expect(stillWaiting()).toEqual({});
+  expect(await hasCome()).toBe(false);
+});
+
+test('waits with nothing but the refund’s own file while the phone keeps that a refund came in', async () => {
+  const refund = writeRecord(REFUND);
+  writeRecord({ body: '$4.50' });
+  // Those of the refund, which the round finds before it stores anything.
+  const { goOn } = holdNextMarks(2);
+  await storeWaitingPayments(database);
+  expect(await bodies()).toEqual(['$4.50']);
+  expect(Object.keys(stillWaiting())).toEqual([`${refund.id}.json`]);
+
+  goOn();
+  await waitFor(() => expect(stillWaiting()).toEqual({}));
+  expect(await hasCome()).toBe(true);
+});
+
+test('ends a round that finds only a refund, for the export that waits for it, before the phone has kept that it came in', async () => {
+  writeRecord(REFUND);
+  const { goOn } = holdNextMarks();
+  await storeWaitingPayments(database);
+  expect(Object.keys(stillWaiting())).toHaveLength(1);
+
+  goOn();
+  await waitFor(() => expect(stillWaiting()).toEqual({}));
+  expect(await hasCome()).toBe(true);
+});
+
+test('deletes a refund and stores the payments also when the phone cannot keep that they came in', async () => {
+  marksCanBeSaved(false);
+  writeRecord(REFUND);
+  writeRecord({ body: '$4.50' });
+  await storeWaitingPayments(database);
+  await waitFor(() => expect(stillWaiting()).toEqual({}));
+  expect(await bodies()).toEqual(['$4.50']);
+  expect(await hasCome()).toBe(false);
 });
 
 test('goes by the app’s name and the phone’s region when it asks what the words say', async () => {

@@ -7,9 +7,11 @@ import { appMigrations } from '../../src/shell/migrations';
 import { prepareWelcome } from '../../src/shell/welcome';
 import { initializeDatabase } from '../../src/storage';
 import { openNodeDatabase } from '../../src/storage/node';
+import { holdMarks } from '../acceptance/recording-marks-stand-in';
 
-// Which rows the welcome page has where the phone fails to say what it can do. That it does not wait
-// for one that never answers is in the acceptance tests.
+// Which rows the welcome page has where the phone fails to say what it can do, or says late what is done
+// of the setup for recording payments. That it does not wait for one that never says what it can do is
+// in the acceptance tests.
 
 jest.mock('../../src/shell/welcome-mark', () => ({
   isWelcomePassed: async () => false,
@@ -53,4 +55,11 @@ test('a phone that cannot say whether the app may read notifications gets the pa
   jest.mocked(readNotificationAccess).mockRejectedValue(new Error('No answer'));
   expect(await rows()).toEqual(['add', 'share']);
   expect(unhandled).not.toHaveBeenCalled();
+});
+
+test('the page does not wait until the phone has said what is done of the setup for recording payments', async () => {
+  jest.mocked(readNotificationAccess).mockResolvedValue(null);
+  const say = holdMarks();
+  expect(await rows()).toEqual(['add', 'share', 'record']);
+  say();
 });
