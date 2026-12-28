@@ -20,6 +20,7 @@ import {
 import {
   ALL_DONE,
   GET_DONE,
+  PAY_DONE,
   RUN,
   RUN_DONE,
   TURNED_ON,
@@ -130,6 +131,18 @@ test('[SHELL-154.1] keeps what a run and a payment have done over a relaunch, an
   await waitFor(() => expect(whatIsDone()).toEqual(ALL_DONE));
   await leaveRecording();
   expect(recordingRow('On')).toBeTruthy();
+});
+
+test('[SHELL-127.2] [SHELL-154.1] keeps over a relaunch that a run which failed took the first two steps back, and never the third', async () => {
+  const phone = await phoneWhereAllIsDone();
+  const app = await startOn(phone);
+  await openRecording('On');
+  await tapStep(RUN_DONE);
+  await comesBackWith('x-error');
+  await waitFor(() => expect(whatIsDone()).toEqual([PAY_DONE]));
+  await close(app);
+
+  await expectOn(phone, 'On', [PAY_DONE]);
 });
 
 test('[SHELL-154.1] [LEDGER-780.1] an import brings the payments of a phone where all is done, and nothing of what is done', async () => {

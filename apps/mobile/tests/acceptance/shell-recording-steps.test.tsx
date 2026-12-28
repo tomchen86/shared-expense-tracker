@@ -187,6 +187,14 @@ describe('the steps', () => {
     expect(hasText(LOOK_AT)).toBe(true);
     expect(whatIsDone()).toEqual([GET_DONE, RUN_DONE]);
 
+    // Who has paid and finds nothing comes back to it later.
+    await leaveRecording();
+    await openRecording('Not Finished');
+    expect(said()).toBe(plain([TITLE, NOTE, ...STEPS_RUN]));
+    await close(app);
+    await startOnSteps();
+    expect(said()).toBe(plain([TITLE, NOTE, ...STEPS_RUN]));
+
     await run('x-error');
     expect(said()).toBe(plain([TITLE, NOTE, ...STEPS]));
     expect(whatIsDone()).toEqual([]);

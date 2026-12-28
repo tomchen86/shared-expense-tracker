@@ -246,9 +246,7 @@ describe('SHELL-120.3', () => {
     expect(between(SCAN_NOTE, 'DATA')).toEqual([]);
 
     await answer();
-    const [title, value, ...more] = between(SCAN_NOTE, 'DATA');
-    expect([title, ...more]).toEqual([TITLE]);
-    expect(TURNED_ON).toContain(value);
+    expect(between(SCAN_NOTE, 'DATA')).toEqual([TITLE, 'Not Finished']);
   });
 
   test('[SHELL-120.3] shows nothing of it before the phone has said what is done, and then what holds', async () => {
