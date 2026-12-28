@@ -6,7 +6,7 @@ import {
   tellsOfNoPayment,
 } from '@shared-expense/domain';
 import type { Database, SqlValue } from '../storage';
-import { isBeingReplaced } from '../sync/replacements';
+import { isBeingReplaced, localDataReplacements } from '../sync/replacements';
 import { phoneSystem } from '../ui/phone-system';
 import {
   listWaitingRecords,
@@ -18,6 +18,7 @@ import {
   notifyPaymentsRecorded,
   storeRecordedPayment,
 } from './recorded-payments';
+import { keepPaymentCameIn } from './recording-progress';
 
 // How the records that the action, or on Android the listener, leaves in files become recorded
 // payments. A file goes only once its payment is there for good, and the payment's key is the
@@ -73,10 +74,12 @@ const kept = (text: string | null = null) =>
     .join('');
 
 /**
- * The recorded payment of `record`, column by column, or null when it has none: no text has an
- * amount (LEDGER-691.2) or, on Android, its words tell of no payment (LEDGER-760.1).
+ * The recorded payment of `record`, column by column. Without one: null when no text has an amount
+ * (LEDGER-691.2) and, on Android, `noPayment` when that is what its words tell of (LEDGER-760.1).
  */
-function paymentOf(record: NotificationRecord): SqlValue[] | null {
+function paymentOf(
+  record: NotificationRecord,
+): SqlValue[] | 'noPayment' | null {
   const { id, arrivedAt, utcOffsetMinutes, regionCurrency } = record;
   const app = kept(record.app);
   const texts = {
@@ -86,12 +89,12 @@ function paymentOf(record: NotificationRecord): SqlValue[] | null {
     longText: kept(record.longText),
   };
   const shown = Object.values(texts);
+  if (!shown.some((text) => text && hasNotificationAmount(text))) return null;
   if (
-    !shown.some((text) => text && hasNotificationAmount(text)) ||
-    (phoneSystem === 'android' &&
-      tellsOfNoPayment({ regionCurrency, app, ...texts }))
+    phoneSystem === 'android' &&
+    tellsOfNoPayment({ regionCurrency, app, ...texts })
   )
-    return null;
+    return 'noPayment';
   return [
     id,
     arrivedAt,
@@ -118,20 +121,32 @@ export async function storeWaitingPayments(database: Database): Promise<void> {
     const record = parsed(text);
     if (!isRecord(record)) continue;
     const row = paymentOf(record);
-    if (row) payments.push({ file: name, row });
-    else await forget(name);
+    if (row === null) await forget(name);
+    // It came in too (LEDGER-780.1). No payment and no export waits for the phone to keep that.
+    else if (row === 'noPayment')
+      void keepPaymentCameIn(database).then(() => forget(name));
+    else payments.push({ file: name, row });
   }
   if (payments.length === 0) return;
-  await database.transaction(async (tx) => {
+  const replacements = await database.transaction(async (tx) => {
     if (isBeingReplaced(database))
       throw new Error('The local data is being replaced');
     for (const { row } of payments) await storeRecordedPayment(tx, row);
+    return localDataReplacements(database);
   });
+  // Now that they are there for good, and while their files still are (LEDGER-781.1). Before anybody is
+  // told of them, so that whoever is finds it done.
+  await keepPaymentCameIn(database);
   notifyPaymentsRecorded(database);
   for (const { file } of payments) {
     // Once "Replace" is tapped, what was just stored goes with the replaced data. The files
-    // that are still there bring it into the new data.
-    if (isBeingReplaced(database)) return;
+    // that are still there bring it into the new data. All of that can have happened since the
+    // payments were stored: the phone can take its time to keep that they came in.
+    if (
+      isBeingReplaced(database) ||
+      localDataReplacements(database) !== replacements
+    )
+      return;
     await forget(file);
   }
 }

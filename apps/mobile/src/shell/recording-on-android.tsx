@@ -16,14 +16,15 @@ import { compareLabels } from '../ui/i18n/formats';
 import { message, useLocale, useMessages } from '../ui/i18n/provider';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
-import { Note, RecordingPage, pageStyles, say } from './recording-page';
+import { Note, RecordingPage, Step, pageStyles, say } from './recording-page';
 import { useRecordingSetting } from './recording-setting';
 import { ValueRow, alertSaveFailed } from './settings-screen';
 
-/** The recording screen on Android: the access to notifications, and what it is for (SHELL-130.1). */
+/** The recording screen on Android: the access to notifications, and what it is for (SHELL-130.2). */
 export function RecordingOnAndroid() {
   const t = useMessages();
-  const { recording, access, turn, lookAtAccess } = useRecordingSetting();
+  const { recording, access, progress, turn, lookAtAccess } =
+    useRecordingSetting();
   /** Undefined until the phone has named them (SHELL-135.1). */
   const [apps, setApps] = useState<string[]>();
   const isOn = recording === 'on';
@@ -95,6 +96,21 @@ export function RecordingOnAndroid() {
       {isOn && isMissing && <Note>{t('recording.nothingYet')}</Note>}
       {isOn && access === 'notConnected' && (
         <Note>{t('recording.notConnected')}</Note>
+      )}
+      {/* Only while a payment can come in (SHELL-151.1). */}
+      {isOn && access === 'given' && apps && apps.length > 0 && (
+        <>
+          <Step
+            label={t('recording.payOnAndroid')}
+            isDone={progress.paymentCameIn}
+          />
+          {!progress.paymentCameIn && (
+            <>
+              <Note>{t('recording.payNoteOnAndroid')}</Note>
+              <Note>{t('recording.lookAtOnAndroid')}</Note>
+            </>
+          )}
+        </>
       )}
       {isOn && apps && apps.length > 0 && <ListedApps names={apps} />}
       {apps?.length === 0 && <Note>{t('recording.noApp')}</Note>}

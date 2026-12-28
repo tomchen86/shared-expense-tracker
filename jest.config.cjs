@@ -322,9 +322,9 @@ module.exports = {
     './apps/mobile/src/sync/replacements.ts': { branches: 100 },
     // Payments that a Shortcuts automation or Android's listener recorded, stored also around an
     // import or a move that replaces the data (ADR-0097, BACKUP-120.1 to BACKUP-122.2). No
-    // acceptance test taps "Replace" while the files of what was just stored are deleted:
+    // acceptance test taps "Replace" once the payments are stored and their files still there:
     // tests/ledger/waiting-payments.test.ts does.
-    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 97.43 },
+    './apps/mobile/src/ledger/waiting-payments.ts': { branches: 97.72 },
     // The doorbell (ADR-0052), part of offline sync: the paths and notices both sides
     // share, a group's room and the routes that connect to it, what a request tells the
     // room, and the phone's connections and what starts them. Left are guards no

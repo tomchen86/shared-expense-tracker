@@ -50,3 +50,13 @@ jest.mock('./src/shell/welcome-mark', () => ({
   isWelcomePassed: async () => true,
   passWelcome: async () => undefined,
 }));
+
+// What is done of the setup for recording payments (SHELL-154.1) is kept by each phone of a test, and a
+// new phone starts with nothing done. The app's own file would load `expo`, which puts its own `fetch`
+// in place of the one of a test: sync and sharing load it too, through the payments that wait.
+jest.mock(
+  './src/ledger/recording-marks',
+  () =>
+    jest.requireActual('./tests/acceptance/recording-marks-stand-in')
+      .recordingMarks,
+);

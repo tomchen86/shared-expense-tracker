@@ -1684,7 +1684,7 @@ IF the system hands over an invite link again while Join Group is open, THEN the
 
 ### Requirement: SHARING-74.2 A link that is not an invite link does not open Join Group
 
-IF a link the system hands over starts with `shared-expense-tracker://` but does not start with `shared-expense-tracker://i/`, THEN the mobile app SHALL not open Join Group, and open the screen the link's path gives; no path opens Join Group. The links with which Shortcuts opens the app again after a run (shell's SHELL-125.1) give no screen: what they do is in SHELL-126.1 to SHELL-128.1.
+IF a link the system hands over starts with `shared-expense-tracker://` but does not start with `shared-expense-tracker://i/`, THEN the mobile app SHALL not open Join Group, and open the screen the link's path gives; no path opens Join Group. The links with which Shortcuts opens the app again after a run (shell's SHELL-125.1) give no screen: what they do is in SHELL-126.2 to SHELL-128.2.
 
 #### Scenario: a screen whose path starts with i
 

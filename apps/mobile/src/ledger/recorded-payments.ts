@@ -24,7 +24,7 @@ export interface RecordedPayment {
 }
 
 /**
- * How the recording switch is, or null where there is no setting for it (SHELL-120.2): on an iPhone
+ * How the recording switch is, or null where there is no setting for it (SHELL-120.3): on an iPhone
  * in a build that names no shortcuts, which Android does not need, and on a phone that can record
  * no payment or cannot say. Never rejects.
  */

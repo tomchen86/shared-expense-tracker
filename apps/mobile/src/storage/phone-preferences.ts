@@ -35,8 +35,8 @@ export async function phonePreferences(
 }
 
 /**
- * That something was done on this phone, for good: an empty file, `name`, which is there or is not, and
- * never half of it.
+ * That something was done on this phone: an empty file, `name`, which is there or is not, and never half
+ * of it.
  */
 export async function phoneMark(database: Database, name: string) {
   const file = await fileBeside(database, name);
@@ -44,6 +44,9 @@ export async function phoneMark(database: Database, name: string) {
     isSet: () => file.exists,
     set: () => {
       if (!file.exists) file.create({ intermediates: true });
+    },
+    takeAway: () => {
+      if (file.exists) file.delete();
     },
   };
 }

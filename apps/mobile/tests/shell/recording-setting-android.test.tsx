@@ -1,5 +1,5 @@
 import { Alert } from 'react-native';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import {
   alertsShown,
   close,
@@ -24,9 +24,11 @@ import {
   recordingSwitchIs,
   resetNotifications,
   switchCanBeSaved,
+  writeRecord,
 } from '../acceptance/payment-notifications-app';
 import {
   TITLE,
+  hasLabel,
   hasText,
   leaveRecording,
   openRecording,
@@ -34,6 +36,8 @@ import {
   steps,
   tapStep,
 } from '../acceptance/recording-setting-app';
+import { holdMarks, resetMarks } from '../acceptance/recording-marks-stand-in';
+import { receiveLink } from '../acceptance/sharing-invite-link-app';
 import {
   comesToForeground,
   goesToBackground,
@@ -47,8 +51,10 @@ import {
 
 // Runs on Android. The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting-android.test.tsx): answers on the access that overtake each other, or
-// come late after the switch was turned off and on, a question that stays open while the access
-// changes, a switch that cannot be turned off, and the order of the apps' names.
+// come late after the switch was turned off and on, the first payment's row until such an answer, a
+// question that stays open while the access changes, a switch that cannot be turned off, the order of
+// the apps' names, and a refund that came in, after a relaunch and for a link to the screen before the
+// phone has said what is done.
 
 jest.mock(
   '../../src/ledger/recorded-notifications',
@@ -96,6 +102,7 @@ beforeEach(() => {
   resetPhones();
   resetPhone();
   resetNotifications('android');
+  resetMarks();
   fakePhoneAppearance('light');
   fakeReduceTransparency(false);
   phone = newPhone();
@@ -165,6 +172,22 @@ test('says that nothing is recorded only once Android has had its time again, af
   await answer();
   await openRecording('Not Recording');
   expect(hasText(NOT_CONNECTED)).toBe(true);
+});
+
+test('has the row for the first payment while Android has its time, and not after it', async () => {
+  recordingSwitchIs('off');
+  accessIs(true);
+  listenerConnects(false);
+  listedAppsAre('Example Bank');
+  await startOn(phone);
+  await openRecording('Off');
+  const answer = hold('asking for the access');
+  await tryToTurn(true);
+  await settle();
+  expect(hasText('Make a Payment')).toBe(true);
+  await answer();
+  await settle();
+  expect(hasText('Make a Payment')).toBe(false);
 });
 
 test('says so when the switch cannot be turned off, and leaves it on', async () => {
@@ -296,4 +319,41 @@ test('has no row and no page while the access is not known, also once the switch
 
   await answer();
   await waitFor(() => expect(shortcutOn(TITLE)).toBe(true));
+});
+
+test('has a refund that came in as the first payment over a relaunch, and shows a link nothing until the phone has said so', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  listedAppsAre('Example Bank');
+  writeRecord({ body: 'Refund of $12.00 from Bean Bar' });
+  const app = await startOn(phone);
+  await openRecording('On');
+  await waitFor(() => expect(hasLabel('Make a Payment, Done')).toBe(true));
+  await close(app);
+
+  const say = holdMarks();
+  await startOn(phone);
+  await receiveLink('shared-expense-tracker://settings/recording');
+  expect(screen.queryByRole('switch', { name: TITLE })).toBeNull();
+  expect(screen.queryByText('Make a Payment')).toBeNull();
+
+  await act(async () => say());
+  await settle();
+  expect(hasLabel('Make a Payment, Done')).toBe(true);
+});
+
+test('leaves the checkmark room to grow with the text, as Android scales it like a letter', async () => {
+  recordingSwitchIs('on');
+  accessIs(true);
+  listedAppsAre('Example Bank');
+  writeRecord({ body: 'Refund of $12.00 from Bean Bar' });
+  await startOn(phone);
+  await openRecording('On');
+
+  const [, checkmark] = (await screen.findByLabelText('Make a Payment, Done'))
+    .children;
+  if (!checkmark || typeof checkmark === 'string')
+    throw new Error('no checkmark behind the name');
+  // A fixed frame cut it off at the largest text.
+  expect(checkmark).toHaveStyle({ width: 'auto', height: 'auto' });
 });

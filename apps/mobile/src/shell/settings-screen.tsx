@@ -89,7 +89,8 @@ export function SettingsScreen() {
   const canScan = useCanScan(defaultCurrency());
   const scansReceipts = useScanSetting();
   const saveScanSetting = useSaveScanSetting();
-  const { recording, access } = useRecordingSetting();
+  const { recording, access, progress } = useRecordingSetting();
+  // An iPhone has no access to give, and only its row says that the setup is not finished (SHELL-152.1).
   const recordingValue = t(
     recording !== 'on'
       ? 'recording.off'
@@ -97,7 +98,9 @@ export function SettingsScreen() {
         ? 'recording.notAllowed'
         : access === 'notConnected'
           ? 'recording.notRecording'
-          : 'recording.on',
+          : access === null && !progress.paymentCameIn
+            ? 'recording.notFinished'
+            : 'recording.on',
   );
   const backup = useBackup();
   const move = useMove();
