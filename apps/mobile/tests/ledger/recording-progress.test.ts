@@ -12,9 +12,10 @@ import {
   recordingMarks,
   resetMarks,
 } from '../acceptance/recording-marks-stand-in';
+import { markCannotBeRead } from './slow-marks';
 
 // What the screens are told of the setup for recording payments when the phone can keep only a part of
-// it, which no screen test can bring about, and how often.
+// it, and how often. What a screen then shows is in tests/shell/recording-setting.test.tsx.
 
 let database: Database;
 let told: jest.Mock;
@@ -73,6 +74,21 @@ test('takes what it cannot read as not done', async () => {
     paymentCameIn: false,
   });
 });
+
+test.each([
+  { unread: 'shortcutRan', kept: { shortcutRan: false, paymentCameIn: true } },
+  {
+    unread: 'paymentCameIn',
+    kept: { shortcutRan: true, paymentCameIn: false },
+  },
+])(
+  'takes only $unread as not done when that is all it cannot read',
+  async ({ unread, kept }) => {
+    await keepPaymentCameIn(database);
+    markCannotBeRead(unread);
+    expect(await readRecordingProgress(database)).toEqual(kept);
+  },
+);
 
 test('tells nobody who has stopped listening, and nobody of another phone', async () => {
   const other = openNodeDatabase(':memory:');

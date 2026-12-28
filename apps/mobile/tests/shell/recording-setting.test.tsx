@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { listRecordedPayments } from '../../src/ledger';
 import {
   alertsShown,
+  close,
   newPhone,
   removePhones,
   resetPhones,
@@ -31,6 +32,7 @@ import {
   NOT_OPENED,
   NOT_RUN,
   PAY,
+  PAY_DONE,
   RUN,
   RUN_DONE,
   TITLE,
@@ -48,6 +50,7 @@ import {
   whatIsDone,
 } from '../acceptance/recording-setting-app';
 import {
+  holdMarks,
   marksCanBeSaved,
   recordingMarks,
   resetMarks,
@@ -62,14 +65,16 @@ import {
   settle,
 } from '../acceptance/shell-appearance-app';
 import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
+import { markCannotBeRead } from '../ledger/slow-marks';
 
 // The setting for recording payments where its acceptance tests do not look
 // (shell-recording-setting.test.tsx, ledger-recording-switch.test.tsx): a phone that cannot say
 // how the switch is, a read that the switch is turned off under and one that fails, the checkmarks
 // themselves and a second run while it shows, a run that failed and cannot be saved, a payment that
-// comes in before the phone has said what is done, or of which it keeps only a part, the switch off
-// and on again, how the step that is no button looks, what ends the wait for a run and what does not,
-// two quick turns of the switch, and a link to the screen on a phone without the setting.
+// comes in before the phone has said what is done, or of which it keeps or reads only a part, the row
+// while the switch is off, the switch off and on again, how the step that is no button looks, what
+// ends the wait for a run and what does not, two quick turns of the switch, and
+// a link to the screen on a phone without the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
   jest.requireActual('../acceptance/recording-shortcuts-stand-in'),
@@ -234,30 +239,69 @@ test('goes by a payment that comes in, and not by what the phone says later of t
   expect(whatIsDone()).toEqual(ALL_DONE);
 });
 
-test('does not show the steps before the phone has said of each whether it is done', async () => {
-  let answer: (isMarked: boolean) => void = () => undefined;
-  const before = new Promise<boolean>((resolve) => {
-    answer = resolve;
-  });
-  jest.spyOn(recordingMarks, 'isMarked').mockReturnValue(before);
-  const { keepMark } = recordingMarks;
-  jest
-    .spyOn(recordingMarks, 'keepMark')
-    .mockImplementation(async (database, mark, isSet) => {
-      if (mark === 'shortcutRan') throw new Error('disk full');
-      await keepMark(database, mark, isSet);
+test.each(['shortcutRan', 'paymentCameIn'])(
+  'does not show the steps before the phone has said of each whether it is done, when it cannot keep "%s"',
+  async (notKept) => {
+    let answer: (isMarked: boolean) => void = () => undefined;
+    const before = new Promise<boolean>((resolve) => {
+      answer = resolve;
     });
-  await startOn(phone);
-  // Of the two things that it shows, the phone can keep only that it came in.
-  await actionRecords({ body: '$4.50' });
-  await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
-  await settle();
-  expect(hasRecordingRow()).toBe(false);
+    jest.spyOn(recordingMarks, 'isMarked').mockReturnValue(before);
+    const { keepMark } = recordingMarks;
+    jest
+      .spyOn(recordingMarks, 'keepMark')
+      .mockImplementation(async (database, mark, isSet) => {
+        if (mark === notKept) throw new Error('disk full');
+        await keepMark(database, mark, isSet);
+      });
+    await startOn(phone);
+    // Of the two things that it shows, the phone can keep only the other one.
+    await actionRecords({ body: '$4.50' });
+    await waitFor(() => expect(bodiesIn(phone.database)).toEqual(['$4.50']));
+    await settle();
+    expect(hasRecordingRow()).toBe(false);
 
-  await act(async () => answer(true));
-  await openRecording('On');
-  expect(whatIsDone()).toEqual(ALL_DONE);
-});
+    await act(async () => answer(true));
+    await openRecording('On');
+    expect(whatIsDone()).toEqual(ALL_DONE);
+  },
+);
+
+test.each(['off', 'untouched'] as const)(
+  'has no row before the phone has said what is done also while the switch is %s',
+  async (how) => {
+    recordingSwitchIs(how);
+    const say = holdMarks();
+    await startOn(phone);
+    await settle();
+    expect(hasRecordingRow()).toBe(false);
+
+    await act(async () => say());
+    await waitFor(() => expect(recordingRow('Off')).toBeTruthy());
+  },
+);
+
+test.each([
+  { unread: 'shortcutRan', row: 'On', done: [PAY_DONE] },
+  {
+    unread: 'paymentCameIn',
+    row: 'Not Finished',
+    done: [GET_DONE, RUN_DONE],
+  },
+])(
+  'shows what else is done when the phone cannot read "$unread"',
+  async ({ unread, row, done }) => {
+    const app = await startOn(phone);
+    await actionRecords({ body: '$4.50' });
+    await waitFor(() => expect(recordingRow('On')).toBeTruthy());
+    await close(app);
+
+    markCannotBeRead(unread);
+    await startOn(phone);
+    await openRecording(row);
+    expect(whatIsDone()).toEqual(done);
+  },
+);
 
 test('has the checkmarks at once when the switch is turned off and on again', async () => {
   await startOnSteps();

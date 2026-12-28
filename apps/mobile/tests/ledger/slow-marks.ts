@@ -1,5 +1,16 @@
 import { recordingMarks } from '../acceptance/recording-marks-stand-in';
 
+/** The phone cannot read `unread`, and reads every other mark. Undone by `jest.restoreAllMocks`. */
+export function markCannotBeRead(unread: string) {
+  const { isMarked } = recordingMarks;
+  jest
+    .spyOn(recordingMarks, 'isMarked')
+    .mockImplementation(async (database, mark) => {
+      if (mark === unread) throw new Error('The mark cannot be read');
+      return isMarked(database, mark);
+    });
+}
+
 /**
  * The phone takes its time over the next marks that it is to keep, `count` of them, until `goOn` is
  * called; `asked` resolves once the app has asked for the first. Undone by `jest.restoreAllMocks`.

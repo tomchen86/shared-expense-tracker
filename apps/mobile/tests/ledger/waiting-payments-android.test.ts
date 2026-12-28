@@ -78,6 +78,14 @@ test('does not take a record without an amount for a payment that came in', asyn
   expect(await hasCome()).toBe(false);
 });
 
+test('does not take a refund without an amount for a payment that came in', async () => {
+  writeRecord({ title: 'Example Bank', body: 'Refund from Bean Bar' });
+  await storeWaitingPayments(database);
+  // It would be kept without the round waiting for it.
+  await waitFor(() => expect(stillWaiting()).toEqual({}));
+  expect(await hasCome()).toBe(false);
+});
+
 test('waits with nothing but the refund’s own file while the phone keeps that a refund came in', async () => {
   const refund = writeRecord(REFUND);
   writeRecord({ body: '$4.50' });

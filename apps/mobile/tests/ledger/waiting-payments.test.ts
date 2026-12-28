@@ -112,6 +112,29 @@ test('deletes no more files once Replace is tapped', async () => {
   expect(stillWaiting()).toEqual({});
 });
 
+test('deletes no more files once the data has been replaced while the first was being deleted', async () => {
+  writeRecord({ body: '$4.50' });
+  writeRecord({ body: '$12.00' });
+  const goOn = hold('deleting');
+  const told = new Promise<void>((resolve) =>
+    subscribeToRecordedPayments(database, resolve),
+  );
+
+  const round = storeWaitingPayments(database);
+  await told;
+  // The import ends before the first deletion does.
+  const letGo = holdUntilLoaded(database);
+  await replaceTheData();
+  letGo();
+  await goOn();
+  await round;
+
+  expect(Object.keys(stillWaiting())).toHaveLength(1);
+  await storeWaitingPayments(database);
+  expect(await bodies()).toHaveLength(1);
+  expect(stillWaiting()).toEqual({});
+});
+
 test('keeps the files when Replace is tapped while the phone keeps that a payment came in', async () => {
   writeRecord({ body: '$4.50' });
   const { asked, goOn } = holdNextMarks();
