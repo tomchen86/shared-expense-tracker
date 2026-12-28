@@ -1,4 +1,5 @@
 import type { Database } from '../storage';
+import { phoneMark } from '../storage/phone-preferences';
 
 /**
  * What is done of the setup for recording payments, as far as this phone keeps it (SHELL-154.1):
@@ -14,12 +15,18 @@ export type RecordingMark = 'shortcutRan' | 'paymentCameIn';
 // as `phoneMark` of storage/phone-preferences has it. jest.setup.cjs stands in for this file, so that
 // every phone in a test starts with nothing done (recording-marks-stand-in).
 
+/** The files' names. Under another name a phone would have nothing done again. */
+const NAMES: Record<RecordingMark, string> = {
+  shortcutRan: 'recording-shortcut-ran',
+  paymentCameIn: 'recording-payment-came-in',
+};
+
 /** Whether `mark` is set on the phone of `database`. Rejects when that cannot be read (SHELL-155.1). */
-export function isMarked(
+export async function isMarked(
   database: Database,
   mark: RecordingMark,
 ): Promise<boolean> {
-  return notBuilt(database, mark);
+  return (await phoneMark(database, NAMES[mark])).isSet();
 }
 
 /**
@@ -27,13 +34,12 @@ export function isMarked(
  * that is not change nothing. Once it resolves, a relaunch finds it so. Rejects when it could not be
  * saved: the mark is then as it was (SHELL-155.1, LEDGER-782.1).
  */
-export function keepMark(
+export async function keepMark(
   database: Database,
   mark: RecordingMark,
   isSet: boolean,
 ): Promise<void> {
-  return notBuilt(database, mark, isSet);
+  const file = await phoneMark(database, NAMES[mark]);
+  if (isSet) file.set();
+  else file.takeAway();
 }
-
-const notBuilt = (...asked: unknown[]) =>
-  Promise.reject(new Error(`Not built yet: ${asked.length}`));
