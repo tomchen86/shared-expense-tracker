@@ -283,8 +283,8 @@ describe('SHELL-120.3', () => {
   });
 });
 
-describe('SHELL-121.2 and SHELL-130.1', () => {
-  test('[SHELL-121.2] [SHELL-130.1] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
+describe('SHELL-121.2 and SHELL-130.2', () => {
+  test('[SHELL-121.2] [SHELL-130.2] has the switch, off, with what it does, and nothing below it while it was never on', async () => {
     listedAppsAre('Example Bank');
     await startOnPage('untouched', false);
 
@@ -294,7 +294,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-130.1] shows the access where it was given and the switch was never on', async () => {
+  test('[SHELL-130.2] shows the access where it was given and the switch was never on', async () => {
     listedAppsAre('Example Bank');
     await startOnPage('untouched', true);
 
@@ -302,7 +302,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     expect(steps()).toEqual([ALLOWED]);
   });
 
-  test('[SHELL-130.1] shows how the access is while the switch is on, and that nothing is recorded without it', async () => {
+  test('[SHELL-130.2] shows how the access is while the switch is on, and that nothing is recorded without it', async () => {
     const app = await startOnPage('on', true);
     await expectSaid([TITLE, NOTE, ACCESS, 'Allowed', NO_APP]);
     expect(steps()).toEqual([ALLOWED]);
@@ -313,7 +313,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     expect(steps()).toEqual([NOT_ALLOWED]);
   });
 
-  test('[SHELL-130.1] says that nothing is recorded while Android does not connect the listener, and no longer once the switch is off', async () => {
+  test('[SHELL-130.2] says that nothing is recorded while Android does not connect the listener, and no longer once the switch is off', async () => {
     recordingSwitchIs('on');
     accessIs(true);
     listenerConnects(false);
@@ -332,7 +332,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     await expectSaid([TITLE, NOTE, HIDDEN, ACCESS, 'Allowed']);
   });
 
-  test('[SHELL-130.1] says so in Traditional Chinese', async () => {
+  test('[SHELL-130.2] says so in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     accessIs(true);
@@ -353,7 +353,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     );
   });
 
-  test('[SHELL-130.1] says that the payments are hidden once it was turned off, and keeps the way to take the access away', async () => {
+  test('[SHELL-130.2] says that the payments are hidden once it was turned off, and keeps the way to take the access away', async () => {
     listedAppsAre('Example Bank');
     let app = await startOnPage('on', true);
     await turnRecording(false);
@@ -372,7 +372,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-120.3] [SHELL-121.2] [SHELL-130.1] [SHELL-135.1] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-120.3] [SHELL-121.2] [SHELL-130.2] [SHELL-135.1] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);

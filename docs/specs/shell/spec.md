@@ -1934,7 +1934,7 @@ The mobile app SHALL show at the top of the recording screen the switch "Record 
 
 ### Requirement: SHELL-122.3 What the recording screen shows below the switch on an iPhone
 
-WHILE the recording screen is open on an iPhone, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch as it is then. Its counterpart on Android: SHELL-130.1.
+WHILE the recording screen is open on an iPhone, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch as it is then. Its counterpart on Android: SHELL-130.2.
 
 - Never turned on on this phone: nothing.
 - On: in this order, the three steps, and the button for what not everybody needs. SHELL-126.2, SHELL-150.1 and SHELL-153.1 say which of the steps have a checkmark; the first two are buttons with the same text below them whether they are done or not.
@@ -2098,7 +2098,7 @@ IF the phone cannot open what a step opens (SHELL-125.1), as with a link that st
 - **WHEN** the Shortcuts app is not on the phone, and the three steps are tapped one after the other
 - **THEN** the first opens the shortcut's iCloud link in the browser, and no alert shows; after the second and after the third "Unable to Open Shortcuts" shows once with "The Shortcuts app may not be on this phone. You can get it from the App Store."
 
-### Requirement: SHELL-130.1 What the recording screen shows below the switch on Android
+### Requirement: SHELL-130.2 What the recording screen shows below the switch on Android
 
 WHILE the recording screen is open on Android, the mobile app SHALL show below SHELL-121.2's text what fits the recording switch and the access to notifications (ledger's LEDGER-750.1) as they are then, from top to bottom:
 
@@ -2106,6 +2106,7 @@ WHILE the recording screen is open on Android, the mobile app SHALL show below S
 - While the switch is on, or the access is given: the row "Notification Access" ("通知存取權"), with "Allowed" ("已允許") or "Not Allowed" ("未允許") on its right, as the access is. It is a button with the accessibility label "Notification Access, <value>" ("通知存取權，<value>"). With the switch off it is there so that the user can take the access away.
 - While the switch is on without the access: below that row, "Nothing is recorded until you allow it." ("允許後才會開始記錄。").
 - While the switch is on with the access, and Android does not connect the listener (ledger's LEDGER-764.1): below that row, "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again." ("已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。").
+- While a payment can come in: the row that says whether one has (SHELL-151.1).
 - While the switch is on, the apps on this phone whose payments are recorded; and whatever the switch is, when none of them is on this phone, that there is none (SHELL-135.1).
 
 There is nothing else below the switch: neither a step nor a word about a shortcut. Its counterpart on an iPhone: SHELL-122.3.
@@ -2237,7 +2238,7 @@ WHILE the recording switch is on, the mobile app SHALL show at the bottom of the
 
 ### Requirement: SHELL-136.1 Looks at the access again when the user comes back
 
-WHEN the app is opened, comes to the foreground, shows the recording screen or has turned the recording switch on, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1) and, with the switch on, whether the listener is connected (ledger's LEDGER-764.1), and show it as it is then, in the row on Settings (SHELL-120.3) and on the recording screen (SHELL-130.1), without an alert.
+WHEN the app is opened, comes to the foreground, shows the recording screen or has turned the recording switch on, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1) and, with the switch on, whether the listener is connected (ledger's LEDGER-764.1), and show it as it is then, in the row on Settings (SHELL-120.3) and on the recording screen (SHELL-130.2), without an alert.
 
 #### Scenario: wherever the app is opened
 
@@ -2331,7 +2332,7 @@ WHILE the recording switch is on, the mobile app SHALL show on the recording scr
 
 ### Requirement: SHELL-151.1 The first payment on Android
 
-WHILE a payment can come in on an Android phone, the mobile app SHALL show on the recording screen, between "Notification Access" (SHELL-130.1) and the apps whose payments are recorded (SHELL-135.1), the row "Make a Payment" ("付款一次"). One can come in while the recording switch is on, the access is given, Android connects the listener, and an app that is on the list is on the phone; while one of these is missing, the screen says so already, and does not have the row, nor does it before the phone has said how they are. It is no button and opens nothing. Its counterpart on an iPhone: SHELL-150.1.
+WHILE a payment can come in on an Android phone, the mobile app SHALL show on the recording screen, between "Notification Access" (SHELL-130.2) and the apps whose payments are recorded (SHELL-135.1), the row "Make a Payment" ("付款一次"). One can come in while the recording switch is on, the access is given, Android connects the listener, and an app that is on the list is on the phone; while one of these is missing, the screen says so already, and does not have the row, nor does it before the phone has said how they are. It is no button and opens nothing. Its counterpart on an iPhone: SHELL-150.1.
 
 - Until a payment has come in on this phone (ledger's LEDGER-780.1), it has below it "Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives." ("還沒設定完。下次付款時，只要收到付款通知，這筆付款就會出現在「支出」中。") and, as a text of its own, "If it does not, turn on payment notifications in your bank or wallet app." ("如果沒有出現，請在銀行或錢包 App 中打開付款通知。").
 - From then on it has a checkmark, and no text below it. Its accessibility label is then "Make a Payment, Done" ("付款一次，已完成"). When the row is there again after it was gone, it still has it.

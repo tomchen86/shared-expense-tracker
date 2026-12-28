@@ -16925,7 +16925,7 @@ WHEN the app is opened or comes to the foreground while the recording switch is 
 
 ### Requirement: LEDGER-764.1 (manual) Android does not connect the listener
 
-IF the listener is not connected 5 seconds after the app has asked Android for it (LEDGER-755.1, LEDGER-762.1), THEN the mobile app SHALL take it that Android does not connect it, and say that nothing is recorded, as shell's SHELL-120.3 and SHELL-130.1 say.
+IF the listener is not connected 5 seconds after the app has asked Android for it (LEDGER-755.1, LEDGER-762.1), THEN the mobile app SHALL take it that Android does not connect it, and say that nothing is recorded, as shell's SHELL-120.3 and SHELL-130.2 say.
 
 #### Scenario: before and after 5 seconds
 
