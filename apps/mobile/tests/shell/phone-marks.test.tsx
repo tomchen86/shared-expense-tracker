@@ -44,9 +44,11 @@ import type { Database } from '../../src/storage';
 import { phonePreferences } from '../../src/storage/phone-preferences';
 import { openNodeDatabase } from '../../src/storage/node';
 
-// The file that keeps whether the welcome page was passed, on phones whose data an import or a move
-// replaces: it is the phone's own, so neither brings it along or takes it away. No screen shows it
-// after a move, since the data that came has a name and the page welcomes nobody then.
+// The files that keep whether the welcome page was passed and what is done of the setup for recording
+// payments, on phones whose data an import or a move replaces: they are the phone's own, so neither
+// brings them along or takes them away. No screen shows the welcome page's after a move, since the data
+// that came has a name and the page welcomes nobody then. And what the setup's need besides: they can
+// be taken away again, and the app hears of it when the phone cannot read or save one.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -101,10 +103,13 @@ jest.mock(
   { virtual: true },
 );
 
-// Every other test has a stand-in for it (jest.setup.cjs).
+// Every other test has a stand-in for them (jest.setup.cjs), but for shell-recording-marks.test.tsx.
 const { isWelcomePassed, passWelcome } = jest.requireActual<
   typeof import('../../src/shell/welcome-mark')
 >('../../src/shell/welcome-mark');
+const { isMarked, keepMark } = jest.requireActual<
+  typeof import('../../src/ledger/recording-marks')
+>('../../src/ledger/recording-marks');
 
 const apiUrlBefore = process.env.EXPO_PUBLIC_API_URL;
 
@@ -135,7 +140,7 @@ afterEach(async () => {
   expect(wrong).toEqual([]);
 });
 
-/** What `ask` gives of the mark on `phone`. */
+/** What `ask` gives on `phone`, as an app that has just been launched there. */
 async function onPhone<T>(phone: Phone, ask: (on: Database) => Promise<T>) {
   const database = openNodeDatabase(phone.database);
   try {
@@ -145,19 +150,34 @@ async function onPhone<T>(phone: Phone, ask: (on: Database) => Promise<T>) {
   }
 }
 
-/** The app on `phone` gets the data of a phone on which "Continue" was tapped, where `isPassed`. */
+/** Every mark, by whether it is set. */
+const marksOn = (phone: Phone) =>
+  onPhone(phone, async (database) => ({
+    welcome: await isWelcomePassed(database),
+    shortcutRan: await isMarked(database, 'shortcutRan'),
+    paymentCameIn: await isMarked(database, 'paymentCameIn'),
+  }));
+
+const setAll = (phone: Phone) =>
+  onPhone(phone, async (database) => {
+    await passWelcome(database);
+    await keepMark(database, 'shortcutRan', true);
+    await keepMark(database, 'paymentCameIn', true);
+  });
+
+/** The app on `phone` gets the data of a phone on which every mark is set, where `areSet`. */
 const WAYS = {
-  async 'an import'(phone: Phone, isPassed: boolean) {
+  async 'an import'(phone: Phone, areSet: boolean) {
     const other = newPhone();
-    if (isPassed) await onPhone(other, passWelcome);
+    if (areSet) await setAll(other);
     const { file } = await exportFrom(other);
     await startOn(phone);
     await importFile(file);
   },
-  async 'a move'(phone: Phone, isPassed: boolean) {
+  async 'a move'(phone: Phone, areSet: boolean) {
     const dana = await danasBundle({
       exporting: async (danas) => {
-        if (isPassed) await onPhone(danas, passWelcome);
+        if (areSet) await setAll(danas);
         return (await exportFrom(danas)).file;
       },
     });
@@ -179,14 +199,54 @@ test.each([
   ['a move', true],
   ['a move', false],
 ] as const)(
-  '%s leaves it to this phone whether its welcome page was passed: %s',
-  async (way, isPassed) => {
+  '%s leaves the marks to this phone, whether they are set: %s',
+  async (way, areSet) => {
     const phone = newPhone();
-    if (isPassed) await onPhone(phone, passWelcome);
-    await WAYS[way](phone, !isPassed);
-    expect(await onPhone(phone, isWelcomePassed)).toBe(isPassed);
+    if (areSet) await setAll(phone);
+    await WAYS[way](phone, !areSet);
+    expect(await marksOn(phone)).toEqual({
+      welcome: areSet,
+      shortcutRan: areSet,
+      paymentCameIn: areSet,
+    });
   },
 );
+
+test('a mark of the setup lasts over a launch until it is taken away, and takes no other with it', async () => {
+  const phone = newPhone();
+  const keep = (...[mark, isSet]: [Parameters<typeof isMarked>[1], boolean]) =>
+    onPhone(phone, (database) => keepMark(database, mark, isSet));
+
+  await keep('shortcutRan', false);
+  expect(await marksOn(phone)).toEqual({
+    welcome: false,
+    shortcutRan: false,
+    paymentCameIn: false,
+  });
+  await keep('paymentCameIn', true);
+  await keep('shortcutRan', true);
+  await keep('shortcutRan', true);
+  expect(await marksOn(phone)).toEqual({
+    welcome: false,
+    shortcutRan: true,
+    paymentCameIn: true,
+  });
+  await keep('shortcutRan', false);
+  expect(await marksOn(phone)).toEqual({
+    welcome: false,
+    shortcutRan: false,
+    paymentCameIn: true,
+  });
+});
+
+test('the app hears of it when the phone can neither read nor save a mark of the setup', async () => {
+  // It has no file, so there is no folder either.
+  const database = openNodeDatabase(':memory:');
+  await expect(isMarked(database, 'paymentCameIn')).rejects.toThrow();
+  await expect(keepMark(database, 'paymentCameIn', true)).rejects.toThrow();
+  await expect(keepMark(database, 'shortcutRan', false)).rejects.toThrow();
+  await database.close();
+});
 
 test('whether the page was passed and the periods that the phone keeps say nothing of each other', async () => {
   const phone = newPhone();
