@@ -16973,9 +16973,9 @@ In the scenarios of LEDGER-780.1 to LEDGER-782.1, the recording switch is on, an
 - **WHEN** the action has recorded "$4.50" while the phone could not store it, the switch is turned off, the app is relaunched once the phone can, and the switch is turned on
 - **THEN** the row has "On"
 
-### Requirement: LEDGER-781.1 A payment has come in once it is stored
+### Requirement: LEDGER-781.1 When the phone keeps that a payment has come in
 
-WHEN it takes in a record, the mobile app SHALL keep that a payment has come in (LEDGER-780.1) only once the payment is stored in the local data, and before it deletes the record (LEDGER-697.2): an app that ends in between finds the record again, and keeps it then.
+WHEN it takes in a record, the mobile app SHALL keep that a payment has come in (LEDGER-780.1) before it deletes the record (LEDGER-697.2) and, when it stores the record as a payment, only once that payment is stored in the local data: an app that ends in between finds the record again, and keeps it then.
 
 #### Scenario: a payment that cannot be stored
 
