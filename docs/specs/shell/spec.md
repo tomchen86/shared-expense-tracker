@@ -2464,7 +2464,7 @@ WHEN a payment comes in (ledger's LEDGER-780.1) while the recording screen or Se
 
 ### Requirement: SHELL-157.1 What to look at when no payment comes on an iPhone
 
-WHILE the recording switch is on, the first two steps are done (SHELL-126.2) and no payment has come in on this iPhone (ledger's LEDGER-780.1), the mobile app SHALL show below SHELL-150.1's text, as a text of its own, "If it does not: in the shortcut, tap “Edit”, then the arrow after “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings." ("如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"). The app cannot see either of the two. As long as the first two steps are not done, they are what is missing, and the text of the second says what to tap when iOS asks (SHELL-122.3).
+WHILE the recording switch is on, the first two steps are done (SHELL-126.2) and no payment has come in on this iPhone (ledger's LEDGER-780.1), the mobile app SHALL show below SHELL-150.1's text, as a text of its own, "If it does not: in the Shortcuts app, open the shortcut that you added, tap “Edit”, then the arrow at the end of the sentence with “Wallet”, and check that “Automation” is on. Also check that Wallet's notifications are on in your iPhone's Settings." ("如果沒有出現：請在「捷徑」App 打開你加入的捷徑，點一下「編輯」，再點一下「錢包」那一句最後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"). The app cannot see either of the two. As long as the first two steps are not done, they are what is missing, and the text of the second says what to tap when iOS asks (SHELL-122.3).
 
 #### Scenario: before the run and after it
 
@@ -2479,7 +2479,7 @@ WHILE the recording switch is on, the first two steps are done (SHELL-126.2) and
 #### Scenario: Traditional Chinese
 
 - **WHEN** the interface is in Traditional Chinese, and a run ended well
-- **THEN** below "還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。" is "如果沒有出現：請到捷徑點一下「編輯」，再點一下「錢包」後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"
+- **THEN** below "還沒設定完。下次用 Apple Pay 付款時，這筆付款會出現在「支出」中。" is "如果沒有出現：請在「捷徑」App 打開你加入的捷徑，點一下「編輯」，再點一下「錢包」那一句最後面的箭頭，確認「自動化操作」已打開。也請到 iPhone 的「設定」，確認「錢包」的通知已打開。"
 
 ### Requirement: SHELL-140.1 When the welcome page shows
 
