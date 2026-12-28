@@ -6,13 +6,14 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GroupedSection } from '../ui/grouped-section';
 import type { LabelKey } from '../ui/i18n';
 import { message, useMessages } from '../ui/i18n/provider';
-import { materialSymbolFrame } from '../ui/material-symbol-frame';
+import { materialSymbolFrame, symbolScale } from '../ui/material-symbol-frame';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
 import { useRecordingSetting } from './recording-setting';
@@ -80,6 +81,7 @@ export function Step({
 }) {
   const t = useMessages();
   const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
   const accessibilityLabel = isDone
     ? t('recording.stepDone', { step: label })
     : label;
@@ -96,7 +98,7 @@ export function Step({
       {isDone && (
         <SymbolView
           name={{ ios: 'checkmark', android: 'check' }}
-          size={20}
+          size={20 * symbolScale(fontScale)}
           style={materialSymbolFrame}
           tintColor={colors.accent}
         />

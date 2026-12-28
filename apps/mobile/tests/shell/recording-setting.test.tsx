@@ -60,8 +60,11 @@ import {
   receiveLink,
 } from '../acceptance/sharing-invite-link-app';
 import {
+  IOS_TEXT_SIZE,
   fakePhoneAppearance,
   fakeReduceTransparency,
+  resetTextSize,
+  setTextSize,
   settle,
 } from '../acceptance/shell-appearance-app';
 import { setShortcut, shortcutOn } from '../acceptance/ledger-list-period-app';
@@ -72,8 +75,8 @@ import { markCannotBeRead } from '../ledger/slow-marks';
 // how the switch is, a read that the switch is turned off under and one that fails, the checkmarks
 // themselves and a second run while it shows, a run that failed and cannot be saved, a payment that
 // comes in before the phone has said what is done, or of which it keeps or reads only a part, the row
-// while the switch is off, the switch off and on again, how the step that is no button looks, what
-// ends the wait for a run and what does not, two quick turns of the switch, and
+// while the switch is off, the switch off and on again, how the step that is no button looks, the
+// checkmark's size, what ends the wait for a run and what does not, two quick turns of the switch, and
 // a link to the screen on a phone without the setting.
 
 jest.mock('../../src/ledger/recording-shortcuts', () =>
@@ -128,6 +131,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   jest.restoreAllMocks();
+  resetTextSize();
   await removePhones();
 });
 
@@ -325,6 +329,23 @@ test('draws the step that is no button as one element, with its name in the colo
   // The switch's name.
   expect(colorsOf(TITLE)).toContain(color);
   expect(colorsOf(RUN)).not.toContain(color);
+});
+
+test('draws the checkmark at the size of the text beside it', async () => {
+  await setTextSize(IOS_TEXT_SIZE.default);
+  await startOnSteps();
+  await tapStep(RUN);
+  await comesBackWith('x-success');
+  const checkmark = () => {
+    const [, symbol] = screen.getByLabelText(GET_DONE).children;
+    if (!symbol || typeof symbol === 'string')
+      throw new Error('no checkmark behind the name');
+    return symbol;
+  };
+  expect(checkmark()).toHaveStyle({ width: 20, height: 20 });
+
+  await setTextSize(2);
+  expect(checkmark()).toHaveStyle({ width: 40, height: 40 });
 });
 
 test.each([GET, ADD_BANK])(
