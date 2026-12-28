@@ -2014,7 +2014,7 @@ What stands in these links behind an `=` is percent-encoded, a space as `%20`.
 
 ### Requirement: SHELL-126.2 A run that ended well
 
-WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once" was tapped (SHELL-128.1 says until when), the mobile app SHALL show a checkmark on the first step and on the second, whose accessibility labels are then "1. Get the Shortcut, Done" ("1. 取得捷徑，已完成") and "2. Run It Once, Done" ("2. 執行一次，已完成"): only a shortcut that was added can run. Both checkmarks stay, also when the recording screen is left and after a relaunch (SHELL-154.1), until a later run ends otherwise (SHELL-127.1). A step that is done can be tapped as before (SHELL-125.1). The user is on the recording screen as they left it.
+WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once" was tapped (SHELL-128.1 says until when), the mobile app SHALL show a checkmark on the first step and on the second, whose accessibility labels are then "1. Get the Shortcut, Done" ("1. 取得捷徑，已完成") and "2. Run It Once, Done" ("2. 執行一次，已完成"): only a shortcut that was added can run. Both checkmarks stay, also when the recording screen is left and after a relaunch (SHELL-154.1), until a later run ends otherwise (SHELL-127.2). A step that is done can be tapped as before (SHELL-125.1). The user is on the recording screen as they left it.
 
 #### Scenario: allowed
 
@@ -2031,24 +2031,24 @@ WHEN Shortcuts opens the app with the link of `x-success` after "2. Run It Once"
 - **WHEN** the interface is in Traditional Chinese, and a run ended well
 - **THEN** the first two steps are the buttons "1. 取得捷徑，已完成" and "2. 執行一次，已完成"
 
-### Requirement: SHELL-127.1 A run that did not end well
+### Requirement: SHELL-127.2 A run that did not end well
 
-IF Shortcuts opens the app with the link of `x-error` or of `x-cancel` after "2. Run It Once" was tapped (SHELL-128.1 says until when), THEN the mobile app SHALL show an alert with the title "Unable to Run Shortcut" ("無法執行捷徑") and the message "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first." ("如果剛才出現詢問，請再執行一次，點一下「允許」。如果沒有，請先取得捷徑。"), and no checkmark, also when an earlier run had left one. Shortcuts itself says nothing to the user in these cases: there is no shortcut of that name, and iOS asked nothing, or the user tapped "Don't Allow" or stopped it. The app cannot tell them apart, and somebody who has the shortcut and adds it again can have each payment recorded twice.
+IF Shortcuts opens the app with the link of `x-error` or of `x-cancel` after "2. Run It Once" was tapped (SHELL-128.1 says until when), THEN the mobile app SHALL show an alert with the title "Unable to Run Shortcut" ("無法執行捷徑") and the message "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first." ("如果剛才出現詢問，請再執行一次，點一下「允許」。如果沒有，請先取得捷徑。"), and no checkmark on the first two steps, also when an earlier run or a payment had left one there (SHELL-126.2, SHELL-153.1). The third step and the row on Settings stay as they are (SHELL-150.1, SHELL-152.1). Shortcuts itself says nothing to the user in these cases: there is no shortcut of that name, and iOS asked nothing, or the user tapped "Don't Allow" or stopped it. The app cannot tell them apart, and somebody who has the shortcut and adds it again can have each payment recorded twice.
 
 #### Scenario: not added yet
 
 - **WHEN** "2. Run It Once" is tapped without the shortcut having been added, and Shortcuts opens the app with the link of `x-error` and its `errorMessage` behind it
-- **THEN** "Unable to Run Shortcut" shows once with "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first.", over the recording screen, on which the row is "2. Run It Once"
+- **THEN** "Unable to Run Shortcut" shows once with "If iOS asked, run it again and tap “Allow”. If it did not, get the shortcut first.", over the recording screen, on which the first two steps are "1. Get the Shortcut" and "2. Run It Once"
 
 #### Scenario: stopped, and then run again
 
 - **WHEN** "2. Run It Once" is tapped, and Shortcuts opens the app with the link of `x-cancel`; it is tapped again, and Shortcuts opens the app with the link of `x-success`
-- **THEN** the alert shows after the first; after the second the row is "2. Run It Once, Done", and there is no other alert
+- **THEN** the alert shows after the first; after the second the first two steps are "1. Get the Shortcut, Done" and "2. Run It Once, Done", and there is no other alert
 
 #### Scenario: a later run that fails
 
-- **WHEN** the row is "2. Run It Once, Done", it is tapped, and Shortcuts opens the app with the link of `x-error`
-- **THEN** "Unable to Run Shortcut" shows, and the row is "2. Run It Once"
+- **WHEN** the first two steps are done, "2. Run It Once, Done" is tapped, and Shortcuts opens the app with the link of `x-error`
+- **THEN** "Unable to Run Shortcut" shows, and the steps are "1. Get the Shortcut" and "2. Run It Once", also after a relaunch
 
 ### Requirement: SHELL-128.1 A link back that no run waits for
 
@@ -2387,7 +2387,7 @@ WHILE the recording switch of an iPhone is on and no payment has come in on it (
 
 ### Requirement: SHELL-153.1 A payment shows that the first two steps are done
 
-WHEN a payment comes in on an iPhone (ledger's LEDGER-780.1), the mobile app SHALL show SHELL-126.2's checkmarks on the first two steps, as after a run that ended well: only a shortcut that was added and allowed hands the app a payment. Each payment does so, not only the first, also after a run that did not end well has taken them away (SHELL-127.1).
+WHEN a payment comes in on an iPhone (ledger's LEDGER-780.1), the mobile app SHALL show SHELL-126.2's checkmarks on the first two steps, as after a run that ended well: only a shortcut that was added and allowed hands the app a payment. Each payment does so, not only the first, also after a run that did not end well has taken them away (SHELL-127.2).
 
 #### Scenario: without a run
 

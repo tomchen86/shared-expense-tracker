@@ -430,7 +430,7 @@ describe('SHELL-125.1', () => {
   );
 });
 
-describe('SHELL-126.2 and SHELL-127.1', () => {
+describe('SHELL-126.2 and SHELL-127.2', () => {
   const NOTHING = [GET, RUN, ADD_BANK];
   const DONE = [GET_DONE, RUN_DONE, ADD_BANK];
 
@@ -470,7 +470,7 @@ describe('SHELL-126.2 and SHELL-127.1', () => {
     expect(steps()).toEqual(DONE);
   });
 
-  test('[SHELL-127.1] says what to do after a run that found no shortcut or was not allowed', async () => {
+  test('[SHELL-127.2] says what to do after a run that found no shortcut or was not allowed', async () => {
     await startOnSteps();
     await tapStep(RUN);
     expect(alertsShown()).toEqual([]);
@@ -481,7 +481,7 @@ describe('SHELL-126.2 and SHELL-127.1', () => {
     expect(recordingScreens()).toBe(1);
   });
 
-  test('[SHELL-126.2] [SHELL-127.1] says the same after a run that was stopped, and takes the first two steps as done from the next one that ends well until one fails', async () => {
+  test('[SHELL-126.2] [SHELL-127.2] says the same after a run that was stopped, and takes the first two steps as done from the next one that ends well until one fails', async () => {
     const app = await startOnSteps();
     await tapStep(RUN);
     await comesBackWith('x-cancel');
@@ -502,7 +502,7 @@ describe('SHELL-126.2 and SHELL-127.1', () => {
     expect(steps()).toEqual(NOTHING);
   });
 
-  test('[SHELL-126.2] [SHELL-127.1] says it in Traditional Chinese', async () => {
+  test('[SHELL-126.2] [SHELL-127.2] says it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     await startOn(phone);
