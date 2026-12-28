@@ -219,8 +219,8 @@ async function goBackFromAlert() {
   await settle();
 }
 
-describe('SHELL-120.2', () => {
-  test('[SHELL-120.2] shows the row on a phone that can give the access, once it has said how the switch and the access are', async () => {
+describe('SHELL-120.3', () => {
+  test('[SHELL-120.3] shows the row on a phone that can give the access, once it has said how the switch and the access are', async () => {
     recordingSwitchIs('on');
     const answers = [
       hold('asking for the switch'),
@@ -245,7 +245,7 @@ describe('SHELL-120.2', () => {
     ['off', true, 'Off'],
     ['on', true, 'On'],
   ] as const)(
-    '[SHELL-120.2] [SHELL-152.1] with the switch %s and the access %s the row has %s',
+    '[SHELL-120.3] [SHELL-152.1] with the switch %s and the access %s the row has %s',
     async (recording, access, value) => {
       recordingSwitchIs(recording);
       accessIs(access);
@@ -260,7 +260,7 @@ describe('SHELL-120.2', () => {
     ['en', TITLE, 'Not Recording', ', '],
     ['zh-Hant', CHINESE, '未記錄', '，'],
   ] as const)(
-    '[SHELL-120.2] does not say On while Android does not connect the listener (%s)',
+    '[SHELL-120.3] does not say On while Android does not connect the listener (%s)',
     async (language, title, value, comma) => {
       setAppLanguage(language);
       recordingSwitchIs('on');
@@ -274,7 +274,7 @@ describe('SHELL-120.2', () => {
     },
   );
 
-  test('[SHELL-120.2] shows nothing of it on a phone that cannot give the access', async () => {
+  test('[SHELL-120.3] shows nothing of it on a phone that cannot give the access', async () => {
     recordingSwitchIs(null);
     await startOn(phone);
 
@@ -372,7 +372,7 @@ describe('SHELL-121.2 and SHELL-130.1', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-120.2] [SHELL-121.2] [SHELL-130.1] [SHELL-135.1] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-120.3] [SHELL-121.2] [SHELL-130.1] [SHELL-135.1] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);

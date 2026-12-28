@@ -15217,7 +15217,7 @@ WHILE the recording switch is off, the mobile app SHALL keep nothing of what a s
 
 ### Requirement: LEDGER-701.2 Recorded payments are hidden while the recording switch is off
 
-WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.2. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.2): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
+WHILE the recording switch is off, the mobile app SHALL give its other parts no recorded payment, so that no screen shows any. A read that fails gives none then too, so no row stays by LEDGER-728.2. The payments stay in the local data as they are. This holds only on a phone that has the setting (shell's SHELL-120.3): on any other, where payments can have come by an import or a move, the app gives them all, because nobody could turn them on there. On Android the setting does not need the access: with the switch on and no access, the app gives them all too. On Android, and on an iPhone in a build that names the shortcuts, whoever asks before the phone has said how the switch is gets the answer only once it has.
 
 #### Scenario: off
 
@@ -16925,7 +16925,7 @@ WHEN the app is opened or comes to the foreground while the recording switch is 
 
 ### Requirement: LEDGER-764.1 (manual) Android does not connect the listener
 
-IF the listener is not connected 5 seconds after the app has asked Android for it (LEDGER-755.1, LEDGER-762.1), THEN the mobile app SHALL take it that Android does not connect it, and say that nothing is recorded, as shell's SHELL-120.2 and SHELL-130.1 say.
+IF the listener is not connected 5 seconds after the app has asked Android for it (LEDGER-755.1, LEDGER-762.1), THEN the mobile app SHALL take it that Android does not connect it, and say that nothing is recorded, as shell's SHELL-120.3 and SHELL-130.1 say.
 
 #### Scenario: before and after 5 seconds
 

@@ -1830,12 +1830,12 @@ WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and 
 #### Scenario: after the first launch
 
 - **WHEN** Settings is opened after the first launch, where the phone region's currency is USD, or `XAU`, or the phone reports none
-- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "DATA", or SHELL-120.2's section where the phone has it
+- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "DATA", or SHELL-120.3's section where the phone has it
 
 #### Scenario: a phone where nothing can be scanned
 
 - **WHEN** Settings is opened on a phone with Android 8.1, on one that has not answered yet, or where the phone region's currency is JPY or KWD
-- **THEN** after "Quarter" comes "DATA", or SHELL-120.2's section where the phone has it
+- **THEN** after "Quarter" comes "DATA", or SHELL-120.3's section where the phone has it
 
 ### Requirement: SHELL-111.1 Turning the scan setting on or off
 
@@ -1879,9 +1879,9 @@ WHEN the user turns "Scan Receipts" on, the mobile app SHALL ask for the documen
 - **WHEN** "Scan Receipts" is then turned off, on the same phone
 - **THEN** the system is not asked again
 
-### Requirement: SHELL-120.2 The row for recording payments
+### Requirement: SHELL-120.3 The row for recording payments
 
-WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on Android, while the switch is on, it has "Not Allowed" ("未允許") when the access to notifications (ledger's LEDGER-750.1) is not given, and "Not Recording" ("未記錄") when it is given and Android does not connect the listener (ledger's LEDGER-764.1). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch and, on Android, the access are.
+WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on an iPhone, while the switch is on, it has "Not Finished" in place of "On" for as long as SHELL-152.1 says; on Android, while the switch is on, it has "Not Allowed" ("未允許") when the access to notifications (ledger's LEDGER-750.1) is not given, and "Not Recording" ("未記錄") when it is given and Android does not connect the listener (ledger's LEDGER-764.1). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch is, what is done (SHELL-154.1) and, on Android, how the access is.
 
 #### Scenario: an iPhone with iOS 27
 
@@ -1912,6 +1912,11 @@ WHERE the phone can record payments, the mobile app SHALL show on the Settings r
 
 - **WHEN** Settings is opened on an iPhone with iOS 26.5, on one with iOS 27 in a build that names no shortcuts, on an Android phone that can give no app the access, or on a phone that has not answered yet
 - **THEN** Settings has no "Record Payments Automatically"
+
+#### Scenario: a phone that has not said yet what is done
+
+- **WHEN** Settings is opened on an iPhone with the switch on, on which a payment has come in (ledger's LEDGER-780.1), and the phone has said how the switch is, but not yet what is done; and then it says that too
+- **THEN** Settings has no "Record Payments Automatically"; and then it has it with "On", without "Not Finished" having shown
 
 ### Requirement: SHELL-121.2 The recording switch
 
@@ -2216,7 +2221,7 @@ WHILE the recording switch is on, the mobile app SHALL show at the bottom of the
 
 ### Requirement: SHELL-136.1 Looks at the access again when the user comes back
 
-WHEN the app is opened, comes to the foreground, shows the recording screen or has turned the recording switch on, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1) and, with the switch on, whether the listener is connected (ledger's LEDGER-764.1), and show it as it is then, in the row on Settings (SHELL-120.2) and on the recording screen (SHELL-130.1), without an alert.
+WHEN the app is opened, comes to the foreground, shows the recording screen or has turned the recording switch on, the mobile app SHALL ask the Android phone again whether the access to notifications is given (ledger's LEDGER-750.1) and, with the switch on, whether the listener is connected (ledger's LEDGER-764.1), and show it as it is then, in the row on Settings (SHELL-120.3) and on the recording screen (SHELL-130.1), without an alert.
 
 #### Scenario: wherever the app is opened
 
@@ -2347,7 +2352,7 @@ WHILE a payment can come in on an Android phone, the mobile app SHALL show on th
 
 ### Requirement: SHELL-152.1 Settings says that the setup on an iPhone is not finished
 
-WHILE the recording switch of an iPhone is on and no payment has come in on it (ledger's LEDGER-780.1), the mobile app SHALL show "Not Finished" ("未完成") on the right of SHELL-120.2's row, in place of "On". On Android the row never says so.
+WHILE the recording switch of an iPhone is on and no payment has come in on it (ledger's LEDGER-780.1), the mobile app SHALL show "Not Finished" ("未完成") on the right of SHELL-120.3's row, in place of "On". On Android the row never says so.
 
 #### Scenario: until the first payment
 
@@ -2497,7 +2502,7 @@ The mobile app SHALL show on the welcome page the title "Welcome" ("歡迎使用
 3. "Scan Receipts" ("掃描收據"): "Take a photo to fill in the store and the amount. Turn it on in Settings." ("拍一張，帶入金額和店家。在「設定」中打開。")
 4. "Record Payments Automatically" ("自動記帳"): "Payment notifications become expenses once you confirm them. Turn it on in Settings." ("收到付款通知就列進清單，等你確認。在「設定」中打開。")
 
-In the scenarios of SHELL-141.1 and SHELL-142.1, the build names the shortcuts (SHELL-120.2), unless they say otherwise.
+In the scenarios of SHELL-141.1 and SHELL-142.1, the build names the shortcuts (SHELL-120.3), unless they say otherwise.
 
 #### Scenario: all four
 
@@ -2511,7 +2516,7 @@ In the scenarios of SHELL-141.1 and SHELL-142.1, the build names the shortcuts (
 
 ### Requirement: SHELL-142.1 The rows that a phone has
 
-WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses" and "Share Expenses", and "Scan Receipts" and "Record Payments Automatically" each only where Settings, with what the phone has said by then, has the switch "Scan Receipts" (SHELL-110.1) or the row "Record Payments Automatically" (SHELL-120.2). The app asks the phone while the local data is still opening, the page waits for no answer, and its rows stay as they are until "Continue" is tapped.
+WHEN the welcome page first shows, the mobile app SHALL have in it "Add Expenses" and "Share Expenses", and "Scan Receipts" and "Record Payments Automatically" each only where Settings, with what the phone has said by then, has the switch "Scan Receipts" (SHELL-110.1) or the row "Record Payments Automatically" (SHELL-120.3). The app asks the phone while the local data is still opening, the page waits for no answer, and its rows stay as they are until "Continue" is tapped.
 
 #### Scenario: a phone that can do only one of the two, or neither
 

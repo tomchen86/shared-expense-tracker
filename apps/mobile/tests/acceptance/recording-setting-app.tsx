@@ -20,7 +20,7 @@ import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { settle } from './shell-appearance-app';
 import { navigationBars, titleOfBar } from './shell-tabs-app';
 
-// The setting for recording payments (SHELL-120.2 to SHELL-129.1, SHELL-150.1 to SHELL-157.1): the row
+// The setting for recording payments (SHELL-120.3 to SHELL-129.1, SHELL-150.1 to SHELL-157.1): the row
 // on Settings, the recording screen behind it, and the Shortcuts app. The phone's switch is
 // payment-notifications-app's, and what it keeps of the steps that are done recording-marks-stand-in's.
 // Shortcuts is a stand-in for React Native's Linking.openURL, which notes what the app opens; it
