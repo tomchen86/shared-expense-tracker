@@ -16,10 +16,16 @@ import {
   allowReads,
   cards,
   expensesRoot,
+  holdReads,
   listTotal,
   listTotalButton,
   phoneDatabaseWithReads,
 } from '../acceptance/ledger-expense-list-app';
+import {
+  capsuleRow,
+  setAmounts,
+  turnPaidByMe,
+} from '../acceptance/ledger-list-filter-app';
 import { typeSearch } from '../acceptance/ledger-list-find-app';
 import { choosePeriod } from '../acceptance/ledger-list-period-app';
 import { letAllGo, resetScanner } from '../acceptance/receipt-scanner-stand-in';
@@ -65,6 +71,12 @@ jest.mock('../../src/ledger/receipt-scanner', () =>
 jest.mock('../../src/ui/system-tip', () =>
   jest.requireActual('../acceptance/tip-stand-in'),
 );
+
+// As in list-filter-capsules.test.tsx: a test sends the native text change of the amounts directly.
+jest.mock('@expo/ui/swift-ui', () => ({
+  ...jest.requireActual('@expo/ui/swift-ui'),
+  useNativeState: (value: string) => ({ value }),
+}));
 
 jest.mock('expo-router/react-navigation', () => {
   const { useSyncExternalStore } =
@@ -202,6 +214,57 @@ test.each([
   await change();
   await timePasses();
   expect(hints()).toEqual([PLUS_HINT]);
+});
+
+test('a filter keeps the hint of + back no longer, though the count of five is not read yet', async () => {
+  mockOpen = () => {
+    const database = phoneDatabaseWithReads(phone.database);
+    const all: Database['all'] = (sql, parameters) =>
+      /LIMIT 5$/.test(sql)
+        ? new Promise(() => {})
+        : database.all(sql, parameters);
+    return { ...database, all };
+  };
+  await start({ expenses: spent(5) }, { scans: true });
+  await comesToRest();
+  expect(hints()).toEqual([]);
+  await turnPaidByMe(true);
+  await timePasses();
+  expect(hints()).toEqual([PLUS_HINT]);
+});
+
+test('no hint of the total shows over a search that is not answered yet', async () => {
+  await start({ expenses: spent(5) });
+  const reads = holdReads();
+  await typeSearch('Expenses', 'groceries');
+  await timePasses();
+  expect(cards()).toHaveLength(5);
+  expect(hints()).toEqual([]);
+  await reads.release();
+  await timePasses();
+  expect(hints()).toEqual([]);
+});
+
+test('the hint of the total waits until the popover has closed in which the last amount was cleared', async () => {
+  await start({ expenses: spent(5) });
+  await setAmounts('Expenses', '1');
+  const [popover] = capsuleRow(expensesRoot())!.queryAll(
+    ({ props }) => typeof props.onIsPresentedChange === 'function',
+  );
+  const [capsule] = popover.queryAll(
+    ({ props }) => typeof props.onButtonPress === 'function',
+  );
+  await fireEvent(capsule, 'buttonPress');
+  const [lowest] = popover.queryAll(({ props }) => props.placeholder === 'Min');
+  await fireEvent(lowest, 'textChange', { nativeEvent: { value: '' } });
+  await timePasses();
+  expect(hints()).toEqual([]);
+
+  await fireEvent(popover, 'isPresentedChange', {
+    nativeEvent: { isPresented: false },
+  });
+  await timePasses();
+  expect(hints()).toEqual([INSIGHTS_HINT]);
 });
 
 const placed = (y: number) => ({ x: 0, y, width: 360, height: 44 });

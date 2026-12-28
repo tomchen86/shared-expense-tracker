@@ -63,15 +63,18 @@ export function ExpensesScreen() {
     },
     {
       name: 'insights',
-      // Undefined while the count or the total is read.
+      // Undefined while the count or the total is read, unless something else keeps it back anyway.
       isDue:
-        hasFive &&
-        summary &&
-        opensInsights &&
         isTotalInView &&
         // With one, Insights may have no breakdown by category (INSIGHTS-62.1).
         !periods.filter.active &&
-        !periods.searching,
+        !periods.amountPopoverOpen &&
+        // Also before the matches of what is typed are read, and until the period's cards are back.
+        !periods.searchText.trim() &&
+        !periods.searching &&
+        hasFive &&
+        summary &&
+        opensInsights,
     },
   ]);
   return (

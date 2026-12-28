@@ -92,7 +92,7 @@ export function HeaderActions({
   const current = choices?.options.find((option) => option.selected);
   const [listOpen, setListOpen] = useState(false);
   const [scanListOpen, setScanListOpen] = useState(false);
-  useCoversScreens(listOpen);
+  useCoversScreens(listOpen || scanListOpen);
 
   return (
     <>

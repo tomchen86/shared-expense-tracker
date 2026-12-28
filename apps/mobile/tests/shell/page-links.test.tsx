@@ -11,6 +11,7 @@ import {
   isOpen,
   pressOnBar,
 } from '../acceptance/group-details-app';
+import { saveName } from '../acceptance/groups-app';
 import { resetPhone } from '../acceptance/ledger-expense-app';
 import { receiveLink } from '../acceptance/sharing-invite-link-app';
 import {
@@ -120,6 +121,15 @@ test('of two links that come while the page is open, the last one opens', async 
   await receiveLink(link('/groups/new'));
   await tapContinue();
   expect(isOpen('New Group')).toBe(true);
+  expect(isOpen('Trash')).toBe(false);
+});
+
+test('a link that waited opens once, whatever the app saves later', async () => {
+  await launch(phone);
+  await receiveLink(link('/settings/trash'));
+  await tapContinue();
+  await goBackFrom('Trash');
+  await saveName('Taylor');
   expect(isOpen('Trash')).toBe(false);
 });
 

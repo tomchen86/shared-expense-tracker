@@ -3,6 +3,10 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { StyleSheet } from 'react-native';
 import { screen, within } from '@testing-library/react-native';
+import {
+  dismissListDialog,
+  listDialog,
+} from '../acceptance/android-dialog-app';
 import { writeData } from '../acceptance/backup-app';
 import {
   expectClosed,
@@ -20,7 +24,11 @@ import {
   listTotalButton,
   phoneDatabaseWithReads,
 } from '../acceptance/ledger-expense-list-app';
-import { setScanning } from '../acceptance/ledger-scan-app';
+import {
+  formComesToRest,
+  scanButton,
+  setScanning,
+} from '../acceptance/ledger-scan-app';
 import {
   hold,
   letAllGo,
@@ -155,6 +163,21 @@ test('Join Group keeps the hint of + back until it has closed', async () => {
 
   await closeInvite();
   expect(hints()).toEqual([PLUS_HINT]);
+});
+
+test('the hint of the scan button waits while the list is open that holding the button opens', async () => {
+  await startExpenses();
+  await setScanning(true);
+  await openNewExpense();
+  await formComesToRest();
+  await scanButton().hold();
+  expect(listDialog()).toBeDefined();
+  await timePasses();
+  expect(hints()).toEqual([]);
+
+  await dismissListDialog();
+  await timePasses();
+  expect(hints()).toEqual([SCAN_HINT]);
 });
 
 test('nothing lies over + and the scan button while they cannot be held', async () => {

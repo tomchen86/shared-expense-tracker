@@ -29,5 +29,8 @@ test('a hint waits for the one before it until that is known not to be due', asy
   await rerender(false);
   expect(result.current).toMatchObject({ name: 'add', hint: { shows: true } });
   await rerender(true);
-  expect(result.current).toMatchObject({ name: 'firstExpense', hint: { shows: true } });
+  expect(result.current).toMatchObject({
+    name: 'firstExpense',
+    hint: { shows: true },
+  });
 });

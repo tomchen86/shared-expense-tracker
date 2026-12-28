@@ -165,7 +165,7 @@ test('a phone that awaits no hint draws no list again for one, with the setting 
   expect(await rendersAtRest()).toBe(0);
 });
 
-test('the hints of the Expenses tab cost reads, and draw the list as the total is scrolled away, only until they have shown', async () => {
+test('the hints of the Expenses tab cost reads, and draw the list as the total is scrolled away, only on a phone that has not shown them', async () => {
   /** What a phone that holds this does for the hint of the first expense and for that of the total. */
   const cost = async (name: string, seed: Seed) => {
     const database = path.join(directory, name);

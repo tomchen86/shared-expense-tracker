@@ -149,8 +149,8 @@ async function onPhone<T>(phone: Phone, ask: (on: Database) => Promise<T>) {
 const WAYS = {
   async 'an import'(phone: Phone, isPassed: boolean) {
     const other = newPhone();
-    const { file } = await exportFrom(other);
     if (isPassed) await onPhone(other, passWelcome);
+    const { file } = await exportFrom(other);
     await startOn(phone);
     await importFile(file);
   },
