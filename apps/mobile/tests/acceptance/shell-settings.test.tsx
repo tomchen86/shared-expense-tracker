@@ -217,7 +217,7 @@ function scrollViewTheTitleFollows() {
   return view;
 }
 
-test('[SHELL-16.3] shows Profile with the name field and its note, then App with four rows, Language first', async () => {
+test('[SHELL-16.4] shows Profile with the name field and its note, then App with four rows, Language first', async () => {
   await startSettings();
 
   expect(inOrder(LAYOUT)).toEqual(LAYOUT);

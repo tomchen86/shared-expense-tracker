@@ -30,7 +30,7 @@ import { needsReview, reviewCount } from './sync-conflict-app';
 
 /** The line a card of a possible duplicate shows under its category (LEDGER-156.1). */
 export const DUPLICATE = 'Possible duplicate';
-/** What the block on its details says under that line (LEDGER-157.1). */
+/** What the block on its details says under that line (LEDGER-157.2). */
 export const DUPLICATE_TEXT =
   'Another expense in this group has the same amount and date. If they are the same expense, delete one of them.';
 export const OTHER_EXPENSE = 'Other Expense';

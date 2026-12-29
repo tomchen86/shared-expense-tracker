@@ -325,7 +325,7 @@ test('[INSIGHTS-28.3] keeps Custom Range available even with only one month', as
   expect(totals()).toEqual(['$8.75']);
 });
 
-test('[INSIGHTS-46.2] starts Custom on the first and last day of the month that was selected, with no comparison', async () => {
+test('[INSIGHTS-46.3] starts Custom on the first and last day of the month that was selected, with no comparison', async () => {
   await insightsAt('', ...THREE_MONTHS);
   expect(selectedPeriod()).toBe('March 2025');
 
@@ -341,7 +341,7 @@ test('[INSIGHTS-46.2] starts Custom on the first and last day of the month that 
   expect(totalCards()).toEqual([['$3.00']]);
 });
 
-test('[INSIGHTS-46.2] starts Custom no later than today from this month and from this year', async () => {
+test('[INSIGHTS-46.3] starts Custom no later than today from this month and from this year', async () => {
   await insightsAt('', ['2026-10-05', '4.00']);
   expect(selectedPeriod()).toBe('October 2026');
 
@@ -353,7 +353,7 @@ test('[INSIGHTS-46.2] starts Custom no later than today from this month and from
   expect(range()).toEqual(['2026-01-01', '2026-10-30']);
 });
 
-test('[INSIGHTS-46.2] totals the expenses from From to To as soon as a date is chosen, with their categories and chart', async () => {
+test('[INSIGHTS-46.3] totals the expenses from From to To as soon as a date is chosen, with their categories and chart', async () => {
   await insightsAt(
     '?from=2025-01-01&to=2025-01-31',
     ['2025-01-20', '8.00', 'Food & Dining'],
@@ -373,7 +373,7 @@ test('[INSIGHTS-46.2] totals the expenses from From to To as soon as a date is c
   expect(chartMenu()).toBeDefined();
 });
 
-test('[INSIGHTS-46.2] counts both the first and the last day of the range', async () => {
+test('[INSIGHTS-46.3] counts both the first and the last day of the range', async () => {
   await insightsAt(
     '?from=2025-01-10&to=2025-01-20',
     ['2025-01-09', '1.00'],
@@ -385,7 +385,7 @@ test('[INSIGHTS-46.2] counts both the first and the last day of the range', asyn
   expect(totals()).toEqual(['$6.00']);
 });
 
-test('[INSIGHTS-46.2] totals the days from To to From when From is the later one', async () => {
+test('[INSIGHTS-46.3] totals the days from To to From when From is the later one', async () => {
   await insightsAt(
     '?from=2025-01-01&to=2025-03-31',
     ['2025-01-20', '8.00'],
@@ -399,7 +399,7 @@ test('[INSIGHTS-46.2] totals the days from To to From when From is the later one
   expect(totals()).toEqual(['$20.00']);
 });
 
-test('[INSIGHTS-46.2] says the dates hold no expenses under From and To, without totals or the chart menu', async () => {
+test('[INSIGHTS-46.3] says the dates hold no expenses under From and To, without totals or the chart menu', async () => {
   await insightsAt('?from=2025-02-01&to=2025-02-28', ...THREE_MONTHS);
 
   expect(headings()).toContain(NO_EXPENSES_IN_DATES[0]);
@@ -418,7 +418,7 @@ test('[INSIGHTS-46.2] says the dates hold no expenses under From and To, without
   expect(insightsLines()).not.toContain(NO_EXPENSES_IN_DATES[0]);
 });
 
-test('[INSIGHTS-46.2] shows only No expenses yet when nothing is counted at all, whatever dates the URL names', async () => {
+test('[INSIGHTS-46.3] shows only No expenses yet when nothing is counted at all, whatever dates the URL names', async () => {
   await startExpensesAt('/');
 
   await openInsightsAt('?from=2026-10-01&to=2026-10-30');
@@ -429,7 +429,7 @@ test('[INSIGHTS-46.2] shows only No expenses yet when nothing is counted at all,
   expect(chartMenu()).toBeUndefined();
 });
 
-test('[INSIGHTS-46.2] keeps Custom and its dates when the only expense in them is moved to another date, and says the dates hold no expenses', async () => {
+test('[INSIGHTS-46.3] keeps Custom and its dates when the only expense in them is moved to another date, and says the dates hold no expenses', async () => {
   await startExpensesAt('/');
   await spend('2024-11-10', '1.00');
   await addExpense({ date: '2025-03-10', amount: '3.00' });
@@ -467,7 +467,7 @@ test('[INSIGHTS-19.3] does not say the dates hold no expenses before Insights ha
     expect(screen.queryByText(text)).toBeNull();
 });
 
-test("[INSIGHTS-46.2] shows your share under the total of a group's custom range", async () => {
+test("[INSIGHTS-46.3] shows your share under the total of a group's custom range", async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -488,7 +488,7 @@ test("[INSIGHTS-46.2] shows your share under the total of a group's custom range
   );
 });
 
-test('[INSIGHTS-46.2] leaves custom dates using the current calendar shortcuts', async () => {
+test('[INSIGHTS-46.3] leaves custom dates using the current calendar shortcuts', async () => {
   await insightsAt('?from=2024-12-01&to=2025-01-31', ...THREE_MONTHS);
   await pickPeriod(insightsScreen(), 'This Month');
   expect(selectedPeriod()).toBe('October 2026');

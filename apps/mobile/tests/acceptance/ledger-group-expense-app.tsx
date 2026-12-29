@@ -1050,7 +1050,7 @@ const linesOutsideBars = (view: HostView): string[] => {
 };
 
 /**
- * The lines of the Result block at the bottom of the form (LEDGER-286.3), after its
+ * The lines of the Result block at the bottom of the form (LEDGER-286.4), after its
  * title: a name, a share and what comes of it for each person; undefined when the form
  * shows no such block.
  */

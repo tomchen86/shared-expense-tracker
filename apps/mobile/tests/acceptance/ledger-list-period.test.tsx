@@ -1085,7 +1085,7 @@ test('[LEDGER-117.2] [LEDGER-75.5] moves the expense list back to the month of a
   expect(listTotal()).toEqual(['$8.75']);
 });
 
-test('[LEDGER-117.2] [LEDGER-79.6] moves the expense list, while Trash is on screen, to the month of an expense that Restore puts back', async () => {
+test('[LEDGER-117.2] [LEDGER-79.7] moves the expense list, while Trash is on screen, to the month of an expense that Restore puts back', async () => {
   await startExpenses();
   await spend('Lunch', '2026-09-12');
   await expectPeriod(expensesRoot, 'September 2026');
@@ -1559,7 +1559,7 @@ test('[LEDGER-434.1] marks only the current period, not an earlier month or a co
   });
 });
 
-test('[SHELL-88.1] [SHELL-89.1] [LEDGER-109.3] enables shortcuts independently in Settings and remembers Payday even when turned off', async () => {
+test('[SHELL-88.2] [SHELL-89.1] [LEDGER-109.3] enables shortcuts independently in Settings and remembers Payday even when turned off', async () => {
   const app = await startExpenses();
   await tapTab('Settings');
   expect(linesIn(screenOf('Settings'))).toContain('Period Menu');
@@ -1621,7 +1621,7 @@ test('[SHELL-88.1] [SHELL-89.1] [LEDGER-109.3] enables shortcuts independently i
   );
 });
 
-test('[SHELL-88.1] first enabling Fortnight after coming back in a new month starts Payday on the first of that month', async () => {
+test('[SHELL-88.2] first enabling Fortnight after coming back in a new month starts Payday on the first of that month', async () => {
   await startExpenses('Asia/Taipei', '2026-10-31T04:00:00Z');
   await tapTab('Settings');
 
@@ -1631,7 +1631,7 @@ test('[SHELL-88.1] first enabling Fortnight after coming back in a new month sta
   expect(payday()?.value).toBe('2026-11-01');
 });
 
-test('[SHELL-88.1] offers a Payday through the new today when the app comes back to an open Settings', async () => {
+test('[SHELL-88.2] offers a Payday through the new today when the app comes back to an open Settings', async () => {
   await startExpenses();
   await tapTab('Settings');
   await setShortcut('Fortnight', true);
@@ -1672,7 +1672,7 @@ test('[LEDGER-438.1] [LEDGER-107.3] [LEDGER-108.4] [INSIGHTS-60.1] [INSIGHTS-71.
   expect(enabledArrows(insightsScreen())).toEqual(['Previous period']);
 });
 
-test('[SHELL-88.1] [LEDGER-439.1] [LEDGER-107.3] [INSIGHTS-60.1] [INSIGHTS-71.1] counts whole local days from a payday more than one fortnight back and keeps the anchor on Insights', async () => {
+test('[SHELL-88.2] [LEDGER-439.1] [LEDGER-107.3] [INSIGHTS-60.1] [INSIGHTS-71.1] counts whole local days from a payday more than one fortnight back and keeps the anchor on Insights', async () => {
   await startExpenses('Asia/Taipei', '2026-01-07T04:00:00Z');
   await spend('Before', '2025-12-11', '1');
   await spend('First', '2025-12-12', '2');

@@ -1023,7 +1023,7 @@ export function fromBeforeCategoryIcons(file: string): Promise<string> {
 }
 
 /**
- * `file` as the version of the app before a personal expense could have items (LEDGER-635.1)
+ * `file` as the version of the app before a personal expense could have items (LEDGER-635.2)
  * would have exported it: the migrations before the one that makes their tables, whatever
  * comes after it.
  */

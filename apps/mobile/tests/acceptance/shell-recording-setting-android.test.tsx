@@ -372,7 +372,7 @@ describe('SHELL-121.2 and SHELL-130.2', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-120.3] [SHELL-121.2] [SHELL-130.2] [SHELL-135.1] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-120.3] [SHELL-121.2] [SHELL-130.2] [SHELL-135.2] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);
@@ -557,10 +557,10 @@ describe('SHELL-131.1 to SHELL-133.1', () => {
   );
 });
 
-describe('SHELL-135.1 and SHELL-136.1', () => {
+describe('SHELL-135.2 and SHELL-136.1', () => {
   const ON = [TITLE, NOTE, ACCESS, 'Allowed'];
 
-  test('[SHELL-135.1] names the listed apps on the phone by their names, each once, and says what a missing one means', async () => {
+  test('[SHELL-135.2] names the listed apps on the phone by their names, each once, and says what a missing one means', async () => {
     listedAppsAre('Wallet', 'Example Pay', 'Example Bank', 'Example Pay');
     await startOnPage('on', true);
 
@@ -580,7 +580,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     ['untouched', [TITLE, NOTE]],
     ['off', [TITLE, NOTE, HIDDEN]],
   ] as const)(
-    '[SHELL-135.1] says that there is no such app also with the switch %s, before anybody gives the access',
+    '[SHELL-135.2] says that there is no such app also with the switch %s, before anybody gives the access',
     async (recording, above) => {
       await startOnPage(recording, false);
 
@@ -589,7 +589,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     },
   );
 
-  test('[SHELL-135.1] says so in Traditional Chinese with the switch off', async () => {
+  test('[SHELL-135.2] says so in Traditional Chinese with the switch off', async () => {
     setAppLanguage('zh-Hant');
     await startOn(phone);
     await openRecording('關閉', CHINESE, '，');
@@ -597,7 +597,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     await expectSaid([CHINESE, CHINESE_NOTE, CHINESE_NO_APP], CHINESE);
   });
 
-  test('[SHELL-135.1] says nothing of the apps before the phone has named them', async () => {
+  test('[SHELL-135.2] says nothing of the apps before the phone has named them', async () => {
     const answer = hold('asking for the listed apps');
     await startOnPage('on', true);
     await expectSaid(ON);
@@ -606,7 +606,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     await expectSaid([...ON, NO_APP]);
   });
 
-  test('[SHELL-135.1] [SHELL-151.1] looks again which there are when the user comes back', async () => {
+  test('[SHELL-135.2] [SHELL-151.1] looks again which there are when the user comes back', async () => {
     await startOnPage('on', true);
     await expectSaid([...ON, NO_APP]);
 

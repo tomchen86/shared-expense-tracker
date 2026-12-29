@@ -53,7 +53,7 @@ import {
 import { letAllGo, onAndroid, resetScanner } from './receipt-scanner-stand-in';
 import { allowWrites, settle } from './shell-appearance-app';
 
-// The items of a personal expense on Android (LEDGER-630.1 to LEDGER-638.1): the same rows in the
+// The items of a personal expense on Android (LEDGER-630.2 to LEDGER-638.2): the same rows in the
 // same order as on iOS, and the way through them from a scan to the details, Edit Expense and a
 // group. Each rule is tested on iOS, in ledger-personal-items.test.tsx and
 // ledger-personal-items-stored.test.tsx.
@@ -116,7 +116,7 @@ afterEach(async () => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-test('[LEDGER-630.1] [LEDGER-631.1] [LEDGER-633.1] has the items of a scan under Items on Android, below the switch and in the order a finger and TalkBack go through them, and nothing of them once the last is removed', async () => {
+test('[LEDGER-630.2] [LEDGER-631.1] [LEDGER-633.1] has the items of a scan under Items on Android, below the switch and in the order a finger and TalkBack go through them, and nothing of them once the last is removed', async () => {
   await scanPersonal(MISREAD);
 
   expect(itemsHeading()).not.toBeNull();
@@ -153,7 +153,7 @@ test('[LEDGER-630.1] [LEDGER-631.1] [LEDGER-633.1] has the items of a scan under
   expect(showsItems()).toBe(false);
 });
 
-test('[LEDGER-635.1] [LEDGER-636.1] [LEDGER-637.1] [LEDGER-638.1] keeps the items on Android: on the details, in Edit Expense, and with the split of a group', async () => {
+test('[LEDGER-635.2] [LEDGER-636.1] [LEDGER-637.2] [LEDGER-638.2] keeps the items on Android: on the details, in Edit Expense, and with the split of a group', async () => {
   const id = await addPersonal(VOUCHER_RECEIPT);
 
   await openDetails('Harbour Deli');

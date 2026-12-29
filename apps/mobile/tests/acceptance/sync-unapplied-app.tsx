@@ -38,10 +38,10 @@ type Unsent = Awaited<ReturnType<typeof unsent>>[number];
 
 export const HOUR = 60 * MINUTE;
 
-/** The sheet's title (GROUPS-171.1). */
+/** The sheet's title (GROUPS-171.2). */
 export const SHEET = 'Changes Not Applied';
 export const DISMISS = 'Dismiss';
-/** What a block says under its heading when the change was refused for its clock (GROUPS-171.1). */
+/** What a block says under its heading when the change was refused for its clock (GROUPS-171.2). */
 export const CLOCK_TEXT =
   "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.";
 /** What it says for every other reason. */
@@ -49,13 +49,13 @@ export const OTHER_TEXT =
   "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.";
 /** What a screen reader reads after the button that counts them (GROUPS-170.3). */
 export const LIST_HINT = 'Opens the list';
-/** The alert when a dismissal cannot be saved (GROUPS-171.1). */
+/** The alert when a dismissal cannot be saved (GROUPS-171.2). */
 export const DISMISS_FAILED = [
   'Unable to Dismiss',
   'Your change could not be saved. Please try again.',
 ];
 
-/** The headings of a block (LEDGER-230.5, GROUPS-172.4). */
+/** The headings of a block (LEDGER-230.6, GROUPS-172.4). */
 export const NOT_ADDED = 'Expense not added';
 export const EXPENSE_CHANGE = 'Expense change not applied';
 export const GROUP_CHANGE = 'Group change not applied';

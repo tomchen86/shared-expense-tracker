@@ -229,7 +229,7 @@ test('[LEDGER-410.1] shows the ID of a payer and sharer who is no member of the 
   expect(shownInOrder(detailLinesOn('Groups'), yours)).toEqual(yours);
 });
 
-test('[LEDGER-410.1] [LEDGER-242.2] shows that ID on the read-only details of the expense in Deleted Expenses', async () => {
+test('[LEDGER-410.1] [LEDGER-242.3] shows that ID on the read-only details of the expense in Deleted Expenses', async () => {
   const brisbane = await startWithLunch();
   await receive(
     brisbane,

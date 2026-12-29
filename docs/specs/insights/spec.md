@@ -422,7 +422,7 @@ WHILE the underlying unfiltered context has no counted expenses and Insights ope
 
 ### Requirement: INSIGHTS-19.3 Does not show what no expenses look like before the expenses are read
 
-WHILE Insights has not finished reading the stored expenses, the mobile app SHALL not show the two lines of INSIGHTS-18.2 or the message of INSIGHTS-20.1, nor the selected period's "No Expenses in These Dates", "Choose other dates to see spending insights." and "Totals Too Large" (INSIGHTS-46.2, INSIGHTS-69.1, INSIGHTS-71.1).
+WHILE Insights has not finished reading the stored expenses, the mobile app SHALL not show the two lines of INSIGHTS-18.2 or the message of INSIGHTS-20.1, nor the selected period's "No Expenses in These Dates", "Choose other dates to see spending insights." and "Totals Too Large" (INSIGHTS-46.3, INSIGHTS-69.1, INSIGHTS-71.1).
 
 #### Scenario: opening the app
 
@@ -457,7 +457,7 @@ WHEN Insights opens and the URL specifies no period (INSIGHTS-45.2), the mobile 
 - **WHEN** the expenses' dates are `2024-12-31`, `2025-01-20` and `2025-03-10`, "January 2025" is selected on Insights, then the user goes back and opens Insights again
 - **THEN** the selected period is "March 2025" again
 
-### Requirement: INSIGHTS-22.4 The total card
+### Requirement: INSIGHTS-22.5 The total card
 
 The mobile app SHALL show a total card on Insights: at the top, "Total Spent" once, and below it, for each currency of the selected period, ordered by currency code, the total in the phone region's currency format (INSIGHTS-5.1), on a group's Insights a line "Your share: <your share of the matching expenses in this currency and this period that are not in the trash>", and, only for a month or year with an earlier period of that kind with matching counted expenses, the comparison (INSIGHTS-9.1): "No spending in <previous period's name>." when the previous period does not have this currency, "Same as <previous period's name>." when the difference is 0, and otherwise "<absolute difference> more than <previous period's name>, <percentage> percent.", with "more" replaced by "less" when the difference is less than 0; the absolute difference is in the phone region's currency format, and the percentage is the absolute value of INSIGHTS-9.1's percentage, shown in the phone region's number format to one decimal place, rounded. The screen reader reads each currency as one item, "Total spent <total>.", followed, when there is your share, by a space and "Your share <share>.", and, when there is a comparison, by a space and the comparison.
 
@@ -638,7 +638,7 @@ IF the chart type cannot be saved in the local data, THEN the mobile app SHALL s
 
 ### Requirement: INSIGHTS-28.3 The period bar
 
-WHILE Insights shows a period, the mobile app SHALL show the period bar of LEDGER-108.4 with the menu of LEDGER-434.1 above the results, even with only one month of expenses. All Time is named "All Time" in both contexts. A year and a month use the same text size. There is no Period aggregation control. Only Custom Range adds From and To below the bar (INSIGHTS-46.2).
+WHILE Insights shows a period, the mobile app SHALL show the period bar of LEDGER-108.4 with the menu of LEDGER-434.1 above the results, even with only one month of expenses. All Time is named "All Time" in both contexts. A year and a month use the same text size. There is no Period aggregation control. Only Custom Range adds From and To below the bar (INSIGHTS-46.3).
 
 #### Scenario: one month
 
@@ -680,7 +680,7 @@ WHEN the user swipes horizontally on the period bar or the content below it outs
 
 ### Requirement: INSIGHTS-40.3 The selected period no longer has expenses
 
-IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. For a list visit, only counted expenses matching the current filters determine whether the selected period lost its last expense and which periods remain. Selecting an empty interval or changing filters alone does not trigger this fallback. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.2).
+IF the period selected in month or year mode is no longer a period because expenses changed, THEN the mobile app SHALL select instead the latest period of the same kind in the same year, or the latest period of the same kind when the same year has none; when no periods remain, it shows INSIGHTS-69.1 for a list visit and INSIGHTS-18.2 otherwise. For a list visit, only counted expenses matching the current filters determine whether the selected period lost its last expense and which periods remain. Selecting an empty interval or changing filters alone does not trigger this fallback. Custom mode does not select another period, and From and To do not change (INSIGHTS-46.3).
 
 #### Scenario: changing Category alone leaves October empty
 
@@ -843,7 +843,7 @@ WHEN the directly opened URL of personal or group Insights (INSIGHTS-13.1, INSIG
 - **WHEN** Brisbane has expenses of 2500 USD on `2026-09-30` and 6000 USD on `2026-10-29`, and the app is opened with `/groups/insights?groupId=<Brisbane's group ID>&period=2026-09`
 - **THEN** the selected period is "September 2026", and the total is "$25.00"
 
-### Requirement: INSIGHTS-46.2 Custom mode
+### Requirement: INSIGHTS-46.3 Custom mode
 
 WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch to custom mode, with From the first day of the selected period and To its last day, or today when that is later than today. From All Time, the initial dates are the first of this month and today. WHILE Insights is in custom mode, the mobile app SHALL show a row below the period bar: two date fields named "From" and "To", with "–" between them, showing dates in the phone region's date format (LEDGER-30.3), on both of which today is the latest date that can be chosen; the total card and the breakdown or expenses are all worked out for the range from From to To by INSIGHTS-44.1, from To to From when From is later than To, and the total card has no comparison; choosing a date immediately shows the new range, and swiping on the content does not change the period. When expenses change because they are edited, moved to the trash, or changed by an applied received event, custom mode does not select another period by INSIGHTS-40.3: it stays in custom mode, From and To do not change, and it shows the changed expenses. When INSIGHTS-69.1 applies, it SHALL show below the period controls and any capsules only the heading "No Expenses in These Dates" and "Choose other dates to see spending insights.", with no "Chart visualization" menu in the header; when INSIGHTS-18.2 applies, only its message shows, with no period bar and no From and To; when the domain refuses to calculate this range (INSIGHTS-44.1), it SHALL show below the period controls and any capsules only the heading and the sentence of INSIGHTS-20.1, and the header has no such menu either; when the domain refuses to calculate the month and year periods (INSIGHTS-12.1), custom mode too shows only those two lines by INSIGHTS-20.1, with no period bar and no From and To, even when the totals in the range do not exceed the limit. Its counterpart for the expense list and a group's screen: ledger's LEDGER-112.2.
 
@@ -904,7 +904,7 @@ WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch
 
 ### Requirement: INSIGHTS-47.1 Tapping a category's row opens the category expenses screen
 
-WHEN the user taps a category's row on personal, group or archived group Insights, the mobile app SHALL push this category's category expenses screen in the tab Insights is in, on top of Insights, titled with the row's category name, with the same tab still selected in the tab bar; tapping two times in a row pushes only one. Going back or pressing Android's back button returns to Insights, with its mode, selected period, From and To all the same as before the tap; when expenses changed in between, Insights shows the changed expenses: a period selected in month or year mode that is no longer a period is replaced by INSIGHTS-40.3, and custom mode's From and To do not change (INSIGHTS-46.2).
+WHEN the user taps a category's row on personal, group or archived group Insights, the mobile app SHALL push this category's category expenses screen in the tab Insights is in, on top of Insights, titled with the row's category name, with the same tab still selected in the tab bar; tapping two times in a row pushes only one. Going back or pressing Android's back button returns to Insights, with its mode, selected period, From and To all the same as before the tap; when expenses changed in between, Insights shows the changed expenses: a period selected in month or year mode that is no longer a period is replaced by INSIGHTS-40.3, and custom mode's From and To do not change (INSIGHTS-46.3).
 
 #### Scenario: personal Insights
 
@@ -1061,7 +1061,7 @@ The mobile app SHALL list below those three lines of the category expenses scree
 
 ### Requirement: INSIGHTS-50.1 Tapping a card on the category expenses screen pushes its details screen
 
-WHEN the user taps a card on the category expenses screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.7) in the same tab, the same as when opened from the expense list or the group's screen, with the title and the URL LEDGER-36.1 and GROUPS-63.1 give for that tab, and with the same tab still selected in the tab bar; tapping two times in a row also pushes only one details screen, and going back or pressing Android's back button returns to the category expenses screen.
+WHEN the user taps a card on the category expenses screen, the mobile app SHALL push this expense's details screen (LEDGER-37.4, LEDGER-66.8) in the same tab, the same as when opened from the expense list or the group's screen, with the title and the URL LEDGER-36.1 and GROUPS-63.1 give for that tab, and with the same tab still selected in the tab bar; tapping two times in a row also pushes only one details screen, and going back or pressing Android's back button returns to the category expenses screen.
 
 #### Scenario: personal Insights
 
@@ -1364,7 +1364,7 @@ WHILE Insights shows All Time, Last 3 Months, a quarter or a fortnight, the mobi
 
 ### Requirement: INSIGHTS-72.1 Your share is secondary to the total
 
-The mobile app SHALL show the total card's "Your share: <…>" (INSIGHTS-22.4) in the secondary text color and in regular weight, so that only the total above it stands out.
+The mobile app SHALL show the total card's "Your share: <…>" (INSIGHTS-22.5) in the secondary text color and in regular weight, so that only the total above it stands out.
 
 #### Scenario: a group's Insights
 

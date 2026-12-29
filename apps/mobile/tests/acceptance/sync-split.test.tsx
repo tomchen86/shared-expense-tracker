@@ -372,7 +372,7 @@ test('[LEDGER-282.3] marks no way in the Split list while the form has none, kee
   expect(formButton('Save').disabled).toBe(false);
 });
 
-test('[LEDGER-66.7] says nothing about how an expense was split when its shares are no even split and the phone holds no way for them', async () => {
+test('[LEDGER-66.8] says nothing about how an expense was split when its shares are no even split and the phone holds no way for them', async () => {
   await withTheirShares();
 
   const details = await dinnerDetails();
@@ -1669,7 +1669,7 @@ test("[LEDGER-288.3] [SYNC-351.1] [SYNC-391.2] has the discount it had before wh
 
 // The mark's block
 
-test('[LEDGER-152.5] writes each share after its name when an amount group is no even split, and the way under an amount group that carries one, so amount groups that differ only in the shares can be told apart', async () => {
+test('[LEDGER-152.6] writes each share after its name when an amount group is no even split, and the way under an amount group that carries one, so amount groups that differ only in the shares can be told apart', async () => {
   const { brisbane, dinner } = await withYourPercentages();
 
   await receive(
@@ -1690,7 +1690,7 @@ test('[LEDGER-152.5] writes each share after its name when an amount group is no
   });
 });
 
-// The mark's block and the way (LEDGER-152.5)
+// The mark's block and the way (LEDGER-152.6)
 
 /** 100.00 USD that Casey pays, with 50.00 each for Taylor and Casey, and the split `split` when given. */
 const halves = (ids: Ids, split?: unknown) =>
@@ -1736,7 +1736,7 @@ async function withYourHalves() {
   return { brisbane, lunch, ids, theirs };
 }
 
-test('[LEDGER-152.5] names the way under each amount group that carries a split, so amount groups that differ only in the way can be told apart', async () => {
+test('[LEDGER-152.6] names the way under each amount group that carries a split, so amount groups that differ only in the way can be told apart', async () => {
   const { brisbane, lunch, theirs } = await withYourHalves();
 
   await receive(brisbane, await theirMoney(lunch.id, theirs));
@@ -1790,7 +1790,7 @@ async function withRenamedItems() {
   return { brisbane, dinner, ids };
 }
 
-test('[LEDGER-152.5] says that only the details of the split differ when every line of the two amount groups is the same, and shows the current items below', async () => {
+test('[LEDGER-152.6] says that only the details of the split differ when every line of the two amount groups is the same, and shows the current items below', async () => {
   await withRenamedItems();
 
   const side = [
@@ -1806,7 +1806,7 @@ test('[LEDGER-152.5] says that only the details of the split differ when every l
   expect(how).not.toContain('Red wine');
 });
 
-test('[LEDGER-152.5] [SYNC-14.2] counts two amount groups that differ only in the discount as different, and says that only the details of the split differ', async () => {
+test('[LEDGER-152.6] [SYNC-14.2] counts two amount groups that differ only in the discount as different, and says that only the details of the split differ', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -1847,7 +1847,7 @@ test('[LEDGER-152.5] [SYNC-14.2] counts two amount groups that differ only in th
   expect(discountText()).toBe('10.00');
 });
 
-test('[LEDGER-414.1] names who changed the current amount group under the line for its way', async () => {
+test('[LEDGER-414.2] names who changed the current amount group under the line for its way', async () => {
   const { brisbane, lunch, ids, theirs } = await withYourHalves();
   await receive(
     brisbane,
@@ -1862,7 +1862,7 @@ test('[LEDGER-414.1] names who changed the current amount group under the line f
   });
 });
 
-test('[LEDGER-414.1] still says that only the details of the split differ: the line that names who changed the current amount group is not compared', async () => {
+test('[LEDGER-414.2] still says that only the details of the split differ: the line that names who changed the current amount group is not compared', async () => {
   const { brisbane, ids } = await withRenamedItems();
   await receive(brisbane, represents(OTHER, ids.Casey));
 
@@ -1876,7 +1876,7 @@ test('[LEDGER-414.1] still says that only the details of the split differ: the l
   });
 });
 
-test('[LEDGER-152.5] shows no line for the way under an amount group split Equally, nor under one with no split, and no line about details when the amounts differ', async () => {
+test('[LEDGER-152.6] shows no line for the way under an amount group split Equally, nor under one with no split, and no line about details when the amounts differ', async () => {
   const { brisbane, lunch, ids } = await withYourHalves();
   await openEditExpense(lunch.id);
   await chooseWay('Equally');
@@ -1903,7 +1903,7 @@ test('[LEDGER-152.5] shows no line for the way under an amount group split Equal
   });
 });
 
-test('[LEDGER-152.5] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group your split again, and shows that split', async () => {
+test('[LEDGER-152.6] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group your split again, and shows that split', async () => {
   const { brisbane, lunch, ids, theirs } = await withYourHalves();
   await receive(brisbane, await theirMoney(lunch.id, theirs));
   await openFromGroup('Brisbane', 'Lunch');
@@ -1933,7 +1933,7 @@ test('[LEDGER-152.5] [SYNC-391.2] takes the block off details that are open once
   ]);
 });
 
-test('[LEDGER-152.5] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group yours again, though only a split this app does not write left it and the stored expense stays as it was', async () => {
+test('[LEDGER-152.6] [SYNC-391.2] takes the block off details that are open once a later event gives the amount group yours again, though only a split this app does not write left it and the stored expense stays as it was', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');

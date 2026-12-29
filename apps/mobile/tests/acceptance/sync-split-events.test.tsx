@@ -980,7 +980,7 @@ async function addPersonalWithItems() {
   return (await expenseTitled('Harbour Deli')).id;
 }
 
-test('[LEDGER-637.1] [SYNC-22.4] [SYNC-435.2] a personal expense with items is in no event, and once it is the shared ledger’s with another split, neither its event nor the phone has anything of them', async () => {
+test('[LEDGER-637.2] [SYNC-22.4] [SYNC-435.2] a personal expense with items is in no event, and once it is the shared ledger’s with another split, neither its event nor the phone has anything of them', async () => {
   await startShared();
   let id = '';
   expect(
@@ -1003,7 +1003,7 @@ test('[LEDGER-637.1] [SYNC-22.4] [SYNC-435.2] a personal expense with items is i
     expect(JSON.stringify(everything())).not.toContain(text);
 });
 
-test('[LEDGER-637.1] [SYNC-22.4] [SYNC-435.2] a personal expense’s items and discount are in its event once it is the shared ledger’s By item', async () => {
+test('[LEDGER-637.2] [SYNC-22.4] [SYNC-435.2] a personal expense’s items and discount are in its event once it is the shared ledger’s By item', async () => {
   await startShared();
   const id = await addPersonalWithItems();
 

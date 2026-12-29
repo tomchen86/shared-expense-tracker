@@ -1344,7 +1344,7 @@ test('[GROUPS-102.1] closes Group Categories when it is swiped down', async () =
   expect(isOpen('Brisbane')).toBe(true);
 });
 
-test('[GROUPS-40.3] opens Rename Group when the large title is long pressed, with the name in a field that has the focus', async () => {
+test('[GROUPS-40.4] opens Rename Group when the large title is long pressed, with the name in a field that has the focus', async () => {
   await startWithName();
   await createGroup('Brisbane');
   await openGroup('Brisbane');
@@ -1360,7 +1360,7 @@ test('[GROUPS-40.3] opens Rename Group when the large title is long pressed, wit
   expect(groupNameField().props.autoFocus).toBe(true);
 });
 
-test("[GROUPS-40.3] opens Rename Group over the group's screen from Group actions with Cancel, Save and the group's name in a field that has the focus", async () => {
+test("[GROUPS-40.4] opens Rename Group over the group's screen from Group actions with Cancel, Save and the group's name in a field that has the focus", async () => {
   await startWithName();
   await createGroup('Brisbane');
   await openGroup('Brisbane');
@@ -1389,7 +1389,7 @@ test("[GROUPS-40.3] opens Rename Group over the group's screen from Group action
   expect(groupNameField().props.autoFocus).toBe(true);
 });
 
-test('[GROUPS-40.3] shows Group name in Rename Group once the name is cleared', async () => {
+test('[GROUPS-40.4] shows Group name in Rename Group once the name is cleared', async () => {
   await startWithName();
   await createGroup('Brisbane');
   await openGroup('Brisbane');

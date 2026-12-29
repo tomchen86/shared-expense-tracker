@@ -74,7 +74,7 @@ test('[SHELL-1.2] keeps only the loading indicator until iOS answers whether Red
   expect(screen.getByText('Profile')).toBeOnTheScreen();
 });
 
-test('[SHELL-26.1] puts the Appearance section between Profile and App', async () => {
+test('[SHELL-26.2] puts the Appearance section between Profile and App', async () => {
   await startApp('/settings');
 
   expect(inOrder(['Profile', 'Appearance', 'App'])).toEqual([

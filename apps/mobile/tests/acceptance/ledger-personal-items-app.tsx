@@ -22,7 +22,7 @@ import {
 } from './ledger-scan-app';
 import type { StandInPage } from './receipt-scanner-stand-in';
 
-// The items of a personal expense (LEDGER-630.1 to LEDGER-638.1): the receipts that the tests
+// The items of a personal expense (LEDGER-630.2 to LEDGER-638.2): the receipts that the tests
 // scan, the heading Items on the form, and what the phone's database holds of the items. The
 // fields and buttons are By item's, so the helpers of ledger-group-expense-app read them here
 // too: they go by the names a screen reader gives.
@@ -43,7 +43,7 @@ export const SOUP: Row = ['Soup', '6.50'];
 export const RYE_BREAD: Row = ['Rye Bread', '4.00'];
 export const VOUCHER: Row = ['Voucher', '-2.00'];
 
-/** The voucher receipt of LEDGER-630.1: money off an item, off everything, and a tax. */
+/** The voucher receipt of LEDGER-630.2: money off an item, off everything, and a tax. */
 export const VOUCHER_RECEIPT = deli(
   '8.25',
   SOUP,
@@ -74,7 +74,7 @@ export const MISREAD = deli('10.50', SOUP, ['Rye Bread', '3.00']);
 /** The second item's row has only a number, and an amount (LEDGER-618.1). */
 export const NAMELESS = deli('10.50', SOUP, ['400123', '4.00']);
 
-/** Twelve items that differ, so that the tenth to the twelfth come after the second (LEDGER-635.1). */
+/** Twelve items that differ, so that the tenth to the twelfth come after the second (LEDGER-635.2). */
 export const TWELVE: Row[] = [
   'Salt',
   'Rice',

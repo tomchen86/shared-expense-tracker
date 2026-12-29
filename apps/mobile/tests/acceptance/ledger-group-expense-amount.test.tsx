@@ -1162,7 +1162,7 @@ test('[LEDGER-284.6] splits an amount of a currency without decimals By amount, 
 
 // Result
 
-test('[LEDGER-286.3] shows Result under the Left over row for a split By amount', async () => {
+test('[LEDGER-286.4] shows Result under the Left over row for a split By amount', async () => {
   await newByAmount([YOU, '20'], ['Casey', '10']);
   await choosePayer('Casey');
 
@@ -1182,7 +1182,7 @@ test('[LEDGER-286.3] shows Result under the Left over row for a split By amount'
   expect(inTreeOrder(splitRow('Left over'), resultTitle()!)).toBe(true);
 });
 
-test('[LEDGER-286.3] shows no Result while a split By amount cannot be worked out', async () => {
+test('[LEDGER-286.4] shows no Result while a split By amount cannot be worked out', async () => {
   await newByAmount([YOU, '120']);
   expect(resultTitle()).toBeNull();
 

@@ -782,7 +782,7 @@ test('[LEDGER-102.2] puts the date above each run of cards of that day on Trash,
   expect(shownInOrder(trashLines(), expected)).toEqual(expected);
 });
 
-test('[LEDGER-77.4] [LEDGER-78.5] shows an archived category as (Archived) on Trash and the read-only details', async () => {
+test('[LEDGER-77.4] [LEDGER-78.6] shows an archived category as (Archived) on Trash and the read-only details', async () => {
   await startExpenses();
   await addGymExpense();
   await deleteByAction('Squat rack');
@@ -846,7 +846,7 @@ test('[LEDGER-77.4] never shows No deleted expenses. while Trash reads the expen
 
 // The read-only details
 
-test('[LEDGER-78.5] pushes the read-only details of a card on Trash onto the Settings tab', async () => {
+test('[LEDGER-78.6] pushes the read-only details of a card on Trash onto the Settings tab', async () => {
   const app = await startExpenses();
   await addFullCoffeeRun();
   const id = await idOf('Coffee run');
@@ -869,7 +869,7 @@ test('[LEDGER-78.5] pushes the read-only details of a card on Trash onto the Set
   ).toBeOnTheScreen();
 });
 
-test('[LEDGER-78.5] puts only Expense actions, with Delete Permanently in red, on the read-only details on iOS', async () => {
+test('[LEDGER-78.6] puts only Expense actions, with Delete Permanently in red, on the read-only details on iOS', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -886,7 +886,7 @@ test('[LEDGER-78.5] puts only Expense actions, with Delete Permanently in red, o
   ]);
 });
 
-test('[LEDGER-78.5] pushes one read-only details when a card on Trash is pressed twice', async () => {
+test('[LEDGER-78.6] pushes one read-only details when a card on Trash is pressed twice', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -908,7 +908,7 @@ test('[LEDGER-78.5] pushes one read-only details when a card on Trash is pressed
   expect(navigationBarTitles(tab('Settings'))).toEqual(['Settings', 'Trash']);
 });
 
-test('[LEDGER-78.5] goes back from the read-only details to Trash', async () => {
+test('[LEDGER-78.6] goes back from the read-only details to Trash', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -922,7 +922,7 @@ test('[LEDGER-78.5] goes back from the read-only details to Trash', async () => 
   await expectTrash(['Coffee run']);
 });
 
-test('[LEDGER-78.5] never shows Expense not found. while the read-only details load', async () => {
+test('[LEDGER-78.6] never shows Expense not found. while the read-only details load', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -940,7 +940,7 @@ test('[LEDGER-78.5] never shows Expense not found. while the read-only details l
   expect(screen.queryByText(NOT_FOUND)).toBeNull();
 });
 
-test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of an expense that is not in the trash', async () => {
+test('[LEDGER-78.6] shows only Expense not found. at the Trash URL of an expense that is not in the trash', async () => {
   const first = await startWithTwo();
   const lunch = await idOf('Lunch');
   await first.unmount();
@@ -954,7 +954,7 @@ test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of an expense
   expect(hasExpenseActions('Settings')).toBe(false);
 });
 
-test('[LEDGER-78.5] shows only Expense not found. once Undo takes the expense out of the trash', async () => {
+test('[LEDGER-78.6] shows only Expense not found. once Undo takes the expense out of the trash', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -967,7 +967,7 @@ test('[LEDGER-78.5] shows only Expense not found. once Undo takes the expense ou
   expect(hasExpenseActions('Settings')).toBe(false);
 });
 
-test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of an ID that is no expense', async () => {
+test('[LEDGER-78.6] shows only Expense not found. at the Trash URL of an ID that is no expense', async () => {
   await startExpensesAt(`/settings/trash/${NO_EXPENSE_ID}`);
 
   await waitFor(() => expect(expenseBars('Settings')).toHaveLength(1));
@@ -977,7 +977,7 @@ test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of an ID that
 
 // Restore
 
-test('[LEDGER-79.6] restores an expense from its read-only details without asking, back to its place', async () => {
+test('[LEDGER-79.7] restores an expense from its read-only details without asking, back to its place', async () => {
   await startExpenses();
   await addExpense({ title: 'E', date: '2025-01-01' });
   await addExpense({ title: 'F', date: '2025-01-01' });
@@ -997,7 +997,7 @@ test('[LEDGER-79.6] restores an expense from its read-only details without askin
   await expectCards(['D', 'F', 'E']);
 });
 
-test('[LEDGER-79.6] restores the expense as it was before it moved to the trash', async () => {
+test('[LEDGER-79.7] restores the expense as it was before it moved to the trash', async () => {
   await startExpenses();
   await addFullCoffeeRun();
   await deleteByAction('Coffee run');
@@ -1014,7 +1014,7 @@ test('[LEDGER-79.6] restores the expense as it was before it moved to the trash'
   );
 });
 
-test('[LEDGER-79.6] keeps the read-only details open until the restore is saved', async () => {
+test('[LEDGER-79.7] keeps the read-only details open until the restore is saved', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');
@@ -1032,7 +1032,7 @@ test('[LEDGER-79.6] keeps the read-only details open until the restore is saved'
   );
 });
 
-test('[LEDGER-79.6] restores once and goes back once when Restore is pressed again before it is saved', async () => {
+test('[LEDGER-79.7] restores once and goes back once when Restore is pressed again before it is saved', async () => {
   await startExpenses();
   await addExpense();
   await deleteByAction('Coffee run');

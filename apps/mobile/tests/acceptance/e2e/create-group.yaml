@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[GROUPS-6.1] [GROUPS-8.1] [GROUPS-13.1] [GROUPS-16.1] Closes New Group when it is swiped down, then creates a group that is still there after a restart'
+name: '[GROUPS-6.2] [GROUPS-8.1] [GROUPS-13.1] [GROUPS-16.1] Closes New Group when it is swiped down, then creates a group that is still there after a restart'
 ---
 - runFlow:
     file: common/launch-with-seed.yaml

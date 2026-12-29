@@ -98,7 +98,7 @@ async function startOnSettings() {
   return app;
 }
 
-test('[SHELL-92.1] opens the languages in a sheet titled Language with Cancel, which changes nothing', async () => {
+test('[SHELL-92.2] opens the languages in a sheet titled Language with Cancel, which changes nothing', async () => {
   phoneOf('Android 13', 'en-US');
   await startOnSettings();
   expect(languageRow()).toBe('Language, System');
@@ -123,8 +123,20 @@ test('[SHELL-92.1] opens the languages in a sheet titled Language with Cancel, w
   ]);
 });
 
+test('[SHELL-26.2] [SHELL-92.2] calls System 系統 in Traditional Chinese, in the group 外觀 and in the Language row', async () => {
+  phoneOf('Android 13', 'zh-Hant-TW', 'en-US');
+  await startOnSettings();
+
+  const options = within(screen.getByLabelText('外觀')).getAllByRole('radio');
+  expect(options.map(nameOf)).toEqual(['系統', '淺色', '深色']);
+  expect(
+    options.map((option) => option.props.accessibilityState?.checked),
+  ).toEqual([true, false, false]);
+  expect(languageRow()).toBe('語言，系統');
+});
+
 test.each<Version>(['Android 13', 'Android 12'])(
-  "[SHELL-93.1] [SHELL-94.1] [SHELL-77.2] shows the language chosen at once and after a relaunch, and the phone's again once 系統 is chosen, on %s",
+  "[SHELL-93.2] [SHELL-94.1] [SHELL-77.2] shows the language chosen at once and after a relaunch, and the phone's again once 系統 is chosen, on %s",
   async (version) => {
     const opened = jest
       .spyOn(Linking, 'openSettings')
@@ -161,7 +173,7 @@ test.each<Version>(['Android 13', 'Android 12'])(
 );
 
 test.each<Version>(['Android 13', 'Android 12'])(
-  "[SHELL-93.1] [SHELL-77.2] goes back to the first of the phone's languages the app has once System is chosen on %s",
+  "[SHELL-93.2] [SHELL-77.2] goes back to the first of the phone's languages the app has once System is chosen on %s",
   async (version) => {
     phoneOf(version, 'fr-FR', 'zh-Hant-TW', 'en');
     await startOnSettings();
@@ -176,7 +188,7 @@ test.each<Version>(['Android 13', 'Android 12'])(
 );
 
 test.each<Version>(['Android 13', 'Android 12'])(
-  "[SHELL-93.1] keeps English chosen after the phone's own language changes on %s",
+  "[SHELL-93.2] keeps English chosen after the phone's own language changes on %s",
   async (version) => {
     phoneOf(version, 'en-US');
     await startOnSettings();
@@ -192,7 +204,7 @@ test.each<Version>(['Android 13', 'Android 12'])(
   },
 );
 
-test("[SHELL-92.1] shows what is selected for the app in the phone's settings on Android 13", async () => {
+test("[SHELL-92.2] shows what is selected for the app in the phone's settings on Android 13", async () => {
   phoneOf('Android 13', 'en-US', 'zh-Hant-TW');
   await startOnSettings();
 
@@ -208,7 +220,7 @@ test("[SHELL-92.1] shows what is selected for the app in the phone's settings on
   ]);
 });
 
-test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its reset there, also after a relaunch, on Android 13", async () => {
+test("[SHELL-92.2] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its reset there, also after a relaunch, on Android 13", async () => {
   phoneOf('Android 13', 'zh-Hant-TW', 'en');
   const app = await startOnSettings();
   await chooseLanguage('繁體中文');

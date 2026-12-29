@@ -177,7 +177,7 @@ test("[CATEGORIES-23.4] opens a group's Group Categories at the URL Group action
   expect(within(categorySheet()).queryByText('Gym')).toBeNull();
 });
 
-test('[CATEGORIES-37.2] shows the archived categories of an archived group by their name only, not as buttons', async () => {
+test('[CATEGORIES-37.3] shows the archived categories of an archived group by their name only, not as buttons', async () => {
   const brisbane = await archivedGym();
   await archiveGroup('Brisbane');
 

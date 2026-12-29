@@ -813,7 +813,7 @@ test('[LEDGER-36.1] goes back from the details to the expense list', async () =>
 
 // The details
 
-test('[LEDGER-37.3] shows the title, amount, date, category and note in order on the details, without section words', async () => {
+test('[LEDGER-37.4] shows the title, amount, date, category and note in order on the details, without section words', async () => {
   await startExpenses();
   await addExpense({
     category: 'Shopping',
@@ -840,7 +840,7 @@ test('[LEDGER-37.3] shows the title, amount, date, category and note in order on
   ).toBe(true);
 });
 
-test('[LEDGER-37.3] leaves out the Note section for an expense without a note', async () => {
+test('[LEDGER-37.4] leaves out the Note section for an expense without a note', async () => {
   await startExpenses();
   await addExpense();
 
@@ -851,7 +851,7 @@ test('[LEDGER-37.3] leaves out the Note section for an expense without a note', 
   expect(detailLines()).not.toContain('Note');
 });
 
-test('[LEDGER-37.3] shows the current name of a renamed category on the details', async () => {
+test('[LEDGER-37.4] shows the current name of a renamed category on the details', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
   await editCategory('Shopping', 'Groceries');
@@ -862,7 +862,7 @@ test('[LEDGER-37.3] shows the current name of a renamed category on the details'
   expect(detailLines()).not.toContain('Shopping');
 });
 
-test("[LEDGER-37.3] shows the category's color dot before its name in a tag read as Category, <name>", async () => {
+test("[LEDGER-37.4] shows the category's color dot before its name in a tag read as Category, <name>", async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
 
@@ -883,7 +883,7 @@ test("[LEDGER-37.3] shows the category's color dot before its name in a tag read
   expect(background >>> 24).toBeLessThan(255);
 });
 
-test('[LEDGER-37.3] shows the current color of a recolored category on the details', async () => {
+test('[LEDGER-37.4] shows the current color of a recolored category on the details', async () => {
   await startExpenses();
   await addExpense({ category: 'Shopping' });
   await editCategory('Shopping', 'Shopping', '#43A047');
@@ -893,7 +893,7 @@ test('[LEDGER-37.3] shows the current color of a recolored category on the detai
   expect(dotColors(detailScreen())).toEqual(['#43A047']);
 });
 
-test('[LEDGER-37.3] shows an archived category as <name> (Archived) on the details', async () => {
+test('[LEDGER-37.4] shows an archived category as <name> (Archived) on the details', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -907,7 +907,7 @@ test('[LEDGER-37.3] shows an archived category as <name> (Archived) on the detai
   expect(opacityIn(detailScreen(), dot)).toBe(1);
 });
 
-test('[LEDGER-37.3] shows the current name and color of a renamed and recolored category once it is archived', async () => {
+test('[LEDGER-37.4] shows the current name and color of a renamed and recolored category once it is archived', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -920,7 +920,7 @@ test('[LEDGER-37.3] shows the current name and color of a renamed and recolored 
   expect(dotColors(detailScreen())).toEqual(['#43A047']);
 });
 
-test('[LEDGER-37.3] follows the category being archived and restored while the details stay open', async () => {
+test('[LEDGER-37.4] follows the category being archived and restored while the details stay open', async () => {
   watchAlerts();
   await startExpenses();
   await addExpense({ category: 'Shopping' });
@@ -937,7 +937,7 @@ test('[LEDGER-37.3] follows the category being archived and restored while the d
   expect(detailLines().join('\n')).not.toContain('(Archived)');
 });
 
-test('[LEDGER-37.3] shows a long title and note in full on the details', async () => {
+test('[LEDGER-37.4] shows a long title and note in full on the details', async () => {
   await startExpenses();
   await addExpense({ title: LONG_TITLE, note: LONG_NOTE });
 

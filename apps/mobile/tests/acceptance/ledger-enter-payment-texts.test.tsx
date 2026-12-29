@@ -144,7 +144,7 @@ const walletArrives = (time: string) =>
   });
 
 describe('the texts of the notifications', () => {
-  test('[LEDGER-749.1] are under Notification, to be read and not to be changed', async () => {
+  test('[LEDGER-749.2] are under Notification, to be read and not to be changed', async () => {
     await startWith(phone);
 
     await openFrom('Bean Bar');
@@ -162,7 +162,7 @@ describe('the texts of the notifications', () => {
     );
   });
 
-  test('[LEDGER-749.1] are under 通知內容 in Chinese', async () => {
+  test('[LEDGER-749.2] are under 通知內容 in Chinese', async () => {
     setPhoneLanguage('zh-Hant-TW');
     await write(phone);
     const [id] = record(phone, beanBar(), greenGrocer());
@@ -179,7 +179,7 @@ describe('the texts of the notifications', () => {
     expect(linesIn(form)).toContain('Everyday Card');
   });
 
-  test('[LEDGER-749.1] are those of each notification of the payment, in the order of arrival', async () => {
+  test('[LEDGER-749.2] are those of each notification of the payment, in the order of arrival', async () => {
     await startWith(phone, BOTH, [
       cardPurchase(TODAY_AT_NOON),
       beanBar({ arrivedAt: at('12:05') }),
@@ -197,7 +197,7 @@ describe('the texts of the notifications', () => {
     ]);
   });
 
-  test('[LEDGER-749.1] have the longer text of an Android phone in place of the body, whole', async () => {
+  test('[LEDGER-749.2] have the longer text of an Android phone in place of the body, whole', async () => {
     await write(phone);
     const [id] = record(
       phone,
@@ -217,7 +217,7 @@ describe('the texts of the notifications', () => {
     expect(drawnTexts(formScreen(), 'You spent $4.50…')).toEqual([]);
   });
 
-  test('[LEDGER-749.1] have no line for a text that is empty', async () => {
+  test('[LEDGER-749.2] have no line for a text that is empty', async () => {
     await write(phone);
     const [id] = record(phone, {
       app: 'Example Bank',
@@ -232,7 +232,7 @@ describe('the texts of the notifications', () => {
     expect(notificationLines()).toEqual([TODAY_AT_NOON]);
   });
 
-  test('[LEDGER-749.1] stay as they were when the form opened, until it closes', async () => {
+  test('[LEDGER-749.2] stay as they were when the form opened, until it closes', async () => {
     await startWith(phone, [TODAY_AT_NOON], [cardPurchase(TODAY_AT_NOON)], {
       name: 'Taylor',
       groups: [{ name: 'Brisbane', members: ['Casey'] }],
@@ -252,7 +252,7 @@ describe('the texts of the notifications', () => {
     expect(formHolds().title).toBe('Latte');
   });
 
-  test('[LEDGER-749.1] [LEDGER-738.1] are nowhere on the expense that is added', async () => {
+  test('[LEDGER-749.2] [LEDGER-738.1] are nowhere on the expense that is added', async () => {
     await startWith(phone, ['Bean Bar'], [beanBar()]);
     await openFrom('Bean Bar');
     expect(notificationLines()).toContain('Everyday Card');

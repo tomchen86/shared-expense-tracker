@@ -357,7 +357,7 @@ test.each(['reported', 'pending'])(
 );
 
 test.each(['reported', 'pending'])(
-  '[LEDGER-429.1] [LEDGER-143.6] [LEDGER-144.2] Android replaces only the exact match without confirmation on a group with the last edit %s',
+  '[LEDGER-429.1] [LEDGER-143.6] [LEDGER-144.3] Android replaces only the exact match without confirmation on a group with the last edit %s',
   async (timing) => {
     const app = await startWithGroups({ Brisbane: ['Casey'] });
     await showGroup('Brisbane');
@@ -416,7 +416,7 @@ test.each(['reported', 'pending'])(
 
 // Deleting a saved filter
 
-test('[LEDGER-446.1] [LEDGER-144.2] deletes a saved filter at once with the Delete action of its row on Android, with no question', async () => {
+test('[LEDGER-446.1] [LEDGER-144.3] deletes a saved filter at once with the Delete action of its row on Android, with no question', async () => {
   const asked = jest.mocked(Alert.alert);
   await startExpenses();
   await setAmounts('Expenses', '7');

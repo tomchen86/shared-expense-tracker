@@ -317,7 +317,7 @@ test('[INSIGHTS-40.3] [INSIGHTS-69.1] removing Food & Dining in the capsule leav
   expect(totals()).toEqual(['$7.00']);
 });
 
-test('[INSIGHTS-60.1] [INSIGHTS-61.1] [INSIGHTS-22.4] [INSIGHTS-49.2] [INSIGHTS-69.1] comparison and category details use the same inclusive amount limits, even across an empty month', async () => {
+test('[INSIGHTS-60.1] [INSIGHTS-61.1] [INSIGHTS-22.5] [INSIGHTS-49.2] [INSIGHTS-69.1] comparison and category details use the same inclusive amount limits, even across an empty month', async () => {
   await startExpenses();
   for (const [date, title, amount] of [
     ['2026-08-30', 'Earlier', '10'],
@@ -852,7 +852,7 @@ test('[INSIGHTS-60.1] [INSIGHTS-71.1] keeps Last 3 Months distinct from Custom R
   expect(arrows(personal())).toEqual([]);
 });
 
-test('[INSIGHTS-60.1] [INSIGHTS-46.2] keeps reversed fields on entry with the exact filter and inclusive dates', async () => {
+test('[INSIGHTS-60.1] [INSIGHTS-46.3] keeps reversed fields on entry with the exact filter and inclusive dates', async () => {
   await startExpenses();
   await addExpense({ title: 'First', date: '2026-09-01', amount: '1' });
   await addExpense({ title: 'Outside', date: '2026-08-31', amount: '2' });

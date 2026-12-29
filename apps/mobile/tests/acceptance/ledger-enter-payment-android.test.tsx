@@ -121,7 +121,7 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('[LEDGER-730.1] [LEDGER-13.3] [LEDGER-273.2] opens New Expense from a payment on Android, with Cancel and Add', async () => {
+test('[LEDGER-730.1] [LEDGER-13.4] [LEDGER-273.2] opens New Expense from a payment on Android, with Cancel and Add', async () => {
   await startWith(phone);
 
   await openFrom('Bean Bar');
@@ -184,7 +184,7 @@ test('[LEDGER-742.1] [LEDGER-744.1] [LEDGER-745.1] dismisses a payment on the li
   await expectRows(BOTH);
 });
 
-test('[LEDGER-749.1] shows the longer text of a notification in place of its body, whole', async () => {
+test('[LEDGER-749.2] shows the longer text of a notification in place of its body, whole', async () => {
   await write(phone);
   const [id] = record(
     phone,

@@ -471,7 +471,7 @@ test('[CATEGORIES-75.3] a custom name may be the translation of an existing defa
   );
 });
 
-test('[CATEGORIES-8.4] [CATEGORIES-66.2] [CATEGORIES-74.2] [CATEGORIES-78.1] an untouched translation follows a change while editing, including its automatic preview', async () => {
+test('[CATEGORIES-8.4] [CATEGORIES-66.3] [CATEGORIES-74.2] [CATEGORIES-78.1] an untouched translation follows a change while editing, including its automatic preview', async () => {
   await startExpenses();
   await openCategories();
   await openEditCategory('Bills & Utilities');
@@ -1453,7 +1453,7 @@ test.each([
   [true, false],
   [true, true],
 ])(
-  '[CATEGORIES-74.2] [CATEGORIES-66.2] [SYNC-476.2] restoring 購物 before saving a color keeps the whole name and automatic icon (shared: %s, concurrent color: %s)',
+  '[CATEGORIES-74.2] [CATEGORIES-66.3] [SYNC-476.2] restoring 購物 before saving a color keeps the whole name and automatic icon (shared: %s, concurrent color: %s)',
   async (shared, concurrent) => {
     if (shared) await startShared();
     else await startExpenses();
@@ -1594,7 +1594,7 @@ test('[SYNC-509.1] [CATEGORIES-73.2] [GROUPS-172.4] a refused deletion with no n
 });
 
 test.each(['Shopping', 'Books'])(
-  '[CATEGORIES-73.2] [LEDGER-230.5] a refused expense shows historical Shopping while its current category is %s',
+  '[CATEGORIES-73.2] [LEDGER-230.6] a refused expense shows historical Shopping while its current category is %s',
   async (current) => {
     await startShared();
     const group = await groupId('Brisbane');
@@ -1623,7 +1623,7 @@ test.each(['Shopping', 'Books'])(
   },
 );
 
-test('[CATEGORIES-73.2] [CATEGORIES-37.2] restore action and archived row use the current name', async () => {
+test('[CATEGORIES-73.2] [CATEGORIES-37.3] restore action and archived row use the current name', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee', category: 'Shopping' });
   await archiveCategory('Shopping');
@@ -1950,7 +1950,7 @@ test('[INSIGHTS-62.1] [INSIGHTS-66.1] uses the Traditional Chinese breakdown nam
   expect(linesIn(tabScreen())).not.toContain('USD 帳本');
 });
 
-test('[SHELL-88.1] [LEDGER-434.1] [LEDGER-438.1] [LEDGER-439.1] names the optional periods, their settings and their full spoken ranges in Traditional Chinese', async () => {
+test('[SHELL-88.2] [LEDGER-434.1] [LEDGER-438.1] [LEDGER-439.1] names the optional periods, their settings and their full spoken ranges in Traditional Chinese', async () => {
   await startExpenses('Asia/Taipei', '2026-01-10T04:00:00Z');
   await tapTab('Settings');
   await setShortcut('Quarter', true);

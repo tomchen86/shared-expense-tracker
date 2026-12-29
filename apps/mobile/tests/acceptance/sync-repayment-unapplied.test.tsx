@@ -94,7 +94,7 @@ jest.mock('expo-localization', () => {
 
 eachTestGetsAPhone('sync-repayment-unapplied-');
 
-/** The headings of a repayment's block (LEDGER-387.1). */
+/** The headings of a repayment's block (LEDGER-387.2). */
 const NOT_ADDED = 'Repayment not added';
 const REPAYMENT_CHANGE = 'Repayment change not applied';
 
@@ -117,7 +117,7 @@ async function startWithRepayment() {
 
 // What the phone takes back
 
-test('[SYNC-426.1] [LEDGER-387.1] [GROUPS-172.4] takes a recorded repayment back when its event is refused: nothing stored, no row, your net as before, and a block that says Repayment not added with what you entered', async () => {
+test('[SYNC-426.1] [LEDGER-387.2] [GROUPS-172.4] takes a recorded repayment back when its event is refused: nothing stored, no row, your net as before, and a block that says Repayment not added with what you entered', async () => {
   const brisbane = await startWithDinner();
   const { id } = await recordTaylors();
   expect(balanceLines('Brisbane')).toEqual(OWED);
@@ -162,7 +162,7 @@ test('[SYNC-426.1] shows Repayment not found on the open details of a repayment 
   );
 });
 
-test("[SYNC-426.1] [LEDGER-387.1] puts the amount back when its change is refused, forgets it as the phone's own change, and shows it under the repayment it was made to", async () => {
+test("[SYNC-426.1] [LEDGER-387.2] puts the amount back when its change is refused, forgets it as the phone's own change, and shows it under the repayment it was made to", async () => {
   const { brisbane, id } = await startWithRepayment();
   await changeTo60();
   await goBackFrom(REPAYMENT);
@@ -228,7 +228,7 @@ test('[SYNC-426.1] [SYNC-352.1] dismisses the change of a repayment: none is lef
 
 // Blocks of repayment changes
 
-test('[LEDGER-387.1] [LEDGER-389.1] names by the ID someone who is no member or former member of the group, under Repayment and under You Entered', async () => {
+test('[LEDGER-387.2] [LEDGER-389.1] names by the ID someone who is no member or former member of the group, under Repayment and under You Entered', async () => {
   const brisbane = await startWithDinner();
   await receiveOwn(brisbane);
   // phone-b's repayment: 50.00 to Casey from an ID Brisbane has no member for.
@@ -260,7 +260,7 @@ test('[LEDGER-387.1] [LEDGER-389.1] names by the ID someone who is no member or 
   ]);
 });
 
-test('[LEDGER-387.1] lists only what the event changed: the date alone, Deleted, and Restored, each under the repayment', async () => {
+test('[LEDGER-387.2] lists only what the event changed: the date alone, Deleted, and Restored, each under the repayment', async () => {
   const { brisbane, id } = await startWithRepayment();
   await editRepayment('Brisbane', ROW, { date: '2026-10-29' });
   await goBackFrom(REPAYMENT);
@@ -283,7 +283,7 @@ test('[LEDGER-387.1] lists only what the event changed: the date alone, Deleted,
   );
 });
 
-test('[LEDGER-387.1] leaves Repayment out for a repayment the phone does not have', async () => {
+test('[LEDGER-387.2] leaves Repayment out for a repayment the phone does not have', async () => {
   const brisbane = await startWithDinner();
 
   await receiveEvents(
@@ -303,7 +303,7 @@ test('[LEDGER-387.1] leaves Repayment out for a repayment the phone does not hav
   ]);
 });
 
-test('[LEDGER-387.1] leaves the amount and who paid whom out when the currency is not supported', async () => {
+test('[LEDGER-387.2] leaves the amount and who paid whom out when the currency is not supported', async () => {
   const brisbane = await startWithDinner();
 
   await receiveEvents(
@@ -319,7 +319,7 @@ test('[LEDGER-387.1] leaves the amount and who paid whom out when the currency i
   ]);
 });
 
-test('[LEDGER-387.1] shows a refused permanent deletion with the repayment alone, and the repayment stays', async () => {
+test('[LEDGER-387.2] shows a refused permanent deletion with the repayment alone, and the repayment stays', async () => {
   const { brisbane, id } = await startWithRepayment();
 
   await receiveEvents(brisbane, uploadedHere(erased(ahead(), id), LATER));
@@ -332,7 +332,7 @@ test('[LEDGER-387.1] shows a refused permanent deletion with the repayment alone
   expect(await storedIn('Brisbane')).toHaveLength(1);
 });
 
-test('[LEDGER-387.1] names who paid whom as they are called now', async () => {
+test('[LEDGER-387.2] names who paid whom as they are called now', async () => {
   const brisbane = await startWithDinner();
   await recordTaylors();
   await refuseOwn(brisbane);

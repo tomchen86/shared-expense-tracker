@@ -84,7 +84,7 @@ import {
 import { letAllGo, resetScanner } from './receipt-scanner-stand-in';
 import { allowWrites, holdWrites, settle } from './shell-appearance-app';
 
-// The items of a personal expense on its form (LEDGER-630.1 to LEDGER-634.1): the section Items
+// The items of a personal expense on its form (LEDGER-630.2 to LEDGER-634.1): the section Items
 // below Split with others, what it says of a receipt's items, what they stop, what goes with the
 // last of them, and what counts as a change. What is stored, brought into Edit Expense and shown
 // on the details is in ledger-personal-items-stored.test.tsx.
@@ -168,7 +168,7 @@ async function coffeeRunByItem(...items: ItemInput[]) {
   await addItems(EVERYONE, ...items);
 }
 
-/** Opens the Edit Expense of the voucher expense (LEDGER-630.1). */
+/** Opens the Edit Expense of the voucher expense (LEDGER-630.2). */
 async function editVoucherExpense() {
   await openEditExpense(await addPersonal(VOUCHER_RECEIPT));
   expect(itemTexts()).toEqual(VOUCHER_ITEMS);
@@ -176,9 +176,9 @@ async function editVoucherExpense() {
   expect(canSave()).toBe(false);
 }
 
-// LEDGER-630.1: where the items show, and when
+// LEDGER-630.2: where the items show, and when
 
-test('[LEDGER-630.1] [LEDGER-615.2] [LEDGER-612.2] shows the items of a scan at once in a section Items below Split with others, as By item has them but without For', async () => {
+test('[LEDGER-630.2] [LEDGER-615.2] [LEDGER-612.2] shows the items of a scan at once in a section Items below Split with others, as By item has them but without For', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
 
   expect(formShows()).toMatchObject({ title: 'Harbour Deli', amount: '8.25' });
@@ -205,7 +205,7 @@ test('[LEDGER-630.1] [LEDGER-615.2] [LEDGER-612.2] shows the items of a scan at 
   expectNoFocus();
 });
 
-test('[LEDGER-630.1] shows nothing of items on New Expense and Edit Expense of an expense typed by hand, until a scan brings some', async () => {
+test('[LEDGER-630.2] shows nothing of items on New Expense and Edit Expense of an expense typed by hand, until a scan brings some', async () => {
   await openPersonalForm();
   await fillForm({ amount: '8.75', title: 'Coffee run' });
   expect(showsItems()).toBe(false);
@@ -220,7 +220,7 @@ test('[LEDGER-630.1] shows nothing of items on New Expense and Edit Expense of a
   expect(itemsHeading()).not.toBeNull();
 });
 
-test('[LEDGER-630.1] [LEDGER-300.3] adds an item after the others and focuses its name, and focuses nothing when the switch is turned on and off again', async () => {
+test('[LEDGER-630.2] [LEDGER-300.3] adds an item after the others and focuses its name, and focuses nothing when the switch is turned on and off again', async () => {
   await scanPersonal(DELI);
 
   await addItem();
@@ -238,7 +238,7 @@ test('[LEDGER-630.1] [LEDGER-300.3] adds an item after the others and focuses it
   expectNoFocus();
 });
 
-test('[LEDGER-630.1] [LEDGER-300.3] shows the items only under By item while Split with others is on, and under Items again once it is off', async () => {
+test('[LEDGER-630.2] [LEDGER-300.3] shows the items only under By item while Split with others is on, and under Items again once it is off', async () => {
   await scanPersonal(DELI);
   expect(itemsHeading()).not.toBeNull();
 
@@ -259,7 +259,7 @@ test('[LEDGER-630.1] [LEDGER-300.3] shows the items only under By item while Spl
   expect(itemsHeading()).not.toBeNull();
 });
 
-test('[LEDGER-630.1] [LEDGER-50.6] shows the items typed under By item once Split with others is off, the one that is not filled in too', async () => {
+test('[LEDGER-630.2] [LEDGER-50.6] shows the items typed under By item once Split with others is off, the one that is not filled in too', async () => {
   await coffeeRunByItem({ name: 'Wine', amount: '30', for: ['Casey'] }, {});
   expect(itemsFor()).toEqual(['Casey', 'Everyone']);
 
@@ -273,7 +273,7 @@ test('[LEDGER-630.1] [LEDGER-50.6] shows the items typed under By item once Spli
   expect(itemsFor()).toEqual([]);
 });
 
-test('[LEDGER-630.1] removes the item pressed, and leaves the one after it and the discount', async () => {
+test('[LEDGER-630.2] removes the item pressed, and leaves the one after it and the discount', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
 
   await removeItem(1);
@@ -283,7 +283,7 @@ test('[LEDGER-630.1] removes the item pressed, and leaves the one after it and t
 });
 
 test(
-  '[LEDGER-630.1] [LEDGER-303.1] has the sentence about 100 items in the place of Add Item',
+  '[LEDGER-630.2] [LEDGER-303.1] has the sentence about 100 items in the place of Add Item',
   async () => {
     const rows: Row[] = [
       ['Harbour Deli'],
@@ -316,7 +316,7 @@ test(
   LONG,
 );
 
-test('[LEDGER-630.1] hints 0 in the fields of a currency without decimals', async () => {
+test('[LEDGER-630.2] hints 0 in the fields of a currency without decimals', async () => {
   setRegionCurrency('JPY');
   await coffeeRunByItem({});
 
@@ -328,7 +328,7 @@ test('[LEDGER-630.1] hints 0 in the fields of a currency without decimals', asyn
 
 // LEDGER-616.1: another receipt
 
-test('[LEDGER-616.1] [LEDGER-630.1] has only the items of the second receipt, unless the user changed one of the first', async () => {
+test('[LEDGER-616.1] [LEDGER-630.2] has only the items of the second receipt, unless the user changed one of the first', async () => {
   await scanPersonal(SOUP_WITH_VOUCHER);
   expect(itemTexts()).toEqual([['Soup', '6.50']]);
   expect(discountText()).toBe('2.00');
@@ -720,7 +720,7 @@ test('[LEDGER-634.1] [LEDGER-25.1] locks the fields and the buttons of the items
 // The words in Traditional Chinese
 
 // The helpers of the form go by the English names, so this reads the screen.
-test('[LEDGER-630.1] [LEDGER-631.1] says 品項 above the items in Traditional Chinese, and what is off below them', async () => {
+test('[LEDGER-630.2] [LEDGER-631.1] says 品項 above the items in Traditional Chinese, and what is off below them', async () => {
   await scanPersonal(MISREAD);
 
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));

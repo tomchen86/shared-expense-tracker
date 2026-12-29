@@ -37,7 +37,7 @@ type HostView = ReturnType<typeof screenOf>;
 
 /** The line a card of an expense that needs review shows under its category (LEDGER-151.1). */
 export const MARK = 'Your change was replaced';
-/** What the mark's block on the details says under that line (LEDGER-152.5). */
+/** What the mark's block on the details says under that line (LEDGER-152.6). */
 export const MARK_TEXT =
   'This expense was changed on another phone before your change reached it. Choose which version to keep.';
 export const KEEP_CURRENT = 'Keep Current';
@@ -192,7 +192,7 @@ export async function sidesOf(group: string, title: string) {
   return sides;
 }
 
-// Who changed the current amount group (LEDGER-414.1, LEDGER-415.1)
+// Who changed the current amount group (LEDGER-414.2, LEDGER-415.2)
 
 /** The box public key every roster record of these tests carries. */
 const BOX_KEY =

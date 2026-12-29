@@ -842,7 +842,7 @@ test('[INSIGHTS-41.1] lets iOS go back from Insights only from the left edge of 
 
 // Total cards
 
-test('[INSIGHTS-22.4] shows Total Spent once, the total and how much more than the previous period', async () => {
+test('[INSIGHTS-22.5] shows Total Spent once, the total and how much more than the previous period', async () => {
   await insightsWith(['2024-12-10', '8.00'], ['2025-01-10', '12.00']);
 
   expect(insightsLines().filter((line) => line === 'Total Spent')).toHaveLength(
@@ -862,7 +862,7 @@ test.each([
   ['3.00', '5.00', '$2.00 more than December 2024, 66.7 percent.'],
   ['0.01', '12.35', '$12.34 more than December 2024, 123,400.0 percent.'],
 ])(
-  '[INSIGHTS-22.4] compares %s in December with %s in January as %s',
+  '[INSIGHTS-22.5] compares %s in December with %s in January as %s',
   async (december, january, comparison) => {
     await insightsWith(['2024-12-10', december], ['2025-01-10', january]);
 
@@ -870,7 +870,7 @@ test.each([
   },
 );
 
-test('[INSIGHTS-22.4] shows each currency by currency code under one Total Spent, saying when the previous period had none', async () => {
+test('[INSIGHTS-22.5] shows each currency by currency code under one Total Spent, saying when the previous period had none', async () => {
   await startExpensesAt('/');
   await spend('2024-12-10', '5.00');
   await spend('2025-01-10', '10.00');
@@ -886,7 +886,7 @@ test('[INSIGHTS-22.4] shows each currency by currency code under one Total Spent
   ]);
 });
 
-test('[INSIGHTS-22.4] shows totals in English with the region of a phone in French in Australia', async () => {
+test('[INSIGHTS-22.5] shows totals in English with the region of a phone in French in Australia', async () => {
   setPhoneLanguage('fr-AU');
   await startExpensesAt('/');
   await spend('2024-12-10', '8.00', 'Food & Dining', 'December', 'AUD');
@@ -899,7 +899,7 @@ test('[INSIGHTS-22.4] shows totals in English with the region of a phone in Fren
   ]);
 });
 
-test('[INSIGHTS-22.4] shows no comparison for the earliest period', async () => {
+test('[INSIGHTS-22.5] shows no comparison for the earliest period', async () => {
   await insightsWith(['2024-12-10', '8.00'], ['2025-01-10', '12.00']);
 
   await pressPrevious();
@@ -930,7 +930,7 @@ test('[INSIGHTS-72.1] draws your share in the secondary text color and regular w
   expect([undefined, '400', 400, 'normal']).toContain(shares[0].weight);
 });
 
-test("[INSIGHTS-22.4] shows your share under each total of a group's Insights", async () => {
+test("[INSIGHTS-22.5] shows your share under each total of a group's Insights", async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -959,7 +959,7 @@ test("[INSIGHTS-22.4] shows your share under each total of a group's Insights", 
   ]);
 });
 
-test("[INSIGHTS-22.4] counts only the selected period's expenses outside the trash in your share, and reads it between the total and the comparison", async () => {
+test("[INSIGHTS-22.5] counts only the selected period's expenses outside the trash in your share, and reads it between the total and the comparison", async () => {
   await startWithGroups(BRISBANE);
   await addDinner('30.00', '2024-12-10');
   await addDinner('60.00', '2025-01-10');
@@ -989,7 +989,7 @@ test("[INSIGHTS-22.4] counts only the selected period's expenses outside the tra
   ]);
 });
 
-test('[INSIGHTS-22.4] shows no share on the personal Insights', async () => {
+test('[INSIGHTS-22.5] shows no share on the personal Insights', async () => {
   await startWithGroups(BRISBANE);
   await addExpense({ amount: '8.75' });
   await tapTab('Expenses');
@@ -999,7 +999,7 @@ test('[INSIGHTS-22.4] shows no share on the personal Insights', async () => {
   expect(totalCards()).toEqual([['$8.75']]);
 });
 
-test('[INSIGHTS-22.4] compares with the latest earlier month that has expenses', async () => {
+test('[INSIGHTS-22.5] compares with the latest earlier month that has expenses', async () => {
   await insightsWith(['2024-10-05', '10.00'], ['2025-01-20', '20.00']);
 
   expect(totalCards()).toEqual([

@@ -122,7 +122,7 @@ test('[INSIGHTS-20.1] shows only Totals Too Large and its hint when the domain p
   expect(within(insightsScreen()).queryAllByRole('button')).toEqual([]);
 });
 
-test('[INSIGHTS-46.2] [INSIGHTS-20.1] shows only Totals Too Large, without From and To, when the domain package refuses the months and years, whatever dates the URL names', async () => {
+test('[INSIGHTS-46.3] [INSIGHTS-20.1] shows only Totals Too Large, without From and To, when the domain package refuses the months and years, whatever dates the URL names', async () => {
   await startExpensesAt('/');
   await addExpense({ amount: '8.75', date: '2025-01-20' });
   jest.mocked(buildInsights).mockReturnValue(undefined);
@@ -139,7 +139,7 @@ test('[INSIGHTS-46.2] [INSIGHTS-20.1] shows only Totals Too Large, without From 
   expect(within(insightsScreen()).queryAllByRole('button')).toEqual([]);
 });
 
-test('[INSIGHTS-46.2] shows Totals Too Large under From and To when the domain package refuses the range, and the totals again for dates it does not refuse', async () => {
+test('[INSIGHTS-46.3] shows Totals Too Large under From and To when the domain package refuses the range, and the totals again for dates it does not refuse', async () => {
   await startExpensesAt('/');
   await addExpense({ amount: '8.75', date: '2025-01-20' });
   // Refused while the range ends on March 31, as a range whose total is too large is.

@@ -436,7 +436,7 @@ describe('what the form holds', () => {
     await expectListed(['Nov 17, 2026', 'Bean Bar']);
   });
 
-  test('[LEDGER-13.3] [LEDGER-15.2] [LEDGER-252.3] is in the form’s order, with Cancel and Add, and no field in focus', async () => {
+  test('[LEDGER-13.4] [LEDGER-15.2] [LEDGER-252.3] is in the form’s order, with Cancel and Add, and no field in focus', async () => {
     setRegionCurrency('AUD');
     await startWith(
       phone,
@@ -460,7 +460,7 @@ describe('what the form holds', () => {
 });
 
 describe('the form after one opened from a payment', () => {
-  test('[LEDGER-14.4] [LEDGER-749.1] holds nothing of the payment', async () => {
+  test('[LEDGER-14.4] [LEDGER-749.2] holds nothing of the payment', async () => {
     await startWith(phone);
     await openFrom('Bean Bar');
     await swipeFormDown();

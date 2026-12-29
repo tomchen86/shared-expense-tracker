@@ -227,7 +227,7 @@ test('[INSIGHTS-28.3] [LEDGER-434.1] the period menu takes the place of the radi
   expect(nameOf(periodButton()!)).toBe('Choose period. March 2025');
 });
 
-test('[INSIGHTS-46.2] opens Custom Range with both dates and no step arrows', async () => {
+test('[INSIGHTS-46.3] opens Custom Range with both dates and no step arrows', async () => {
   await insightsOn('2025-01-20', '2025-03-10');
   await select('Custom Range…');
   const dates = ['From', 'To'].map(
@@ -242,7 +242,7 @@ test('[INSIGHTS-46.2] opens Custom Range with both dates and no step arrows', as
   expect(totalCards()).toEqual([['$2.00']]);
 });
 
-test('[LEDGER-435.1] [INSIGHTS-22.4] applies a year immediately and compares with the previous populated year', async () => {
+test('[LEDGER-435.1] [INSIGHTS-22.5] applies a year immediately and compares with the previous populated year', async () => {
   await startExpensesAt('/');
   await addExpense({ date: '2022-06-10', amount: '10.00' });
   await addExpense({ date: '2025-02-10', amount: '15.00' });

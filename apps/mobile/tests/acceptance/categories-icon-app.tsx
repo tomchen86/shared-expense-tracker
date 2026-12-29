@@ -151,7 +151,7 @@ export async function closeForm(name: 'Add' | 'Save' | 'Cancel') {
   await settle();
 }
 
-// The Icon section (CATEGORIES-66.2)
+// The Icon section (CATEGORIES-66.3)
 
 type HostView = ReturnType<typeof screen.getByRole>;
 
