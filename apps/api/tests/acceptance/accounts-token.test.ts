@@ -3,20 +3,24 @@ import appConfig from '../../../mobile/app.json';
 import {
   APPLE_APP,
   CASEYS_APPLE,
+  CASEYS_GOOGLE,
   DAY,
   DONE,
   ELSEWHERE_URL,
   GOOGLE_APP,
+  GOOGLE_APP_TOO,
   HOUR,
   LINKED_TO_NONE,
   MINUTE,
   SECOND,
   TAYLORS_APPLE,
+  TAYLORS_GOOGLE,
   accountPhone,
   answersWith,
   ask,
   base64url,
   bodyOf,
+  certificateOf,
   claimsOf,
   headerOf,
   leavingEverythingAsItWas,
@@ -374,6 +378,21 @@ describe('ACCOUNTS-12.1', () => {
     expect(await signIn(taylor, { provider: 'google' }, google)).toEqual(DONE);
   });
 
+  test('[ACCOUNTS-12.1] an API that has more than one ID at Google takes a token for each', async () => {
+    const google = await serverWithGoogle();
+    for (const [aud, sub] of [
+      [GOOGLE_APP, TAYLORS_GOOGLE],
+      [GOOGLE_APP_TOO, CASEYS_GOOGLE],
+    ]) {
+      const answer = await signIn(
+        await accountPhone(),
+        { provider: 'google', sub, claims: { aud } },
+        google,
+      );
+      expect([aud, answer]).toEqual([aud, DONE]);
+    }
+  });
+
   test('[ACCOUNTS-12.1] every sign-in with Google is refused while the app has no ID there, and Google is not asked', async () => {
     const taylor = await accountPhone(TAYLOR);
     await leavingEverythingAsItWas(async () => {
@@ -630,25 +649,27 @@ describe('ACCOUNTS-29.1', () => {
     ).toEqual(DONE);
   });
 
-  test('[ACCOUNTS-29.1] a key or an address of keys in the header is never used', async () => {
+  test('[ACCOUNTS-29.1] a key or an address of keys in the header is never used, under a key ID that is listed or not', async () => {
     const taylor = await accountPhone(TAYLOR);
-    const key = strangersKey(signingKey().kid);
-    const bytes = createPublicKey(key.privateKey)
-      .export({ type: 'spki', format: 'der' })
-      .toString('base64');
-    const headers: [string, Record<string, unknown>][] = [
-      ['jwk', { jwk: key.listed }],
-      ['jku', { jku: ELSEWHERE_URL }],
-      ['x5c', { x5c: [bytes] }],
-      ['x5u', { x5u: ELSEWHERE_URL }],
-    ];
-    await expectEachRefused(
-      taylor,
-      headers.map(([what, header]) => [
-        what,
-        tokenOf(taylor, { header: { kid: key.kid, ...header }, key }),
-      ]),
-    );
+    for (const kid of [signingKey().kid, 'ABCDE12345']) {
+      const key = strangersKey(kid);
+      const headers: Record<string, unknown>[] = [
+        { jwk: key.listed },
+        { jku: ELSEWHERE_URL },
+        { x5c: [certificateOf(key)] },
+        { x5u: ELSEWHERE_URL },
+      ];
+      await leavingEverythingAsItWas(async () => {
+        for (const header of headers) {
+          const what = [kid, ...Object.keys(header)];
+          const answer = await signIn(taylor, { key, header });
+          expect([what, answer]).toEqual([what, refusedFor('token')]);
+          // So that the API may ask for the key again.
+          setTime(now() + 2 * MINUTE);
+        }
+      });
+    }
+    expect(await signIn(taylor)).toEqual(DONE);
     expect(outsideRequests().map(({ url }) => url)).not.toContain(
       ELSEWHERE_URL,
     );
@@ -742,7 +763,7 @@ describe('ACCOUNTS-18.1', () => {
       ['no token', without('token')],
       ['no box key', without('boxKey')],
       ['no start', without('startedAtMs')],
-      ['a fifth field', { ...right, replace: true }],
+      ['a fifth field', { ...right, nobodyKnows: true }],
       ['Apple', { ...right, provider: 'Apple' }],
       ['facebook', { ...right, provider: 'facebook' }],
       ['a provider every object has', { ...right, provider: 'toString' }],
@@ -771,7 +792,7 @@ describe('ACCOUNTS-18.1', () => {
     expect(await sendAs(taylor, signInWith(right))).toEqual(DONE);
     await leavingEverythingAsItWas(async () => {
       for (const request of [
-        signInWith(right, '?replace=1'),
+        signInWith(right, '?x=1'),
         { method: 'DELETE', path: '/account?all=1' },
         { method: 'DELETE', path: '/account', body: '{}' },
         { path: '/account?of=me' },
@@ -838,7 +859,7 @@ describe('ACCOUNTS-19.1', () => {
     expect(
       await sendAs(
         taylor,
-        signInWith({ ...bodyOf(taylor, token), replace: true }),
+        signInWith({ ...bodyOf(taylor, token), nobodyKnows: true }),
       ),
     ).toEqual(refusedFor('request'));
   });

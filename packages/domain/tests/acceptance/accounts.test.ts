@@ -110,8 +110,8 @@ test('[ACCOUNTS-3.1] reads an answer, whatever else it says', () => {
     { account },
     { account: { ...account, provider: 'google' } },
     { account: null },
-    { account: { ...account, since: 1 }, waiting: [] },
-    { account: null, replaced: true },
+    { account: { ...account, nobodyKnows: 1 }, nobodyKnows: [] },
+    { account: null, nobodyKnows: true },
   ]) {
     expect([answer, isAccountResponse(answer)]).toEqual([answer, true]);
   }
@@ -123,7 +123,7 @@ test('[ACCOUNTS-3.1] reads a refusal, whatever else it says', () => {
     { error: 'token' },
     { error: 'unavailable' },
     { error: 'in-use' },
-    { error: 'in-use', groups: 3 },
+    { error: 'in-use', nobodyKnows: 3 },
   ]) {
     expect([refusal, isAccountRefusal(refusal)]).toEqual([refusal, true]);
   }

@@ -13,7 +13,9 @@ import {
   answered,
   answersWith,
   ask,
+  bodyOf,
   contents,
+  keepEveryAccount,
   logged,
   refuseMoreAccounts,
   refusedFor,
@@ -136,8 +138,8 @@ describe('SHARING-42.3', () => {
 });
 
 describe('ACCOUNTS-28.1', () => {
-  /** Checks that nothing out of these tokens is in the log or in an answer. */
-  function expectNothingOf(tokens: string[], phone: AccountPhone) {
+  /** Checks that nothing out of these tokens, or of who sent them, is in the log or in an answer. */
+  function expectNothingOf(tokens: string[], phones: AccountPhone[]) {
     const secrets = tokens.flatMap((token) => {
       const parts = token.split('.');
       const claims = JSON.parse(
@@ -147,14 +149,18 @@ describe('ACCOUNTS-28.1', () => {
     });
     const said = { log: logged(), answers: answered() };
     expect(said.answers).not.toBe('');
-    for (const secret of [...secrets, EMAIL, NAME, HOME, phone.boxKey]) {
+    const ofPhones = phones.flatMap(({ boxKey, deviceId }) => [
+      boxKey,
+      deviceId,
+    ]);
+    for (const secret of [...secrets, EMAIL, NAME, HOME, ...ofPhones]) {
       expect(secret).not.toBe('');
       expect(said.log).not.toContain(secret);
       expect(said.answers).not.toContain(secret);
     }
   }
 
-  test('[ACCOUNTS-28.1] nothing of a sign-in is in the log or in an answer, taken or refused', async () => {
+  test('[ACCOUNTS-28.1] the API logs nothing when it takes or refuses, and no answer has anything of a sign-in', async () => {
     const T = now();
     const google = await serverWithGoogle();
     const taylor = await accountPhone(TAYLOR);
@@ -169,7 +175,7 @@ describe('ACCOUNTS-28.1', () => {
     expect(await signInAs(taylor)).toEqual(DONE);
     expect(await signInAs(casey, { provider: 'google' })).toEqual(DONE);
     // Refused for the request: a fifth field beside a right token.
-    const body = { token: tokenOf(taylor), boxKey: taylor.boxKey, more: EMAIL };
+    const body = { ...bodyOf(taylor, tokenOf(taylor)), more: EMAIL };
     tokens.push(body.token);
     expect(await sendAs(taylor, signInWith(body), google)).toEqual(
       refusedFor('request'),
@@ -192,12 +198,13 @@ describe('ACCOUNTS-28.1', () => {
       expect(await signInAs(taylor)).toEqual(refusedFor('unavailable'));
       setTime(now() + HOUR);
     }
-    await ask(taylor);
-    await signOut(taylor);
-    expectNothingOf(tokens, taylor);
+    expect((await ask(taylor)).status).toBe(200);
+    expect(await signOut(taylor)).toEqual(DONE);
+    expectNothingOf(tokens, [taylor, casey]);
+    expect(logged()).toBe('');
   });
 
-  test('[ACCOUNTS-28.1] nothing of a sign-in is in the log or in the answer when the database refuses its record', async () => {
+  test('[ACCOUNTS-28.1] nothing of a sign-in is in the log or in the answer when the database refuses to store or to delete its record', async () => {
     const T = now();
     const taylor = await accountPhone(TAYLOR);
     const casey = await accountPhone(CASEY);
@@ -205,11 +212,14 @@ describe('ACCOUNTS-28.1', () => {
     expect(await signInWithToken(taylor, tokens[0]!)).toEqual(DONE);
     await refuseMoreAccounts(TAYLORS_APPLE);
     const answer = await signInWithToken(casey, tokens[1]!);
-    expect(answer.status).not.toBe(200);
+    expect(answer.status).toBe(500);
     // Again as the linked phone, whose record the database does not let change.
     setTime(T + MINUTE);
     const later = tokenOf(taylor);
-    expect((await signInWithToken(taylor, later)).status).not.toBe(200);
-    expectNothingOf([...tokens, later], casey);
+    expect((await signInWithToken(taylor, later)).status).toBe(500);
+    // And when it signs out.
+    await keepEveryAccount(TAYLORS_APPLE);
+    expect((await signOut(taylor)).status).toBe(500);
+    expectNothingOf([...tokens, later], [taylor, casey]);
   });
 });

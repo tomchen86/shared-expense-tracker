@@ -1,17 +1,22 @@
 import worker from '../../src/workers';
 import {
+  CASEYS_APPLE,
   DONE,
   GOOGLE_APP,
   accountPhone,
+  answersWith,
   ask,
+  askedTimes,
   linkedTo,
   refusedFor,
   signInOf,
+  sleep,
   timesAsked,
   useAccountsApi,
   type SignInInput,
 } from './accounts-api';
 import {
+  CASEY,
   ROOMY_USAGE,
   TAYLOR,
   databaseUrl,
@@ -55,23 +60,44 @@ const environmentWith = (value: unknown) =>
     },
   );
 
+/** A copy of the entry file that is loaded for the test alone, so it never had a key. */
+function newWorker(): typeof worker {
+  let copy = worker;
+  jest.isolateModules(() => {
+    ({ default: copy } =
+      jest.requireActual<typeof import('../../src/workers')>(
+        '../../src/workers',
+      ));
+  });
+  return copy;
+}
+
 /** Sends a request that `phone` signs to the entry file, in this environment. */
 async function sendToWorker(
   phone: Phone,
   input: RequestInput,
   environment: unknown,
-  headers: Record<string, string> = {},
+  how: {
+    headers?: Record<string, string>;
+    /** The copy of the entry file that gets it. */
+    to?: typeof worker;
+    /** Ends when the phone hangs up. */
+    signal?: AbortSignal;
+    /** What the entry file asks Cloudflare to keep going for. */
+    waitUntil?: (work: Promise<unknown>) => void;
+  } = {},
 ): Promise<Answer> {
   const request = signedBy(phone, input);
-  const response = await worker.fetch(
+  const response = await (how.to ?? worker).fetch(
     new Request(`https://api.example.test${request.path}`, {
       method: request.method,
-      headers: { ...headers, ...request.headers },
+      headers: { ...how.headers, ...request.headers },
       ...(request.body.length > 0 ? { body: request.body } : {}),
+      signal: how.signal,
     }),
     environment as never,
     {
-      waitUntil: () => undefined,
+      waitUntil: how.waitUntil ?? (() => undefined),
       passThroughOnException: () => undefined,
       props: {},
     },
@@ -98,9 +124,11 @@ test('[ACCOUNTS-12.1] the deployed API refuses every sign-in with Google, whatev
       signInOf(taylor, google),
       environmentWith(value),
       {
-        'x-google-client-id': GOOGLE_APP,
-        'x-google-client-ids': GOOGLE_APP,
-        authorization: `Bearer ${GOOGLE_APP}`,
+        headers: {
+          'x-google-client-id': GOOGLE_APP,
+          'x-google-client-ids': GOOGLE_APP,
+          authorization: `Bearer ${GOOGLE_APP}`,
+        },
       },
     );
     expect([value, answer]).toEqual([value, refusedFor('token')]);
@@ -112,4 +140,64 @@ test('[ACCOUNTS-12.1] the deployed API refuses every sign-in with Google, whatev
     await sendToWorker(taylor, signInOf(taylor), environmentWith(undefined)),
   ).toEqual(DONE);
   expect(await ask(taylor)).toEqual(linkedTo('apple', now()));
+});
+
+/** Something that ends when the test says so. */
+function step() {
+  let take!: () => void;
+  const taken = new Promise<void>((resolve) => {
+    take = resolve;
+  });
+  return { taken, take };
+}
+
+// When the connection of a phone breaks, Cloudflare ends the work of its request, all but
+// what the Worker has handed to `waitUntil` by then. In this process nothing ends by itself,
+// so the test looks at what was handed over: it has to be all of the asking.
+test('[ACCOUNTS-24.1] what the deployed API has begun to ask goes on to its end when the phone that made it ask hangs up', async () => {
+  setTime(Math.floor(Date.now() / 1000) * 1000);
+  const to = newWorker();
+  const environment = environmentWith(undefined);
+  const taylor = await accountPhone(TAYLOR);
+  const casey = await accountPhone(CASEY);
+  const [headers, rest] = [step(), step()];
+  answersWith('apple', () =>
+    headers.taken.then(() => ({ restAfter: rest.taken })),
+  );
+  const phone = new AbortController();
+  const handed: Promise<unknown>[] = [];
+  const first = sendToWorker(taylor, signInOf(taylor), environment, {
+    to,
+    signal: phone.signal,
+    waitUntil: (work) => void handed.push(work),
+  }).catch(() => undefined);
+  await askedTimes(1);
+  phone.abort();
+  let goesOn = true;
+  const kept = Promise.all(handed).finally(() => {
+    goesOn = false;
+  });
+  kept.catch(() => undefined);
+  for (const [what, next] of Object.entries({ headers, rest })) {
+    await sleep(200);
+    expect([`waits for the ${what}`, goesOn]).toEqual([
+      `waits for the ${what}`,
+      true,
+    ]);
+    next.take();
+  }
+  await kept;
+  // Whether the first sign-in is taken as well is nobody's business: its phone is gone.
+  await first;
+
+  answersWith('apple', () => 'unreachable');
+  expect(
+    await sendToWorker(
+      casey,
+      signInOf(casey, { sub: CASEYS_APPLE }),
+      environment,
+      { to },
+    ),
+  ).toEqual(DONE);
+  expect(timesAsked()).toBe(1);
 });

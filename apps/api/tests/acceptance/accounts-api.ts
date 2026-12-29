@@ -1,6 +1,8 @@
 import {
+  X509Certificate,
   createHash,
   createPrivateKey,
+  createPublicKey,
   generateKeyPairSync,
   randomBytes,
   sign,
@@ -54,8 +56,9 @@ import { useSyncApi } from './sync-api';
 
 /** The app's one ID at Apple. */
 export const APPLE_APP = 'com.tomchen.sharedexpensetracker';
-/** The app's ID at Google, for an API that is given one. */
+/** The app's IDs at Google, for an API that is given them. */
 export const GOOGLE_APP = '123456789012-tests.apps.googleusercontent.com';
+export const GOOGLE_APP_TOO = '123456789012-more.apps.googleusercontent.com';
 
 export const TAYLORS_APPLE = '001234.0a1b2c3d4e5f60718293a4b5c6d7e8f9.0632';
 export const CASEYS_APPLE = '001234.f9e8d7c6b5a4938271605f4e3d2c1b0a.0633';
@@ -153,6 +156,71 @@ export function keyPair(
   };
 }
 
+/** A P-256 key pair under `kid`, as a provider would list one beside its RSA keys. */
+export function ellipticKeyPair(kid: string): SigningKey {
+  const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const { x, y } = privateKey.export({ format: 'jwk' });
+  return {
+    kid,
+    privateKey,
+    listed: { kty: 'EC', kid, use: 'sig', alg: 'ES256', crv: 'P-256', x, y },
+  };
+}
+
+/** A value in DER, under its tag. */
+function der(tag: number, ...parts: Uint8Array[]): Buffer {
+  const content = Buffer.concat(parts);
+  const { length } = content;
+  const size =
+    length < 0x80
+      ? [length]
+      : length < 0x100
+        ? [0x81, length]
+        : [0x82, length >> 8, length & 0xff];
+  return Buffer.concat([Buffer.of(tag, ...size), content]);
+}
+
+/**
+ * The certificate that somebody makes for an RSA key of their own, as the text that stands
+ * in `x5c`: X.509, signed by that very key, and good for as long as the tests' time goes.
+ */
+export function certificateOf(key: SigningKey): string {
+  const publicKey = createPublicKey(key.privateKey);
+  const [SEQUENCE, SET, INTEGER, BITS, TEXT, TIME] = [
+    0x30, 0x31, 0x02, 0x03, 0x0c, 0x17,
+  ];
+  // sha256WithRSAEncryption, and the common name.
+  const algorithm = Buffer.from('300d06092a864886f70d01010b0500', 'hex');
+  const commonName = Buffer.from('0603550403', 'hex');
+  const name = der(
+    SEQUENCE,
+    der(SET, der(SEQUENCE, commonName, der(TEXT, Buffer.from('Somebody')))),
+  );
+  const said = der(
+    SEQUENCE,
+    der(0xa0, der(INTEGER, Buffer.of(2))),
+    der(INTEGER, Buffer.of(1)),
+    algorithm,
+    name,
+    der(
+      SEQUENCE,
+      der(TIME, Buffer.from('200101000000Z')),
+      der(TIME, Buffer.from('491231235959Z')),
+    ),
+    name,
+    publicKey.export({ type: 'spki', format: 'der' }),
+  );
+  const signature = sign('sha256', said, key.privateKey);
+  const certificate = der(
+    SEQUENCE,
+    said,
+    algorithm,
+    der(BITS, Buffer.of(0), signature),
+  );
+  expect(new X509Certificate(certificate).verify(publicKey)).toBe(true);
+  return certificate.toString('base64');
+}
+
 /** A key ID as Apple writes them. */
 export const appleKeyId = () =>
   randomBytes(8).toString('base64url').slice(0, 10).replace(/[-_]/g, 'x');
@@ -184,6 +252,8 @@ export type KeysAnswer =
   | { status?: number; body: unknown }
   | { status?: number; text: string }
   | { redirect: string }
+  /** The headers and the first half of the right list, and the rest after this. */
+  | { restAfter: Promise<void> }
   /** The headers and the first half of the right list, and then nothing more. */
   | 'half'
   /** Nothing at all. */
@@ -221,6 +291,16 @@ export const outsideRequests = () => outside.requests.slice();
 /** How often `provider` was asked for its keys since the test began. */
 export const timesAsked = (provider: Provider = 'apple') =>
   outside.requests.filter(({ url }) => url === KEYS_URL[provider]).length;
+
+export const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Waits until Apple was asked `count` times, for ten seconds at most. */
+export async function askedTimes(count: number) {
+  const until = Date.now() + 10_000;
+  while (timesAsked() < count && Date.now() < until) await sleep(10);
+  expect(timesAsked()).toBe(count);
+}
 
 /** The key of somebody who is no provider, under `kid`. */
 export const strangersKey = (kid: string) => keyPair(3, kid);
@@ -265,15 +345,21 @@ async function answerOutside(sent: Request): Promise<Response> {
   ])) ?? { body: listOf(outside.keys[provider]) };
   if (answer === 'unreachable') throw new TypeError('fetch failed');
   if (answer === 'hang') return aborted;
-  if (answer === 'half') {
-    const whole = JSON.stringify(listOf(outside.keys[provider]));
+  if (answer === 'half' || 'restAfter' in answer) {
+    const whole = Buffer.from(JSON.stringify(listOf(outside.keys[provider])));
+    const half = Math.floor(whole.length / 2);
+    const rest = answer === 'half' ? aborted : answer.restAfter;
     return new Response(
       new ReadableStream<Uint8Array>({
         start(stream) {
-          stream.enqueue(
-            new TextEncoder().encode(whole.slice(0, whole.length / 2)),
+          stream.enqueue(Uint8Array.from(whole.subarray(0, half)));
+          Promise.race([rest, aborted]).then(
+            () => {
+              stream.enqueue(Uint8Array.from(whole.subarray(half)));
+              stream.close();
+            },
+            (reason: unknown) => stream.error(reason),
           );
-          aborted.catch((reason: unknown) => stream.error(reason));
         },
       }),
       { headers: HEADERS[provider] },
@@ -328,6 +414,15 @@ export const base64url = (content: string | Uint8Array) =>
 /** How RS256 signs. */
 const rs256 = (content: string, key: SigningKey): Uint8Array =>
   sign('sha256', Buffer.from(content, 'latin1'), key.privateKey);
+
+/** How RS512 and ES256 sign. */
+export const rs512 = (content: string, key: SigningKey): Uint8Array =>
+  sign('sha512', Buffer.from(content, 'latin1'), key.privateKey);
+export const es256 = (content: string, key: SigningKey): Uint8Array =>
+  sign('sha256', Buffer.from(content, 'latin1'), {
+    key: key.privateKey,
+    dsaEncoding: 'ieee-p1363',
+  });
 
 /** The token of a header and claims that are written already, signed over what they are. */
 export const signedToken = (
@@ -435,14 +530,14 @@ async function startedWithGoogle(start: typeof startServer) {
   const server = await start({
     databaseUrl: databaseUrl(),
     now,
-    googleClientIds: [GOOGLE_APP],
+    googleClientIds: [GOOGLE_APP, GOOGLE_APP_TOO],
     ...usageOptions(),
   });
   accountServers.push(server);
   return server;
 }
 
-/** Serves the API a second time on the test's database, with an ID of the app at Google. */
+/** Serves the API a second time on the test's database, with IDs of the app at Google. */
 export const serverWithGoogle = () => startedWithGoogle(startServer);
 
 /**
@@ -458,8 +553,11 @@ export function newInstance(): Promise<NodeServer> {
   return startedWithGoogle(start);
 }
 
-/** The nonce of every request this file sent since the test began. */
-const sentNonces: string[] = [];
+/**
+ * What the API stores of each request this file sent since the test began (SHARING-37.1):
+ * its nonce, its phone and its time, as the database has them, by the nonce.
+ */
+const sentRequests = new Map<string, Set<unknown>>();
 /** The text of every answer this file got since the test began. */
 const answers: string[] = [];
 
@@ -473,7 +571,8 @@ export async function sendAs(
   server?: NodeServer,
 ): Promise<Answer> {
   const request = signedBy(phone, input);
-  sentNonces.push(fieldOf(request, 'nonce'));
+  const nonce = `bytes:${fieldOf(request, 'nonce')}`;
+  sentRequests.set(nonce, new Set([nonce, phone.deviceId, String(now())]));
   const answer = await sendTo(server?.url ?? serverUrl(), request);
   answers.push(JSON.stringify(answer.body));
   return answer;
@@ -535,14 +634,30 @@ export const LINKED_TO_NONE: Answer = { status: 200, body: { account: null } };
 
 // The database
 
-/** What the database holds, apart from the record of each request this file sent. */
+/**
+ * What the database holds, apart from the record of each request this file sent. A row is
+ * such a record only when it has the nonce of one and nothing beside it but that request's
+ * phone and time, so whatever else is stored with a nonce is part of this. Checks that no
+ * table is where nobody looks for one.
+ */
 export async function contents(): Promise<Contents> {
+  const elsewhere = await sql()`
+    SELECT n.nspname AS schema, c.relname AS name
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind IN ('r', 'p', 'm', 'f')
+      AND n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
+      AND NOT (n.nspname = 'public' AND c.relkind IN ('r', 'p'))`;
+  expect(elsewhere.map(({ schema, name }) => `${schema}.${name}`)).toEqual([]);
+  const isRequest = (row: string) => {
+    const values = Object.values(JSON.parse(row) as object) as unknown[];
+    const nonce = values.find((value) => sentRequests.has(value as string));
+    const known = sentRequests.get(nonce as string);
+    return !!known && values.every((value) => known.has(value));
+  };
   return Object.fromEntries(
     Object.entries(await databaseContents()).map(([table, rows]) => [
       table,
-      rows.filter(
-        (row) => !sentNonces.some((nonce) => row.includes(`bytes:${nonce}`)),
-      ),
+      rows.filter((row) => !isRequest(row)),
     ]),
   );
 }
@@ -589,6 +704,29 @@ export async function refuseMoreAccounts(sub: string) {
   );
 }
 
+/**
+ * From now on the database lets no record of the accounts be changed or deleted, in the
+ * table that it finds by the account whose ID is `sub`. Its error has the record's values,
+ * as PostgreSQL's own errors about a row do.
+ */
+export async function keepEveryAccount(sub: string) {
+  const { table } = await placeOf(sub);
+  await sql().unsafe(`
+    CREATE FUNCTION keep_the_row() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      RAISE EXCEPTION 'the row % stays', OLD
+        USING DETAIL = format('Failing row contains %s.', OLD);
+    END $$;
+    CREATE TRIGGER keep_the_row BEFORE UPDATE OR DELETE ON "${table}"
+      FOR EACH ROW EXECUTE FUNCTION keep_the_row()`);
+}
+
+/** From now on the table of the accounts, found in the same way, cannot be read. */
+export async function hideAccounts(sub: string) {
+  const { table } = await placeOf(sub);
+  await sql().unsafe(`ALTER TABLE "${table}" RENAME TO "${table}_hidden"`);
+}
+
 // The log
 
 const written: string[] = [];
@@ -622,7 +760,7 @@ export function useAccountsApi() {
     outside.scripts = {};
     lists('apple', keyPair(0, appleKeyId()));
     lists('google', keyPair(1, googleKeyId(), 'google'));
-    sentNonces.length = 0;
+    sentRequests.clear();
     answers.length = 0;
     written.length = 0;
     globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {

@@ -1,4 +1,4 @@
-import { isAccountResponse } from '@shared-expense/domain/api';
+import { ACCOUNT_PATH, isAccountResponse } from '@shared-expense/domain/api';
 import {
   CASEYS_APPLE,
   CASEYS_GOOGLE,
@@ -13,6 +13,8 @@ import {
   accountPhone,
   ask,
   contents,
+  hideAccounts,
+  keepEveryAccount,
   leavingEverythingAsItWas,
   linkedTo,
   refuseMoreAccounts,
@@ -29,6 +31,7 @@ import { TAYLOR_TOKEN, handToken } from './sharing-push-api';
 import {
   BRISBANE,
   addMember,
+  answerHeaders,
   call,
   createGroup,
   download,
@@ -260,7 +263,7 @@ describe('ACCOUNTS-8.1', () => {
     const answer = await leavingEverythingAsItWas(() =>
       signIn(taylor, { sub: CASEYS_APPLE }),
     );
-    expect(answer.status).not.toBe(200);
+    expect(answer.status).toBe(500);
     expect(await ask(taylor)).toEqual(linkedTo('apple', T));
   });
 });
@@ -320,6 +323,16 @@ describe('ACCOUNTS-25.1', () => {
       expect(await signOut(taylor)).toEqual(DONE);
     });
   });
+
+  test('[ACCOUNTS-25.1] a sign-out that the database refuses is not called done', async () => {
+    const T = now();
+    const taylor = await accountPhone(TAYLOR);
+    expect(await signIn(taylor)).toEqual(DONE);
+    await keepEveryAccount(TAYLORS_APPLE);
+    const answer = await leavingEverythingAsItWas(() => signOut(taylor));
+    expect(answer.status).toBe(500);
+    expect(await ask(taylor)).toEqual(linkedTo('apple', T));
+  });
 });
 
 describe('ACCOUNTS-26.1', () => {
@@ -340,5 +353,24 @@ describe('ACCOUNTS-26.1', () => {
     const answer = await ask(casey);
     expect(answer).toEqual(LINKED_TO_NONE);
     expect(isAccountResponse(answer.body)).toBe(true);
+  });
+
+  test('[ACCOUNTS-26.1] nothing on the way keeps the answer, whether the phone is linked or not', async () => {
+    const taylor = await accountPhone(TAYLOR);
+    const casey = await accountPhone(CASEY);
+    expect(await signIn(taylor)).toEqual(DONE);
+    for (const phone of [taylor, casey]) {
+      const headers = await answerHeaders(phone, { path: ACCOUNT_PATH });
+      expect(headers.get('cache-control')).toBe('no-store');
+    }
+  });
+
+  test('[ACCOUNTS-26.1] when the database cannot be read, no phone is told that it is linked to none', async () => {
+    const taylor = await accountPhone(TAYLOR);
+    expect(await signIn(taylor)).toEqual(DONE);
+    await hideAccounts(TAYLORS_APPLE);
+    const answer = await ask(taylor);
+    expect(answer.status).toBe(500);
+    expect(isAccountResponse(answer.body)).toBe(false);
   });
 });

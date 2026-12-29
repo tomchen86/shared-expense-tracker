@@ -52,12 +52,12 @@ WHEN the domain package is asked whether a value is the API's answer to a phone 
 
 #### Scenario: an answer that says more
 
-- **WHEN** the value is `{"account":{"provider":"apple","signedInAtMs":1794983520000,"since":1},"waiting":[]}`, or `{"account":null,"replaced":true}`
+- **WHEN** the value is `{"account":{"provider":"apple","signedInAtMs":1794983520000,"nobodyKnows":1},"nobodyKnows":[]}`, or `{"account":null,"nobodyKnows":true}`
 - **THEN** each is an answer
 
 #### Scenario: a refusal that says more
 
-- **WHEN** the value is `{"error":"in-use","groups":3}`
+- **WHEN** the value is `{"error":"in-use","nobodyKnows":3}`
 - **THEN** it is a refusal
 
 #### Scenario: a known field that is missing or wrong
@@ -100,7 +100,7 @@ WHEN the linked phone of an account signs in to that account again, and nothing 
 
 ### Requirement: ACCOUNTS-6.1 A sign-in older than the last one is refused
 
-IF the time of a sign-in is earlier than the time in the account's record, or earlier than the time in the record of the account that the phone is linked to, THEN the API SHALL refuse it with the reason `token`. So the time never goes back, and a late copy of an earlier sign-in never brings back the account the phone had before.
+IF the time of a sign-in is earlier than the time in the account's record, or earlier than the time in the record of the account that the phone is linked to, THEN the API SHALL refuse it with the reason `token`. So the time in a record never goes back, and while a phone is linked to an account, a late copy of a sign-in from an earlier second than the last one never brings back the account the phone had before.
 
 #### Scenario: an older token
 
@@ -153,11 +153,11 @@ WHEN a phone that is linked to an account signs in to another account, and nothi
 #### Scenario: the new record cannot be stored
 
 - **WHEN** Taylor's phone has signed in to Taylor's Apple account at T, the database refuses to store anything more about accounts, and Taylor's phone signs in to Casey's Apple account
-- **THEN** the answer is not 200, and Taylor's phone is still linked to Taylor's Apple account
+- **THEN** the answer is 500, and Taylor's phone is still linked to Taylor's Apple account, with the time 1794983520000
 
 ### Requirement: ACCOUNTS-9.1 Requests that arrive together end as if they had come one after the other
 
-WHEN sign-ins and sign-outs that concern the same account or the same phone arrive together, the API SHALL answer them, and leave the records, as if they had come one after the other in some order. An account is never linked to two phones and a phone never to two accounts, and the database holds to that by itself: it takes no second record that would make it so.
+WHEN sign-ins and sign-outs that concern the same account or the same phone arrive together, the API SHALL answer them, and leave the records, as if they had come one after the other in some order. An account is never linked to two phones, and a phone never to two accounts, be they at one provider or at both. The database holds to that by itself: it takes no record that would make it so.
 
 #### Scenario: two phones, one account
 
@@ -186,13 +186,18 @@ WHEN sign-ins and sign-outs that concern the same account or the same phone arri
 
 #### Scenario: a request that is still under way
 
-- **WHEN** Taylor's phone, linked to Taylor's Apple account, signs out, signs in to it again or signs in to Casey's Apple account; before that request is done the phone signs out, and Casey's phone then signs in to Taylor's Apple account and is answered 200
-- **THEN** whenever the first request is done, the account's linked phone is Casey's phone, and its time that of Casey's sign-in
+- **WHEN** Taylor's phone, linked to Taylor's Apple account, signs out, signs in to it again or signs in to Casey's Apple account; before that request is done the phone signs out, and Casey's phone then signs in to Taylor's Apple account with a token issued at T+60 s and is answered 200
+- **THEN** whenever the first request is done, the account's linked phone is Casey's phone, and the time in its record is 1794983580000
 
 #### Scenario: the same sign-in twice
 
 - **WHEN** Taylor's phone sends two sign-ins together, both with the same token for Taylor's Apple account
 - **THEN** both are answered 200 with `{}`, and the account has one record
+
+#### Scenario: a record that the API did not write
+
+- **WHEN** Taylor's phone is linked to Taylor's Apple account, Casey's phone to Casey's and a third phone to a Google account, and somebody changes the record of Casey's Apple account in the database so that it names Taylor's phone, the third phone, or Taylor's Apple account
+- **THEN** the database refuses each of the three; a change to a phone that is linked to no account is taken
 
 ### Requirement: ACCOUNTS-10.1 A token has three parts, and its header asks for RS256 and names a key
 
@@ -210,7 +215,7 @@ IF a sign-in token is not a signed token in compact form (RFC 7515) with the hea
 
 #### Scenario: another algorithm
 
-- **WHEN** the `alg` of a token is `none` with an empty signature; `HS256`, signed with the listed public key as the secret; `RS512` or `PS256`, signed that way by the listed key; `rs256`; or missing
+- **WHEN** the `alg` of a token is `none` with an empty signature; `HS256`, signed with the listed public key as the secret; `RS512` or `PS256`, signed that way by the listed key; `ES256`, signed that way by an elliptic-curve key that Apple lists too; `rs256`; or missing
 - **THEN** each is refused with the reason `token`
 
 #### Scenario: the key ID and `crit`
@@ -245,6 +250,11 @@ IF the `aud` of a token is not a text that is one of the app's IDs at its provid
 
 - **WHEN** an API that was given `123456789012-tests.apps.googleusercontent.com` as the app's ID at Google gets a Google token whose `aud` is `123456789012-other.apps.googleusercontent.com`, whether its `azp` is the app's ID or not; `com.tomchen.sharedexpensetracker`; a list of the app's ID at Google; or missing
 - **THEN** each is refused with the reason `token`
+
+#### Scenario: more than one ID at Google
+
+- **WHEN** an API that was given `123456789012-tests.apps.googleusercontent.com` and `123456789012-more.apps.googleusercontent.com` gets a right token with the first as its `aud` from Taylor's phone, and one with the second, for another account, from Casey's phone
+- **THEN** both are answered 200 with `{}`
 
 #### Scenario: the ID of the app itself
 
@@ -348,7 +358,7 @@ WHEN the header or the claims of a token say something that ACCOUNTS-10.1 to 16.
 
 #### Scenario: a key in the header
 
-- **WHEN** somebody else signs a token with a key of their own, and its header has a `kid` that Apple lists, and that key as `jwk` or in `x5c`, or the address of a list that has it as `jku` or `x5u`
+- **WHEN** somebody else signs a token with a key of their own, and its header has a `kid`, be it one that Apple lists or not, and that key as `jwk`, its certificate in `x5c`, or the address of a list that has it as `jku` or `x5u`
 - **THEN** each is refused with the reason `token`, and nobody has been asked at that address
 
 ### Requirement: ACCOUNTS-17.1 The provider's own key signed the token
@@ -386,7 +396,7 @@ IF a request to `/account` has a query, a request to sign out has a body, or the
 
 #### Scenario: a query, or a body where none belongs
 
-- **WHEN** Taylor's phone, linked to an account, signs in with `?replace=1` behind the path, signs out with `?all=1` or with the body `{}`, or asks with `?of=me`
+- **WHEN** Taylor's phone, linked to an account, signs in with `?x=1` behind the path, signs out with `?all=1` or with the body `{}`, or asks with `?of=me`
 - **THEN** each is refused with the reason `request`, and the phone is still linked to its account
 
 ### Requirement: ACCOUNTS-19.1 The first thing that is wrong with a sign-in decides the reason
@@ -420,7 +430,7 @@ IF more than one thing would get a sign-in refused, THEN the API SHALL refuse it
 
 ### Requirement: ACCOUNTS-20.1 A refusal changes nothing and says only its reason
 
-WHEN the API refuses a request to `/account` after sharing's checks, the API SHALL leave every account's record as it was, and answer with the reason and nothing else: the answer is the same whatever is wrong with a token, and holds nothing out of the token and nothing about the account. The request has passed sharing's checks, so it counts toward the phone's requests, and sent again as it is, it is replayed (sharing's SHARING-37.1, SHARING-36.1).
+WHEN the API refuses a request to `/account` after sharing's checks, the API SHALL leave every account's record as it was, and answer with the reason and nothing else: the answer is the same whatever is wrong with a token, and holds nothing out of the token and nothing about the account. The request has passed sharing's checks, so it counts toward the phone's requests, and sent again as it is, it is refused (sharing's SHARING-37.1, SHARING-36.1).
 
 #### Scenario: four reasons
 
@@ -444,7 +454,7 @@ WHEN the API asks a provider for its keys, the API SHALL send one `GET` to the p
 #### Scenario: other keys in the list
 
 - **WHEN** Apple's list has, beside the key that signed the token, a key whose `kty` is `EC`, an RSA key whose `use` is `enc`, one whose `alg` is `RS512`, one with no `kid`, and `null`
-- **THEN** the sign-in is answered 200 with `{}`; a token whose `kid` is that of the `EC` key is refused with the reason `token`
+- **THEN** the sign-in is answered 200 with `{}`; a token with the `kid` of the `EC` key, of the `enc` key or of the `RS512` key, signed by that very key, is refused with the reason `token`
 
 #### Scenario: a slow answer
 
@@ -453,7 +463,7 @@ WHEN the API asks a provider for its keys, the API SHALL send one `GET` to the p
 
 ### Requirement: ACCOUNTS-22.1 When a provider's keys cannot be had, the sign-in is not called false
 
-IF a sign-in needs a provider's keys, and the API asks for them and does not get them (ACCOUNTS-21.1), THEN the API SHALL refuse the sign-in with the reason `unavailable`, never with `token`. Once the provider answers again, the same sign-in is taken. What the API got from the provider before stays in use for as long as ACCOUNTS-23.1 says.
+IF a sign-in needs a provider's keys, and the API asks for them and does not get them (ACCOUNTS-21.1), THEN the API SHALL refuse the sign-in with the reason `unavailable`, never with `token`. The token is not used up by that: the same sign-in is taken once the API may ask again (ACCOUNTS-24.1) and the provider answers, unless something else speaks against it by then. What the API got from the provider before stays in use for as long as ACCOUNTS-23.1 says.
 
 #### Scenario: the provider does not answer
 
@@ -501,7 +511,7 @@ WHILE less than 10 minutes have passed by the API's time since an instance of th
 
 ### Requirement: ACCOUNTS-24.1 An instance asks a provider at most once a minute
 
-WHEN a sign-in needs a key that the instance of the API does not have, the API SHALL ask the provider for its keys, but begin that at most once a minute by the API's time: a sign-in that comes while the instance is asking waits for the same answer and is judged by it, and one that comes later within the minute is refused with the reason `unavailable`. So however many made-up key IDs arrive, the provider gets one request a minute from an instance, and a real token whose key is new is put off, never called false. A sign-in whose key the instance has waits for nothing.
+WHEN a sign-in needs a key that the instance of the API does not have, the API SHALL ask the provider for its keys, but begin that at most once a minute by the API's time: a sign-in that comes while the instance is asking waits for the same answer and is judged by it, and one that comes later within the minute is refused with the reason `unavailable`. What the instance has begun to ask goes on to its end, also when the phone whose sign-in made it ask hangs up. That end comes 5,000 milliseconds after the provider was asked at the latest (ACCOUNTS-21.1), so nobody waits longer: without the keys, every sign-in that waits is then refused with the reason `unavailable`. So however many made-up key IDs arrive, the provider gets one request a minute from an instance, and a real token whose key the provider has listed since is put off, not called false. A sign-in whose key the instance has waits for nothing.
 
 #### Scenario: a key that is new
 
@@ -523,6 +533,16 @@ WHEN a sign-in needs a key that the instance of the API does not have, the API S
 - **WHEN** Taylor's phone and Casey's phone sign in to their Apple accounts together, and Apple's answer takes a second
 - **THEN** Apple is asked once, and both are answered 200 with `{}`
 
+#### Scenario: the phone that made the API ask hangs up
+
+- **WHEN** the API has no keys, Taylor's phone signs in to Taylor's Apple account and hangs up while Apple is being asked, Apple's whole answer is there a second later, and Casey's phone signs in to Casey's Apple account at T+10 s
+- **THEN** Casey's phone is answered 200 with `{}`, and Apple was asked once
+
+#### Scenario: a provider that never answers
+
+- **WHEN** the API has no keys, Apple never answers, and Taylor's phone signs in to Taylor's Apple account at T and Casey's phone to Casey's at T+3 s
+- **THEN** both are refused with the reason `unavailable` at T+5 s, and Apple was asked once
+
 #### Scenario: a provider that failed
 
 - **WHEN** Apple answered 500 to the request for its keys at T, be it the first one of an API that has just begun or not, and sign-ins come at T+50 s and at T+70 s, when Apple answers again
@@ -530,12 +550,12 @@ WHEN a sign-in needs a key that the instance of the API does not have, the API S
 
 #### Scenario: a sign-in that has its key
 
-- **WHEN** the API got Apple's keys at T, a sign-in with a made-up `kid` comes at T+2 minutes, Apple does not answer, and meanwhile Casey's phone signs in with a token of a key that the API has
-- **THEN** Casey's phone is answered 200 with `{}` before the other sign-in has its answer
+- **WHEN** the API got Apple's keys at T, six sign-ins, each with a made-up `kid`, come at T+2 minutes, Apple does not answer, and meanwhile Casey's phone signs in with a token of a key that the API has
+- **THEN** Casey's phone is answered 200 with `{}` before any of the six has its answer
 
 ### Requirement: ACCOUNTS-25.1 A phone signs out and its account's record is deleted
 
-WHEN a phone signs out, the API SHALL delete the record of the account that the phone is linked to, whichever it is, and answer 200 with `{}`; the answer is the same when the phone is linked to none. Nothing else changes: the phone is still registered and a member phone of its groups, it keeps its push token, and other phones keep their accounts.
+WHEN a phone signs out, the API SHALL delete the record of the account that the phone is linked to, whichever it is, and answer 200 with `{}`; the answer is the same when the phone is linked to none. A 200 says that no record names the phone any more, so a sign-out that the database refuses is answered 500. Nothing else changes: the phone is still registered and a member phone of its groups, it keeps its push token, and other phones keep their accounts.
 
 #### Scenario: signing out
 
@@ -557,23 +577,33 @@ WHEN a phone signs out, the API SHALL delete the record of the account that the 
 - **WHEN** Taylor's phone, linked to no account, signs out, and does so once more
 - **THEN** both are answered 200 with `{}`
 
+#### Scenario: the database refuses
+
+- **WHEN** Taylor's phone has signed in to Taylor's Apple account at T, the database refuses to delete the record, and Taylor's phone signs out
+- **THEN** the answer is 500, and Taylor's phone, asking, gets `{"account":{"provider":"apple","signedInAtMs":1794983520000}}`
+
 ### Requirement: ACCOUNTS-26.1 A phone can ask which account it is linked to
 
-WHEN a phone asks which account it is linked to, the API SHALL answer 200 with the provider of that account and the time of its last sign-in, in milliseconds since 1970-01-01T00:00:00Z, or with no account when there is none. The time tells a phone that never got the answer to a sign-in whether that sign-in was taken. The answer never holds the account's ID at the provider, and speaks of no phone but the one that asks.
+WHEN a phone asks which account it is linked to, the API SHALL answer 200 with the provider of that account and the time of its last sign-in, in milliseconds since 1970-01-01T00:00:00Z, or with no account when there is none. No account means that the database was read and has none, so when it cannot be read the answer is 500. The response carries `Cache-Control: no-store`. The time tells a phone that never got the answer to a sign-in whether that sign-in was taken. The answer never holds the account's ID at the provider, and speaks of no phone but the one that asks.
 
 #### Scenario: linked
 
 - **WHEN** Taylor's phone has signed in to Taylor's Apple account with a token issued at T, and asks
-- **THEN** the answer is 200 with `{"account":{"provider":"apple","signedInAtMs":1794983520000}}`
+- **THEN** the answer is 200 with `{"account":{"provider":"apple","signedInAtMs":1794983520000}}`, with `Cache-Control: no-store` in the headers
 
 #### Scenario: not linked
 
 - **WHEN** Casey's phone has never signed in, Taylor's phone has, and Casey's phone asks
-- **THEN** the answer is 200 with `{"account":null}`
+- **THEN** the answer is 200 with `{"account":null}`, with `Cache-Control: no-store` in the headers
+
+#### Scenario: the database fails
+
+- **WHEN** Taylor's phone has signed in, the database can no longer read the records of the accounts, and Taylor's phone asks
+- **THEN** the answer is 500, and does not say that the phone is linked to no account
 
 ### Requirement: ACCOUNTS-27.1 The API stores four things about an account
 
-The API SHALL store about an account only its provider, the ID the provider has for the person, the device ID of its linked phone, and the time of its last sign-in; it stores none of it anywhere once the record is deleted. Of a sign-in it stores nothing else, whether it takes or refuses it: not the token, an e-mail address or a name in it, the box public key, the start, the sign-in nonce or the IP.
+The API SHALL store about an account only its provider, the ID the provider has for the person, the device ID of its linked phone, and the time of its last sign-in; it stores none of it anywhere once the record is deleted. Of a sign-in it stores nothing else, whether it takes or refuses it, beyond what it stores of every request (sharing's SHARING-42.3): not the token, an e-mail address or a name in it, the box public key, the start, the sign-in nonce or the IP.
 
 #### Scenario: the database after a sign-in
 
@@ -582,19 +612,19 @@ The API SHALL store about an account only its provider, the ID the provider has 
 
 #### Scenario: after another sign-in
 
-- **WHEN** Taylor's phone then signs in to the same account with a token issued at T+60 s, or to Casey's Apple account
-- **THEN** the database holds one record with four values: those of the last sign-in
+- **WHEN** Taylor's phone then signs in to the same account with a token issued at T+60 s, and after that to Casey's Apple account with one issued at T+120 s
+- **THEN** beyond what the database held before the first sign-in, apart from the counted requests, it holds one record each time: first with the time 1794983580000 and the other three values as they were, then with the four values `apple`, `001234.f9e8d7c6b5a4938271605f4e3d2c1b0a.0633`, `0f8fad5b-d9cb-469f-a165-70867728950e` and the time 1794983640000
 
 ### Requirement: ACCOUNTS-28.1 Nothing of a sign-in is written to the log
 
-The API SHALL write nothing to its log out of a sign-in, whatever becomes of it: not the token or a part of it, not the `sub`, an e-mail address or a name in it, not the sign-in nonce, and not the IP. This also holds when the API itself fails, because a provider or the database does not do what it should, and for the answer that the phone gets then.
+WHEN the API takes or refuses a request to `/account`, the API SHALL write nothing to its log, not even that a phone signed in. When the API itself fails, because the database does not do what it should, neither what it then writes to its log nor its answer holds the token or a part of it, the `sub`, an e-mail address or a name in it, the phone's device ID or its box public key, the sign-in nonce, or the IP.
 
 #### Scenario: taken and refused
 
-- **WHEN** Taylor's phone sends sign-ins that are taken, and ones that are refused for each of the four reasons
-- **THEN** neither what the API writes to its console nor any of its answers holds the token, one of its three parts, its `sub`, its e-mail address, its name or its `nonce`
+- **WHEN** Taylor's phone sends sign-ins that are taken, and ones that are refused for each of the four reasons, asks which account it is linked to, and signs out
+- **THEN** the API writes nothing to its console, and none of its answers holds the token, one of its three parts, its `sub`, its e-mail address, its name or its `nonce`
 
-#### Scenario: the database refuses the record
+#### Scenario: the database refuses
 
-- **WHEN** the database refuses to store the record of a sign-in that is right
-- **THEN** the answer is not 200, and neither it nor the console holds any of these
+- **WHEN** the database refuses to store the record of a sign-in that is right, or to delete one when its phone signs out, and says so with the values of the record in its error
+- **THEN** the answer is 500, and neither it nor the console holds any of these, nor the device ID of the phone

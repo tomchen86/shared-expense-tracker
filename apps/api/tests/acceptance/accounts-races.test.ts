@@ -13,6 +13,7 @@ import {
   placeOf,
   refusedFor,
   sendAs,
+  serverWithGoogle,
   signIn,
   signInOf,
   useAccountsApi,
@@ -363,9 +364,12 @@ describe('ACCOUNTS-9.1', () => {
   }, 60_000);
 
   test('[ACCOUNTS-9.1] the database itself takes no second account for a phone and no second phone for an account', async () => {
+    const google = await serverWithGoogle();
     const [taylor, casey] = [await accountPhone(), await accountPhone()];
+    const [dana, evan] = [await accountPhone(), await accountPhone()];
     expect(await signIn(taylor)).toEqual(DONE);
     expect(await signIn(casey, { sub: CASEYS_APPLE })).toEqual(DONE);
+    expect(await signIn(dana, { provider: 'google' }, google)).toEqual(DONE);
     const before = await contents();
     // Found by what they hold: the spec names no table and no column.
     const account = await placeOf(CASEYS_APPLE);
@@ -375,11 +379,16 @@ describe('ACCOUNTS-9.1', () => {
       sql()`
         UPDATE ${sql()(account.table)} SET ${sql()(column)} = ${value}
         WHERE ${sql()(account.column)} = ${CASEYS_APPLE}`.then(
-        () => 'taken',
+        ({ count }) => count,
         () => 'refused',
       );
     expect(await change(phone.column, taylor.deviceId)).toBe('refused');
+    // Also when the phone's account is one at the other provider.
+    expect(await change(phone.column, dana.deviceId)).toBe('refused');
     expect(await change(account.column, TAYLORS_APPLE)).toBe('refused');
     expect(await contents()).toEqual(before);
+    // It was the rule that refused them: a phone and an account that are free are taken.
+    expect(await change(phone.column, evan.deviceId)).toBe(1);
+    expect(await change(account.column, `${CASEYS_APPLE}.free`)).toBe(1);
   });
 });

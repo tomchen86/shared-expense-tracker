@@ -12,6 +12,9 @@ import {
   answersWith,
   appleKeyId,
   ask,
+  askedTimes,
+  ellipticKeyPair,
+  es256,
   keyPair,
   leavingEverythingAsItWas,
   linkedTo,
@@ -19,16 +22,18 @@ import {
   newInstance,
   outsideRequests,
   refusedFor,
+  rs512,
   sendAs,
   serverWithGoogle,
   signIn,
   signInOf,
   signingKey,
+  sleep,
   timesAsked,
   tokenOf,
   useAccountsApi,
   type KeysAnswer,
-  type SigningKey,
+  type SignInInput,
 } from './accounts-api';
 import { CASEY, TAYLOR, now, setTime, type Answer } from './sharing-api';
 
@@ -37,19 +42,9 @@ import { CASEY, TAYLOR, now, setTime, type Answer } from './sharing-api';
 
 useAccountsApi();
 
-const sleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 /** What becomes of a sign-in, and when, by the machine's clock. */
 async function timed(answer: Promise<Answer>) {
   return { answer: await answer, at: Date.now() };
-}
-
-/** Waits until Apple was asked `count` times, for ten seconds at most. */
-async function askedTimes(count: number) {
-  const until = Date.now() + 10_000;
-  while (timesAsked() < count && Date.now() < until) await sleep(10);
-  expect(timesAsked()).toBe(count);
 }
 
 /** One more key of Apple's, which it does not list yet. */
@@ -79,18 +74,20 @@ describe('ACCOUNTS-21.1', () => {
     }
   });
 
-  test('[ACCOUNTS-21.1] keys of another kind in the list are passed over, and none of them is used', async () => {
+  test('[ACCOUNTS-21.1] [ACCOUNTS-10.1] keys of another kind in the list are passed over, and none of them is used', async () => {
     const taylor = await accountPhone(TAYLOR);
     const right = signingKey();
-    const others = [
-      { kty: 'EC', kid: 'EEEEEEEEEE', use: 'sig', alg: 'ES256', crv: 'P-256' },
-      { ...nextKey().listed, kid: 'NNNNNNNNNN', use: 'enc' },
-      { ...nextKey().listed, kid: 'RRRRRRRRRR', alg: 'RS512' },
-    ];
+    const elliptic = ellipticKeyPair('EEEEEEEEEE');
+    const encrypts = keyPair(2, 'NNNNNNNNNN');
+    encrypts.listed.use = 'enc';
+    const longer = keyPair(4, 'RRRRRRRRRR');
+    longer.listed.alg = 'RS512';
     answersWith('apple', () => ({
       body: {
         keys: [
-          ...others,
+          elliptic.listed,
+          encrypts.listed,
+          longer.listed,
           { ...nextKey().listed, kid: undefined },
           null,
           right.listed,
@@ -98,11 +95,20 @@ describe('ACCOUNTS-21.1', () => {
       },
     }));
     expect(await signIn(taylor)).toEqual(DONE);
-    for (const { kid } of others) {
+    // Each token is signed by the very key that its header names, as RS256 has it or as
+    // the key does, and its header says the one or the other.
+    const tokens: [string, SignInInput][] = [
+      ['EC, called RS256', { key: elliptic, how: es256 }],
+      ['EC', { key: elliptic, how: es256, header: { alg: 'ES256' } }],
+      ['enc', { key: encrypts }],
+      ['RS512, signed as RS256', { key: longer }],
+      ['RS512, called RS256', { key: longer, how: rs512 }],
+      ['RS512', { key: longer, how: rs512, header: { alg: 'RS512' } }],
+    ];
+    for (const [what, input] of tokens) {
       setTime(now() + 2 * MINUTE);
-      const key: SigningKey = { ...nextKey(), kid };
-      expect([kid, await signIn(taylor, { key })]).toEqual([
-        kid,
+      expect([what, await signIn(taylor, input)]).toEqual([
+        what,
         refusedFor('token'),
       ]);
     }
@@ -169,7 +175,7 @@ describe('ACCOUNTS-22.1', () => {
       ['an empty list', { body: { keys: [] } }],
       [
         'only a key of another kind',
-        { body: { keys: [{ kty: 'EC', kid: signingKey().kid }] } },
+        { body: { keys: [ellipticKeyPair(signingKey().kid).listed] } },
       ],
     ];
     await leavingEverythingAsItWas(async () => {
@@ -306,16 +312,46 @@ describe('ACCOUNTS-24.1', () => {
         }),
     );
     setTime(T + 2 * MINUTE);
-    let settled = false;
-    const waiting = signIn(taylor, { key: nextKey() }).finally(() => {
-      settled = true;
-    });
+    // More of them wait than one server has connections to the database.
+    let settled = 0;
+    const waiting = Array.from({ length: 6 }, () =>
+      signIn(taylor, { key: nextKey() }).finally(() => {
+        settled += 1;
+      }),
+    );
     await askedTimes(2);
-    expect(await signIn(casey, { sub: CASEYS_APPLE })).toEqual(DONE);
-    expect(settled).toBe(false);
+    await sleep(500);
+    expect(
+      await Promise.race([signIn(casey, { sub: CASEYS_APPLE }), sleep(5_000)]),
+    ).toEqual(DONE);
+    expect(settled).toBe(0);
     fail({ status: 500, body: {} });
-    expect(await waiting).toEqual(refusedFor('unavailable'));
+    expect(await Promise.all(waiting)).toEqual(
+      waiting.map(() => refusedFor('unavailable')),
+    );
   });
+
+  test('[ACCOUNTS-24.1] when the provider never answers, whoever waits is refused with the one that made the API ask', async () => {
+    const server = await newInstance();
+    const T = now();
+    const taylor = await accountPhone(TAYLOR);
+    const casey = await accountPhone(CASEY);
+    answersWith('apple', () => 'hang');
+    const first = timed(signIn(taylor, {}, server));
+    await askedTimes(1);
+    await sleep(3_000);
+    setTime(T + 3 * SECOND);
+    const second = timed(signIn(casey, { sub: CASEYS_APPLE }, server));
+    const { receivedAt } = outsideRequests()[0]!;
+    for (const end of [first, second]) {
+      const met = await Promise.race([end, sleep(9_000)]);
+      expect(met && met.answer).toEqual(refusedFor('unavailable'));
+      expect(met!.at - receivedAt).toBeGreaterThan(4_000);
+      // The second one's own five seconds would end after eight.
+      expect(met!.at - receivedAt).toBeLessThan(7_000);
+    }
+    expect(timesAsked()).toBe(1);
+  }, 30_000);
 });
 
 /** An instance of the API that has no keys: it never had any, or they are too old. */
