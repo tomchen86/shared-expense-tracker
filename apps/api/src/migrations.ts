@@ -1,3 +1,4 @@
+import { accountsMigrations } from './accounts/migrations';
 import type { Migration } from './database/migrate';
 import { sharingMigrations } from './sharing/migrations';
 import { syncMigrations } from './sync/migrations';
@@ -27,4 +28,5 @@ export const migrations: readonly Migration[] = [
   sharingMigrations[11],
   sharingMigrations[12],
   sharingMigrations[13],
+  accountsMigrations[0],
 ];

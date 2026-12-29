@@ -1,7 +1,7 @@
 import type { Migration } from '../database/migrate';
 
 /**
- * What the API keeps about a phone (SHARING-42.2), and nothing else:
+ * What the API keeps about a phone (SHARING-42.3), and nothing else:
  *
  * - `devices`: a registered device's ID and the Ed25519 public key that verifies its
  *   requests.

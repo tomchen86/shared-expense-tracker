@@ -1,4 +1,5 @@
 import { REFUSAL_STATUS } from './signed-request';
+import { hasExactly, isHexContent, isId, isWhole } from './wire';
 
 // How a phone is linked to an account at Apple or Google (ADR-0101,
 // docs/specs/accounts/spec.md): what it sends, what the API answers, and the bytes whose
@@ -48,22 +49,39 @@ export const ACCOUNT_REFUSAL_STATUS = {
 
 export type AccountRefusal = { error: keyof typeof ACCOUNT_REFUSAL_STATUS };
 
+const isProvider = (value: unknown): value is Provider =>
+  value === 'apple' || value === 'google';
+
+/** Whether `value` is a public key: 64 lowercase hexadecimal characters. */
+const isKey = (value: unknown) => isHexContent(value, 32, 32);
+
 /** Whether `value` is exactly the body of a sign-in (ACCOUNTS-18.1). */
 export function isSignInRequest(value: unknown): value is SignInRequest {
-  void value;
-  return false;
+  return (
+    hasExactly(value, ['provider', 'token', 'boxKey', 'startedAtMs']) &&
+    isProvider(value.provider) &&
+    typeof value.token === 'string' &&
+    isKey(value.boxKey) &&
+    isWhole(value.startedAtMs, 0)
+  );
 }
+
+/** The fields of what the API answered, among them those this phone does not know. */
+const fieldsOf = (value: unknown) => Object(value) as Record<string, unknown>;
 
 /** Whether a phone can read `value` as the API's answer when it asks (ACCOUNTS-3.1). */
 export function isAccountResponse(value: unknown): value is AccountResponse {
-  void value;
-  return false;
+  const { account } = fieldsOf(value);
+  const { provider, signedInAtMs } = fieldsOf(account);
+  return account === null || (isProvider(provider) && isWhole(signedInAtMs, 0));
 }
 
 /** Whether a phone can read `value` as the body of a refusal (ACCOUNTS-3.1). */
 export function isAccountRefusal(value: unknown): value is AccountRefusal {
-  void value;
-  return false;
+  const { error } = fieldsOf(value);
+  return (
+    typeof error === 'string' && Object.hasOwn(ACCOUNT_REFUSAL_STATUS, error)
+  );
 }
 
 /** What a sign-in nonce is computed from. */
@@ -82,6 +100,24 @@ export interface SignInNonceInput {
  * Throws when a value is not written as ACCOUNTS-2.1 says.
  */
 export function signInNonceBytes(input: SignInNonceInput): Uint8Array {
-  void input;
-  return new Uint8Array(0);
+  const { deviceId, signingKey, boxKey, startedAtMs } = input;
+  if (
+    !isId(deviceId) ||
+    !isKey(signingKey) ||
+    !isKey(boxKey) ||
+    !isWhole(startedAtMs, 0)
+  ) {
+    throw new Error('A sign-in nonce needs an ID, two keys and a start');
+  }
+  const values = [
+    'shared-expense/sign-in/v1',
+    deviceId,
+    signingKey,
+    boxKey,
+    startedAtMs,
+  ];
+  // Every character is ASCII, so each is one byte of UTF-8.
+  return Uint8Array.from(JSON.stringify(values), (character) =>
+    character.charCodeAt(0),
+  );
 }

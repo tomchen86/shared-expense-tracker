@@ -1,4 +1,6 @@
+import { ACCOUNT_PATH } from '@shared-expense/domain/api';
 import { Hono } from 'hono';
+import { accountRoutes } from './accounts/routes';
 import type { Sql } from './database/connect';
 import { healthRoutes } from './health/routes';
 import type { AppLinks } from './sharing/app-links';
@@ -47,7 +49,7 @@ export interface AppEnv {
     /**
      * The keyed hash that stands for the address the request came from, made where the
      * runtime tells that address and the environment gives the key, or what was missing
-     * there (SHARING-42.2, SHARING-44.1). Only a registration asks for it.
+     * there (SHARING-42.3, SHARING-44.1). Only a registration asks for it.
      */
     ipHash: () => Promise<IpHash>;
     /** What this environment's verification files and download page say. */
@@ -60,12 +62,16 @@ export interface AppEnv {
      */
     usage: UsageBindings;
     expoAccessToken?: string;
+    /** The app's IDs at Google. Only tests give any: the deployed API has none (ACCOUNTS-12.1). */
+    googleClientIds?: readonly string[];
     /** The Node request stream, which can be cancelled without closing the socket. */
     readonly incomingBody?: ReadableStream<Uint8Array>;
   };
   Variables: {
     /** The device whose request passed the checks, for the routes after them (ADR-0022). */
     deviceId: string;
+    /** The public key that verified the request, in hexadecimal. */
+    publicKey: string;
   };
 }
 
@@ -87,4 +93,16 @@ export const app = new Hono<AppEnv>()
   .route('/', removalRoutes)
   .route('/', transferRoutes)
   .route('/', roomRoutes)
-  .route('/', syncRoutes);
+  .route('/', syncRoutes)
+  .route('/', accountRoutes);
+
+// This does what Hono does with an error, except in a request to `/account`, the checks
+// before its route included: of an error there only the code is written down, since
+// PostgreSQL's errors name the values of the row (ACCOUNTS-28.1).
+app.onError((error, c) => {
+  const code = 'code' in error ? error.code : error.name;
+  console.error(
+    c.req.path === ACCOUNT_PATH ? `${ACCOUNT_PATH} failed: ${code}` : error,
+  );
+  return c.text('Internal Server Error', 500);
+});

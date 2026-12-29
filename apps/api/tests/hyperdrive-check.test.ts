@@ -56,6 +56,7 @@ test(
       WHERE schemaname = 'public' AND tablename <> '_migrations'
       ORDER BY tablename`;
     expect(tables.map(({ tablename }) => tablename)).toEqual([
+      'accounts',
       'device_registrations',
       'device_requests',
       'devices',
