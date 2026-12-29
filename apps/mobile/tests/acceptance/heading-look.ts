@@ -125,6 +125,12 @@ const headingsNamed = (root: HostView, name: string) =>
     .queryAllByRole(/^head(er|ing)$/)
     .filter((view) => asRead(nameOf(view)) === name);
 
+/** What a screen reader reads for each heading in `root`, top to bottom. */
+export const headingNames = (root: HostView) =>
+  within(root)
+    .queryAllByRole(/^head(er|ing)$/)
+    .map((view) => asRead(nameOf(view)));
+
 /** A heading: what the screen reader reads and what is drawn, the same unless given as two. */
 export type Heading = string | [read: string, drawn: string];
 

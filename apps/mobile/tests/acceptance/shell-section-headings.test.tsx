@@ -1,4 +1,5 @@
 import {
+  headingNames,
   headingsDrawn,
   inLook,
   iosLook,
@@ -47,6 +48,15 @@ test.each(SCREENS)(
     expect(headingsDrawn(root, headings, ios)).toEqual(inLook(headings, ios));
   },
 );
+
+test('[SHELL-160.1] has no heading of the label Total Spent on Insights', async () => {
+  const [, , open] = SCREENS.find(([name]) => name.startsWith('Insights'))!;
+
+  const names = headingNames(await open());
+
+  expect(names).toContain('USD categories');
+  expect(names).not.toContain('Total Spent');
+});
 
 test.each(DATED)(
   '[SHELL-163.1] draws the dates above the cards of %s as section headings are drawn on iOS',

@@ -406,7 +406,7 @@ The mobile app SHALL show the "Appearance" section between the "Profile" and "Ap
 
 #### Scenario: Traditional Chinese
 
-- **WHEN** the app is in Traditional Chinese, and "設定" is selected
+- **WHEN** the app is in Traditional Chinese, no appearance option has been chosen yet, and "設定" is selected
 - **THEN** below "外觀" are "系統", "淺色" and "深色", in order, in a group named "外觀", and "系統" is marked
 
 ### Requirement: SHELL-27.2 (manual) The iOS appearance picker
@@ -1351,7 +1351,7 @@ The mobile app SHALL put the scan action the screen gives on the right of the he
 
 ### Requirement: SHELL-160.1 Section headings
 
-The mobile app SHALL show the words of every section heading whole and in the letters in which the specs write them, "Paid By" and not "PAID BY", and give it the role heading; it grows with the system's text size and takes as many lines as it needs, with nothing cut off. A section heading is the line above a block of rows, cards or fields that names the block, such as "Appearance" on the Settings root screen (SHELL-26.2), "Icon" on New Category (CATEGORIES-66.3), "Paid By" on the details screen of a group expense (LEDGER-66.8), and the currency code above a section of Balances (GROUPS-71.4) and of Insights, where the screen reader reads the words of INSIGHTS-66.1 in place of the code, once. These are not section headings: a label inside a card or a block, such as "Total Spent" (INSIGHTS-22.5) and "Current" (LEDGER-152.6); the title of a screen, a sheet or a menu, and what stands in place of the rows when there are none; the name of the breakdown, or "Expenses", under the total of Insights (INSIGHTS-62.1, INSIGHTS-68.1); the line above the groups that a search finds (LEDGER-440.1); the row "Older" on Deleted Expenses, which is a button (LEDGER-244.4); and "Join as" on Join Group (SHARING-125.3). For the dates above the cards, see SHELL-163.1.
+The mobile app SHALL show the words of every section heading whole and in the letters in which the specs write them, "Paid By" and not "PAID BY", and give it the role heading; it grows with the system's text size and takes as many lines as it needs, with nothing cut off. A section heading is the line above a block of rows, cards, fields or text that names the block, such as "Appearance" on the Settings root screen (SHELL-26.2), "Icon" on New Category (CATEGORIES-66.3), "Paid By" on the details screen of a group expense (LEDGER-66.8), and the currency code above a section of Balances (GROUPS-71.4) and of Insights, where the screen reader reads the words of INSIGHTS-66.1 in place of the code, once. These are not section headings: a label inside a card or a block, such as "Total Spent" (INSIGHTS-22.5) and "Current" (LEDGER-152.6); the title of a screen, a sheet or a menu, and what stands in place of the rows when there are none; the name of the breakdown, or "Expenses", under the total of Insights (INSIGHTS-62.1, INSIGHTS-68.1); the line above the groups that a search finds (LEDGER-440.1); the row "Older" on Deleted Expenses, which is a button (LEDGER-244.4); and "Join as" on Join Group (SHARING-125.3). For the dates above the cards, see SHELL-163.1.
 
 #### Scenario: a group expense
 

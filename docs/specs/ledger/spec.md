@@ -6244,7 +6244,7 @@ WHEN the user turns on "Split with others" on a personal expense's Edit Expense,
 
 ### Requirement: LEDGER-58.1 Stores the order of the people sharing
 
-The mobile app SHALL keep in the local data the order of the people sharing a group expense, and after the app is relaunched, Edit Expense and the details screen still follow this order (LEDGER-55.5, 56.8, 66.7).
+The mobile app SHALL keep in the local data the order of the people sharing a group expense, and after the app is relaunched, Edit Expense and the details screen still follow this order (LEDGER-55.5, 56.8, 66.8).
 
 #### Scenario: reading back a stored expense
 
@@ -9002,11 +9002,11 @@ The mobile app SHALL show on Changes Not Applied (groups' GROUPS-171.2) a change
 
 ### Requirement: LEDGER-790.1 The labels on Changes Not Applied
 
-The mobile app SHALL draw "Expense" (LEDGER-230.6), "Repayment" (LEDGER-387.2) and "You Entered" on Changes Not Applied as it draws "Current" and "Yours" in the block of an expense that needs review (LEDGER-152.6): at 13 pt (on Android 13 sp), in the regular weight, in the secondary text color. The lines below them are larger, and in the text color.
+The mobile app SHALL draw "Expense" (LEDGER-230.6), "Repayment" (LEDGER-387.2) and "You Entered" on Changes Not Applied as it draws "Current" and "Yours" in the block of an expense that needs review (LEDGER-152.6): at 13 pt (on Android 13 sp), in the regular weight, in the secondary text color. The lines below each label, up to the next label, are larger, and in the text color.
 
 #### Scenario: a changed amount
 
-- **WHEN** Lunch's amount is changed to "45.00", its own event is not applied, and Changes Not Applied is opened
+- **WHEN** the amount of Lunch, in USD, is changed to "45.00", its own event is not applied, and Changes Not Applied is opened
 - **THEN** "Expense" and "You Entered" are 13 pt, of the regular weight and in the secondary text color; "Lunch" and "$45.00" are larger and in the text color
 
 #### Scenario: a repayment
@@ -9306,7 +9306,7 @@ WHEN, on New Expense or Edit Expense already scrolled to where Paid by and Split
 
 ### Requirement: LEDGER-87.7 (manual) Keeps the expense form's position and height after a list or New Category closes
 
-WHERE iOS, WHEN the category list, Select Group, Who Paid?, Split Between, the Split list, the Left Over list, Shared Between, Who Shares It? or New Category opened from New Expense or Edit Expense closes, or the user taps "Add Item" or "Remove item", the mobile app SHALL keep the expense form's expanded height and scroll position as they were, except that, when the content grows longer or shorter (the payers' amount fields, the percentage fields, the share amount fields, the items and "Add Item", the Left over row and the "Between" or the Left over percentage fields below it, or the "Result" section, appearing or disappearing counts too, LEDGER-249.1, 283.2, 291.1 to 295.1, 300.2 to 303.1, 286.3) or the keyboard changes the available space, it makes only the adjustment needed to keep a valid position, and it must not let Paid by, when it was visible, move out of reach because of the return; the same holds for Split between when it was visible, except only when the payers' amount fields appear or disappear: it is below these fields and moves down or up with their height, and when it moves down it may move out of the visible area. The choices for which LEDGER-400.2 moves the form down are an exception, and follow that requirement.
+WHERE iOS, WHEN the category list, Select Group, Who Paid?, Split Between, the Split list, the Left Over list, Shared Between, Who Shares It? or New Category opened from New Expense or Edit Expense closes, or the user taps "Add Item" or "Remove item", the mobile app SHALL keep the expense form's expanded height and scroll position as they were, except that, when the content grows longer or shorter (the payers' amount fields, the percentage fields, the share amount fields, the items and "Add Item", the Left over row and the "Between" or the Left over percentage fields below it, or the "Result" section, appearing or disappearing counts too, LEDGER-249.1, 283.2, 291.1 to 295.1, 300.3 to 303.1, 286.4) or the keyboard changes the available space, it makes only the adjustment needed to keep a valid position, and it must not let Paid by, when it was visible, move out of reach because of the return; the same holds for Split between when it was visible, except only when the payers' amount fields appear or disappear: it is below these fields and moves down or up with their height, and when it moves down it may move out of the visible area. The choices for which LEDGER-400.2 moves the form down are an exception, and follow that requirement.
 
 #### Scenario: changing the payer after expanding and scrolling
 

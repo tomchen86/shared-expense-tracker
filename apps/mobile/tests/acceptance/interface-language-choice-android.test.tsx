@@ -17,7 +17,7 @@ import {
   tabTitles,
 } from './language-row-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
-import { settle } from './shell-appearance-app';
+import { appearanceGroup, settle } from './shell-appearance-app';
 import { selectedTab, tapTab } from './shell-tabs-app';
 import { eachTestGetsAPhone } from './sync-app';
 import type { androidLocaleSettings } from '../../src/ui/i18n/system-locales';
@@ -127,7 +127,7 @@ test('[SHELL-26.2] [SHELL-92.2] calls System 系統 in Traditional Chinese, in t
   phoneOf('Android 13', 'zh-Hant-TW', 'en-US');
   await startOnSettings();
 
-  const options = within(screen.getByLabelText('外觀')).getAllByRole('radio');
+  const options = within(appearanceGroup('外觀')).getAllByRole('radio');
   expect(options.map(nameOf)).toEqual(['系統', '淺色', '深色']);
   expect(
     options.map((option) => option.props.accessibilityState?.checked),
