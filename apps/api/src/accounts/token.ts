@@ -65,8 +65,9 @@ async function verifies(
 /**
  * The sign-in that the token proves for the phone that sent it, or the reason it is
  * refused for, in the order of ACCOUNTS-19.1. What the token says comes first, since that
- * asks nobody. None of it counts before the provider's own key has signed it, and nothing
- * in it chooses the algorithm, the key or where the key comes from (ACCOUNTS-29.1).
+ * asks nobody. None of it counts before the provider's own key has signed it. Its `kid`
+ * only picks one of the keys that the provider lists: the algorithm, and where the keys
+ * come from, are fixed (ACCOUNTS-29.1).
  */
 export async function provenSignIn(
   env: AppEnv['Bindings'],

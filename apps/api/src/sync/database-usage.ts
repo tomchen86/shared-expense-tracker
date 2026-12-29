@@ -32,8 +32,9 @@ export interface UsageBindings {
   configuration: unknown;
   notices: OwnerNotices;
   /**
-   * Keeps `work` going once the request is answered: the answer does not wait for the
-   * owner to be told (SYNC-462.1, SYNC-466.1). `work` never rejects.
+   * Keeps `work` going once the request is answered or its phone has hung up: telling the
+   * owner (SYNC-462.1, SYNC-466.1), sending pushes, and asking Apple or Google for their
+   * keys (ACCOUNTS-24.1). `work` never rejects.
    */
   afterAnswer(work: Promise<void>): void;
 }

@@ -58,7 +58,8 @@ export interface AppEnv {
     rooms: Rooms;
     /**
      * What the environment gives to measure the database's usage by, and to tell the
-     * owner with (ADR-0065). Only a request that would create a new group asks for it.
+     * owner with (ADR-0065), for a request that would create a new group. The pushes and
+     * the sign-in take only `afterAnswer` from it.
      */
     usage: UsageBindings;
     expoAccessToken?: string;
@@ -96,9 +97,10 @@ export const app = new Hono<AppEnv>()
   .route('/', syncRoutes)
   .route('/', accountRoutes);
 
-// This does what Hono does with an error, except in a request to `/account`, the checks
-// before its route included: of an error there only the code is written down, since
-// PostgreSQL's errors name the values of the row (ACCOUNTS-28.1).
+// Every error is written down and answered 500, also an `HTTPException`, which Hono by
+// itself would answer with the response it carries. Of an error in a request to `/account`,
+// the checks before its route included, only the code is written down, or the name when it
+// has none, since PostgreSQL's errors name the values of the row (ACCOUNTS-28.1).
 app.onError((error, c) => {
   const code = 'code' in error ? error.code : error.name;
   console.error(

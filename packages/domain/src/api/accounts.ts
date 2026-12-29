@@ -36,7 +36,7 @@ export interface AccountResponse {
   } | null;
 }
 
-/** The HTTP status of each refusal of a request to `ACCOUNT_PATH`. */
+/** The HTTP status of each refusal by the routes of `ACCOUNT_PATH`, after the checks. */
 export const ACCOUNT_REFUSAL_STATUS = {
   request: REFUSAL_STATUS.request,
   /** The token is not the proof of a sign-in on this phone. */

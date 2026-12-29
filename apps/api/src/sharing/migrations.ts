@@ -1,7 +1,9 @@
 import type { Migration } from '../database/migrate';
 
 /**
- * What the API keeps about a phone (SHARING-42.3), and nothing else:
+ * What the API keeps about a phone. The first four are all that it keeps for registering
+ * and the checks (SHARING-42.3). Not everything else is listed: its push token is not
+ * (SHARING-400.3), nor the account it is linked to (ACCOUNTS-27.1).
  *
  * - `devices`: a registered device's ID and the Ed25519 public key that verifies its
  *   requests.
