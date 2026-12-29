@@ -38,7 +38,7 @@ import type { ExpenseFormEditor } from './use-expense-form';
 
 // An expense's store on the form and on the details (LEDGER-252.3, LEDGER-273.2). The same
 // row and sheets on both platforms; only iOS searches the map (LEDGER-275.1), and each
-// platform has its own card and map link (LEDGER-263.2, LEDGER-276.1).
+// platform has its own card and map link (LEDGER-263.3, LEDGER-276.1).
 
 /** The option that is no store: no store's option has this ID. */
 const NONE = 'none';
@@ -550,7 +550,7 @@ function StoreMap({
  * The store on an expense's details on iOS: its small map when it has a location, and a row
  * as Settings draws one that shows a value, Store with the name and a chevron in gray, the
  * whole row a press away from the store's card in Maps; the address, under it, is not
- * (LEDGER-263.2, LEDGER-267.1, LEDGER-269.3).
+ * (LEDGER-263.3, LEDGER-267.1, LEDGER-269.3).
  */
 function IosCard({ store }: { store: Store }) {
   const t = useMessages();

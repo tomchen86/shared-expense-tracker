@@ -26,7 +26,7 @@ import { POSSIBLE_DUPLICATE, REPLACED, ReviewIcon } from './review-mark';
 import { expenseCategory, type ExpenseView } from './use-expenses';
 import { circle, fontSizes } from '../ui/sizes';
 
-/** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.7). */
+/** What an expense's details call the participant: by name as it is now, and yours with " (You)" (LEDGER-66.8). */
 export function participantName(
   expense: Pick<ExpenseView, 'members'>,
   participant: string,
@@ -287,7 +287,7 @@ export function repaymentTitle(
 
 /**
  * A repayment's first line for who paid and who received by member ID, with the names
- * `members` gives them: Changes Not Applied names them this way (LEDGER-387.1).
+ * `members` gives them: Changes Not Applied names them this way (LEDGER-387.2).
  */
 export function repaymentTitleAmong(
   { payer, receiver }: { payer: string; receiver: string },
@@ -489,6 +489,6 @@ const styles = StyleSheet.create({
   // Where a card's category line is.
   repayment: { marginTop: 8, fontSize: fontSizes.cardDetail },
   mark: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  // Wraps at large text sizes instead of fading out: the mark is read whole (LEDGER-155.1).
+  // Wraps at large text sizes instead of fading out: the mark is read whole (LEDGER-155.2).
   markText: { flexShrink: 1, fontSize: fontSizes.cardDetail },
 });

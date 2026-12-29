@@ -16,7 +16,7 @@ import { AmountRow, Notice } from './payer-fields';
 import type { ExpenseFormEditor } from './use-expense-form';
 
 /**
- * The items of a split By item (LEDGER-300.3) or of a personal expense (LEDGER-630.1): for each,
+ * The items of a split By item (LEDGER-300.3) or of a personal expense (LEDGER-630.2): for each,
  * Remove item, its name and amount fields and, in a split, its For row with Who Shares It?
  * (LEDGER-301.1); then Add Item, or the sentence that the expense has the most items it can have
  * (LEDGER-303.1), the discount on all of them (LEDGER-612.2), the sentence for items over the

@@ -319,7 +319,7 @@ function InsightsOverview({
     day,
     groupId,
     allName: t('period.all'),
-    // The dates shown, no later than today (INSIGHTS-46.2). Chosen again, a custom range stays.
+    // The dates shown, no later than today (INSIGHTS-46.3). Chosen again, a custom range stays.
     customStart:
       period.kind === 'custom'
         ? list.range

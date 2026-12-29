@@ -38,7 +38,7 @@ export interface ListPeriod {
 /** The dates a list shows, whatever else the list keeps. */
 type ShownDates = Pick<ListPeriod, 'period' | 'range'>;
 
-/** The periods with a name of their own, with the optional ones that are on (SHELL-88.1). */
+/** The periods with a name of their own, with the optional ones that are on (SHELL-88.2). */
 const shortcuts = (t: Translate, { fortnight, quarter }: PeriodPreferences) => [
   { id: 'thisMonth', name: t('period.thisMonth') },
   { id: 'last3Months', name: t('period.lastThree') },

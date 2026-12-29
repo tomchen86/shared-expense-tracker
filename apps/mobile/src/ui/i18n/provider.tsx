@@ -32,7 +32,7 @@ export function useLocale() {
   return useContext(Settings)?.tag ?? 'en';
 }
 
-/** The language selected for the app; null while the phone's languages apply (SHELL-92.1). */
+/** The language selected for the app; null while the phone's languages apply (SHELL-92.2). */
 export function useSelectedLanguage() {
   return useContext(Settings)?.selected ?? null;
 }

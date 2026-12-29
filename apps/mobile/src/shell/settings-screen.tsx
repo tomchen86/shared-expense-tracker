@@ -56,7 +56,7 @@ import { useRecordingSetting } from './recording-setting';
 import { fontSizes } from '../ui/sizes';
 
 const ASK_FOR_NAME = 'shell.nameHint';
-/** Each language under its own name, whichever the interface is in (SHELL-92.1). */
+/** Each language under its own name, whichever the interface is in (SHELL-92.2). */
 const LANGUAGES = [
   { id: 'en', name: 'English' },
   { id: 'zh-Hant', name: '繁體中文' },
@@ -507,7 +507,7 @@ export function SettingsScreen() {
   );
 }
 
-/** The language selected for the app, here or in the phone's settings, or System (SHELL-92.1). */
+/** The language selected for the app, here or in the phone's settings, or System (SHELL-92.2). */
 function LanguageRow() {
   const t = useMessages();
   const selected = useSelectedLanguage();

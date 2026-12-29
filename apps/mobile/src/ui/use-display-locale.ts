@@ -25,7 +25,7 @@ export function phoneSettings(locales: readonly Locale[] = getLocales()) {
     region,
     currency,
     tag: localeTag(language, region),
-    /** The language selected for the app; null while the phone's languages apply (SHELL-92.1). */
+    /** The language selected for the app; null while the phone's languages apply (SHELL-92.2). */
     selected,
   };
 }

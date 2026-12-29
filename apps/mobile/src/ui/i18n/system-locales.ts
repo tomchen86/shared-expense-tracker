@@ -22,17 +22,17 @@ export function androidLocaleSettings(): AndroidSettings | null {
 
 /**
  * The language selected for the app, in its Settings or in the phone's: a BCP 47 tag, or null
- * while none is selected and the phone's languages apply (SHELL-92.1).
+ * while none is selected and the phone's languages apply (SHELL-92.2).
  */
 export function chosenAppLanguage(): string | null {
   const android = androidLocaleSettings();
   // From Android 13 on only the system's setting counts, with no fallback: a phone upgraded from
-  // an earlier version still has the copy kept there (SHELL-78.2).
+  // an earlier version still has the copy kept there (SHELL-78.3).
   if (android) return android.appLanguage;
   return native?.chosen() ?? null;
 }
 
-/** Selects the language for the app; null removes the selection (SHELL-93.1). */
+/** Selects the language for the app; null removes the selection (SHELL-93.2). */
 export function chooseAppLanguage(language: 'en' | 'zh-Hant' | null): void {
   native?.choose(language);
 }

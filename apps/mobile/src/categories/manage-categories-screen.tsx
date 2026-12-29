@@ -71,7 +71,7 @@ export function ManageCategoriesScreen({
   const [checkedGroup, setCheckedGroup] = useState<{
     id: string | undefined;
     exists: boolean;
-    /** The group can only be looked at: it is archived, or a read-only copy (CATEGORIES-60.1). */
+    /** The group can only be looked at: it is archived, or a read-only copy (CATEGORIES-60.2). */
     archived: boolean;
     copy: boolean;
   }>();
@@ -182,7 +182,7 @@ export function ManageCategoriesScreen({
    * Whether `error` says that a change stored nothing because the group is a read-only copy
    * by now, though the screen had not drawn it as one yet. The screen then reads the group
    * again and shows the copy's categories, which can only be looked at (SYNC-460.1,
-   * CATEGORIES-60.1); an open form or Move list stays open over them.
+   * CATEGORIES-60.2); an open form or Move list stays open over them.
    */
   function refusedForCopy(error: unknown) {
     if (!(error instanceof ReadOnlyCopyError)) return false;

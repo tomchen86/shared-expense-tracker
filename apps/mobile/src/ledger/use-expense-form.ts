@@ -97,7 +97,7 @@ export interface LoadedForm {
   expense?: Expense;
   /** The way `expense` has (LEDGER-287.5), read with it. */
   split?: ExpenseSplit;
-  /** What `expense`, a personal one, keeps of its receipt (LEDGER-635.1), read with it. */
+  /** What `expense`, a personal one, keeps of its receipt (LEDGER-635.2), read with it. */
   personalItems?: PersonalItems;
   /** The units the record of a shared ledger's expense held when `expense` was read. */
   units?: ExpenseUnits;
@@ -612,8 +612,8 @@ export function useExpenseForm({
     };
   }
   /**
-   * What a save stores of a personal expense's items (LEDGER-635.1): what By item keeps, but a
-   * discount only with an item. Nothing for a group's expense (LEDGER-637.1), or while the form has
+   * What a save stores of a personal expense's items (LEDGER-635.2): what By item keeps, but a
+   * discount only with an item. Nothing for a group's expense (LEDGER-637.2), or while the form has
    * no item, whatever its discount holds then (LEDGER-633.1). Undefined while a field holds text
    * that is no amount.
    */
@@ -1063,7 +1063,7 @@ export function useExpenseForm({
           ),
         }
       : undefined;
-  // RESULT (LEDGER-286.3): each sharer, then each payer outside the split who pays
+  // RESULT (LEDGER-286.4): each sharer, then each payer outside the split who pays
   // something, with their share and what paying less it comes to, in Balances' words.
   const result =
     group && payments && shares && paidTotal(payments) === amountMinor
@@ -1349,7 +1349,7 @@ export function useExpenseForm({
 
   /**
    * Turns "Split with others" on or off, both without a group: while it is off the form has none.
-   * No item field takes focus as it comes back (LEDGER-630.1).
+   * No item field takes focus as it comes back (LEDGER-630.2).
    */
   const changeSplit = (enabled: boolean) =>
     changeGroup(undefined, { split: enabled, focusedItem: undefined });
@@ -1760,7 +1760,7 @@ export function useExpenseForm({
     toggleLeftOverSharer,
     changeLeftOverPercentage,
     addCategory,
-    /** What the payment's notifications said, on a form that was opened from one (LEDGER-749.1). */
+    /** What the payment's notifications said, on a form that was opened from one (LEDGER-749.2). */
     notificationTexts: payment?.texts,
     close,
     save,

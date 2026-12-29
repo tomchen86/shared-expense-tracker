@@ -20,7 +20,7 @@ import { ReviewAction, ReviewPanel, ReviewSideLines } from './review-block';
 import { REPLACED } from './review-mark';
 
 /**
- * The mark's block above the details of a repayment that needs review (LEDGER-385.2): the
+ * The mark's block above the details of a repayment that needs review (LEDGER-385.3): the
  * money it has now beside the money the user entered, each with who paid whom, and the two
  * ways to settle it (LEDGER-386.1).
  */
@@ -74,7 +74,7 @@ export function RepaymentReviewBlock({
       {side(
         t('sync.current'),
         repayment,
-        // Who changed it, written as the block's other lines write you (LEDGER-415.1).
+        // Who changed it, written as the block's other lines write you (LEDGER-415.2).
         changedBy
           ? [
               t('sync.changedBy', {

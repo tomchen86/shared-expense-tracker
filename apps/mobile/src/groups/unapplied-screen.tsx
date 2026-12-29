@@ -51,7 +51,7 @@ function describe(
     return { title: t('sync.notApplied'), lines };
   const event = change.content as SyncEvent;
   if (event.type === 'repayment') {
-    // A repayment's block (LEDGER-387.1): the repayment as it is stored now, in the trash
+    // A repayment's block (LEDGER-387.2): the repayment as it is stored now, in the trash
     // or out of it, then what the event set, in this order.
     const units = 'units' in event ? event.units : undefined;
     const added = units !== undefined && Object.keys(units).length === 3;
@@ -130,7 +130,7 @@ function describe(
   }
 
   const units = 'units' in event ? event.units : undefined;
-  // The six units of an expense's first event, with or without its store (LEDGER-230.5).
+  // The six units of an expense's first event, with or without its store (LEDGER-230.6).
   const added =
     units && Object.keys(units).filter((name) => name !== 'store').length === 6;
   if (!added && change.currentName)
@@ -148,7 +148,7 @@ function describe(
     if (units.category) lines.push(units.category.value.name);
     if (units.store) lines.push(units.store.value?.name ?? t('sync.noStore'));
     if (units.note) lines.push(units.note.value ?? t('sync.noNote'));
-    // A shared ledger's expense goes to its group's Deleted Expenses, not to Trash (LEDGER-230.5).
+    // A shared ledger's expense goes to its group's Deleted Expenses, not to Trash (LEDGER-230.6).
     if (units.trashed && !added)
       lines.push(units.trashed.value ? t('sync.deleted') : t('sync.restored'));
   }

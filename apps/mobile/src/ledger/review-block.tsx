@@ -29,11 +29,11 @@ import { fontSizes } from '../ui/sizes';
 /** The money a side names people for: an expense's own, or a money unit's without the split it carries. */
 type Money = Omit<SyncMoney, 'split'>;
 
-/** What the block says under two sides whose every line is the same (LEDGER-152.5). */
+/** What the block says under two sides whose every line is the same (LEDGER-152.6). */
 const SPLIT_DETAILS_DIFFER = 'sync.splitOnly';
 
 /**
- * The mark's block above the details of an expense that needs review (LEDGER-152.5): the
+ * The mark's block above the details of an expense that needs review (LEDGER-152.6): the
  * money the expense has now beside the money the user entered, and the two ways to settle
  * it (LEDGER-153.1, LEDGER-154.1).
  */
@@ -162,7 +162,7 @@ export function DuplicateBlock({
   );
 }
 
-/** The member who changed the current amount group, named as the block's other lines name people (LEDGER-414.1). */
+/** The member who changed the current amount group, named as the block's other lines name people (LEDGER-414.2). */
 const changedByName = (member: GroupMember, userId: string, t: Translate) =>
   participantName({ members: [member] }, member.id, userId, t);
 
@@ -180,7 +180,7 @@ async function saveReviewChoice(save: () => Promise<void>) {
 
 /**
  * The line that names the way of an amount group whose split is one this app writes, such
- * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.5).
+ * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.6).
  */
 function splitLine(money: SyncMoney, t: Translate): string[] {
   const way = wayOfMoney(money);
@@ -197,7 +197,7 @@ function splitLine(money: SyncMoney, t: Translate): string[] {
  * The two lines that name who paid and who shares an amount group. With `locale`, each
  * payer's name is followed by what they paid once two or more payments are in the group,
  * and each sharer's by their share when the shares are no even split of the amount in
- * their order (LEDGER-152.5); without it the lines hold names only (LEDGER-157.1).
+ * their order (LEDGER-152.6); without it the lines hold names only (LEDGER-157.2).
  */
 export function moneyPeople(
   money: Money,

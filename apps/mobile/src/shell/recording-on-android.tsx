@@ -25,7 +25,7 @@ export function RecordingOnAndroid() {
   const t = useMessages();
   const { recording, access, progress, turn, lookAtAccess } =
     useRecordingSetting();
-  /** Undefined until the phone has named them (SHELL-135.1). */
+  /** Undefined until the phone has named them (SHELL-135.2). */
   const [apps, setApps] = useState<string[]>();
   const isOn = recording === 'on';
   const isMissing = access === 'missing';

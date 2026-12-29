@@ -53,8 +53,8 @@ const IN_TRASH: Record<
 
 /**
  * An expense's details, or with `trashed` the read-only details of one in the trash: a
- * personal expense from Trash (LEDGER-78.5) or a group expense from its group's Deleted
- * Expenses (LEDGER-242.2).
+ * personal expense from Trash (LEDGER-78.6) or a group expense from its group's Deleted
+ * Expenses (LEDGER-242.3).
  */
 export function ExpenseScreen({
   trashed,
@@ -467,7 +467,7 @@ function itemRows(
 }
 
 /**
- * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.7):
+ * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.8):
  * each stored amount, or each stored item with who shares it and the discount on all of them,
  * then, while they leave some of the expense's amount, what is left over with its way and the
  * people who share it, when not everyone does, or each sharer's percentage of it.

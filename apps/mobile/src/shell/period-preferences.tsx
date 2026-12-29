@@ -14,7 +14,7 @@ import {
 } from '../storage/phone-preferences';
 import { message } from '../ui/i18n/provider';
 
-/** Which optional periods the menus offer (SHELL-88.1). */
+/** Which optional periods the menus offer (SHELL-88.2). */
 export interface PeriodPreferences {
   quarter: boolean;
   fortnight: boolean;
