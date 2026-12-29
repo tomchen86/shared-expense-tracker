@@ -1,4 +1,5 @@
 import {
+  androidDateLook,
   androidLook,
   headingsDrawn,
   inLook,
@@ -65,9 +66,9 @@ test.each(SCREENS)(
 );
 
 test.each(DATED)(
-  '[SHELL-163.1] draws the dates above the cards of %s as section headings are drawn on Android',
+  '[SHELL-163.1] draws the dates above the cards of %s as headings, whole, small, of the regular weight and in the secondary text color on Android',
   async (_, dates, open) => {
-    const android = await androidLook();
+    const android = await androidDateLook();
 
     const root = await open();
 

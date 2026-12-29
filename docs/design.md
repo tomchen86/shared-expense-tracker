@@ -111,7 +111,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `InviteAction` | React Native 的 `Button` | 未定 | |
 | `PageButton` | 系統（SwiftUI）：iOS 26 起是玻璃的強調色按鈕，之前是一般的 | Reminders 歡迎頁最下面的「Continue」（27.2） | SHELL-141.1、SHELL-148.1 |
 | `ShareInvite` | 系統（SwiftUI） | 未定 | SHARING-98.2 |
-| 區塊標題：區塊上面說它是什麼的那一行，和清單上每一天的日期 | 自己畫 | iOS 26 和 27 的 Settings 裡區塊上面的標題：照原樣寫，不用大寫，半粗體，內文的字級，次要文字的顏色。日期也用它，讓每個畫面的區塊上面都是同一種字。在 Android 上照系統自己的「設定」：照原樣寫，字比內文小，中等粗細，強調色。未定：還沒有在模擬器或手機上和原廠的並排看過，也沒有截過對照的圖；字最大時，同一行有 ⓘ 或排序鈕的標題怎麼換行也還沒看過 | SHELL-160.1 至 SHELL-163.1 |
+| 區塊標題：區塊上面說它是什麼的那一行，在 iOS 上還有清單上每一天的日期 | 自己畫 | iOS 26 和 27 的 Settings 裡區塊上面的標題：照原樣寫，不用大寫，半粗體，內文的字級，次要文字的顏色。iOS 的日期也用它，讓每個畫面的區塊上面都是同一種字。在 Android 上照系統自己的「設定」：照原樣寫，字比內文小，中等粗細，強調色。Android 的日期不用它，是一般粗細的小字，次要文字的顏色：旁邊的排序鈕用強調色表示順序不是 Newest First（LEDGER-122.6）。未定：還沒有在模擬器或手機上和原廠的並排看過，也沒有截過對照的圖；字最大時，同一行有 ⓘ 或排序鈕的標題怎麼換行也還沒看過 | SHELL-160.1 至 SHELL-163.1 |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫。備註的摘要放不下時先縮小，讓符合的部分不被漸層蓋住 | 沒有：原廠顯示「…」 | SHELL-68.1、LEDGER-442.1 |

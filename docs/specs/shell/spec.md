@@ -1351,7 +1351,7 @@ The mobile app SHALL put the scan action the screen gives on the right of the he
 
 ### Requirement: SHELL-160.1 Section headings
 
-The mobile app SHALL show the words of every section heading whole and in the letters in which the specs write them, "Paid By" and not "PAID BY", and give it the role heading; it grows with the system's text size and takes as many lines as it needs, with nothing cut off. A section heading is the line above a block of rows, cards, fields or text that names the block, such as "Appearance" on the Settings root screen (SHELL-26.2), "Icon" on New Category (CATEGORIES-66.3), "Paid By" on the details screen of a group expense (LEDGER-66.8), and the currency code above a section of Balances (GROUPS-71.4) and of Insights, where the screen reader reads the words of INSIGHTS-66.1 in place of the code, once. These are not section headings: a label inside a card or a block, such as "Total Spent" (INSIGHTS-22.5) and "Current" (LEDGER-152.6); the title of a screen, a sheet or a menu, and what stands in place of the rows when there are none; the name of the breakdown, or "Expenses", under the total of Insights (INSIGHTS-62.1, INSIGHTS-68.1); the line above the groups that a search finds (LEDGER-440.1); the row "Older" on Deleted Expenses, which is a button (LEDGER-244.4); and "Join as" on Join Group (SHARING-125.3). For the dates above the cards, see SHELL-163.1.
+The mobile app SHALL show the words of every section heading whole and in the letters in which the specs write them, "Paid By" and not "PAID BY", and give it the role heading; it grows with the system's text size and takes as many lines as it needs, with nothing cut off. A section heading is the line above a block of rows, cards, fields or text that names the block, such as "Appearance" on the Settings root screen (SHELL-26.2), "Icon" on New Category (CATEGORIES-66.3), "Paid By" on the details screen of a group expense (LEDGER-66.8), and the currency code above a section of Balances (GROUPS-71.4) and of Insights, where the screen reader reads the words of INSIGHTS-66.1 in place of the code, once. These are not section headings: a label inside a card or a block, such as "Total Spent" (INSIGHTS-22.5) and "Current" (LEDGER-152.6); the title of a screen, a sheet or a menu, and what stands in place of the rows when there are none; the name of the breakdown, or "Expenses", under the total of Insights (INSIGHTS-62.1, INSIGHTS-68.1); the line above the groups that a search finds (LEDGER-440.1); the row "Older" on Deleted Expenses, which is a button (LEDGER-244.4); and "Join as" on Join Group (SHARING-125.3). The dates above the cards are not section headings either: SHELL-163.1 says how they look.
 
 #### Scenario: a group expense
 
@@ -1386,14 +1386,14 @@ WHERE Android, the mobile app SHALL draw section headings (SHELL-160.1) in the m
 - **WHEN** Settings is opened on an Android phone, in light and in dark
 - **THEN** "Profile", "Appearance", "App", "Period Menu" and "Data" are of the medium weight, 14 sp, and in the accent color that the appearance has
 
-### Requirement: SHELL-163.1 The dates above the cards look like section headings
+### Requirement: SHELL-163.1 The dates above the cards look like section headings on iOS
 
-The mobile app SHALL draw the dates above the cards, which LEDGER-102.2 and the requirements that cite it show, as SHELL-161.1 says of section headings on iOS and SHELL-162.1 on Android, and whole at every text size as SHELL-160.1 says. The sort button and the count on the line of the first date (LEDGER-122.6) keep their own look.
+WHERE iOS, the mobile app SHALL draw the dates above the cards, which LEDGER-102.2 and the requirements that cite it show, as SHELL-161.1 says of section headings: semibold, at 17 pt at the system's default text size, in the secondary text color. On Android they do not take the look of SHELL-162.1: they are small, 13 sp in the regular weight, and in the secondary text color, because beside them the accent color of the sort button says that the order is not Newest First (LEDGER-122.6). On both, they are headings (LEDGER-102.2), and whole at every text size as SHELL-160.1 says of section headings. The sort button and the count on the line of the first date (LEDGER-122.6) keep their own look.
 
 #### Scenario: the expense list
 
 - **WHEN** there are expenses on `2026-10-30` and `2026-10-29`, and Expenses is opened
-- **THEN** on an iPhone, "Oct 30, 2026" and "Oct 29, 2026" are semibold, 17 pt, and in the secondary text color; on an Android phone they are of the medium weight, 14 sp, and in the accent color
+- **THEN** on an iPhone, "Oct 30, 2026" and "Oct 29, 2026" are semibold, 17 pt, and in the secondary text color; on an Android phone they are of the regular weight, 13 sp, and in the secondary text color; on both they are headings
 
 ### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 
