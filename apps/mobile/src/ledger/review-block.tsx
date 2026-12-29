@@ -254,6 +254,14 @@ function ReviewSide({
   );
 }
 
+/** What stands above some lines of a block and says what they are. */
+export function ReviewLabel({ children }: { children: string }) {
+  const colors = useThemeColors();
+  return (
+    <Text style={[styles.label, { color: colors.textMuted }]}>{children}</Text>
+  );
+}
+
 /** One side of a mark's block: its heading, what it sums up to, and the lines that say whose it is. */
 export function ReviewSideLines({
   heading,
@@ -267,9 +275,7 @@ export function ReviewSideLines({
   const colors = useThemeColors();
   return (
     <View style={[styles.side, { borderTopColor: colors.separator }]}>
-      <Text style={[styles.heading, { color: colors.textMuted }]}>
-        {heading}
-      </Text>
+      <ReviewLabel>{heading}</ReviewLabel>
       <Text style={[styles.amount, { color: colors.text }]}>{summary}</Text>
       {lines.map((line) => (
         <Text key={line} style={[styles.people, { color: colors.textMuted }]}>
@@ -363,7 +369,7 @@ const styles = StyleSheet.create({
     gap: 2,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  heading: { fontSize: fontSizes.footnote, marginBottom: 2 },
+  label: { fontSize: fontSizes.footnote, marginBottom: 2 },
   amount: { fontSize: fontSizes.title3, fontWeight: '600' },
   people: { fontSize: fontSizes.subheadline },
   differ: {

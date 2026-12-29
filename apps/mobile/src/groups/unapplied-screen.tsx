@@ -11,7 +11,12 @@ import {
 } from '@shared-expense/domain';
 import { repaymentTitleAmong } from '../ledger/expense-card';
 import { formatExpenseDate } from '../ledger/format-date';
-import { moneyPeople, ReviewAction, ReviewPanel } from '../ledger/review-block';
+import {
+  moneyPeople,
+  ReviewAction,
+  ReviewLabel,
+  ReviewPanel,
+} from '../ledger/review-block';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { dismissUnapplied, listGroupUnapplied } from '../sync/unapplied';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
@@ -39,7 +44,9 @@ function describe(
   locale: string,
 ) {
   const t = translate(locale);
-  const lines: string[] = [];
+  // A label is told from the lines below it by what it is: an expense can have its words as
+  // its name (LEDGER-790.1).
+  const lines: (string | { label: string })[] = [];
   // Content the domain does not accept as an event, which only an import can bring under
   // another reason, shows as one of the structure (GROUPS-205.1).
   const verdict = checkSyncEvent(change.content, null);
@@ -57,7 +64,7 @@ function describe(
     const added = units !== undefined && Object.keys(units).length === 3;
     if (!added && change.currentName)
       lines.push(
-        t('repayments.title'),
+        { label: t('repayments.title') },
         repaymentTitleAmong(
           JSON.parse(change.currentName) as { payer: string; receiver: string },
           members,
@@ -66,7 +73,7 @@ function describe(
         ),
       );
     if (units) {
-      lines.push(t('sync.entered'));
+      lines.push({ label: t('sync.entered') });
       const money = units.money?.value;
       if (money && moneyRefusal(money) === undefined)
         lines.push(
@@ -134,9 +141,9 @@ function describe(
   const added =
     units && Object.keys(units).filter((name) => name !== 'store').length === 6;
   if (!added && change.currentName)
-    lines.push(t('ledger.expense'), change.currentName);
+    lines.push({ label: t('ledger.expense') }, change.currentName);
   if (units) {
-    lines.push(t('sync.entered'));
+    lines.push({ label: t('sync.entered') });
     if (units.title) lines.push(units.title.value);
     const money = units.money?.value;
     if (money && moneyRefusal(money) === undefined)
@@ -248,17 +255,21 @@ export function UnappliedScreen() {
                   <View
                     style={{ paddingHorizontal: 16, paddingBottom: 16, gap: 4 }}
                   >
-                    {lines.map((line, index) => (
-                      <Text
-                        key={index}
-                        style={{
-                          fontSize: fontSizes.callout,
-                          color: colors.text,
-                        }}
-                      >
-                        {line}
-                      </Text>
-                    ))}
+                    {lines.map((line, index) =>
+                      typeof line === 'string' ? (
+                        <Text
+                          key={index}
+                          style={{
+                            fontSize: fontSizes.callout,
+                            color: colors.text,
+                          }}
+                        >
+                          {line}
+                        </Text>
+                      ) : (
+                        <ReviewLabel key={index}>{line.label}</ReviewLabel>
+                      ),
+                    )}
                   </View>
                 )}
                 <ReviewAction
