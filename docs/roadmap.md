@@ -13,10 +13,10 @@
 - **雲端共享**：邀請伴侶或朋友加入同一個空間，各自在手機上記帳，連上線後資料一致，不遺失、不重複。這是第一個對外版本的前提：沒有它，就只是一個人用的記帳 app。先定好手機和 API 之間的資料約定，再接同步。手動匯出入也在這個階段：把帳本匯出成檔案，也能從檔案匯入；預設免註冊、資料只在手機上，在雲端服務出來之前，換手機或手機壞掉時就靠它保住資料，換機碼也要沿用它的檔案格式。Milestone：[雲端共享](https://github.com/tomchen86/shared-expense-tracker/milestone/2)。Proposal：[雲端共享](proposals/2026-11-01-cloud-sharing.md)
 - **分帳和還款**：群組的支出除了平分，也能依百分比、指定金額或依品項分，付款人可以不只一位；成員把欠的錢還給對方之後，在群組裡記下這筆還款，雙方的淨額跟著調整，還清就歸零。兩件事回答同一個問題：群組的結餘對得上實際嗎？只能平分，各買各的或用共同帳戶付的支出就記不對；少了還款，對方轉帳之後淨額還停在原地。兩件事都要改同步事件的格式，上架之後才改，還沒更新 App 的手機就看不到那個群組之後的變更，直到更新（ADR-0016），所以合成一個階段、格式只改一次，並排在第一個對外版本之前。雲端共享的開發已經做完，只剩兩支真手機的驗證，所以現在開始。Milestone：[分帳和還款](https://github.com/tomchen86/shared-expense-tracker/milestone/4)。Proposal：[記錄還款](proposals/2026-11-18-repayments.md)；指定金額分攤沒有 proposal，它的規劃在 [#308](https://github.com/tomchen86/shared-expense-tracker/issues/308)。
 - **自動記帳和收據掃描**：付款後手機自動記下一筆待處理的付款，使用者確認後才變成支出；掃收據帶入金額、日期、店名和品項，品項可以直接依品項分攤。為了少漏記、少打字，排在第一個對外版本之前。兩個都預設關閉，在設定裡打開，因為手機收到的通知和讀出的收據不會每次都對。自動記帳先在真手機上做實驗，收得到店名和金額、設定也夠簡單，才往下做；收據掃描不用等它。只讀手機自己收到的 Apple Pay 紀錄和通知，不連結銀行。Milestone：[自動記帳和收據掃描](https://github.com/tomchen86/shared-expense-tracker/milestone/5)。沒有 proposal，規劃在 [#487](https://github.com/tomchen86/shared-expense-tracker/issues/487)（掃描收據）和 [#488](https://github.com/tomchen86/shared-expense-tracker/issues/488)（自動記帳）。
+- **帳號**：可以選擇用 Apple 或 Google 登入；登入後原本的資料和共同帳本都還在，換手機後登入就能拿回共同帳本，也是之後訂閱的前提。要先有共同帳本，登入才有東西可以拿回，所以排在雲端共享之後；雲端共享的開發已經做完，只剩兩支真手機的驗證，所以現在開始。Milestone：[帳號](https://github.com/tomchen86/shared-expense-tracker/milestone/6)。Proposal：[帳號](proposals/2026-11-01-accounts.md)
 
 ## 接下來（Next）
 
-- **帳號**：可以選擇用 Apple 或 Google 登入；登入後原本的資料和共同帳本都還在，換手機後登入就能拿回共同帳本，也是之後訂閱的前提。要先有共同帳本，登入才有東西可以拿回，所以排在雲端共享之後。Proposal：[帳號](proposals/2026-11-01-accounts.md)
 - **第一個對外版本**：手機 app 上架 App Store 和 Google Play，包括 App 名稱、圖示、隱私權政策和送審。要先做完雲端共享和帳號：這樣第一批使用者換手機或手機遺失時，就能登入拿回共同帳本。
 
 ## 之後（Later）
