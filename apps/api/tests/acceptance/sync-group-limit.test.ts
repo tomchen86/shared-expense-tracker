@@ -478,8 +478,8 @@ describe('SYNC-379.1', () => {
   });
 });
 
-describe('SHARING-42.2', () => {
-  test('[SHARING-42.2] keeps no group ID with the record of creating a group, which still counts once the group is deleted', async () => {
+describe('SHARING-42.3', () => {
+  test('[SHARING-42.3] keeps no group ID with the record of creating a group, which still counts once the group is deleted', async () => {
     const casey = await registered(CASEY);
     expectCreated(await createGroup(casey, TOKYO), TOKYO);
     expect(await timesDeviceIdStored(TOKYO)).toBeGreaterThan(0);
