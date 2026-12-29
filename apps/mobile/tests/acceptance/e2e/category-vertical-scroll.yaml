@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[CATEGORIES-47.1] Vertical drags scroll long personal and group category lists without editing or restoring'
+name: '[CATEGORIES-47.2] Vertical drags scroll long personal and group category lists without editing or restoring'
 ---
 # Repeat the same visible behavior on the Settings page and the group sheet.
 - evalScript: ${output.scope = 'personal'}

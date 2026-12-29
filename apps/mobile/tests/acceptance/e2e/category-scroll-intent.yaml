@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[CATEGORIES-47.1] A right swipe closes Remove without editing or navigating back'
+name: '[CATEGORIES-47.2] A right swipe closes Remove without editing or navigating back'
 ---
 - runFlow:
     file: common/launch-with-seed.yaml

@@ -888,7 +888,7 @@ WHERE Android, the mobile app SHALL put the options menu the screen gives on the
 
 ### Requirement: SHELL-60.1 Shows an error when a screen cannot read the local data
 
-IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only the two lines of SHELL-4.1 and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.1 applies.
+IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only the two lines of SHELL-4.1 and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.2 applies.
 
 #### Scenario: the Groups root screen
 
@@ -944,7 +944,7 @@ WHEN the user taps "Try Again" on a screen that cannot read the local data, the 
 - **WHEN** after New Expense cannot read the local data, the local data becomes readable again, and "Try Again" is tapped
 - **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.4), and the header has "Cancel" and "Add"
 
-### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
+### Requirement: SHELL-62.2 The Settings root screen shows no count when it cannot read
 
 IF the Settings root screen cannot read the local data the count of the "Archived Groups" or "Trash" row needs, THEN the mobile app SHALL show the Settings root screen as usual, with only that row showing no count and having the accessibility label "Archived groups" or "Trash" (GROUPS-51.1, LEDGER-76.2), and not show the error of SHELL-60.1; the name field, the appearance option and the three entry rows all work as usual. The Settings root screen reads again when it comes back to the foreground, and shows the counts once it has read.
 

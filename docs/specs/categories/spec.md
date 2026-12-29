@@ -937,7 +937,7 @@ The mobile app SHALL place the About categories info icon right next to the righ
 - **WHEN** the text size is set to the system's largest accessibility size, and Manage Categories and Brisbane's Group Categories are opened again on an iPhone and on an Android phone
 - **THEN** the heading and the icon are still in the same heading area and centered vertically, without overlapping or clipping, and the icon's tap target is not smaller because the icon itself is small
 
-### Requirement: CATEGORIES-47.1 (e2e) Scrolling categories up and down does not trigger a row's action
+### Requirement: CATEGORIES-47.2 (e2e) Scrolling categories up and down does not trigger a row's action
 
 WHEN the user starts a vertical drag on a category row of Manage Categories or Group Categories, the mobile app SHALL scroll the category list, without revealing Remove or Delete, opening Edit Category, or restoring an archived category; swiping right on a row whose actions are revealed only closes the actions, without doing the row's tap or removal, and without going back to the previous screen.
 

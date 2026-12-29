@@ -457,7 +457,7 @@ async function startSettingsFailing(table?: string) {
   await settle();
 }
 
-test('[SHELL-62.1] shows the Settings root without the counts it cannot read', async () => {
+test('[SHELL-62.2] shows the Settings root without the counts it cannot read', async () => {
   await startSettingsFailing();
 
   await waitFor(() => {
@@ -474,7 +474,7 @@ test('[SHELL-62.1] shows the Settings root without the counts it cannot read', a
   expect(textsOn('Settings')).not.toContain('Unable to Load Local Data');
 });
 
-test('[SHELL-62.1] shows the archived groups count when only the expenses cannot be read', async () => {
+test('[SHELL-62.2] shows the archived groups count when only the expenses cannot be read', async () => {
   await startSettingsFailing('expenses');
 
   await waitFor(() =>
@@ -485,7 +485,7 @@ test('[SHELL-62.1] shows the archived groups count when only the expenses cannot
   expect(trashRowCounts()).toEqual([]);
 });
 
-test('[SHELL-62.1] saves your name and opens Archived Groups while the Settings root cannot read its counts', async () => {
+test('[SHELL-62.2] saves your name and opens Archived Groups while the Settings root cannot read its counts', async () => {
   await startSettingsFailing();
   const field = screen.getByLabelText('Your name');
 
@@ -502,7 +502,7 @@ test('[SHELL-62.1] saves your name and opens Archived Groups while the Settings 
   expect((await readIdentity()).name).toBe('Taylor');
 });
 
-test('[SHELL-62.1] shows the counts once the Settings root reads them on coming back', async () => {
+test('[SHELL-62.2] shows the counts once the Settings root reads them on coming back', async () => {
   await startSettingsFailing();
   await waitFor(() => expect(accessibleName(trashRow())).toBe('Trash'));
   allowReads();
