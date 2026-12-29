@@ -475,7 +475,7 @@ export function ManageCategoriesScreen({
                 { marginBottom: 0, color: colors.textMuted },
               ]}
             >
-              {t('categories.section')}
+              {t('categories.title')}
             </Text>
             {!groupArchived && (
               <Pressable

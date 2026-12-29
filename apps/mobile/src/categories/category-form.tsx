@@ -35,7 +35,7 @@ export interface CategoryFormProps {
   otherCategories: readonly Category[];
   onCancel: () => void;
   /**
-   * `icon` is the icon selected under ICON, or null for Automatic. A form left on what it
+   * `icon` is the icon selected under Icon, or null for Automatic. A form left on what it
    * opened with gives the chosen icon `editingCategory` had then, which decides whether the
    * save writes the icon (CATEGORIES-68.2).
    */
@@ -189,7 +189,7 @@ export function CategoryForm({
       }}
     >
       <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-        {t('categories.nameHeader')}
+        {t('common.name')}
       </Text>
       <GroupedSection>
         <TextInput

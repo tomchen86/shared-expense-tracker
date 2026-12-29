@@ -185,7 +185,7 @@ function NameEditor({
             accessibilityRole="header"
             style={[styles.sectionLabel, { color: colors.textMuted }]}
           >
-            {t('groups.detailsHeading')}
+            {t('groups.details')}
           </Text>
         )}
         <GroupedSection>

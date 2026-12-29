@@ -109,7 +109,7 @@ function orderedDates(range: Dates) {
   return range.from <= range.to ? range : { from: range.to, to: range.from };
 }
 
-/** One TOTAL SPENT, then for each currency its total, your share on a group's Insights, and the comparison. */
+/** One "Total Spent", then for each currency its total, your share on a group's Insights, and the comparison. */
 function TotalCard({
   currencies,
   money,

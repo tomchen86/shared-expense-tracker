@@ -1063,7 +1063,7 @@ export function useExpenseForm({
           ),
         }
       : undefined;
-  // RESULT (LEDGER-286.4): each sharer, then each payer outside the split who pays
+  // "Result" (LEDGER-286.4): each sharer, then each payer outside the split who pays
   // something, with their share and what paying less it comes to, in Balances' words.
   const result =
     group && payments && shares && paidTotal(payments) === amountMinor

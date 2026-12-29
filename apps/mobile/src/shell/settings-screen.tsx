@@ -262,7 +262,7 @@ export function SettingsScreen() {
             { color: colors.textMuted },
           ]}
         >
-          {t('shell.appearanceHeading')}
+          {t('shell.appearance')}
         </Text>
         <AppearancePicker
           disabled={isSavingAppearance}

@@ -407,7 +407,7 @@ export function ExpenseScreen({
             {expense.note && (
               <>
                 <Text style={[styles.heading, { color: colors.textMuted }]}>
-                  {t('ledger.noteHeading')}
+                  {t('ledger.noteField')}
                 </Text>
                 <GroupedSection>
                   <Text style={[styles.note, { color: colors.text }]}>
@@ -467,7 +467,7 @@ function itemRows(
 }
 
 /**
- * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.8):
+ * The rows "How It Was Split" has under Split for a split By amount or By item (LEDGER-66.8):
  * each stored amount, or each stored item with who shares it and the discount on all of them,
  * then, while they leave some of the expense's amount, what is left over with its way and the
  * people who share it, when not everyone does, or each sharer's percentage of it.

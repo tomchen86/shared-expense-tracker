@@ -57,7 +57,7 @@ function describe(
     const added = units !== undefined && Object.keys(units).length === 3;
     if (!added && change.currentName)
       lines.push(
-        t('sync.repayment'),
+        t('repayments.title'),
         repaymentTitleAmong(
           JSON.parse(change.currentName) as { payer: string; receiver: string },
           members,
@@ -134,7 +134,7 @@ function describe(
   const added =
     units && Object.keys(units).filter((name) => name !== 'store').length === 6;
   if (!added && change.currentName)
-    lines.push(t('sync.expense'), change.currentName);
+    lines.push(t('ledger.expense'), change.currentName);
   if (units) {
     lines.push(t('sync.entered'));
     if (units.title) lines.push(units.title.value);

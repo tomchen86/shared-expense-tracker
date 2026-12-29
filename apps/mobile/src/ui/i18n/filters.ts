@@ -53,7 +53,7 @@ export const filters = {
     'Name this filter to use it again later.',
     '為這組篩選條件命名，方便日後再次使用。',
   ),
-  'filters.savedHeading': label('SAVED FILTERS', '已儲存的篩選條件'),
+  'filters.savedHeading': label('Saved Filters', '已儲存的篩選條件'),
   'filters.paidBy': phrase(
     { name: 'text' },
     ({ name }) => `Paid by ${name}`,
