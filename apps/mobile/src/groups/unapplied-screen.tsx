@@ -267,7 +267,10 @@ export function UnappliedScreen() {
                           {line}
                         </Text>
                       ) : (
-                        <ReviewLabel key={index}>{line.label}</ReviewLabel>
+                        // Nearer to its own lines than to the ones above it.
+                        <View key={index} style={index > 0 && { marginTop: 8 }}>
+                          <ReviewLabel>{line.label}</ReviewLabel>
+                        </View>
                       ),
                     )}
                   </View>
