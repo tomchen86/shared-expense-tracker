@@ -255,4 +255,5 @@ export function deriveKey(input: {
   return hkdf(sha256, secret, input.salt, purpose, KEY_LENGTH);
 }
 
+export * from './sign-in';
 export * from './transfer';

@@ -63,6 +63,11 @@ export interface NodeServerOptions {
    * Without one the API sends no push.
    */
   expoAccessToken?: string;
+  /**
+   * The app's IDs at Google (ACCOUNTS-12.1), for the tests: without them it has none, as
+   * on Workers.
+   */
+  googleClientIds?: readonly string[];
 }
 
 /** The request of a WebSocket upgrade, which the server hands over before any body. */
