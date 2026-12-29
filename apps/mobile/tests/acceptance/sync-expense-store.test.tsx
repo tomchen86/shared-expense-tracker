@@ -228,7 +228,7 @@ test('[LEDGER-230.5] [SYNC-22.4] lists the store of a new expense that was not a
       [
         NOT_ADDED,
         CLOCK_TEXT,
-        'YOU ENTERED',
+        'You Entered',
         'Dinner',
         '$100.01',
         'Paid by Casey',

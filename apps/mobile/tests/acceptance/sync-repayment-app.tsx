@@ -212,10 +212,10 @@ export const REPAYMENT_MARK_TEXT =
 export const BLOCK_90_60 = [
   MARK,
   REPAYMENT_MARK_TEXT,
-  'CURRENT',
+  'Current',
   '$90.00',
   ROW,
-  'YOURS',
+  'Yours',
   '$60.00',
   ROW,
   KEEP_CURRENT,
@@ -262,14 +262,14 @@ export function repaymentBlock(on: ExpenseTab = 'Groups') {
   return end < 0 ? [] : lines.slice(0, end + 1);
 }
 
-/** The two lines the block shows under CURRENT and under YOURS. */
+/** The two lines the block shows under Current and under Yours. */
 export function repaymentSides(on: ExpenseTab = 'Groups') {
   const lines = repaymentBlock(on);
   const side = (heading: string) => {
     const from = lines.indexOf(heading);
     return from < 0 ? undefined : lines.slice(from + 1, from + 3);
   };
-  return { current: side('CURRENT'), yours: side('YOURS') };
+  return { current: side('Current'), yours: side('Yours') };
 }
 
 /** The button named `name` of the mark's block on the details open on the tab. */

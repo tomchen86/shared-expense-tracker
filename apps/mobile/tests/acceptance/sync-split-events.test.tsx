@@ -227,13 +227,13 @@ async function detailsOf(title: string) {
   return lines;
 }
 
-/** The details' lines from HOW IT WAS SPLIT up to Group; empty when the details have no such block. */
+/** The details' lines from How It Was Split up to Group; empty when the details have no such block. */
 function howItWasSplit(lines: string[]) {
-  const from = lines.indexOf('HOW IT WAS SPLIT');
+  const from = lines.indexOf('How It Was Split');
   return from < 0 ? [] : lines.slice(from + 1, lines.indexOf('Group', from));
 }
 
-/** The shares the form's RESULT block shows, top to bottom. */
+/** The shares the form's Result block shows, top to bottom. */
 const resultShares = () =>
   (resultLines() ?? []).filter((_, index) => index % 3 === 1);
 
@@ -653,7 +653,7 @@ test.each(NOT_THIS_APPS)(
 
     expect(await refused()).toEqual([]);
     expect(await keptSplit(LUNCH)).toEqual(split);
-    expect(await detailsOf('Lunch')).not.toContain('HOW IT WAS SPLIT');
+    expect(await detailsOf('Lunch')).not.toContain('How It Was Split');
     await openEditExpense(LUNCH);
     expect(rowValue('Split')).toBe('not selected');
   },
@@ -1606,7 +1606,7 @@ test('[SYNC-391.2] [SYNC-437.3] has no way when the phone stores Equally, as an 
   expect(rowValue('Split')).toBe('not selected');
   await press('Cancel');
   await expectFormClosed();
-  expect(await detailsOf('Lunch')).not.toContain('HOW IT WAS SPLIT');
+  expect(await detailsOf('Lunch')).not.toContain('How It Was Split');
 });
 
 // SYNC-437.3: a stored way of the same kind as the record's, with other numbers, is written

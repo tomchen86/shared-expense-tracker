@@ -448,7 +448,7 @@ describe('what the form holds', () => {
 
     expect(formBarSides()).toEqual({ left: ['Cancel'], right: ['Add'] });
     const [currency] = drawnTexts(formScreen(), 'USD');
-    const [heading] = drawnTexts(formScreen(), 'NOTIFICATION');
+    const [heading] = drawnTexts(formScreen(), 'Notification');
     expect([currency, heading]).not.toContain(undefined);
     expect(
       inTreeOrder(titleField(), currency, amountField(), heading, noteField()),
@@ -469,7 +469,7 @@ describe('the form after one opened from a payment', () => {
     await openNewExpense();
 
     expect(formHolds()).toEqual(EMPTY);
-    expect(drawnTexts(formScreen(), 'NOTIFICATION')).toEqual([]);
+    expect(drawnTexts(formScreen(), 'Notification')).toEqual([]);
     expect(drawnTexts(formScreen(), 'Everyday Card')).toEqual([]);
   });
 });
@@ -776,7 +776,7 @@ describe('a URL whose payment is not pending', () => {
     await settle();
     expect(formHolds()).toEqual(EMPTY);
     expect(notificationLines()).toBeUndefined();
-    expect(drawnTexts(formScreen(), 'NOTIFICATION')).toEqual([]);
+    expect(drawnTexts(formScreen(), 'Notification')).toEqual([]);
     expect(alerts.shown()).toEqual([]);
   });
 });

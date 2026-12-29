@@ -387,7 +387,7 @@ test('[BACKUP-18.1] [LEDGER-635.1] imports a file exported before a personal exp
 
   await tapTab('Expenses');
   await openDetails('Coffee run');
-  expect(detailLines()).not.toContain('ITEMS');
+  expect(detailLines()).not.toContain('Items');
   await goBackFromDetails();
   const data = dataIn(phone.database);
   await openEditExpense(idOf(data, 'Coffee run'));

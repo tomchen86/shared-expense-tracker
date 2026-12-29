@@ -84,7 +84,7 @@ import {
 import { letAllGo, resetScanner } from './receipt-scanner-stand-in';
 import { allowWrites, holdWrites, settle } from './shell-appearance-app';
 
-// The items of a personal expense on its form (LEDGER-630.1 to LEDGER-634.1): the section ITEMS
+// The items of a personal expense on its form (LEDGER-630.1 to LEDGER-634.1): the section Items
 // below Split with others, what it says of a receipt's items, what they stop, what goes with the
 // last of them, and what counts as a change. What is stored, brought into Edit Expense and shown
 // on the details is in ledger-personal-items-stored.test.tsx.
@@ -178,7 +178,7 @@ async function editVoucherExpense() {
 
 // LEDGER-630.1: where the items show, and when
 
-test('[LEDGER-630.1] [LEDGER-615.2] [LEDGER-612.2] shows the items of a scan at once in a section ITEMS below Split with others, as By item has them but without For', async () => {
+test('[LEDGER-630.1] [LEDGER-615.2] [LEDGER-612.2] shows the items of a scan at once in a section Items below Split with others, as By item has them but without For', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
 
   expect(formShows()).toMatchObject({ title: 'Harbour Deli', amount: '8.25' });
@@ -238,7 +238,7 @@ test('[LEDGER-630.1] [LEDGER-300.3] adds an item after the others and focuses it
   expectNoFocus();
 });
 
-test('[LEDGER-630.1] [LEDGER-300.3] shows the items only under By item while Split with others is on, and under ITEMS again once it is off', async () => {
+test('[LEDGER-630.1] [LEDGER-300.3] shows the items only under By item while Split with others is on, and under Items again once it is off', async () => {
   await scanPersonal(DELI);
   expect(itemsHeading()).not.toBeNull();
 

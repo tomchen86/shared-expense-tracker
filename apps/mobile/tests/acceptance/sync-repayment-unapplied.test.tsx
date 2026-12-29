@@ -139,7 +139,7 @@ test('[SYNC-426.1] [LEDGER-387.1] [GROUPS-172.4] takes a recorded repayment back
     [
       NOT_ADDED,
       CLOCK_TEXT,
-      'YOU ENTERED',
+      'You Entered',
       '$50.00',
       ROW,
       'Oct 30, 2026',
@@ -179,9 +179,9 @@ test("[SYNC-426.1] [LEDGER-387.1] puts the amount back when its change is refuse
     [
       REPAYMENT_CHANGE,
       CLOCK_TEXT,
-      'REPAYMENT',
+      'Repayment',
       ROW,
-      'YOU ENTERED',
+      'You Entered',
       '$60.00',
       ROW,
       DISMISS,
@@ -228,7 +228,7 @@ test('[SYNC-426.1] [SYNC-352.1] dismisses the change of a repayment: none is lef
 
 // Blocks of repayment changes
 
-test('[LEDGER-387.1] [LEDGER-389.1] names by the ID someone who is no member or former member of the group, under REPAYMENT and under YOU ENTERED', async () => {
+test('[LEDGER-387.1] [LEDGER-389.1] names by the ID someone who is no member or former member of the group, under Repayment and under You Entered', async () => {
   const brisbane = await startWithDinner();
   await receiveOwn(brisbane);
   // phone-b's repayment: 50.00 to Casey from an ID Brisbane has no member for.
@@ -250,9 +250,9 @@ test('[LEDGER-387.1] [LEDGER-389.1] names by the ID someone who is no member or 
     [
       REPAYMENT_CHANGE,
       CLOCK_TEXT,
-      'REPAYMENT',
+      'Repayment',
       row,
-      'YOU ENTERED',
+      'You Entered',
       '$60.00',
       row,
       DISMISS,
@@ -276,14 +276,14 @@ test('[LEDGER-387.1] lists only what the event changed: the date alone, Deleted,
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['REPAYMENT', ROW, 'YOU ENTERED', 'Oct 29, 2026'],
-      ['REPAYMENT', ROW, 'YOU ENTERED', 'Deleted'],
-      ['REPAYMENT', ROW, 'YOU ENTERED', 'Restored'],
+      ['Repayment', ROW, 'You Entered', 'Oct 29, 2026'],
+      ['Repayment', ROW, 'You Entered', 'Deleted'],
+      ['Repayment', ROW, 'You Entered', 'Restored'],
     ]),
   );
 });
 
-test('[LEDGER-387.1] leaves REPAYMENT out for a repayment the phone does not have', async () => {
+test('[LEDGER-387.1] leaves Repayment out for a repayment the phone does not have', async () => {
   const brisbane = await startWithDinner();
 
   await receiveEvents(
@@ -299,7 +299,7 @@ test('[LEDGER-387.1] leaves REPAYMENT out for a repayment the phone does not hav
   await showSheet();
 
   await expectBlocks([
-    [REPAYMENT_CHANGE, CLOCK_TEXT, 'YOU ENTERED', '$60.00', ROW, DISMISS],
+    [REPAYMENT_CHANGE, CLOCK_TEXT, 'You Entered', '$60.00', ROW, DISMISS],
   ]);
 });
 
@@ -315,7 +315,7 @@ test('[LEDGER-387.1] leaves the amount and who paid whom out when the currency i
   await showSheet();
 
   await expectBlocks([
-    [NOT_ADDED, OTHER_TEXT, 'YOU ENTERED', 'Oct 30, 2026', DISMISS],
+    [NOT_ADDED, OTHER_TEXT, 'You Entered', 'Oct 30, 2026', DISMISS],
   ]);
 });
 
@@ -327,7 +327,7 @@ test('[LEDGER-387.1] shows a refused permanent deletion with the repayment alone
   await showSheet();
 
   await expectBlocks([
-    [REPAYMENT_CHANGE, CLOCK_TEXT, 'REPAYMENT', ROW, DISMISS],
+    [REPAYMENT_CHANGE, CLOCK_TEXT, 'Repayment', ROW, DISMISS],
   ]);
   expect(await storedIn('Brisbane')).toHaveLength(1);
 });
@@ -343,7 +343,7 @@ test('[LEDGER-387.1] names who paid whom as they are called now', async () => {
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['YOU ENTERED', '$50.00', 'You paid Cass', 'Oct 30, 2026'],
+      ['You Entered', '$50.00', 'You paid Cass', 'Oct 30, 2026'],
     ]),
   );
 });

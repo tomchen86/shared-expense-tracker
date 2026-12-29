@@ -111,10 +111,10 @@ export async function goBackFromInsights(on = 'Expenses') {
 export const totalCardViews = (on: string) =>
   within(insightsScreen(on)).queryAllByLabelText(/^Total spent /);
 
-/** The lines the total card shows for each currency, top to bottom, besides the TOTAL SPENT heading. */
+/** The lines the total card shows for each currency, top to bottom, besides the Total Spent heading. */
 export const totalCards = (on = 'Expenses') =>
   totalCardViews(on).map((view) =>
-    linesIn(view).filter((line) => line !== 'TOTAL SPENT'),
+    linesIn(view).filter((line) => line !== 'Total Spent'),
   );
 
 /** What a screen reader reads for each currency of the total card, top to bottom. */

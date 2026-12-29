@@ -214,7 +214,7 @@ const DETAILS_OF_COFFEE_RUN = [
   '$8.75',
   'Dec 25, 2024',
   'Shopping',
-  'NOTE',
+  'Note',
   'Morning treat',
 ];
 

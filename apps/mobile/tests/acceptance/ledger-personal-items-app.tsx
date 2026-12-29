@@ -23,7 +23,7 @@ import {
 import type { StandInPage } from './receipt-scanner-stand-in';
 
 // The items of a personal expense (LEDGER-630.1 to LEDGER-638.1): the receipts that the tests
-// scan, the heading ITEMS on the form, and what the phone's database holds of the items. The
+// scan, the heading Items on the form, and what the phone's database holds of the items. The
 // fields and buttons are By item's, so the helpers of ledger-group-expense-app read them here
 // too: they go by the names a screen reader gives.
 
@@ -53,7 +53,7 @@ export const VOUCHER_RECEIPT = deli(
   VOUCHER,
   ['Sales Tax', '0.75'],
 );
-/** What the fields of its items hold, and what its details list below ITEMS. */
+/** What the fields of its items hold, and what its details list below Items. */
 export const VOUCHER_ITEMS = [
   ['Soup', '6.50'],
   ['Rye Bread', '3.00'],
@@ -131,8 +131,8 @@ export async function addPersonal(...pages: StandInPage[]) {
   return addTheExpense();
 }
 
-/** The heading ITEMS on the form, or null when the form has none. */
-export const itemsHeading = () => within(formScreen()).queryByText('ITEMS');
+/** The heading Items on the form, or null when the form has none. */
+export const itemsHeading = () => within(formScreen()).queryByText('Items');
 
 /** Whether the form has anything of a personal expense's items: a heading, a row, a button. */
 export const showsItems = () =>
@@ -153,13 +153,13 @@ export function expectNoFocus() {
     expect(field.props.autoFocus).not.toBe(true);
 }
 
-/** What the lines of a details screen say below ITEMS, up to the next section or the end. */
+/** What the lines of a details screen say below Items, up to the next section or the end. */
 export function linesUnderItems(lines: string[]): string[] | undefined {
-  const start = lines.indexOf('ITEMS');
+  const start = lines.indexOf('Items');
   if (start < 0) return undefined;
-  expect(lines.lastIndexOf('ITEMS')).toBe(start);
+  expect(lines.lastIndexOf('Items')).toBe(start);
   const below = lines.slice(start + 1);
-  const end = below.findIndex((line) => line === 'NOTE');
+  const end = below.findIndex((line) => line === 'Note');
   return end < 0 ? below : below.slice(0, end);
 }
 

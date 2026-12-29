@@ -56,7 +56,7 @@ afterEach(() => {
 
 const showsOnlyTheLoadingIndicator = () => {
   expect(screen.getByLabelText('Restoring local data')).toBeOnTheScreen();
-  expect(screen.queryByText('PROFILE')).toBeNull();
+  expect(screen.queryByText('Profile')).toBeNull();
 };
 
 test('[SHELL-1.2] keeps only the loading indicator until iOS answers whether Reduce Transparency is on', async () => {
@@ -71,16 +71,16 @@ test('[SHELL-1.2] keeps only the loading indicator until iOS answers whether Red
   await settle();
 
   expect(screen.queryByLabelText('Restoring local data')).toBeNull();
-  expect(screen.getByText('PROFILE')).toBeOnTheScreen();
+  expect(screen.getByText('Profile')).toBeOnTheScreen();
 });
 
-test('[SHELL-26.1] puts the APPEARANCE section between PROFILE and APP', async () => {
+test('[SHELL-26.1] puts the Appearance section between Profile and App', async () => {
   await startApp('/settings');
 
-  expect(inOrder(['PROFILE', 'APPEARANCE', 'APP'])).toEqual([
-    'PROFILE',
-    'APPEARANCE',
-    'APP',
+  expect(inOrder(['Profile', 'Appearance', 'App'])).toEqual([
+    'Profile',
+    'Appearance',
+    'App',
   ]);
 });
 
@@ -160,7 +160,7 @@ test('[SHELL-37.1] treats Reduce Transparency as on when iOS cannot answer', asy
 
   await tapTab('Settings');
 
-  expect(screen.getByText('PROFILE')).toBeOnTheScreen();
+  expect(screen.getByText('Profile')).toBeOnTheScreen();
   expect(translucentViews()).toHaveLength(0);
   expect(sectionsNotOpaque()).toEqual([]);
 });
@@ -178,7 +178,7 @@ test.each([
   ['off', false],
   ['on', true],
 ])(
-  '[SHELL-74.1] draws the PROFILE and APP sections opaque on the grouped page, with 26-pt continuous corners and no blur, glass or shadow, while Reduce Transparency is %s',
+  '[SHELL-74.1] draws the Profile and App sections opaque on the grouped page, with 26-pt continuous corners and no blur, glass or shadow, while Reduce Transparency is %s',
   async (_state, reduced) => {
     fakeReduceTransparency(reduced);
     await startApp('/settings');
@@ -189,8 +189,8 @@ test.each([
         outline(cardLook(marker, section)),
       ]),
     ).toEqual([
-      ['PROFILE', IOS_CARD],
-      ['APP', IOS_CARD],
+      ['Profile', IOS_CARD],
+      ['App', IOS_CARD],
     ]);
   },
 );

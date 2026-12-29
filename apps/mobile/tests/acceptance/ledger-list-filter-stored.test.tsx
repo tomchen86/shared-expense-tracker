@@ -1017,7 +1017,7 @@ const NOT_SAVED_FILTERS: [what: string, text: string][] = [
 ];
 
 test.each(NOT_SAVED_FILTERS)(
-  '[LEDGER-417.2] leaves out of SAVED FILTERS %s, and lists the saved filters around it',
+  '[LEDGER-417.2] leaves out of Saved Filters %s, and lists the saved filters around it',
   async (_what, text) => {
     const file = withStored(await taylorsFile(), 'Expenses', {
       saved: `[${BIG},${text},${SMALL}]`,
@@ -1051,7 +1051,7 @@ const NOT_SAVED_FILTERS_OF_A_GROUP: [what: string, text: string][] = [
 ];
 
 test.each(NOT_SAVED_FILTERS_OF_A_GROUP)(
-  "[LEDGER-417.2] leaves out of a group's SAVED FILTERS %s, and lists the saved filters around it",
+  "[LEDGER-417.2] leaves out of a group's Saved Filters %s, and lists the saved filters around it",
   async (_what, text) => {
     const file = withStored(await taylorsFile(), 'Brisbane', {
       saved: `[${BIG},${text},${SMALL}]`,
@@ -1065,7 +1065,7 @@ test.each(NOT_SAVED_FILTERS_OF_A_GROUP)(
   },
 );
 
-test('[LEDGER-417.2] [LEDGER-144.2] shows the expense list, and no SAVED FILTERS, when the only saved filter stored is a number', async () => {
+test('[LEDGER-417.2] [LEDGER-144.2] shows the expense list, and no Saved Filters, when the only saved filter stored is a number', async () => {
   const file = withStored(await taylorsFile(), 'Expenses', { saved: '[7]' });
 
   await importOnSamsPhone(file);
@@ -1212,7 +1212,7 @@ test('[LEDGER-417.2] [LEDGER-416.3] [LEDGER-144.2] lists and applies a saved fil
   expect(cardTitles()).toEqual(['Dinner']);
 });
 
-test("[LEDGER-417.2] shows a group's screen, with no SAVED FILTERS, when its only saved filter stored is a number, and lists the expense list's own", async () => {
+test("[LEDGER-417.2] shows a group's screen, with no Saved Filters, when its only saved filter stored is a number, and lists the expense list's own", async () => {
   const file = withStored(
     withStored(await taylorsFile(), 'Brisbane', { saved: '[7]' }),
     'Expenses',
@@ -1411,7 +1411,7 @@ const SAVED_OF_ANOTHER_SCREEN: [
 ];
 
 test.each(SAVED_OF_ANOTHER_SCREEN)(
-  '[LEDGER-421.1] leaves out of the SAVED FILTERS of %s one with %s, and lists the saved filters around it',
+  '[LEDGER-421.1] leaves out of the Saved Filters of %s one with %s, and lists the saved filters around it',
   async (list, _what, conditions) => {
     const source = await taylorsFile();
     const bad = savedText('Bad', filterText(conditions(idsIn(source))));
@@ -1678,7 +1678,7 @@ const SAVED_NOT_NUMBERS: [list: List, what: string, conditions: Conditions][] =
   ];
 
 test.each(SAVED_NOT_NUMBERS)(
-  '[LEDGER-422.1] leaves out of the SAVED FILTERS of %s one with %s, and lists the saved filters around it',
+  '[LEDGER-422.1] leaves out of the Saved Filters of %s one with %s, and lists the saved filters around it',
   async (list, _what, conditions) => {
     const bad = savedText('Bad', filterText(conditions));
     const file = withStored(await taylorsFile(), list, {
@@ -1898,7 +1898,7 @@ const SAVED_LISTED_TWICE: [
 ];
 
 test.each(SAVED_LISTED_TWICE)(
-  '[LEDGER-423.1] leaves out of the SAVED FILTERS of %s one that lists %s, and lists the saved filters around it',
+  '[LEDGER-423.1] leaves out of the Saved Filters of %s one that lists %s, and lists the saved filters around it',
   async (list, _what, conditions) => {
     const source = await taylorsFile();
     const bad = savedText('Bad', filterText(conditions(idsIn(source))));
@@ -2087,7 +2087,7 @@ const SAVED_WITH_NUL: [
 ];
 
 test.each(SAVED_WITH_NUL)(
-  '[LEDGER-424.1] leaves out of the SAVED FILTERS of %s one with %s, and lists the saved filters around it',
+  '[LEDGER-424.1] leaves out of the Saved Filters of %s one with %s, and lists the saved filters around it',
   async (list, _what, conditions) => {
     const source = await taylorsFile();
     const bad = savedText('Bad', filterText(conditions(idsIn(source))));

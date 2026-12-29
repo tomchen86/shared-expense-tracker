@@ -296,7 +296,7 @@ test('names the apps in the order of the alphabet, capitals or not', async () =>
 
   const names = () => {
     const lines = linesIn(screenOf(TITLE));
-    return lines.slice(lines.indexOf('RECORDS PAYMENTS FROM') + 1, -1);
+    return lines.slice(lines.indexOf('Records Payments From') + 1, -1);
   };
   await waitFor(() =>
     expect(names()).toEqual([

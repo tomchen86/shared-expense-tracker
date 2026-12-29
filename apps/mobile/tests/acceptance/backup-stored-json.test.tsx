@@ -750,7 +750,7 @@ test('[BACKUP-14.1] [LEDGER-152.5] names no way under the current amount of an e
   );
   const lines = detailLinesOn('Groups');
   expect(
-    lines.slice(lines.indexOf('CURRENT') + 1, lines.indexOf('YOURS')),
+    lines.slice(lines.indexOf('Current') + 1, lines.indexOf('Yours')),
   ).toEqual([...sideOf('$90.00', 'Casey', [YOU, 'Casey']), 'Changed by Casey']);
 });
 

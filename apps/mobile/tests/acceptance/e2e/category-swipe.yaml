@@ -8,7 +8,7 @@ name: '[CATEGORIES-32.3] Swipes a category left to remove it, finds nothing to s
       SEED: '{"expenses":[{"title":"Train","amount":"3","category":"Travel"}]}'
 - tapOn: Settings
 - tapOn: Manage Categories
-- assertVisible: CATEGORIES
+- assertVisible: Categories
 - waitForAnimationToEnd
 # The swipes that open a row are slow: a quick one can fall into one stall of a slow runner and is
 # then lost.
@@ -43,7 +43,7 @@ name: '[CATEGORIES-32.3] Swipes a category left to remove it, finds nothing to s
 - assertVisible: Move Travel Expenses
 - tapOn: Health
 - waitForAnimationToEnd
-- assertVisible: ARCHIVED
+- assertVisible: Archived
 # Travel is archived and no expense uses it any more, so it can be deleted.
 - swipe:
     from:
@@ -55,5 +55,5 @@ name: '[CATEGORIES-32.3] Swipes a category left to remove it, finds nothing to s
 - assertVisible: Delete Category\?
 - tapOn: Delete
 - waitForAnimationToEnd
-- assertNotVisible: ARCHIVED
+- assertNotVisible: Archived
 - assertNotVisible: Restore Travel

@@ -842,10 +842,10 @@ test('[INSIGHTS-41.1] lets iOS go back from Insights only from the left edge of 
 
 // Total cards
 
-test('[INSIGHTS-22.4] shows TOTAL SPENT once, the total and how much more than the previous period', async () => {
+test('[INSIGHTS-22.4] shows Total Spent once, the total and how much more than the previous period', async () => {
   await insightsWith(['2024-12-10', '8.00'], ['2025-01-10', '12.00']);
 
-  expect(insightsLines().filter((line) => line === 'TOTAL SPENT')).toHaveLength(
+  expect(insightsLines().filter((line) => line === 'Total Spent')).toHaveLength(
     1,
   );
   expect(totalCards()).toEqual([
@@ -870,14 +870,14 @@ test.each([
   },
 );
 
-test('[INSIGHTS-22.4] shows each currency by currency code under one TOTAL SPENT, saying when the previous period had none', async () => {
+test('[INSIGHTS-22.4] shows each currency by currency code under one Total Spent, saying when the previous period had none', async () => {
   await startExpensesAt('/');
   await spend('2024-12-10', '5.00');
   await spend('2025-01-10', '10.00');
   await spend('2025-01-10', '2000', 'Travel', 'Ramen', 'JPY');
   await openInsights();
 
-  expect(insightsLines().filter((line) => line === 'TOTAL SPENT')).toHaveLength(
+  expect(insightsLines().filter((line) => line === 'Total Spent')).toHaveLength(
     1,
   );
   expect(totalCards()).toEqual([
@@ -1029,7 +1029,7 @@ test("[INSIGHTS-23.5] lists a currency's categories under its heading, with a co
   const lines = insightsLines();
   expect(lines).not.toContain('USD categories');
   expect(lines).not.toContain('USD');
-  expect(lines.indexOf('TOTAL SPENT')).toBeLessThan(lines.indexOf('Category'));
+  expect(lines.indexOf('Total Spent')).toBeLessThan(lines.indexOf('Category'));
   expect(lines.indexOf('Category')).toBeLessThan(
     lines.indexOf('Food & Dining'),
   );

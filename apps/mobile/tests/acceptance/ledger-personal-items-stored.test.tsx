@@ -171,7 +171,7 @@ afterEach(async () => {
 /** Every value of every table on the phone, to look for a text in. */
 const everything = () => JSON.stringify(localData(file));
 
-/** Opens the details of the expense titled `title`, and gives the lines below ITEMS. */
+/** Opens the details of the expense titled `title`, and gives the lines below Items. */
 async function itemsOnDetails(title = 'Harbour Deli') {
   await openDetails(title);
   const lines = linesUnderItems(detailLines());
@@ -540,9 +540,9 @@ test('[LEDGER-637.1] [LEDGER-57.2] brings the items and the discount under By it
   expect(await storedItems(file)).toEqual(NOTHING_STORED);
   await openDetails('Harbour Deli');
   const lines = detailLines();
-  expect(lines).not.toContain('ITEMS');
-  expect(lines.slice(lines.indexOf('HOW IT WAS SPLIT'))).toEqual([
-    'HOW IT WAS SPLIT',
+  expect(lines).not.toContain('Items');
+  expect(lines.slice(lines.indexOf('How It Was Split'))).toEqual([
+    'How It Was Split',
     'Split',
     'By item',
     'Soup',
@@ -588,8 +588,8 @@ test.each<[string, () => Promise<void>]>([
     expect(everything()).not.toContain('Rye Bread');
     await openDetails('Harbour Deli');
     const lines = detailLines();
-    expect(lines).toContain('HOW IT WAS SPLIT');
-    for (const line of ['ITEMS', 'Soup', 'Discount'])
+    expect(lines).toContain('How It Was Split');
+    for (const line of ['Items', 'Soup', 'Discount'])
       expect(lines).not.toContain(line);
     await goBackFromDetails();
     await openEditExpense(id);
@@ -644,7 +644,7 @@ test.each<[string, () => Promise<void>]>([
 
 // LEDGER-638.1: the details
 
-test('[LEDGER-638.1] [LEDGER-37.3] lists the items and the discount under ITEMS, below the category and above NOTE, with nothing about what is left over', async () => {
+test('[LEDGER-638.1] [LEDGER-37.3] lists the items and the discount under Items, below the category and above Note, with nothing about what is left over', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
   await fillForm({ note: 'Oat milk' });
   await addTheExpense();
@@ -656,14 +656,14 @@ test('[LEDGER-638.1] [LEDGER-37.3] lists the items and the discount under ITEMS,
     '$8.25',
     'Oct 14, 2026',
     'Food & Dining',
-    'ITEMS',
+    'Items',
     ...VOUCHER_LINES,
-    'NOTE',
+    'Note',
     'Oat milk',
   ]);
 });
 
-test('[LEDGER-638.1] [LEDGER-263.2] has ITEMS below the store', async () => {
+test('[LEDGER-638.1] [LEDGER-263.2] has Items below the store', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
   await chooseStore('Night market stall');
   await addTheExpense();
@@ -674,7 +674,7 @@ test('[LEDGER-638.1] [LEDGER-263.2] has ITEMS below the store', async () => {
   expect(lines.slice(lines.indexOf('Store'))).toEqual([
     'Store',
     'Night market stall',
-    'ITEMS',
+    'Items',
     ...VOUCHER_LINES,
   ]);
 });
@@ -757,12 +757,12 @@ test('[LEDGER-638.1] [LEDGER-78.5] lists the items on the read-only details in t
 
   const lines = expenseLines('Settings');
   expect(lines.slice(lines.indexOf('Food & Dining') + 1)).toEqual([
-    'ITEMS',
+    'Items',
     ...VOUCHER_LINES,
   ]);
 });
 
-test('[LEDGER-638.1] has no ITEMS on the details of an expense typed by hand, beside one with items', async () => {
+test('[LEDGER-638.1] has no Items on the details of an expense typed by hand, beside one with items', async () => {
   await addPersonal(MISREAD);
   await addExpense({ title: 'Coffee run', amount: '8.75' });
 

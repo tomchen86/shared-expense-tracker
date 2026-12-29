@@ -144,7 +144,7 @@ const walletArrives = (time: string) =>
   });
 
 describe('the texts of the notifications', () => {
-  test('[LEDGER-749.1] are under NOTIFICATION, to be read and not to be changed', async () => {
+  test('[LEDGER-749.1] are under Notification, to be read and not to be changed', async () => {
     await startWith(phone);
 
     await openFrom('Bean Bar');
@@ -263,7 +263,7 @@ describe('the texts of the notifications', () => {
     expect(added.note).toBeUndefined();
     expect(JSON.stringify(added)).not.toContain('Everyday Card');
     await openDetails('Bean Bar');
-    expect(detailLines()).not.toContain('NOTIFICATION');
+    expect(detailLines()).not.toContain('Notification');
     expect(detailLines()).not.toContain('Everyday Card');
 
     await openEditExpense(added.id);

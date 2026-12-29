@@ -132,7 +132,7 @@ test('[LEDGER-730.1] [LEDGER-13.3] [LEDGER-273.2] opens New Expense from a payme
   expect(nameOf(categoryButton())).toBe('Category, Uncategorized');
   expect(nameOf(androidStoreRow()!)).toBe('Store, Bean Bar');
   expect(addressesShown()).toEqual([]);
-  const [heading] = drawnTexts(formScreen(), 'NOTIFICATION');
+  const [heading] = drawnTexts(formScreen(), 'Notification');
   expect(
     inTreeOrder(
       titleField(),

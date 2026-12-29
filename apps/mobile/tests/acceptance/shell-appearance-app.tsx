@@ -421,13 +421,13 @@ export function sectionOf(view: HostView, other: HostView) {
   return section;
 }
 
-/** The PROFILE and APP sections of the Settings root. */
+/** The Profile and App sections of the Settings root. */
 export function settingsSections() {
   const name = nameField();
   const row = manageCategoriesRow();
   return [
-    { name: 'PROFILE', marker: name, section: sectionOf(name, row) },
-    { name: 'APP', marker: row, section: sectionOf(row, name) },
+    { name: 'Profile', marker: name, section: sectionOf(name, row) },
+    { name: 'App', marker: row, section: sectionOf(row, name) },
   ];
 }
 

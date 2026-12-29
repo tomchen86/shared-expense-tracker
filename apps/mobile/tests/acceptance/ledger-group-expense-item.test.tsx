@@ -259,7 +259,7 @@ async function addItemDinner(input: Partial<GroupExpenseInput> = {}) {
   return onlyExpense();
 }
 
-/** The shares the RESULT block shows, top to bottom: the second of each person's three lines. */
+/** The shares the Result block shows, top to bottom: the second of each person's three lines. */
 const resultShares = () =>
   (resultLines() ?? []).filter((_, index) => index % 3 === 1);
 
@@ -279,11 +279,11 @@ const OVER = /^The items are /;
 const peopleAmountFields = () =>
   amountFields().filter((name) => !/^Item \d+ amount$/.test(name));
 
-/** The details' lines after HOW IT WAS SPLIT up to Group. */
+/** The details' lines after How It Was Split up to Group. */
 function howItWasSplit() {
   const lines = detailLines();
   return lines.slice(
-    lines.indexOf('HOW IT WAS SPLIT') + 1,
+    lines.indexOf('How It Was Split') + 1,
     lines.indexOf('Group'),
   );
 }
@@ -1131,9 +1131,9 @@ test('[LEDGER-284.6] splits an amount of a currency without decimals By item', a
   expect(resultShares()).toEqual(['¥384', '¥383', '¥233']);
 });
 
-// RESULT
+// Result
 
-test('[LEDGER-286.3] shows RESULT under the items, Add Item and the Left over row for a split By item', async () => {
+test('[LEDGER-286.3] shows Result under the items, Add Item and the Left over row for a split By item', async () => {
   await newByItem(...WINE_AND_STEAK);
   await choosePayer('Casey');
 
@@ -1160,7 +1160,7 @@ test('[LEDGER-286.3] shows RESULT under the items, Add Item and the Left over ro
   ).toBe(true);
 });
 
-test('[LEDGER-286.3] shows no RESULT while a split By item cannot be worked out', async () => {
+test('[LEDGER-286.3] shows no Result while a split By item cannot be worked out', async () => {
   await newByItem({ amount: '120' });
   expect(resultTitle()).toBeNull();
 

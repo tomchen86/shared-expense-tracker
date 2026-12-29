@@ -172,7 +172,7 @@ async function onlyExpense() {
 const amountsOf = (expense: { shares: readonly { amountMinor: number }[] }) =>
   expense.shares.map((share) => share.amountMinor);
 
-/** The shares the RESULT block shows, top to bottom: the second of each person's three lines. */
+/** The shares the Result block shows, top to bottom: the second of each person's three lines. */
 const resultShares = () =>
   (resultLines() ?? []).filter((_, index) => index % 3 === 1);
 

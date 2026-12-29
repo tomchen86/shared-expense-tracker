@@ -124,7 +124,7 @@ test('[SHELL-92.1] opens the languages in a sheet titled Language with Cancel, w
 });
 
 test.each<Version>(['Android 13', 'Android 12'])(
-  "[SHELL-93.1] [SHELL-94.1] [SHELL-77.2] shows the language chosen at once and after a relaunch, and the phone's again once 依照系統 is chosen, on %s",
+  "[SHELL-93.1] [SHELL-94.1] [SHELL-77.2] shows the language chosen at once and after a relaunch, and the phone's again once 系統 is chosen, on %s",
   async (version) => {
     const opened = jest
       .spyOn(Linking, 'openSettings')
@@ -141,7 +141,7 @@ test.each<Version>(['Android 13', 'Android 12'])(
     expect(selectedTab()).toBe('設定');
     expect(languageRow()).toBe('語言，繁體中文');
     expect(await languageOptions()).toEqual([
-      ['依照系統', false],
+      ['系統', false],
       ['English', false],
       ['繁體中文', true],
     ]);
@@ -149,7 +149,7 @@ test.each<Version>(['Android 13', 'Android 12'])(
     const again = await restart(app);
     expect(tabTitles()).toEqual(CHINESE);
     await tapTab('設定');
-    await chooseLanguage('依照系統');
+    await chooseLanguage('系統');
     expect(tabTitles()).toEqual(ENGLISH);
     expect(languageRow()).toBe('Language, System');
 
@@ -171,7 +171,7 @@ test.each<Version>(['Android 13', 'Android 12'])(
     await chooseLanguage('System');
 
     expect(tabTitles()).toEqual(CHINESE);
-    expect(languageRow()).toBe('語言，依照系統');
+    expect(languageRow()).toBe('語言，系統');
   },
 );
 
@@ -202,7 +202,7 @@ test("[SHELL-92.1] shows what is selected for the app in the phone's settings on
 
   expect(languageRow()).toBe('語言，繁體中文');
   expect(await languageOptions()).toEqual([
-    ['依照系統', false],
+    ['系統', false],
     ['English', false],
     ['繁體中文', true],
   ]);
@@ -236,9 +236,9 @@ test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings
   });
   const resetThere = async () => {
     expect(tabTitles()).toEqual(CHINESE);
-    expect(languageRow()).toBe('語言，依照系統');
+    expect(languageRow()).toBe('語言，系統');
     expect(await languageOptions()).toEqual([
-      ['依照系統', true],
+      ['系統', true],
       ['English', false],
       ['繁體中文', false],
     ]);

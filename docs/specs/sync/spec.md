@@ -2499,7 +2499,7 @@ WHEN the user taps Save on a shared ledger's Edit Category to save a category (C
 #### Scenario: another phone renames and archives while the form is open
 
 - **WHEN** Shopping's Edit Category is opened, and at that moment the event `T+30000/0/phone-b` renaming Shopping "Groceries" and archiving it is applied; then `#43A047` is selected, and Save is tapped
-- **THEN** the event written carries only the color `#43A047`; the category is not under "CATEGORIES", and under "ARCHIVED" is "Groceries", with a `#43A047` dot
+- **THEN** the event written carries only the color `#43A047`; the category is not under "Categories", and under "Archived" is "Groceries", with a `#43A047` dot
 
 #### Scenario: an icon chosen at the same time
 
@@ -2513,22 +2513,22 @@ WHEN an event of a shared ledger's category is applied, the mobile app SHALL mak
 #### Scenario: a category another phone adds
 
 - **WHEN** while Brisbane's Group Categories is open, the first event of the category Hotels (`#00ACC1`, not archived) is applied
-- **THEN** under "CATEGORIES" are the nine default categories and, as the last row, "Hotels", with a `#00ACC1` dot; the category list of New Expense with Brisbane selected has Hotels
+- **THEN** under "Categories" are the nine default categories and, as the last row, "Hotels", with a `#00ACC1` dot; the category list of New Expense with Brisbane selected has Hotels
 
 #### Scenario: renaming, recoloring, archiving and restoring
 
 - **WHEN** the events `T+61000/0/phone-b` renaming Shopping "Groceries" and changing it to `#00ACC1`, `T+62000/0/phone-b` archiving it, and `T+63000/0/phone-b` restoring it are applied, in that order
-- **THEN** first the third row becomes "Groceries", with a `#00ACC1` dot; then the category is not under "CATEGORIES", and under "ARCHIVED" is "Groceries"; last, it comes back to the third row
+- **THEN** first the third row becomes "Groceries", with a `#00ACC1` dot; then the category is not under "Categories", and under "Archived" is "Groceries"; last, it comes back to the third row
 
 #### Scenario: the same name and color
 
 - **WHEN** after this phone adds Flights with `#43A047` in Brisbane, the first event of "flights" with `#43A047`, which another phone added, is applied
-- **THEN** the last two rows under "CATEGORIES" are "Flights" and "flights", each with a `#43A047` dot
+- **THEN** the last two rows under "Categories" are "Flights" and "flights", each with a `#43A047` dot
 
 #### Scenario: Uncategorized
 
 - **WHEN** an expense uses Brisbane's Uncategorized, and an event renaming it "Hacked", changing it to `#C62828` and archiving it, and an event permanently deleting it, are applied
-- **THEN** Brisbane's Group Categories still has the nine default categories, the last row is "Uncategorized", with a `#757575` dot, and there is no "ARCHIVED"; that expense does not change
+- **THEN** Brisbane's Group Categories still has the nine default categories, the last row is "Uncategorized", with a `#757575` dot, and there is no "Archived"; that expense does not change
 
 #### Scenario: not every unit has arrived yet
 
@@ -2595,7 +2595,7 @@ The mobile app SHALL order a shared ledger's categories by their creation stamps
 #### Scenario: the one created earlier arrives later
 
 - **WHEN** this phone adds Flights at T+180000, and only then is the event `T+120000/0/phone-b` adding Hotels applied
-- **THEN** under "CATEGORIES" are the nine default categories, Hotels, Flights
+- **THEN** under "Categories" are the nine default categories, Hotels, Flights
 
 #### Scenario: created in the same millisecond
 
@@ -2618,7 +2618,7 @@ WHEN the user saves a category on a shared ledger's category form (CATEGORIES-68
 
 #### Scenario: Automatic when adding
 
-- **WHEN** "Gym" is added on Brisbane's Group Categories, with no button under "ICON" tapped
+- **WHEN** "Gym" is added on Brisbane's Group Categories, with no button under "Icon" tapped
 - **THEN** only one event is written, carrying the three units name, color and not archived, without the icon
 
 #### Scenario: choosing an icon for an existing category, changing it, then changing it back to Automatic
@@ -2633,7 +2633,7 @@ WHEN the user saves a category on a shared ledger's category form (CATEGORIES-68
 
 #### Scenario: only renaming
 
-- **WHEN** after 🎁 is chosen for Shopping, it is renamed to "Groceries", with no button under "ICON" tapped
+- **WHEN** after 🎁 is chosen for Shopping, it is renamed to "Groceries", with no button under "Icon" tapped
 - **THEN** the renaming writes only one event, carrying only the name
 
 #### Scenario: saving with nothing changed
@@ -2643,7 +2643,7 @@ WHEN the user saves a category on a shared ledger's category form (CATEGORIES-68
 
 #### Scenario: an icon this app does not offer
 
-- **WHEN** after another phone's event `T+30000/0/phone-b` changing Shopping's icon to 🦖 is applied, Shopping is renamed to "Groceries" on this phone, with no button under "ICON" tapped; afterwards its Edit Category is opened again, and "Automatic icon" and then Save are tapped
+- **WHEN** after another phone's event `T+30000/0/phone-b` changing Shopping's icon to 🦖 is applied, Shopping is renamed to "Groceries" on this phone, with no button under "Icon" tapped; afterwards its Edit Category is opened again, and "Automatic icon" and then Save are tapped
 - **THEN** the renaming writes only an event carrying only the name; the second save writes an event carrying only a null icon, and the version it is based on is `T+30000/0/phone-b`, the stamp of that event of the other phone
 
 #### Scenario: adding from the expense form
@@ -2658,7 +2658,7 @@ WHEN the user saves a category on a shared ledger's category form (CATEGORIES-68
 
 #### Scenario: another phone chose an icon while the form is open, and the user did not change it
 
-- **WHEN** after this phone adds Lunch, which uses Shopping (`T+60000/0/phone-a`), Shopping's Edit Category is opened, and at that point the event `T+30000/0/phone-b` changing Shopping's icon to 🎁 is applied; then the name is changed to "Groceries", with no button under "ICON" tapped, and Save is tapped
+- **WHEN** after this phone adds Lunch, which uses Shopping (`T+60000/0/phone-a`), Shopping's Edit Category is opened, and at that point the event `T+30000/0/phone-b` changing Shopping's icon to 🎁 is applied; then the name is changed to "Groceries", with no button under "Icon" tapped, and Save is tapped
 - **THEN** the save writes only one event, `T+60000/1/phone-a`, carrying only the name; the icon in the record is still 🎁, and its stamp is still `T+30000/0/phone-b`; when Groceries' Edit Category is opened again, "Select icon 🎁" is marked as selected, and the emoji on Lunch's card is 🎁
 
 #### Scenario: another phone changed the icon while the form is open, and the user changed it too
@@ -3835,12 +3835,12 @@ The split is also one of the items of this stored expense: when an applied event
 #### Scenario: another phone adds an expense with a split
 
 - **WHEN** Lunch's first event is applied, whose money unit's shares are, in order, Taylor 2100, Casey 900, and which also carries a split: the way By percentage, the people sharing, in order, Taylor and Casey, and the percentages 70 and 30
-- **THEN** there are no records events not applied leave; the stored Lunch is 3000 USD, Casey paying 3000, with the shares, in order, Taylor 2100, Casey 900; on Lunch's details screen, "HOW IT WAS SPLIT" is followed, in order, by "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%"; its Edit Expense is "Split, By percentage", with the fields "70" and "30"; in this phone's snapshot, Lunch's money unit carries the same split, the same in every item
+- **THEN** there are no records events not applied leave; the stored Lunch is 3000 USD, Casey paying 3000, with the shares, in order, Taylor 2100, Casey 900; on Lunch's details screen, "How It Was Split" is followed, in order, by "Split", "By percentage", "Taylor (You)", "70%", "Casey", "30%"; its Edit Expense is "Split, By percentage", with the fields "70" and "30"; in this phone's snapshot, Lunch's money unit carries the same split, the same in every item
 
 #### Scenario: items another phone wrote
 
 - **WHEN** Dinner is added, and the event with items is applied
-- **THEN** on Dinner's details screen, "HOW IT WAS SPLIT" is followed, in order, by "Split", "By item", "Pizza", "Everyone", "$40.01", "Drinks", "Everyone", "$60.00", with no "Left over"; its Edit Expense is "Split, By item", "Item 1 name" is "Pizza", "Item 1 amount" is "40.01", "Item 2 name" is "Drinks", "Item 2 amount" is "60.00", and the two are each "For, Everyone"
+- **THEN** on Dinner's details screen, "How It Was Split" is followed, in order, by "Split", "By item", "Pizza", "Everyone", "$40.01", "Drinks", "Everyone", "$60.00", with no "Left over"; its Edit Expense is "Split, By item", "Item 1 name" is "Pizza", "Item 1 amount" is "40.01", "Item 2 name" is "Drinks", "Item 2 amount" is "60.00", and the two are each "For, Everyone"
 
 #### Scenario: By amount and Left over another phone wrote
 
@@ -3865,17 +3865,17 @@ The split is also one of the items of this stored expense: when an applied event
 #### Scenario: Equally stored, though the shares are not an even split
 
 - **WHEN** Lunch's first event is applied, whose shares are, in order, Taylor 1000, Casey 2000, carrying no split; the split this phone stores for Lunch is an Equally that an altered export file brought
-- **THEN** Lunch has no split: its Edit Expense is "Split, not selected", and the details screen has no "HOW IT WAS SPLIT"
+- **THEN** Lunch has no split: its Edit Expense is "Split, not selected", and the details screen has no "How It Was Split"
 
 #### Scenario: the shares and the split do not match
 
 - **WHEN** there is Dinner, and Lunch's first event is applied, whose shares are, in order, Taylor 1000, Casey 2000, while its split is the percentages 50 and 50
-- **THEN** the stored Lunch's shares are Taylor 1000, Casey 2000; in Brisbane's Balances, Taylor's row is "Owes $43.34" "Share $43.34"; on Lunch's details screen, SPLIT is "$10.00" and "$20.00", and HOW IT WAS SPLIT is "By percentage", "50%" and "50%"; its Edit Expense is "Split, By percentage", with the fields "50" and "50", and the shares in RESULT are "$10.00" and "$20.00"; a save that changes only the title to "Brunch" writes an event carrying only the title, and the stored shares stay unchanged
+- **THEN** the stored Lunch's shares are Taylor 1000, Casey 2000; in Brisbane's Balances, Taylor's row is "Owes $43.34" "Share $43.34"; on Lunch's details screen, the "Split" section is "$10.00" and "$20.00", and "How It Was Split" is "By percentage", "50%" and "50%"; its Edit Expense is "Split, By percentage", with the fields "50" and "50", and the shares in "Result" are "$10.00" and "$20.00"; a save that changes only the title to "Brunch" writes an event carrying only the title, and the stored shares stay unchanged
 
 #### Scenario: later replaced with a unit with no split
 
 - **WHEN** the event with items is applied, then the event `T+180000/0/phone-b` is applied, which changes Dinner's amount to 9000 (Casey paying 9000, the shares, in order, Blake 3000, Taylor 3000, Casey 3000) and carries no split
-- **THEN** in this phone's snapshot, Dinner's money unit is the 9000 one, with no split; on Dinner's details screen, HOW IT WAS SPLIT is "Split" and "Equally", with no "Pizza"; its Edit Expense is "Split, Equally", and when By item is selected as the split, there are no items
+- **THEN** in this phone's snapshot, Dinner's money unit is the 9000 one, with no split; on Dinner's details screen, "How It Was Split" is "Split" and "Equally", with no "Pizza"; its Edit Expense is "Split, Equally", and when By item is selected as the split, there are no items
 
 #### Scenario: an event that replaces only the split
 
@@ -3885,7 +3885,7 @@ The split is also one of the items of this stored expense: when an applied event
 #### Scenario: only a split this app did not write is replaced
 
 - **WHEN** there are Dinner and Taxi, added in that order, and Brisbane's screen's sort order is Recently Edited; the event `T+120000/0/phone-b` is applied, which changes Dinner's money unit to one whose amount, currency, payments and shares are all the same and which also carries Dinner's even split, then the event `T+180000/0/phone-b` is applied, which changes it back to one carrying no split, with everything else the same
-- **THEN** after each of the two applications, the stored expenses and the last modified times are the same as before, the cards, from top to bottom, are still Taxi, Dinner, and on Dinner's details screen HOW IT WAS SPLIT is "Split" and "Equally"; in this phone's snapshot, Dinner's money unit first carries Dinner's even split, with the stamp `T+120000/0/phone-b`, and later has no split, with the stamp `T+180000/0/phone-b`
+- **THEN** after each of the two applications, the stored expenses and the last modified times are the same as before, the cards, from top to bottom, are still Taxi, Dinner, and on Dinner's details screen "How It Was Split" is "Split" and "Equally"; in this phone's snapshot, Dinner's money unit first carries Dinner's even split, with the stamp `T+120000/0/phone-b`, and later has no split, with the stamp `T+180000/0/phone-b`
 
 #### Scenario: a snapshot replaces only a split this app did not write
 
@@ -3915,7 +3915,7 @@ The split is also one of the items of this stored expense: when an applied event
 #### Scenario: a split that an app that did not yet sync splits left in the record
 
 - **WHEN** this phone's data was left by an app that did not yet sync splits: in Dinner's record, the money unit carries Dinner's items, while this phone stores no split for Dinner; this app is launched and has not synced yet
-- **THEN** Dinner's Edit Expense is "Split, By item", with each of the two items present; so is HOW IT WAS SPLIT on the details screen
+- **THEN** Dinner's Edit Expense is "Split, By item", with each of the two items present; so is "How It Was Split" on the details screen
 
 ### Requirement: SYNC-435.2 A split this app wrote
 
@@ -3971,7 +3971,7 @@ The split a money unit carries is "a split this app wrote" when all of the follo
 #### Scenario: a split this app did not write
 
 - **WHEN** Lunch's first event is applied, 3000 USD, the shares, in order, Taylor 1000, Casey 2000, its money unit carrying one of these splits: the way Equally, the people sharing, in order, Taylor and Casey; the way By percentage, the percentages 50 and 50, the people sharing, in order, Casey and Taylor; the way By percentage, with only Taylor as a person sharing, the percentage 100; the way By amount, one row, 0 for Taylor; the way By item, 101 rows, each 1, for everyone, with no name; the way By item, one row, 0, for Taylor, with no name; the way By item, one row, 1000, for Taylor, named " Wine "; the way By amount, the rows 1000 for Taylor and 2000 for Casey, and the rest in proportion; the way By item, the rows 1000 for Taylor and 2500 for Casey, a discount of 500, and the rest in proportion
-- **THEN** each is applied, there are no records events not applied leave, and this phone's snapshot carries that split as it is; in each case, Lunch's details screen has no "HOW IT WAS SPLIT", and Edit Expense is "Split, not selected". When the same event has the shares, in order, Taylor 1500, Casey 1500, the details screen has "Split" and "Equally"
+- **THEN** each is applied, there are no records events not applied leave, and this phone's snapshot carries that split as it is; in each case, Lunch's details screen has no "How It Was Split", and Edit Expense is "Split, not selected". When the same event has the shares, in order, Taylor 1500, Casey 1500, the details screen has "Split" and "Equally"
 
 #### Scenario: a split this app wrote, on the boundary
 
@@ -4040,7 +4040,7 @@ The scenarios here and in SYNC-489.1 and SYNC-490.1 follow the mobile app's scen
 #### Scenario: the stored split and the one the money unit carries are the same kind, with different numbers
 
 - **WHEN** Lunch's money unit in the record is 3000 USD, written by `phone-b`, with the stamp `T+10000/0/phone-b`, the shares, in order, Taylor 1500, Casey 1500, carrying a split of By percentage, Taylor 50, Casey 50, while this phone stores By percentage, Taylor 70, Casey 30 for Lunch (an altered export file can leave such a state); before a sync, Lunch's Edit Expense and details screen are opened, and then the phone syncs
-- **THEN** the two are written differently, so it is a split not yet sent: Edit Expense is "Split, By percentage", with the fields "70" and "30", and the details screen's HOW IT WAS SPLIT is "By percentage", "70%" and "30%"; the sync writes one event, whose money unit's shares are still 1500 and 1500, carrying a split with the percentages 70 and 30, and the version it is based on is `T+10000/0/phone-b`, this unit's original stamp in the record; later syncs do not write it again, and after another phone receives it, it is also "70" and "30" there. The same holds when the stored and the carried split are each By amount with different amounts for each person, each By amount differing only in the Left over split (the amounts for each person not using up the amount, the stored one In proportion, the carried one Shared equally), or each By item differing only in one item's name (the stored "Pasta", the carried "Pizza") or only in whom one item is for (the stored for Blake, the carried for everyone)
+- **THEN** the two are written differently, so it is a split not yet sent: Edit Expense is "Split, By percentage", with the fields "70" and "30", and the details screen's "How It Was Split" is "By percentage", "70%" and "30%"; the sync writes one event, whose money unit's shares are still 1500 and 1500, carrying a split with the percentages 70 and 30, and the version it is based on is `T+10000/0/phone-b`, this unit's original stamp in the record; later syncs do not write it again, and after another phone receives it, it is also "70" and "30" there. The same holds when the stored and the carried split are each By amount with different amounts for each person, each By amount differing only in the Left over split (the amounts for each person not using up the amount, the stored one In proportion, the carried one Shared equally), or each By item differing only in one item's name (the stored "Pasta", the carried "Pizza") or only in whom one item is for (the stored for Blake, the carried for everyone)
 
 #### Scenario: Equally stored, but the money unit carries a split
 

@@ -378,7 +378,7 @@ const THIRD = 'phone-c';
 /** The lines of the block on the repayment's open details that say who changed its money. */
 const changedBy = () => changedByIn(repaymentBlock());
 
-test('[LEDGER-415.1] names the member whose phone wrote the current money, in a line under it and above YOURS, and names nobody on the row', async () => {
+test('[LEDGER-415.1] names the member whose phone wrote the current money, in a line under it and above Yours, and names nobody on the row', async () => {
   const { brisbane } = await overriddenRepayment();
   const { Casey } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Casey));
@@ -391,11 +391,11 @@ test('[LEDGER-415.1] names the member whose phone wrote the current money, in a 
     expect(repaymentBlock()).toEqual([
       MARK,
       REPAYMENT_MARK_TEXT,
-      'CURRENT',
+      'Current',
       '$90.00',
       ROW,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       '$60.00',
       ROW,
       KEEP_CURRENT,
@@ -454,7 +454,7 @@ test("[LEDGER-415.1] follows the roster and the member's name on details that ar
   await receive(brisbane, represents(OTHER, Blake));
 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
-  expect(repaymentBlock()[repaymentBlock().indexOf('YOURS') - 1]).toBe(
+  expect(repaymentBlock()[repaymentBlock().indexOf('Yours') - 1]).toBe(
     'Changed by Blake',
   );
 
@@ -570,11 +570,11 @@ test('[LEDGER-415.1] names the member whose phone stamped the money that a snaps
     expect(repaymentBlock()).toEqual([
       MARK,
       REPAYMENT_MARK_TEXT,
-      'CURRENT',
+      'Current',
       '$90.00',
       ROW,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       '$60.00',
       ROW,
       KEEP_CURRENT,

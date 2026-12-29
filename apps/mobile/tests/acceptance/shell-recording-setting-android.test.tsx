@@ -129,7 +129,7 @@ const WAITING = [
   'Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives.',
   'If it does not, turn on payment notifications in your bank or wallet app.',
 ];
-const FROM = 'RECORDS PAYMENTS FROM';
+const FROM = 'Records Payments From';
 const NOT_HERE =
   "If your bank's app is not here, its payments are not recorded.";
 const NO_APP =
@@ -176,7 +176,7 @@ afterEach(async () => {
 /** What Settings says between the periods and the data, without the row's chevron. */
 function beforeTheData() {
   const lines = linesIn(tab('Settings')).filter((line) => line !== '›');
-  return lines.slice(lines.indexOf('Quarter') + 1, lines.indexOf('DATA'));
+  return lines.slice(lines.indexOf('Quarter') + 1, lines.indexOf('Data'));
 }
 
 /** Starts the app on a phone like this and opens the recording screen from Settings. */

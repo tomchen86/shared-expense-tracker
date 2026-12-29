@@ -165,12 +165,12 @@ async function startWithLunch() {
   return brisbane;
 }
 
-/** The lines of the details open on the Groups tab from PAID BY up to HOW IT WAS SPLIT. */
+/** The lines of the details open on the Groups tab from Paid By up to How It Was Split. */
 function paidAndSplit() {
   const lines = detailLinesOn('Groups');
   return lines.slice(
-    lines.indexOf('PAID BY'),
-    lines.indexOf('HOW IT WAS SPLIT'),
+    lines.indexOf('Paid By'),
+    lines.indexOf('How It Was Split'),
   );
 }
 
@@ -216,10 +216,10 @@ test('[LEDGER-410.1] shows the ID of a payer and sharer who is no member of the 
   );
   await openFromGroup('Brisbane', 'Lunch');
   expect(paidAndSplit()).toEqual([
-    'PAID BY',
+    'Paid By',
     STRANGER,
     '$30.00',
-    'SPLIT',
+    'Split',
     YOU,
     '$15.00',
     STRANGER,
@@ -239,7 +239,7 @@ test('[LEDGER-410.1] [LEDGER-242.2] shows that ID on the read-only details of th
   await showDeletedExpenses('Brisbane');
   await openDeletedExpense('Lunch');
 
-  const paid = ['PAID BY', STRANGER, '$30.00', 'SPLIT', YOU, '$15.00'];
+  const paid = ['Paid By', STRANGER, '$30.00', 'Split', YOU, '$15.00'];
   expect(shownInOrder(expenseLines('Groups'), paid)).toEqual(paid);
 });
 
@@ -288,10 +288,10 @@ test('[LEDGER-410.1] shows the name instead once the member’s own event arrive
 
   await waitFor(() =>
     expect(paidAndSplit()).toEqual([
-      'PAID BY',
+      'Paid By',
       'Dana',
       '$30.00',
-      'SPLIT',
+      'Split',
       YOU,
       '$15.00',
       'Dana',

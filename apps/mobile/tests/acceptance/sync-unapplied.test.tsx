@@ -235,7 +235,7 @@ async function showSheet(group = 'Brisbane') {
 const DINNER_BLOCK = [
   NOT_ADDED,
   CLOCK_TEXT,
-  'YOU ENTERED',
+  'You Entered',
   'Dinner',
   '$100.01',
   'Paid by Casey',
@@ -1026,9 +1026,9 @@ test('[GROUPS-171.1] says the other sentence for a reason other than the clock',
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Brunch',
       DISMISS,
     ],
@@ -1288,9 +1288,9 @@ test('[LEDGER-230.5] shows a refused change of the amount under the expense it w
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       '$45.00',
       'Paid by Casey',
       `Split between ${YOU}, Casey`,
@@ -1316,9 +1316,9 @@ test('[LEDGER-230.5] writes what each payer paid after their name in a refused c
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       '$100.01',
       `Paid by ${YOU} $40.01, Casey $60.00`,
       `Split between ${YOU}, Casey`,
@@ -1343,9 +1343,9 @@ test('[LEDGER-230.5] writes each share after its name in a refused change whose 
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       '$100.01',
       'Paid by Casey',
       `Split between ${YOU} $70.01, Casey $30.00`,
@@ -1365,8 +1365,8 @@ test('[LEDGER-230.5] lists only the units the event changed, in order: the title
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Brunch', 'Window seat'],
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Oct 29, 2026', 'Shopping'],
+      ['Expense', 'Lunch', 'You Entered', 'Brunch', 'Window seat'],
+      ['Expense', 'Lunch', 'You Entered', 'Oct 29, 2026', 'Shopping'],
     ]),
   );
 });
@@ -1380,7 +1380,7 @@ test('[LEDGER-230.5] says No note for a note that was cleared', async () => {
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'No note'],
+      ['Expense', 'Lunch', 'You Entered', 'No note'],
     ]),
   );
   expect((await lunch()).note).toBe('Window seat');
@@ -1416,9 +1416,9 @@ test('[LEDGER-230.5] lists the store an event chose by its name alone, after the
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
       [
-        'EXPENSE',
+        'Expense',
         'Lunch',
-        'YOU ENTERED',
+        'You Entered',
         'Shopping',
         'Starbucks Taipei 101',
         'Window seat',
@@ -1448,9 +1448,9 @@ test('[LEDGER-230.5] says No store for an event that took the store off', async 
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'No store',
       DISMISS,
     ],
@@ -1482,8 +1482,8 @@ test('[LEDGER-230.5] says Deleted and Restored, and names the expense though it 
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Deleted'],
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Restored'],
+      ['Expense', 'Lunch', 'You Entered', 'Deleted'],
+      ['Expense', 'Lunch', 'You Entered', 'Restored'],
     ]),
   );
 });
@@ -1532,18 +1532,18 @@ test('[LEDGER-230.5] leaves the amount group out for an event refused for its cu
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Brunch',
       DISMISS,
     ],
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Late lunch',
       DISMISS,
     ],
@@ -1581,25 +1581,25 @@ test('[LEDGER-230.5] leaves the amount group out when its currency or its sums a
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Brunch',
       DISMISS,
     ],
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Late lunch',
       DISMISS,
     ],
   ]);
 });
 
-test('[LEDGER-230.5] leaves EXPENSE out for an expense the phone does not have', async () => {
+test('[LEDGER-230.5] leaves Expense out for an expense the phone does not have', async () => {
   const { brisbane } = await start();
 
   await receiveEvents(
@@ -1610,7 +1610,7 @@ test('[LEDGER-230.5] leaves EXPENSE out for an expense the phone does not have',
   await showSheet();
 
   await expectBlocks([
-    [EXPENSE_CHANGE, CLOCK_TEXT, 'YOU ENTERED', 'Brunch', DISMISS],
+    [EXPENSE_CHANGE, CLOCK_TEXT, 'You Entered', 'Brunch', DISMISS],
   ]);
 });
 
@@ -1626,6 +1626,6 @@ test('[LEDGER-230.5] shows a refused permanent deletion with the expense alone, 
   await showSheet();
 
   await expectBlocks([
-    [EXPENSE_CHANGE, CLOCK_TEXT, 'EXPENSE', 'Lunch', DISMISS],
+    [EXPENSE_CHANGE, CLOCK_TEXT, 'Expense', 'Lunch', DISMISS],
   ]);
 });

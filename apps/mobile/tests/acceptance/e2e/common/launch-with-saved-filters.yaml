@@ -50,7 +50,7 @@ appId: com.tomchen.sharedexpensetracker
 - tapOn: Filters.*
 - runFlow: filters-open.yaml
 - assertVisible:
-    text: SAVED FILTERS
+    text: Saved Filters
     below: Done
 - assertVisible: Apply saved filter 1 or more.*
 - assertVisible: Apply saved filter 11 or more.*

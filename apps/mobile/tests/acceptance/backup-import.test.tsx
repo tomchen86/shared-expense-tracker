@@ -1400,7 +1400,7 @@ const expectRows = (state: 'disabled' | 'enabled') => {
     else expect(dataRow(row)).toBeEnabled();
 };
 
-test('[BACKUP-22.1] disables both DATA rows while the file picker is open, and enables them when the user cancels', async () => {
+test('[BACKUP-22.1] disables both Data rows while the file picker is open, and enables them when the user cancels', async () => {
   await startOn(phone);
 
   await openPicker();
@@ -1421,7 +1421,7 @@ test('[BACKUP-22.1] opens the file picker once when Import Data is pressed twice
   expect(pickerOpened()).toBe(1);
 });
 
-test('[BACKUP-22.1] keeps both DATA rows disabled while the confirmation is open, and enables them on Cancel', async () => {
+test('[BACKUP-22.1] keeps both Data rows disabled while the confirmation is open, and enables them on Cancel', async () => {
   const { file } = await taylorsExport();
   await startOn(phone);
 
@@ -1436,7 +1436,7 @@ test('[BACKUP-22.1] keeps both DATA rows disabled while the confirmation is open
   expectRows('enabled');
 });
 
-test('[BACKUP-22.1] enables both DATA rows again after a file that cannot be imported', async () => {
+test('[BACKUP-22.1] enables both Data rows again after a file that cannot be imported', async () => {
   const { file } = await taylorsExport();
   await startOn(phone);
 

@@ -62,7 +62,7 @@ import { linesIn } from './ledger-expense-list-app';
 import type { Database } from '../../src/storage';
 
 // How a group expense is split (issue 323): the Split row and its two ways, the
-// percentage field of each person in the split, the shares they come to, the RESULT
+// percentage field of each person in the split, the shares they come to, the Result
 // block at the bottom of the form, and what the phone keeps of the way. Runs on iOS, as
 // ledger-group-expense-form.test.tsx does, on a phone database file of its own, in
 // Taipei on 2026-10-30, in a region whose currency is USD, with Taylor saved as your
@@ -185,7 +185,7 @@ async function addPercentDinner(percentages: string[] = ['70', '30']) {
 /** What the percentage fields hold for each of `names` in order. */
 const percentageTexts = (...names: string[]) => names.map(percentageText);
 
-/** The shares the RESULT block shows, top to bottom: the second of each person's three lines. */
+/** The shares the Result block shows, top to bottom: the second of each person's three lines. */
 const resultShares = () =>
   (resultLines() ?? []).filter((_, index) => index % 3 === 1);
 
@@ -647,9 +647,9 @@ test('[LEDGER-285.3] says nothing in Edit Expense when By percentage is first ch
   expect(formButton('Save').disabled).toBe(true);
 });
 
-// RESULT
+// Result
 
-test('[LEDGER-286.3] shows RESULT at the bottom of the form: each person in the split with their share and what they get back or owe', async () => {
+test('[LEDGER-286.3] shows Result at the bottom of the form: each person in the split with their share and what they get back or owe', async () => {
   await newDinner();
 
   expect(resultLines()).toEqual([
@@ -666,7 +666,7 @@ test('[LEDGER-286.3] shows RESULT at the bottom of the form: each person in the 
   expect(inTreeOrder(splitRow('Split'), resultTitle()!)).toBe(true);
 });
 
-test('[LEDGER-286.3] puts RESULT under the percentage fields', async () => {
+test('[LEDGER-286.3] puts Result under the percentage fields', async () => {
   await newDinnerByPercentage('70', '30');
 
   expect(
@@ -730,7 +730,7 @@ test('[LEDGER-286.3] leaves out a payer who pays 0 and is not in the split', asy
   ]);
 });
 
-test('[LEDGER-286.3] shows no RESULT while the form has no amount', async () => {
+test('[LEDGER-286.3] shows no Result while the form has no amount', async () => {
   await newDinner();
   expect(resultTitle()).not.toBeNull();
 
@@ -741,7 +741,7 @@ test('[LEDGER-286.3] shows no RESULT while the form has no amount', async () => 
   expect(resultTitle()).toBeNull();
 });
 
-test('[LEDGER-286.3] shows no RESULT while nobody pays or nobody is in the split', async () => {
+test('[LEDGER-286.3] shows no Result while nobody pays or nobody is in the split', async () => {
   await newDinner();
 
   await pressPayers(YOU);
@@ -753,7 +753,7 @@ test('[LEDGER-286.3] shows no RESULT while nobody pays or nobody is in the split
   expect(resultTitle()).toBeNull();
 });
 
-test('[LEDGER-286.3] [LEDGER-251.2] shows no RESULT while the amounts paid do not add up to the amount', async () => {
+test('[LEDGER-286.3] [LEDGER-251.2] shows no Result while the amounts paid do not add up to the amount', async () => {
   await newDinner();
   await pressPayers('Casey');
   await fillPaid(YOU, '40');
@@ -766,13 +766,13 @@ test('[LEDGER-286.3] [LEDGER-251.2] shows no RESULT while the amounts paid do no
   expect(resultTitle()).toBeNull();
 });
 
-test('[LEDGER-286.3] shows no RESULT while the percentages do not add up to 100', async () => {
+test('[LEDGER-286.3] shows no Result while the percentages do not add up to 100', async () => {
   await newDinnerByPercentage('70', '20');
 
   expect(resultTitle()).toBeNull();
 });
 
-test('[LEDGER-286.3] shows no RESULT on a personal expense', async () => {
+test('[LEDGER-286.3] shows no Result on a personal expense', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
 
@@ -802,7 +802,7 @@ test("[LEDGER-286.3] writes the shares and what comes of them in the form's curr
   ]);
 });
 
-test('[LEDGER-286.3] [LEDGER-60.6] shows RESULT for an expense with someone removed from the group, by their stored name, with Split disabled', async () => {
+test('[LEDGER-286.3] [LEDGER-60.6] shows Result for an expense with someone removed from the group, by their stored name, with Split disabled', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -1190,7 +1190,7 @@ test('[LEDGER-60.6] locks Split and the percentage fields, with their stored per
   expect(rowValue('Split')).toBe('By percentage');
 });
 
-test('[LEDGER-286.3] shows RESULT for two payers with nothing typed for either', async () => {
+test('[LEDGER-286.3] shows Result for two payers with nothing typed for either', async () => {
   await newDinner('Blake');
 
   await choosePayers(YOU, 'Casey');

@@ -1562,7 +1562,7 @@ test('[LEDGER-434.1] marks only the current period, not an earlier month or a co
 test('[SHELL-88.1] [SHELL-89.1] [LEDGER-109.3] enables shortcuts independently in Settings and remembers Payday even when turned off', async () => {
   const app = await startExpenses();
   await tapTab('Settings');
-  expect(linesIn(screenOf('Settings'))).toContain('PERIOD MENU');
+  expect(linesIn(screenOf('Settings'))).toContain('Period Menu');
   expect(shortcutOn('Fortnight')).toBe(false);
   expect(shortcutOn('Quarter')).toBe(false);
   expect(payday()).toBeUndefined();

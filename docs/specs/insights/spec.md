@@ -459,12 +459,12 @@ WHEN Insights opens and the URL specifies no period (INSIGHTS-45.2), the mobile 
 
 ### Requirement: INSIGHTS-22.4 The total card
 
-The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" once, and below it, for each currency of the selected period, ordered by currency code, the total in the phone region's currency format (INSIGHTS-5.1), on a group's Insights a line "Your share: <your share of the matching expenses in this currency and this period that are not in the trash>", and, only for a month or year with an earlier period of that kind with matching counted expenses, the comparison (INSIGHTS-9.1): "No spending in <previous period's name>." when the previous period does not have this currency, "Same as <previous period's name>." when the difference is 0, and otherwise "<absolute difference> more than <previous period's name>, <percentage> percent.", with "more" replaced by "less" when the difference is less than 0; the absolute difference is in the phone region's currency format, and the percentage is the absolute value of INSIGHTS-9.1's percentage, shown in the phone region's number format to one decimal place, rounded. The screen reader reads each currency as one item, "Total spent <total>.", followed, when there is your share, by a space and "Your share <share>.", and, when there is a comparison, by a space and the comparison.
+The mobile app SHALL show a total card on Insights: at the top, "Total Spent" once, and below it, for each currency of the selected period, ordered by currency code, the total in the phone region's currency format (INSIGHTS-5.1), on a group's Insights a line "Your share: <your share of the matching expenses in this currency and this period that are not in the trash>", and, only for a month or year with an earlier period of that kind with matching counted expenses, the comparison (INSIGHTS-9.1): "No spending in <previous period's name>." when the previous period does not have this currency, "Same as <previous period's name>." when the difference is 0, and otherwise "<absolute difference> more than <previous period's name>, <percentage> percent.", with "more" replaced by "less" when the difference is less than 0; the absolute difference is in the phone region's currency format, and the percentage is the absolute value of INSIGHTS-9.1's percentage, shown in the phone region's number format to one decimal place, rounded. The screen reader reads each currency as one item, "Total spent <total>.", followed, when there is your share, by a space and "Your share <share>.", and, when there is a comparison, by a space and the comparison.
 
 #### Scenario: more than the previous period
 
 - **WHEN** December 2024 has 800 USD, January 2025 has 1200 USD, and January 2025 is selected
-- **THEN** the total card is, in order, "TOTAL SPENT", "$12.00" and "$4.00 more than December 2024, 50.0 percent."; the screen reader reads "Total spent $12.00. $4.00 more than December 2024, 50.0 percent."
+- **THEN** the total card is, in order, "Total Spent", "$12.00" and "$4.00 more than December 2024, 50.0 percent."; the screen reader reads "Total spent $12.00. $4.00 more than December 2024, 50.0 percent."
 
 #### Scenario: less than the previous period, and the same
 
@@ -474,12 +474,12 @@ The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" on
 #### Scenario: the previous period does not have this currency
 
 - **WHEN** December 2024 has only 500 USD, January 2025 has 1000 USD and 2000 JPY, and January 2025 is selected
-- **THEN** one card is, in order, "TOTAL SPENT", "¥2,000", "No spending in December 2024.", "$10.00", "$5.00 more than December 2024, 100.0 percent.", with only one "TOTAL SPENT"
+- **THEN** one card is, in order, "Total Spent", "¥2,000", "No spending in December 2024.", "$10.00", "$5.00 more than December 2024, 100.0 percent.", with only one "Total Spent"
 
 #### Scenario: the earliest period
 
 - **WHEN** December 2024 is selected; it is the earliest period, with 800 USD
-- **THEN** the total card has only "TOTAL SPENT" and "$8.00"; the screen reader reads "Total spent $8.00."
+- **THEN** the total card has only "Total Spent" and "$8.00"; the screen reader reads "Total spent $8.00."
 
 #### Scenario: skipping months with no expenses
 
@@ -499,12 +499,12 @@ The mobile app SHALL show a total card on Insights: at the top, "TOTAL SPENT" on
 #### Scenario: a group's Insights
 
 - **WHEN** the name is "Taylor", Brisbane has only Dinner of 60.00 USD in January 2025, paid by Casey and split between Taylor, Casey and Blake, and Brisbane's Insights is opened
-- **THEN** the total card is, in order, "TOTAL SPENT", "$60.00", "Your share: $20.00"; the screen reader reads "Total spent $60.00. Your share $20.00."
+- **THEN** the total card is, in order, "Total Spent", "$60.00", "Your share: $20.00"; the screen reader reads "Total spent $60.00. Your share $20.00."
 
 #### Scenario: only the selected period counts
 
 - **WHEN** Brisbane has Dinner of 30.00 USD in December 2024 and Dinner of 60.00 USD in January 2025, each paid by Casey and split between Taylor, Casey and Blake, and in January 2025 also Taxi of 9.00 USD, paid by Casey, split to Taylor alone and moved to the trash; Brisbane's Insights is opened
-- **THEN** the total card is, in order, "TOTAL SPENT", "$60.00", "Your share: $20.00" and "$30.00 more than December 2024, 100.0 percent."; the screen reader reads "Total spent $60.00. Your share $20.00. $30.00 more than December 2024, 100.0 percent."
+- **THEN** the total card is, in order, "Total Spent", "$60.00", "Your share: $20.00" and "$30.00 more than December 2024, 100.0 percent."; the screen reader reads "Total spent $60.00. Your share $20.00. $30.00 more than December 2024, 100.0 percent."
 
 #### Scenario: a currency that has nothing to do with you
 
@@ -860,7 +860,7 @@ WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch
 #### Scenario: changing the dates
 
 - **WHEN** the chart type is Auto, there are 800 USD of Food & Dining on `2025-01-20` and 1200 USD of Transportation on `2025-03-10`, and From is set to `2025-01-01` and To to `2025-03-31`
-- **THEN** the total card is, in order, "TOTAL SPENT" and "$20.00", with no comparison; the category rows are, in order, Transportation "$12.00 · 60.0%" and Food & Dining "$8.00 · 40.0%", and the chart is a donut chart
+- **THEN** the total card is, in order, "Total Spent" and "$20.00", with no comparison; the category rows are, in order, Transportation "$12.00 · 60.0%" and Food & Dining "$8.00 · 40.0%", and the chart is a donut chart
 
 #### Scenario: no date after today
 
@@ -895,7 +895,7 @@ WHEN the user chooses "Custom Range…" on Insights, the mobile app SHALL switch
 #### Scenario: a group's Insights
 
 - **WHEN** the name is "Taylor", Brisbane has Dinner of 60.00 USD on `2025-01-20`, paid by Casey and split between Taylor, Casey and Blake, "Custom Range…" is chosen on Brisbane's Insights, and From is set to `2025-01-01` and To to `2025-01-31`
-- **THEN** the total card is, in order, "TOTAL SPENT", "$60.00" and "Your share: $20.00"
+- **THEN** the total card is, in order, "Total Spent", "$60.00" and "Your share: $20.00"
 
 #### Scenario: the range's total exceeds the limit
 

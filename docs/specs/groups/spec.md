@@ -98,12 +98,12 @@ WHEN the user taps "Add group" after a name has been saved, the mobile app SHALL
 
 ### Requirement: GROUPS-6.1 What New Group has
 
-The mobile app SHALL give New Group the title "New Group", the cancel "Cancel" and the confirm "Create" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "GROUP DETAILS", the one row "Name" in the section with its name field, and the description "Members can be added after the group is created."; the name field's accessibility label is "Group name", and when New Group opens, it is empty, shows "Group name", and has focus.
+The mobile app SHALL give New Group the title "New Group", the cancel "Cancel" and the confirm "Create" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "Group Details", the one row "Name" in the section with its name field, and the description "Members can be added after the group is created."; the name field's accessibility label is "Group name", and when New Group opens, it is empty, shows "Group name", and has focus.
 
 #### Scenario: opening New Group
 
 - **WHEN** New Group is opened
-- **THEN** the title is "New Group", and in the header the cancel is "Cancel" and the confirm is "Create"; from top to bottom are "GROUP DETAILS", "Name", the name field and "Members can be added after the group is created.", with no other field
+- **THEN** the title is "New Group", and in the header the cancel is "Cancel" and the confirm is "Create"; from top to bottom are "Group Details", "Name", the name field and "Members can be added after the group is created.", with no other field
 
 #### Scenario: the name field
 
@@ -833,7 +833,7 @@ IF a member's new name cannot be saved to the local data, THEN the mobile app SH
 
 ### Requirement: GROUPS-40.3 Long-pressing the title or choosing Rename Group in Group actions opens Rename Group
 
-WHEN the user long-presses the large title on an unarchived group's screen (GROUPS-100.1), or chooses "Rename Group" in Group actions, the mobile app SHALL open Rename Group, which rises from the bottom of the screen and covers the group's screen, with the title "Rename Group", the cancel "Cancel" and the confirm "Save" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "GROUP DETAILS", the one row "Name" in the section with its name field; the name field's accessibility label is "Group name", and when Rename Group opens, it holds the group's current name and has focus, and when cleared, it shows "Group name"; on an archived group, long-pressing the large title does nothing.
+WHEN the user long-presses the large title on an unarchived group's screen (GROUPS-100.1), or chooses "Rename Group" in Group actions, the mobile app SHALL open Rename Group, which rises from the bottom of the screen and covers the group's screen, with the title "Rename Group", the cancel "Cancel" and the confirm "Save" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "Group Details", the one row "Name" in the section with its name field; the name field's accessibility label is "Group name", and when Rename Group opens, it holds the group's current name and has focus, and when cleared, it shows "Group name"; on an archived group, long-pressing the large title does nothing.
 
 #### Scenario: long-pressing the title
 
@@ -843,7 +843,7 @@ WHEN the user long-presses the large title on an unarchived group's screen (GROU
 #### Scenario: opening from Group actions
 
 - **WHEN** "Rename Group" is chosen in Group actions on Brisbane's screen
-- **THEN** Rename Group rises from the bottom and covers Brisbane's screen, with the title "Rename Group", and in the header the cancel is "Cancel" and the confirm is "Save"; from top to bottom are "GROUP DETAILS", "Name" and the name field, and the name field is "Brisbane" and already has focus
+- **THEN** Rename Group rises from the bottom and covers Brisbane's screen, with the title "Rename Group", and in the header the cancel is "Cancel" and the confirm is "Save"; from top to bottom are "Group Details", "Name" and the name field, and the name field is "Brisbane" and already has focus
 
 #### Scenario: an archived group
 
@@ -2922,7 +2922,7 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 #### Scenario: the clock explanation
 
 - **WHEN** Dinner of 100.01 USD on `2026-10-30`, in Food & Dining, with no note, paid by Casey and split between Blake, Taylor and Casey, is added, its own event is not applied because of the clock, and Changes Not Applied is opened
-- **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.5), which is "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining" and "No note", and last the button "Dismiss"
+- **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.5), which is "You Entered", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining" and "No note", and last the button "Dismiss"
 
 #### Scenario: the explanation for other reasons
 

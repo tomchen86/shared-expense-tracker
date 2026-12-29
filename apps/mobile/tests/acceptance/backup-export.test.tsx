@@ -110,15 +110,15 @@ const isSqliteDatabase = (file: string) =>
   fs.readFileSync(file).subarray(0, 16).toString('latin1') ===
   'SQLite format 3\0';
 
-test('[SHELL-71.3] shows DATA after APP, with Export Data, Import Data, Move to a New Phone and the note below them', async () => {
+test('[SHELL-71.3] shows Data after App, with Export Data, Import Data, Move to a New Phone and the note below them', async () => {
   await startOn(phone);
 
   const layout = [
-    'APP',
+    'App',
     'Manage Categories',
     'Archived Groups',
     'Trash',
-    'DATA',
+    'Data',
     'Export Data',
     'Import Data',
     'Move to a New Phone',
@@ -510,7 +510,7 @@ test('[BACKUP-7.2] exports when Export Data is pressed again after a failed expo
   expect(alertsShown()).toEqual([EXPORT_FAILED]);
 });
 
-test('[BACKUP-8.1] disables both DATA rows until the share sheet closes', async () => {
+test('[BACKUP-8.1] disables both Data rows until the share sheet closes', async () => {
   await startWithTaylorsData();
   shareSheet('stays open');
 
@@ -540,7 +540,7 @@ test('[BACKUP-8.1] exports once when Export Data is pressed twice', async () => 
   expect(sharedFiles()).toHaveLength(1);
 });
 
-test('[BACKUP-8.1] enables both DATA rows again after a failed export', async () => {
+test('[BACKUP-8.1] enables both Data rows again after a failed export', async () => {
   await startWithTaylorsData();
   shareSheet('cannot open');
 

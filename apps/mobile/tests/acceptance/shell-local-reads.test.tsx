@@ -466,7 +466,7 @@ test('[SHELL-62.1] shows the Settings root without the counts it cannot read', a
   });
   expect(rowCounts()).toEqual([]);
   expect(trashRowCounts()).toEqual([]);
-  for (const section of ['PROFILE', 'APPEARANCE', 'APP'])
+  for (const section of ['Profile', 'Appearance', 'App'])
     expect(screen.getByRole('header', { name: section })).toBeOnTheScreen();
   expect(
     screen.getByRole('button', { name: 'Manage Categories' }),

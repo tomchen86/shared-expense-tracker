@@ -790,7 +790,7 @@ test('[SYNC-474.2] lists no category that has only its icon', async () => {
   expect(await namesOfBrisbane(brisbane)).toEqual(before);
 });
 
-/** The names Brisbane's Group Categories lists under CATEGORIES. */
+/** The names Brisbane's Group Categories lists under Categories. */
 async function namesOfBrisbane(brisbane: string) {
   await openGroupCategories(brisbane);
   const names = categoryNames();

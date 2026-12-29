@@ -1050,18 +1050,18 @@ const linesOutsideBars = (view: HostView): string[] => {
 };
 
 /**
- * The lines of the RESULT block at the bottom of the form (LEDGER-286.3), after its
+ * The lines of the Result block at the bottom of the form (LEDGER-286.3), after its
  * title: a name, a share and what comes of it for each person; undefined when the form
  * shows no such block.
  */
 export const resultLines = (): string[] | undefined => {
   const lines = linesOutsideBars(formScreen());
-  const title = lines.lastIndexOf('RESULT');
+  const title = lines.lastIndexOf('Result');
   return title < 0 ? undefined : lines.slice(title + 1);
 };
 
-/** The form's line titled RESULT, if it is shown. */
-export const resultTitle = () => inForm().queryByText('RESULT');
+/** The form's line titled Result, if it is shown. */
+export const resultTitle = () => inForm().queryByText('Result');
 
 // Adding group expenses through the form
 

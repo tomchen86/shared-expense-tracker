@@ -33,7 +33,7 @@ export const DUPLICATE = 'Possible duplicate';
 /** What the block on its details says under that line (LEDGER-157.1). */
 export const DUPLICATE_TEXT =
   'Another expense in this group has the same amount and date. If they are the same expense, delete one of them.';
-export const OTHER_EXPENSE = 'OTHER EXPENSE';
+export const OTHER_EXPENSE = 'Other Expense';
 export const VIEW_OTHER = 'View Other Expense';
 export const NOT_A_DUPLICATE = 'Not a Duplicate';
 export const DELETE_THIS = 'Delete This Expense';
@@ -182,7 +182,7 @@ export const duplicateBlock = (
   DELETE_THIS,
 ];
 
-/** The three lines the block shows under OTHER EXPENSE on the details open on the tab; undefined while it shows no block. */
+/** The three lines the block shows under Other Expense on the details open on the tab; undefined while it shows no block. */
 export function otherOn(tabName: string) {
   const lines = detailLinesOn(tabName);
   const from = lines.indexOf(OTHER_EXPENSE);

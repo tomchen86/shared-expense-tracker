@@ -397,7 +397,7 @@ test("[LEDGER-143.6] keeps the saved filters of the expense list and of each gro
 
 // Using the saved filters
 
-test('[LEDGER-144.2] [LEDGER-446.1] lists the saved filters in the order they were saved, under SAVED FILTERS and above Date, each row one button that also offers Delete', async () => {
+test('[LEDGER-144.2] [LEDGER-446.1] lists the saved filters in the order they were saved, under Saved Filters and above Date, each row one button that also offers Delete', async () => {
   await startWithShopping();
   await saveBigShopping();
   await pressInFilters(REMOVE_FILTERS);
@@ -426,7 +426,7 @@ test('[LEDGER-144.2] [LEDGER-446.1] lists the saved filters in the order they we
   ]);
 });
 
-test('[LEDGER-144.2] shows no SAVED FILTERS while the list has no saved filter, with Date as the first row', async () => {
+test('[LEDGER-144.2] shows no Saved Filters while the list has no saved filter, with Date as the first row', async () => {
   await startWithShopping();
 
   await openFilters('Expenses');

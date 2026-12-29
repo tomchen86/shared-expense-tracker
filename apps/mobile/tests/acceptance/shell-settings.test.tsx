@@ -57,10 +57,10 @@ jest.mock('../../src/storage/expo', () => ({
 }));
 
 const LAYOUT = [
-  'PROFILE',
+  'Profile',
   'Your Name',
   'Used to identify you in shared expenses and balances.',
-  'APP',
+  'App',
   'Language',
   'Manage Categories',
   'Archived Groups',
@@ -217,7 +217,7 @@ function scrollViewTheTitleFollows() {
   return view;
 }
 
-test('[SHELL-16.3] shows PROFILE with the name field and its note, then APP with four rows, Language first', async () => {
+test('[SHELL-16.3] shows Profile with the name field and its note, then App with four rows, Language first', async () => {
   await startSettings();
 
   expect(inOrder(LAYOUT)).toEqual(LAYOUT);
@@ -288,11 +288,11 @@ test('[SHELL-20.1] asks for a name below the field instead of saving an emptied 
   await enterName('');
 
   expect(nameField()).toHaveDisplayValue('', AS_TYPED);
-  expect(inOrder(['PROFILE', 'Your Name', ASK_FOR_NAME, 'APP'])).toEqual([
-    'PROFILE',
+  expect(inOrder(['Profile', 'Your Name', ASK_FOR_NAME, 'App'])).toEqual([
+    'Profile',
     'Your Name',
     ASK_FOR_NAME,
-    'APP',
+    'App',
   ]);
   expect(announcements()).toContain(ASK_FOR_NAME);
   expect(alerts()).toEqual([]);

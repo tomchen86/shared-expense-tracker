@@ -828,11 +828,11 @@ test('[LEDGER-37.3] shows the title, amount, date, category and note in order on
     '$8.75',
     'Dec 25, 2024',
     'Shopping',
-    'NOTE',
+    'Note',
     'Morning treat',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
-  for (const word of ['DETAILS', 'Category', 'Date'])
+  for (const word of ['Details', 'Category', 'Date'])
     expect(detailLines()).not.toContain(word);
   const details = within(detailScreen());
   expect(
@@ -840,7 +840,7 @@ test('[LEDGER-37.3] shows the title, amount, date, category and note in order on
   ).toBe(true);
 });
 
-test('[LEDGER-37.3] leaves out the NOTE section for an expense without a note', async () => {
+test('[LEDGER-37.3] leaves out the Note section for an expense without a note', async () => {
   await startExpenses();
   await addExpense();
 
@@ -848,7 +848,7 @@ test('[LEDGER-37.3] leaves out the NOTE section for an expense without a note', 
 
   const expected = ['Coffee run', '$8.75', 'Oct 30, 2026', 'Food & Dining'];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
-  expect(detailLines()).not.toContain('NOTE');
+  expect(detailLines()).not.toContain('Note');
 });
 
 test('[LEDGER-37.3] shows the current name of a renamed category on the details', async () => {

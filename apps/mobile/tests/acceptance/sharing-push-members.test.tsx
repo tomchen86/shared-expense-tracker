@@ -425,9 +425,9 @@ describe('SHARING-436.1', () => {
     await leaveAndReturn();
     await expectReports(english, chinese);
 
-    // 依照系統 on a phone whose first language is Traditional Chinese.
+    // 系統 on a phone whose first language is Traditional Chinese.
     setPhoneLanguage('zh-Hant-TW');
-    await chooseLanguage('依照系統');
+    await chooseLanguage('系統');
     expect(tabTitles()).toEqual(CHINESE);
     await expectReports(english, chinese);
 

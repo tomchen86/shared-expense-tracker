@@ -1377,10 +1377,10 @@ test("[GROUPS-40.3] opens Rename Group over the group's screen from Group action
     left: ['Cancel (plain)'],
     right: ['Save (prominent)'],
   });
-  expect(textsOn('Rename Group')).toEqual(['GROUP DETAILS', 'Name']);
+  expect(textsOn('Rename Group')).toEqual(['Group Details', 'Name']);
   expect(
     inTreeOrder(
-      within(screenOf('Rename Group')).getByText('GROUP DETAILS'),
+      within(screenOf('Rename Group')).getByText('Group Details'),
       within(screenOf('Rename Group')).getByText('Name'),
       groupNameField(),
     ),

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). Their entry points are the two rows "Export Data" and "Import Data" in the DATA section of the Settings root screen (SHELL-71.3).
+Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). Their entry points are the two rows "Export Data" and "Import Data" in the "Data" section of the Settings root screen (SHELL-71.3).
 
 All the data is everything in the local data (shell): personal and group expenses with their payments, shares, saved split (ledger's LEDGER-287.5) or items (ledger's LEDGER-635.1), last modified time and store, those in the trash included, and the sort order, filter and saved filters of the expense list and of each group's screen (ledger); each space's categories, archived ones included, each with its chosen icon (categories); groups and members, archived groups and former members included (groups); the local identity and its name, the appearance option and the scan setting (shell), which of the hints have shown (ledger's LEDGER-672.3), and Insights' chart type (insights); and the migration records of the migrations this data has run (ADR-0006). An export file is the file the app makes when it exports: a SQLite database file whose contents are a copy of all the data at one moment, which also records the export time, that is, the moment it was made (ADR-0020). An export file's version is its migration records: when the records are a beginning part of the app's list of migrations, the file is older than the app; when the records hold the whole list and after it migrations the app does not have, the file is newer than the app.
 
@@ -156,7 +156,7 @@ IF the export file cannot be written, or the share sheet cannot be opened, THEN 
 - **WHEN** after the export fails the phone is back to normal, and "Export Data" is tapped again
 - **THEN** the share sheet opens, sharing an export file
 
-### Requirement: BACKUP-8.1 Locks the DATA section during an export
+### Requirement: BACKUP-8.1 Locks the "Data" section during an export
 
 WHILE an export is in progress, the mobile app SHALL disable the two rows "Export Data" and "Import Data", so tapping two times exports only once. Its counterpart for an import: BACKUP-22.1.
 
@@ -766,7 +766,7 @@ In these scenarios Taylor's phone has the personal expense Coffee run, 875 USD, 
 #### Scenario: the items move to another phone
 
 - **WHEN** Taylor's phone exports, and the export file is imported on a new phone
-- **THEN** the local data is the same as at the export; Coffee run's details screen has, after "ITEMS", "Latte", "$9.75", "Scone", "$0.00", "Discount" and "-$1.00", and its Edit Expense has "Latte", "9.75", "Scone" with an empty amount, and "Discount" "1.00"
+- **THEN** the local data is the same as at the export; Coffee run's details screen has, after "Items", "Latte", "$9.75", "Scone", "$0.00", "Discount" and "-$1.00", and its Edit Expense has "Latte", "9.75", "Scone" with an empty amount, and "Discount" "1.00"
 
 #### Scenario: whatever the app saves
 
@@ -1786,7 +1786,7 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 #### Scenario: a file exported by an app with no filters yet
 
 - **WHEN** on the phone, the expense list's Paid by Me is on and there is the saved filter "Mine"; an export file the app exported before the list had filters (LEDGER-140.3) is picked, and "Replace" is tapped
-- **THEN** it is imported as usual; when the import finishes the expense list has no filter, and Filters has no SAVED FILTERS
+- **THEN** it is imported as usual; when the import finishes the expense list has no filter, and Filters has no "Saved Filters"
 
 #### Scenario: a file exported by an app whose expenses had no store yet
 
@@ -1801,7 +1801,7 @@ WHEN the user picks an export file whose version is older than the app, the mobi
 #### Scenario: a file exported by an app whose personal expenses had no items yet
 
 - **WHEN** Taylor's data, exported by the app before a personal expense could have items (ledger's LEDGER-635.1), is picked, and "Replace" is tapped
-- **THEN** it is imported as usual; Coffee run's details screen and its Edit Expense have no "ITEMS"
+- **THEN** it is imported as usual; Coffee run's details screen and its Edit Expense have no "Items"
 
 #### Scenario: breaking the rules after the upgrade
 
@@ -2341,7 +2341,7 @@ WHEN an import is no longer in progress, whether because the user canceled, the 
 - **WHEN** "Cancel" is tapped in the confirmation; or a file that cannot be used is picked; or an export file newer than the app is picked; or writing fails
 - **THEN** no temporary files are left on the phone
 
-### Requirement: BACKUP-22.1 Locks the DATA section during an import
+### Requirement: BACKUP-22.1 Locks the "Data" section during an import
 
 WHILE an import is in progress, the mobile app SHALL disable the two rows "Export Data" and "Import Data", so tapping two times opens the file picker only once. Its counterpart for an export: BACKUP-8.1.
 

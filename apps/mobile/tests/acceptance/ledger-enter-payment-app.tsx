@@ -146,11 +146,11 @@ export const EMPTY = {
 
 /**
  * What the form says of the payment's notifications (LEDGER-749.1): the lines between the heading
- * NOTIFICATION and the category, or undefined without that heading.
+ * Notification and the category, or undefined without that heading.
  */
 export function notificationLines() {
   const form = formScreen();
-  const [heading, ...others] = drawnTexts(form, 'NOTIFICATION');
+  const [heading, ...others] = drawnTexts(form, 'Notification');
   if (heading === undefined) return undefined;
   if (others.length > 0) throw new Error('The form has two such headings');
   const all = form.queryAll(() => true);

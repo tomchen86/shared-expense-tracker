@@ -301,7 +301,7 @@ test('[GROUPS-6.1] titles New Group with Cancel on the left and Create on the ri
   });
 });
 
-test('[GROUPS-6.1] shows only the Name row under GROUP DETAILS, then the note', async () => {
+test('[GROUPS-6.1] shows only the Name row under Group Details, then the note', async () => {
   await startWithName();
 
   await openNewGroup();
@@ -309,7 +309,7 @@ test('[GROUPS-6.1] shows only the Name row under GROUP DETAILS, then the note', 
   const sheet = newGroupScreen();
   expect(
     inTreeOrder(
-      within(sheet).getByText('GROUP DETAILS'),
+      within(sheet).getByText('Group Details'),
       within(sheet).getByText('Name'),
       nameField(),
       within(sheet).getByText(NOTE),

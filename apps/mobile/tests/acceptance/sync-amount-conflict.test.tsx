@@ -1519,9 +1519,9 @@ test('[LEDGER-152.5] lists the current amount group and yours above the title of
   const block = [
     MARK,
     MARK_TEXT,
-    'CURRENT',
+    'Current',
     ...CURRENT_90,
-    'YOURS',
+    'Yours',
     ...YOURS_120,
     KEEP_CURRENT,
     USE_MINE,
@@ -1671,9 +1671,9 @@ test('[LEDGER-152.5] shows no block on the details of an expense that does not n
 const BLOCK_90_120 = [
   MARK,
   MARK_TEXT,
-  'CURRENT',
+  'Current',
   ...CURRENT_90,
-  'YOURS',
+  'Yours',
   ...YOURS_120,
   KEEP_CURRENT,
   USE_MINE,
@@ -1690,7 +1690,7 @@ async function openMarkedDinner() {
   await expectBlockOn('Expenses');
 }
 
-test('[LEDGER-414.1] names the member whose phone wrote the current amount group, in a line under that group and above YOURS, and names nobody on the card', async () => {
+test('[LEDGER-414.1] names the member whose phone wrote the current amount group, in a line under that group and above Yours, and names nobody on the card', async () => {
   const { brisbane } = await overridden();
   const { Casey } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Casey));
@@ -1701,10 +1701,10 @@ test('[LEDGER-414.1] names the member whose phone wrote the current amount group
     expect(blockOf(detailLines(), 'Dinner')).toEqual([
       MARK,
       MARK_TEXT,
-      'CURRENT',
+      'Current',
       ...CURRENT_90,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       ...YOURS_120,
       KEEP_CURRENT,
       USE_MINE,
@@ -1756,7 +1756,7 @@ test('[LEDGER-414.1] shows the line on details that are open when the record is 
 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
   const lines = blockOf(detailLines(), 'Dinner');
-  expect(lines[lines.indexOf('YOURS') - 1]).toBe('Changed by Casey');
+  expect(lines[lines.indexOf('Yours') - 1]).toBe('Changed by Casey');
 
   await receive(brisbane, representsNobody(OTHER));
 
@@ -1906,10 +1906,10 @@ test('[LEDGER-414.1] names the member whose phone stamped the amount group that 
     expect(blockOf(detailLinesOn('Groups'), 'Dinner')).toEqual([
       MARK,
       MARK_TEXT,
-      'CURRENT',
+      'Current',
       ...CURRENT_90,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       ...YOURS_120,
       KEEP_CURRENT,
       USE_MINE,
@@ -2092,10 +2092,10 @@ test('[LEDGER-154.1] shows your amount group everywhere once Use Mine is pressed
     '$120.00',
     'Your share',
     '$40.00',
-    'PAID BY',
+    'Paid By',
     'Casey',
     '$120.00',
-    'SPLIT',
+    'Split',
     'Blake',
     '$40.00',
     YOU,
@@ -2191,7 +2191,7 @@ test('[LEDGER-154.1] saves your amount group though one of its sharers has left 
     stored(await moneyOf(12000)),
   );
   await openFromGroup('Brisbane', 'Dinner');
-  const split = ['SPLIT', 'Blake', '$40.00', YOU, '$40.00', 'Casey', '$40.00'];
+  const split = ['Split', 'Blake', '$40.00', YOU, '$40.00', 'Casey', '$40.00'];
   expect(shownInOrder(detailLinesOn('Groups'), split)).toEqual(split);
 });
 

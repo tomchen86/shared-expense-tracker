@@ -1552,7 +1552,7 @@ test('[LEDGER-263.2] shows the store in a card under the category tag on the det
     'Store',
     'Starbucks Taipei 101',
     TAIPEI_101_ADDRESS,
-    'NOTE',
+    'Note',
     'Oat milk',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
@@ -1626,7 +1626,7 @@ test('[LEDGER-263.2] shows only the name of a store that has only a name', async
   expect(detailStoreIcons().map(({ name }) => name)).toEqual(['chevron.right']);
 });
 
-test('[LEDGER-263.2] shows the store of a group expense between the category tag and YOUR POSITION', async () => {
+test('[LEDGER-263.2] shows the store of a group expense between the category tag and Your Position', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
 
@@ -1637,7 +1637,7 @@ test('[LEDGER-263.2] shows the store of a group expense between the category tag
     'Food & Dining',
     'Store',
     'Night market stall',
-    'YOUR POSITION',
+    'Your Position',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
   expect(detailStoreTexts()).toEqual(['Store', 'Night market stall']);

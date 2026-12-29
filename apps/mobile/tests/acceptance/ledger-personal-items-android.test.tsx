@@ -116,7 +116,7 @@ afterEach(async () => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-test('[LEDGER-630.1] [LEDGER-631.1] [LEDGER-633.1] has the items of a scan under ITEMS on Android, below the switch and in the order a finger and TalkBack go through them, and nothing of them once the last is removed', async () => {
+test('[LEDGER-630.1] [LEDGER-631.1] [LEDGER-633.1] has the items of a scan under Items on Android, below the switch and in the order a finger and TalkBack go through them, and nothing of them once the last is removed', async () => {
   await scanPersonal(MISREAD);
 
   expect(itemsHeading()).not.toBeNull();
@@ -178,5 +178,5 @@ test('[LEDGER-635.1] [LEDGER-636.1] [LEDGER-637.1] [LEDGER-638.1] keeps the item
   expect(await storedItems(file)).toEqual(NOTHING_STORED);
   await openDetails('Harbour Deli');
   expect(detailLines()).toContain('Broth');
-  expect(detailLines()).not.toContain('ITEMS');
+  expect(detailLines()).not.toContain('Items');
 });

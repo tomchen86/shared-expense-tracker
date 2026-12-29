@@ -420,7 +420,7 @@ test('[LEDGER-47.5] [LEDGER-50.6] shows Split between Everyone and Split Equally
   ]);
 });
 
-test('[LEDGER-283.2] [LEDGER-285.3] [LEDGER-286.3] [LEDGER-54.3] splits by percentage on Android: a field for each person, no sentence until one is typed, then the sentence in the secondary text colour until they add up, RESULT, and the shares stored', async () => {
+test('[LEDGER-283.2] [LEDGER-285.3] [LEDGER-286.3] [LEDGER-54.3] splits by percentage on Android: a field for each person, no sentence until one is typed, then the sentence in the secondary text colour until they add up, Result, and the shares stored', async () => {
   const colors = await textColors();
   await startWithGroups(BRISBANE);
   await openNewExpense();
@@ -469,7 +469,7 @@ async function newByAmount() {
   await chooseWay('By amount');
 }
 
-test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.3] [LEDGER-286.3] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, RESULT, and the shares stored', async () => {
+test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.3] [LEDGER-286.3] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, Result, and the shares stored', async () => {
   await newByAmount();
 
   expect(rowValue('Split')).toBe('By amount');

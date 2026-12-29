@@ -183,7 +183,7 @@ test('[CATEGORIES-37.2] shows the archived categories of an archived group by th
 
   const screen = await openGroupCategories(brisbane.id);
 
-  expect(within(screen).getByText('ARCHIVED')).toBeOnTheScreen();
+  expect(within(screen).getByText('Archived')).toBeOnTheScreen();
   const gym = within(screen).getByText('Gym');
   expect(inAButton(gym)).toBe(false);
   expect(within(screen).queryByText('Restore')).toBeNull();
@@ -219,7 +219,7 @@ test("[CATEGORIES-38.2] leaves an archived category archived when it is pressed 
   await settle();
 
   expect(
-    within(screenOf('Group Categories')).getByText('ARCHIVED'),
+    within(screenOf('Group Categories')).getByText('Archived'),
   ).toBeOnTheScreen();
   expect(
     navigationBars().some((bar) => bar.props.title === 'Edit Category'),
@@ -232,6 +232,6 @@ test("[CATEGORIES-38.2] leaves an archived category archived when it is pressed 
   await settle();
   expect(await isArchived(brisbane.id, 'Gym')).toBe(false);
   expect(
-    within(screenOf('Group Categories')).queryByText('ARCHIVED'),
+    within(screenOf('Group Categories')).queryByText('Archived'),
   ).toBeNull();
 });

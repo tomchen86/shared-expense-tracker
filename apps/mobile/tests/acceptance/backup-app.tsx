@@ -501,7 +501,7 @@ type ChineseDataRow = '匯出資料' | '匯入資料';
 export const dataRow = (name: DataRow | ChineseDataRow) =>
   screen.getByRole('button', { name });
 
-/** Presses a DATA row and lets the app answer. */
+/** Presses a Data row and lets the app answer. */
 export async function pressRow(name: DataRow | ChineseDataRow) {
   await fireEvent.press(dataRow(name));
   await settle();

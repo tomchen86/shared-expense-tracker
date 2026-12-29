@@ -123,7 +123,7 @@ const spendInBrisbane = (category: string, title: string) =>
 
 // CATEGORIES-66.2: the icons on the form
 
-test('[CATEGORIES-66.2] puts Automatic and the 40 icons under ICON, below the colors, with only Automatic selected and none disabled', async () => {
+test('[CATEGORIES-66.2] puts Automatic and the 40 icons under Icon, below the colors, with only Automatic selected and none disabled', async () => {
   await startWithGroups();
   await openCategories();
 
@@ -135,9 +135,9 @@ test('[CATEGORIES-66.2] puts Automatic and the 40 icons under ICON, below the co
   expect(disabledIcons()).toEqual([]);
   expect(
     inTreeOrder(
-      screen.getByText('COLOR'),
+      screen.getByText('Color'),
       screen.getByLabelText('Select color #F2858D'),
-      screen.getByText('ICON'),
+      screen.getByText('Icon'),
       screen.getByLabelText(AUTOMATIC),
       screen.getByLabelText(select(ICONS[0])),
     ),

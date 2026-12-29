@@ -46,7 +46,7 @@ tags:
 - waitForAnimationToEnd
 # Appearance has an option of this name too, further up than the list's first one.
 - tapOn:
-    text: 依照系統
+    text: 系統
     above: English
 - extendedWaitUntil:
     visible:

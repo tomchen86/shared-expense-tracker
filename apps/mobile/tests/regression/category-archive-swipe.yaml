@@ -39,5 +39,5 @@ name: Swiping a used archived category does not press Restore
 - assertNotVisible: Delete
 - assertVisible: Restore Travel
 - tapOn: Restore Travel
-- assertNotVisible: ARCHIVED
+- assertNotVisible: Archived
 - assertVisible: Travel

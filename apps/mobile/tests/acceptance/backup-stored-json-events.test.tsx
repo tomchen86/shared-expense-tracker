@@ -394,9 +394,9 @@ test("[BACKUP-14.1] [LEDGER-230.5] names the expense a change that was not appli
   expect(blocks()[0]).toEqual([
     EXPENSE_CHANGE,
     CLOCK_TEXT,
-    'EXPENSE',
+    'Expense',
     'Lunch',
-    'YOU ENTERED',
+    'You Entered',
     'Brunch',
     DISMISS,
   ]);
@@ -415,9 +415,9 @@ test('[BACKUP-14.1] [LEDGER-387.1] names who paid whom in the repayment a change
   expect(blocks()[1]).toEqual([
     REPAYMENT_CHANGE,
     CLOCK_TEXT,
-    'REPAYMENT',
+    'Repayment',
     'You paid Casey',
-    'YOU ENTERED',
+    'You Entered',
     '$30.00',
     'You paid Casey',
     DISMISS,

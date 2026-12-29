@@ -132,13 +132,13 @@ export async function expectToReview(group: string, titles: string[]) {
 export const blockOf = (lines: string[], title: string) =>
   lines.slice(0, Math.max(lines.indexOf(title), 0));
 
-/** The three lines the block shows under CURRENT and under YOURS. */
+/** The three lines the block shows under Current and under Yours. */
 export function sidesIn(lines: string[]) {
   const side = (heading: string) => {
     const at = lines.indexOf(heading);
     return at < 0 ? undefined : lines.slice(at + 1, at + 4);
   };
-  return { current: side('CURRENT'), yours: side('YOURS') };
+  return { current: side('Current'), yours: side('Yours') };
 }
 
 /** What a side of the block shows for an amount group: its amount, who paid, and who shares it. */
@@ -153,7 +153,7 @@ export const SHARERS = ['Blake', YOU, 'Casey'];
 
 /** Waits until the details open on the tab `tabName` show the mark's block from its first line to its two buttons. */
 export async function expectBlockOn(tabName: string) {
-  const whole = [MARK, MARK_TEXT, 'CURRENT', 'YOURS', KEEP_CURRENT, USE_MINE];
+  const whole = [MARK, MARK_TEXT, 'Current', 'Yours', KEEP_CURRENT, USE_MINE];
   await waitFor(() =>
     expect(shownInOrder(detailLinesOn(tabName), whole)).toEqual(whole),
   );
