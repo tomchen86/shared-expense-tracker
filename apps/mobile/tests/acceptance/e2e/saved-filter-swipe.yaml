@@ -61,14 +61,14 @@ tags:
     text: Apply saved filter 111 or more.*
     selected: true
 # All the way left in one gesture. A swipe that starts from an element starts in its middle and
-# stops short of SHELL-69.1's 60% of the row, so this one goes by the screen: 30% down is on one of
+# stops short of SHELL-69.1's 60% of the row, so this one goes by the screen: 39% down is on one of
 # the three rows, which are at the top of Filters. Whichever it is, two are left.
 - assertVisible:
     text: Apply saved filter .*
     index: 2
 - swipe:
-    start: 90%, 30%
-    end: 3%, 30%
+    start: 90%, 39%
+    end: 3%, 39%
     duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
