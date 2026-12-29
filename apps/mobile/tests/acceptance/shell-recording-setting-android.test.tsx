@@ -16,6 +16,8 @@ import {
   setAppLanguage,
   setRegionCurrency,
 } from './ledger-expense-app';
+import { screenOf } from './group-details-app';
+import { androidLook, headingsDrawn, inLook } from './heading-look';
 import { linesIn } from './ledger-expense-list-app';
 import { shortcutOn } from './ledger-list-period-app';
 import {
@@ -839,4 +841,15 @@ describe('SHELL-137.1 and SHELL-138.1', () => {
       '請在手機的「設定」中搜尋「通知存取權」，再選擇這個 App。',
     ]);
   });
+});
+
+test('[SHELL-160.1] [SHELL-162.1] draws Records Payments From as a section heading', async () => {
+  const look = await androidLook();
+  listedAppsAre('Example Bank');
+  await startOnPage('on', true);
+  await waitFor(() => expect(hasText('Example Bank')).toBe(true));
+
+  expect(headingsDrawn(screenOf(TITLE), [FROM], look)).toEqual(
+    inLook([FROM], look),
+  );
 });

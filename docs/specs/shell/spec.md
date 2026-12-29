@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, the welcome page, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the "Data" section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The "Data" section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The steps are the numbered rows on the recording screen of an iPhone; a step that has its checkmark is done, and what is done belongs to this phone too (SHELL-154.1). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, the welcome page, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the "Data" section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the headings of sections (SHELL-160.1), the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The "Data" section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The steps are the numbered rows on the recording screen of an iPhone; a step that has its checkmark is done, and what is done belongs to this phone too (SHELL-154.1). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 The welcome page is the page that a new user passes before the app (SHELL-140.1). What a requirement, in any spec, says that the app shows or opens once the local data is open, it shows or opens once that page has gone, unless the requirement names the page.
 
@@ -1348,6 +1348,52 @@ The mobile app SHALL put the scan action the screen gives on the right of the he
 
 - **WHEN** New Expense is opened on Android while it has the scan button
 - **THEN** on the right of the header are, from left to right, `document_scanner` named "Scan Receipt", at least 48×48 dp, and `check` named "Add"
+
+### Requirement: SHELL-160.1 Section headings
+
+The mobile app SHALL show the words of every section heading whole and as the specs write them, not in capitals, and give it the role heading; it grows with the system's text size and takes as many lines as it needs, with nothing cut off. A section heading is the line above a block of rows, cards or fields that names the block, such as "Appearance" on the Settings root screen (SHELL-26.2), "Icon" on New Category (CATEGORIES-66.3), "Paid By" on the details screen of a group expense (LEDGER-66.8), and the currency code above a section of Balances (GROUPS-71.4) and of Insights, where the screen reader reads the words of INSIGHTS-66.1 in place of the code, once. These are not section headings: a label inside a card or a block, such as "Total Spent" (INSIGHTS-22.5) and "Current" (LEDGER-152.6); the title of a screen, a sheet or a menu, and what stands in place of the rows when there are none; the name of the breakdown, or "Expenses", under the total of Insights (INSIGHTS-62.1, INSIGHTS-68.1); the line above the groups that a search finds (LEDGER-440.1); and "Join as" on Join Group (SHARING-125.3). For the dates above the cards, see SHELL-163.1.
+
+#### Scenario: a group expense
+
+- **WHEN** Brisbane's Dinner, split by item, has the note "Window seat", and its details screen is opened
+- **THEN** "Your Position", "Paid By", "Split", "How It Was Split" and "Note" are headings, written so
+
+#### Scenario: two currencies
+
+- **WHEN** Brisbane has expenses in JPY and in USD, and its Balances and then its Insights are opened
+- **THEN** on Balances the headings are "JPY" and "USD"; on Insights "JPY" and "USD" are drawn above the sections, and the screen reader reads them as the headings "JPY categories" and "USD categories", each once
+
+#### Scenario: the largest text
+
+- **WHEN** the text is set to the system's largest accessibility text size, and New Group is opened
+- **THEN** "Group Details" is larger, and whole, on more than one line when one line does not hold it
+
+### Requirement: SHELL-161.1 The look of section headings on iOS
+
+WHERE iOS, the mobile app SHALL draw section headings (SHELL-160.1) semibold, at 17 pt at the system's default text size, in the secondary text color. Its counterpart on Android: SHELL-162.1.
+
+#### Scenario: the Settings root screen
+
+- **WHEN** Settings is opened on an iPhone at the default text size
+- **THEN** "Profile", "Appearance", "App", "Period Menu" and "Data" are semibold, 17 pt, and in the secondary text color
+
+### Requirement: SHELL-162.1 The look of section headings on Android
+
+WHERE Android, the mobile app SHALL draw section headings (SHELL-160.1) in the medium weight (500), at 14 sp, in the accent color. Its counterpart on iOS: SHELL-161.1.
+
+#### Scenario: the Settings root screen
+
+- **WHEN** Settings is opened on an Android phone, in light and in dark
+- **THEN** "Profile", "Appearance", "App", "Period Menu" and "Data" are of the medium weight, 14 sp, and in the accent color that the appearance has
+
+### Requirement: SHELL-163.1 The dates above the cards look like section headings
+
+The mobile app SHALL draw the dates above the cards, which LEDGER-102.2 and the requirements that cite it show, as SHELL-161.1 says of section headings on iOS and SHELL-162.1 on Android, and whole at every text size as SHELL-160.1 says. The sort button and the count on the line of the first date (LEDGER-122.6) keep their own look.
+
+#### Scenario: the expense list
+
+- **WHEN** there are expenses on `2026-10-30` and `2026-10-29`, and Expenses is opened
+- **THEN** on an iPhone, "Oct 30, 2026" and "Oct 29, 2026" are semibold, 17 pt, and in the secondary text color; on an Android phone they are of the medium weight, 14 sp, and in the accent color
 
 ### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 

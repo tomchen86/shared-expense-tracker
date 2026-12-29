@@ -65,6 +65,7 @@ import {
   fakeReduceTransparency,
   settle,
 } from './shell-appearance-app';
+import { headingsDrawn, inLook, iosLook } from './heading-look';
 import { navigationBars, tab } from './shell-tabs-app';
 
 // New Expense opened from a pending payment: the texts of the notifications, and an Add that fails. Runs on iOS. Each test writes recorded payments, and
@@ -323,4 +324,15 @@ test('[LEDGER-738.1] [LEDGER-26.1] saves nothing when a write of Add fails, whic
   await close(app);
   await open(phone);
   await expectRows(['Bean Bar']);
+});
+
+test('[SHELL-160.1] [SHELL-161.1] draws Notification above the texts as a section heading', async () => {
+  const look = await iosLook();
+  await startWith(phone);
+
+  await openFrom('Bean Bar');
+
+  expect(headingsDrawn(formScreen(), ['Notification'], look)).toEqual(
+    inLook(['Notification'], look),
+  );
 });

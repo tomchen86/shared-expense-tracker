@@ -10,6 +10,7 @@ import {
   expectFormClosed,
   fillForm,
   formButton,
+  formScreen,
   formCategory,
   openEditExpense,
   openNewExpense,
@@ -93,6 +94,7 @@ import {
   pressUndo,
 } from './ledger-trash-app';
 import { letAllGo, resetScanner } from './receipt-scanner-stand-in';
+import { headingsDrawn, inLook, iosLook } from './heading-look';
 import { allowWrites, failWritesAfter, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 
@@ -793,4 +795,21 @@ test('[LEDGER-638.2] says 品項 and 折扣 on the details in Traditional Chines
     '折扣',
     '-US$2.00',
   ]);
+});
+
+test('[SHELL-160.1] [SHELL-161.1] draws Items as a section heading on the form of a scan and on its details', async () => {
+  const look = await iosLook();
+  await scanPersonal(VOUCHER_RECEIPT);
+  const onForm = headingsDrawn(formScreen(), ['Items'], look);
+  await addTheExpense();
+
+  await openDetails('Harbour Deli');
+
+  expect({
+    onForm,
+    onDetails: headingsDrawn(detailScreen(), ['Items'], look),
+  }).toEqual({
+    onForm: inLook(['Items'], look),
+    onDetails: inLook(['Items'], look),
+  });
 });

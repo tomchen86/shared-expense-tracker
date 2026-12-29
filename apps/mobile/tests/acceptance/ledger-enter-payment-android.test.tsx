@@ -26,6 +26,7 @@ import {
   titleField,
   watchAlerts,
 } from './ledger-expense-app';
+import { androidLook, headingsDrawn, inLook } from './heading-look';
 import { drawnTexts } from './ledger-expense-list-app';
 import {
   bank,
@@ -202,4 +203,15 @@ test('[LEDGER-749.2] shows the longer text of a notification in place of its bod
     'You spent $4.50 at Bean Bar.',
     'Available balance $1,204.33',
   ]);
+});
+
+test('[SHELL-160.1] [SHELL-162.1] draws Notification above the texts as a section heading', async () => {
+  const look = await androidLook();
+  await startWith(phone);
+
+  await openFrom('Bean Bar');
+
+  expect(headingsDrawn(formScreen(), ['Notification'], look)).toEqual(
+    inLook(['Notification'], look),
+  );
 });

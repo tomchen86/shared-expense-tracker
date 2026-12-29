@@ -9000,6 +9000,20 @@ The mobile app SHALL show on Changes Not Applied (groups' GROUPS-171.2) a change
 - **WHEN** the name is "Taylor", and the phone's first preferred language and region are English (United States); after this phone records in the shared ledger Brisbane a repayment of 50.00 USD from Taylor to Casey on `2026-10-30` and its event is not accepted, Casey is renamed "Cass", and Changes Not Applied is opened
 - **THEN** below "You Entered" are "$50.00", "You paid Cass" and "Oct 30, 2026"
 
+### Requirement: LEDGER-790.1 The labels on Changes Not Applied
+
+The mobile app SHALL draw "Expense" (LEDGER-230.6), "Repayment" (LEDGER-387.2) and "You Entered" on Changes Not Applied as it draws "Current" and "Yours" in the block of an expense that needs review (LEDGER-152.6): at 13 pt (on Android 13 sp), in the regular weight, in the secondary text color. The lines below them are larger, and in the text color.
+
+#### Scenario: a changed amount
+
+- **WHEN** Lunch's amount is changed to "45.00", its own event is not applied, and Changes Not Applied is opened
+- **THEN** "Expense" and "You Entered" are 13 pt, of the regular weight and in the secondary text color; "Lunch" and "$45.00" are larger and in the text color
+
+#### Scenario: a repayment
+
+- **WHEN** a change of Taylor's repayment to Casey to 60.00 USD is not applied, and Changes Not Applied is opened
+- **THEN** "Repayment" and "You Entered" are 13 pt, of the regular weight and in the secondary text color; "You paid Casey" and "$60.00" are larger and in the text color
+
 ### Requirement: LEDGER-388.1 The row of a repayment not uploaded yet shows a clock
 
 WHILE a shared ledger's repayment has not been uploaded yet, that is, this phone has events waiting to upload that change this repayment—events recording it, editing it, deleting or restoring it (sync's SYNC-421.1 to SYNC-423.1), Use Mine's (SYNC-425.1), and events writing the missing units of a repayment whose record still lacks units (SYNC-427.3)—the mobile app SHALL show LEDGER-240.1's clock icon on its row, after "<payer> paid <receiver>" and before the amount; the rest of the row is unchanged (LEDGER-350.3), and the screen reader reads "Not sent yet" after the date and before the mark (LEDGER-384.1), not reading the icon. The rows on the group's screen and on Deleted Expenses are the same. LEDGER-240.1 specifies when the clock disappears from the open screen after the API confirms the upload of this repayment's events (sync's SYNC-77.1) and how long it stays visible after a relaunch. Events waiting to upload that change only other records do not make the repayment's row show it. Repayments of a group that is not a shared ledger and repayments of a read-only copy have no such icon, and no repayment has it when this build has no API URL set (sync's SYNC-93.1), as with expenses.

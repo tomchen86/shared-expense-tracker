@@ -5,6 +5,7 @@ import type { Database } from '../../src/storage';
 import {
   expectFormClosed,
   formButton,
+  formScreen,
   inTreeOrder,
   openEditExpense,
   phoneDatabase,
@@ -14,6 +15,7 @@ import {
 } from './ledger-expense-app';
 import {
   detailLines,
+  detailScreen,
   goBackFromDetails,
   openDetails,
 } from './ledger-expense-list-app';
@@ -42,6 +44,7 @@ import {
   VOUCHER_LINES,
   VOUCHER_RECEIPT,
   addPersonal,
+  addTheExpense,
   expectNoFocus,
   itemsHeading,
   linesUnderItems,
@@ -51,6 +54,7 @@ import {
   storedItems,
 } from './ledger-personal-items-app';
 import { letAllGo, onAndroid, resetScanner } from './receipt-scanner-stand-in';
+import { androidLook, headingsDrawn, inLook } from './heading-look';
 import { allowWrites, settle } from './shell-appearance-app';
 
 // The items of a personal expense on Android (LEDGER-630.2 to LEDGER-638.2): the same rows in the
@@ -179,4 +183,21 @@ test('[LEDGER-635.2] [LEDGER-636.1] [LEDGER-637.2] [LEDGER-638.2] keeps the item
   await openDetails('Harbour Deli');
   expect(detailLines()).toContain('Broth');
   expect(detailLines()).not.toContain('Items');
+});
+
+test('[SHELL-160.1] [SHELL-162.1] draws Items as a section heading on the form of a scan and on its details', async () => {
+  const look = await androidLook();
+  await scanPersonal(VOUCHER_RECEIPT);
+  const onForm = headingsDrawn(formScreen(), ['Items'], look);
+  await addTheExpense();
+
+  await openDetails('Harbour Deli');
+
+  expect({
+    onForm,
+    onDetails: headingsDrawn(detailScreen(), ['Items'], look),
+  }).toEqual({
+    onForm: inLook(['Items'], look),
+    onDetails: inLook(['Items'], look),
+  });
 });
