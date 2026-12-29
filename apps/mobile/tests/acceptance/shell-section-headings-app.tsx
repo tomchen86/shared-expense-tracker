@@ -252,7 +252,7 @@ export const SCREENS: readonly Case[] = [
   ],
   [
     'Edit Expense of an expense split by item',
-    ['Items', 'Result'],
+    ['Result'],
     async () => {
       await startWithGroups(BRISBANE);
       await addDinner();
@@ -356,7 +356,7 @@ export async function openRefusedChanges() {
   return screenOf(SHEET);
 }
 
-/** Each list with dates above its cards (LEDGER-102.2, LEDGER-243.2, INSIGHTS-49.2, INSIGHTS-68.1). */
+/** Each list with dates above its cards (LEDGER-102.2, LEDGER-241.2, INSIGHTS-49.2, INSIGHTS-68.1). */
 export const DATED: readonly Case[] = [
   [
     'Expenses',

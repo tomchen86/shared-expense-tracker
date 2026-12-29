@@ -121,7 +121,8 @@ export const asLook = (words: string, { size, weight }: Look) => ({
 /** The headings in `root` that a screen reader reads as `name`. */
 const headingsNamed = (root: HostView, name: string) =>
   within(root)
-    .queryAllByRole('header')
+    // React Native's own name for the role, and the one of the web that it takes for the same.
+    .queryAllByRole(/^head(er|ing)$/)
     .filter((view) => asRead(nameOf(view)) === name);
 
 /** A heading: what the screen reader reads and what is drawn, the same unless given as two. */
