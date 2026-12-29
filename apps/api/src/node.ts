@@ -45,7 +45,7 @@ export interface NodeServerOptions {
   /** The address a request came from: the connection's remote address unless given. */
   clientIp?: (request: Request) => string;
   /**
-   * The key of the keyed hash that stands for an IP in the database (SHARING-42.2).
+   * The key of the keyed hash that stands for an IP in the database (SHARING-42.3).
    * Without one the API registers no new device (SHARING-44.1).
    */
   ipHashKey?: string;
@@ -63,6 +63,11 @@ export interface NodeServerOptions {
    * Without one the API sends no push.
    */
   expoAccessToken?: string;
+  /**
+   * The app's IDs at Google (ACCOUNTS-12.1), for the tests: without them it has none, as
+   * on Workers.
+   */
+  googleClientIds?: readonly string[];
 }
 
 /** The request of a WebSocket upgrade, which the server hands over before any body. */
@@ -105,6 +110,7 @@ export function startServer(options: NodeServerOptions): Promise<NodeServer> {
   ) => ({
     sql,
     expoAccessToken: options.expoAccessToken,
+    googleClientIds: options.googleClientIds,
     now: options.now ?? Date.now,
     ipHash: () =>
       ipHashOf(

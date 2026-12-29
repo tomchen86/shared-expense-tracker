@@ -169,6 +169,7 @@ async function check(c: Context<AppEnv>): Promise<Response | undefined> {
   if (outcome !== 'accepted') return refuse(outcome);
   // What a route after the checks does, it does for this device.
   c.set('deviceId', deviceId);
+  c.set('publicKey', publicKey);
   if (!registering) return undefined;
   const answer: RegisterDeviceResponse = { deviceId };
   return Response.json(answer);

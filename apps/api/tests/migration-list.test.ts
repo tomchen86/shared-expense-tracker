@@ -25,5 +25,6 @@ test('the migrations that have merged keep their names and their order', () => {
     'sharing/0011-create-push-tokens-and-tickets',
     'sharing/0013-add-push-language',
     'sharing/0014-add-notification-settings',
+    'accounts/0001-create-accounts',
   ]);
 });
