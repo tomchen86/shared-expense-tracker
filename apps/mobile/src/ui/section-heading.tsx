@@ -8,8 +8,8 @@ import { useHeadingLook } from './heading-look';
 export function SectionHeading({ style, ...props }: TextProps) {
   return (
     <Text
-      accessibilityRole="header"
       {...props}
+      accessibilityRole="header"
       style={[useHeadingLook(), style]}
     />
   );
