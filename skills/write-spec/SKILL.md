@@ -47,4 +47,4 @@ Independent changes on main are combined automatically during review, and a conf
 
 - Put behavior this issue does not build into the specs.
 - Implement the task in the same session. The implementer is a separate session.
-- Build a prototype of the feature to check the tests: the implementation does that.
+- Build a prototype of the feature to check the tests: the implementation does that. The one exception is critical logic (split and settlement amounts, sync, stored data, auth and security): there the author builds one to try the tests on, never commits it, and hands it to the reviewer.

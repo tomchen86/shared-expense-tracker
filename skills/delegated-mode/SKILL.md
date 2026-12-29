@@ -50,7 +50,7 @@ Ask in one message with your recommendation, and keep working on what does not d
 
 Other sessions and the owner share this machine and its devices.
 
-- Before a native build, a simulator or emulator run, or a full test run, read `uptime`. If the load is above the number of cores, or another session's build or Maestro run is going, wait and look again.
+- Before a native build, a simulator or emulator run, or a full test run, check how much of the processor is idle: on macOS, the second reading of `top -l 2 -n 0`. If it is under 30%, or another session's build or Maestro run is going, wait and look again. Do not go by the load average: it stays high long after a simulator has booted.
 - One such job at a time, on a simulator or emulator of your own (Commands).
 - Say the same in the brief of every session you start, a Codex run included: name the one device it may use and tell it to touch no other.
 
