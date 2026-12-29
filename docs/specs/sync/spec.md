@@ -5580,7 +5580,7 @@ WHEN the cleanup runs, the API SHALL make every member phone that meets these tw
 
 ### Requirement: SYNC-143.1 The cleanup deletes request records no longer needed
 
-WHEN the cleanup runs, the API SHALL delete, among the records sharing keeps for requests that passed the checks, those whose time of passing the checks is earlier than the API's time the cleanup uses by more than 600,000 milliseconds, that is, those requests' nonces and times (SHARING-42.2); those that passed the checks exactly 600,000 milliseconds earlier and those that passed them more recently are all kept. 600,000 milliseconds is two times how far a request time may be from the API's time (SHARING-35.1); a deleted record can no longer make any request be treated as replayed, and does not count toward the request count either, so the results of the replayed and too many requests checks (SHARING-36.1, SHARING-37.1) do not differ because of the cleanup.
+WHEN the cleanup runs, the API SHALL delete, among the records sharing keeps for requests that passed the checks, those whose time of passing the checks is earlier than the API's time the cleanup uses by more than 600,000 milliseconds, that is, those requests' nonces and times (SHARING-42.3); those that passed the checks exactly 600,000 milliseconds earlier and those that passed them more recently are all kept. 600,000 milliseconds is two times how far a request time may be from the API's time (SHARING-35.1); a deleted record can no longer make any request be treated as replayed, and does not count toward the request count either, so the results of the replayed and too many requests checks (SHARING-36.1, SHARING-37.1) do not differ because of the cleanup.
 
 #### Scenario: more than 600,000 milliseconds
 
@@ -5604,7 +5604,7 @@ WHEN the cleanup runs, the API SHALL delete, among the records sharing keeps for
 
 ### Requirement: SYNC-144.1 The cleanup deletes registration records no longer needed
 
-WHEN the cleanup runs, the API SHALL delete the registration record of each device whose registration is already a full 3,600,000 milliseconds old, that is, the keyed hash of its IP when it registered and the time it registered (SHARING-42.2); the device ID and public key are kept. Registration records of registrations fewer than 3,600,000 milliseconds old are kept, so the result of the too many registrations check (SHARING-41.1) does not differ because of the cleanup.
+WHEN the cleanup runs, the API SHALL delete the registration record of each device whose registration is already a full 3,600,000 milliseconds old, that is, the keyed hash of its IP when it registered and the time it registered (SHARING-42.3); the device ID and public key are kept. Registration records of registrations fewer than 3,600,000 milliseconds old are kept, so the result of the too many registrations check (SHARING-41.1) does not differ because of the cleanup.
 
 #### Scenario: a registration a full hour old
 

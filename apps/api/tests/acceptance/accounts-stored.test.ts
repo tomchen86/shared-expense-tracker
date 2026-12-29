@@ -34,9 +34,14 @@ import {
   HOME,
   TAYLOR,
   now,
+  plainDigestsOf,
+  send,
   setTime,
+  signedBy,
+  timesStored,
   type Contents,
 } from './sharing-api';
+import { rowsHolding } from './sync-api';
 
 // What the API keeps of a sign-in, and what it writes down (ADR-0101). Every token here
 // carries an e-mail address and a name beside the ID of the account.
@@ -106,6 +111,27 @@ describe('ACCOUNTS-27.1', () => {
     }
     expect(await signOut(taylor)).toEqual(DONE);
     expect(await contents()).toEqual(before);
+  });
+});
+
+describe('SHARING-42.3', () => {
+  test('[SHARING-42.3] a phone that signs in leaves its account there, and neither its IP, a plain digest of it, nor another header', async () => {
+    const casey = await accountPhone(CASEY);
+    const request = signedBy(casey, signInOf(casey, { sub: CASEYS_APPLE }));
+    const headers = { ...request.headers, 'user-agent': 'CaseysPhone/1.0' };
+    expect(await send({ ...request, headers })).toEqual(DONE);
+
+    expect(await rowsHolding(CASEYS_APPLE, CASEY)).toBe(1);
+    const address = Uint8Array.of(203, 0, 113, 7);
+    for (const trace of [
+      HOME,
+      address,
+      ...plainDigestsOf(HOME),
+      ...plainDigestsOf(address),
+      'CaseysPhone',
+    ]) {
+      expect(await timesStored(trace)).toBe(0);
+    }
   });
 });
 
