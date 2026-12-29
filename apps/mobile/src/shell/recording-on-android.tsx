@@ -12,6 +12,7 @@ import {
   readListedApps,
 } from '../ledger/recorded-notifications';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { compareLabels } from '../ui/i18n/formats';
 import { message, useLocale, useMessages } from '../ui/i18n/provider';
 import { fontSizes } from '../ui/sizes';
@@ -124,16 +125,9 @@ function ListedApps({ names }: { names: string[] }) {
   const compare = compareLabels(useLocale());
   return (
     <>
-      <Text
-        accessibilityRole="header"
-        style={[
-          pageStyles.sectionLabel,
-          pageStyles.nextSection,
-          { color: colors.textMuted },
-        ]}
-      >
+      <SectionHeading style={[pageStyles.heading, pageStyles.nextSection]}>
         {t('recording.from')}
-      </Text>
+      </SectionHeading>
       <GroupedSection>
         {[...new Set(names)].sort(compare).map((name, index) => (
           <Fragment key={name}>

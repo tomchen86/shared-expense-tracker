@@ -15,6 +15,7 @@ import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { markExpensesDistinct } from '../sync/duplicates';
 import { readExpense } from './expenses';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import {
@@ -255,9 +256,9 @@ export function ExpenseScreen({
             )}
             {expense.group && (
               <>
-                <Text style={[styles.heading, { color: colors.textMuted }]}>
+                <SectionHeading style={styles.heading}>
                   {t('ledger.position')}
-                </Text>
+                </SectionHeading>
                 <GroupedSection>
                   <DetailRow
                     label={t('ledger.youPaid')}
@@ -297,9 +298,9 @@ export function ExpenseScreen({
                   ] as const
                 ).map(([heading, allocations]) => (
                   <View key={heading}>
-                    <Text style={[styles.heading, { color: colors.textMuted }]}>
+                    <SectionHeading style={styles.heading}>
                       {heading}
-                    </Text>
+                    </SectionHeading>
                     <GroupedSection>
                       {allocations.map((share) => (
                         <DetailRow
@@ -322,9 +323,9 @@ export function ExpenseScreen({
                 ))}
                 {expense.split && (
                   <>
-                    <Text style={[styles.heading, { color: colors.textMuted }]}>
+                    <SectionHeading style={styles.heading}>
                       {t('ledger.howSplit')}
-                    </Text>
+                    </SectionHeading>
                     <GroupedSection>
                       <DetailRow
                         label={t('ledger.split')}
@@ -382,9 +383,9 @@ export function ExpenseScreen({
             )}
             {!!expense.personalItems?.items.length && (
               <>
-                <Text style={[styles.heading, { color: colors.textMuted }]}>
+                <SectionHeading style={styles.heading}>
                   {t('ledger.itemsHeading')}
-                </Text>
+                </SectionHeading>
                 <GroupedSection>
                   {itemRows(t, expense.personalItems, (amountMinor) =>
                     formatCurrency(amountMinor, expense.currency, locale),
@@ -406,9 +407,9 @@ export function ExpenseScreen({
             )}
             {expense.note && (
               <>
-                <Text style={[styles.heading, { color: colors.textMuted }]}>
+                <SectionHeading style={styles.heading}>
                   {t('ledger.noteField')}
-                </Text>
+                </SectionHeading>
                 <GroupedSection>
                   <Text style={[styles.note, { color: colors.text }]}>
                     {expense.note}
@@ -593,12 +594,7 @@ export const styles = StyleSheet.create({
   },
   groupRows: { marginTop: 28 },
   history: { padding: 16, marginTop: 20, gap: 8 },
-  heading: {
-    marginTop: 28,
-    marginBottom: 8,
-    marginLeft: 16,
-    fontSize: fontSizes.footnote,
-  },
+  heading: { marginTop: 28, marginBottom: 8, marginLeft: 16 },
   row: {
     minHeight: 54,
     padding: 16,

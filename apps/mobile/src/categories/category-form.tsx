@@ -21,6 +21,7 @@ import { alertReadOnlyCopy } from '../groups/read-only-copy-alert';
 import { ReadOnlyCopyError } from '../sync/records';
 import { useThemeColors } from '../ui/theme';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { Sheet } from '../ui/sheet';
 import { IconSection } from './icon-section';
 import type { Category } from './repository';
@@ -188,9 +189,7 @@ export function CategoryForm({
         onPress: () => void handleSubmit(),
       }}
     >
-      <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-        {t('common.name')}
-      </Text>
+      <SectionHeading style={styles.heading}>{t('common.name')}</SectionHeading>
       <GroupedSection>
         <TextInput
           accessibilityLabel={t('categories.name')}
@@ -215,15 +214,9 @@ export function CategoryForm({
         </Text>
       )}
 
-      <Text
-        style={[
-          styles.sectionLabel,
-          styles.nextSection,
-          { color: colors.textMuted },
-        ]}
-      >
+      <SectionHeading style={[styles.heading, styles.nextSection]}>
         {t('categories.color')}
-      </Text>
+      </SectionHeading>
       <GroupedSection style={styles.colorSection}>
         <View style={styles.colorGrid}>
           {CATEGORY_COLORS.map((color) => {
@@ -280,15 +273,9 @@ export function CategoryForm({
         </Text>
       )}
 
-      <Text
-        style={[
-          styles.sectionLabel,
-          styles.nextSection,
-          { color: colors.textMuted },
-        ]}
-      >
+      <SectionHeading style={[styles.heading, styles.nextSection]}>
         {t('categories.icon')}
-      </Text>
+      </SectionHeading>
       <IconSection
         name={
           editingCategory && name.trim() === comparison.trim()
@@ -309,11 +296,7 @@ export function CategoryForm({
 }
 
 const styles = StyleSheet.create({
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginLeft: 16,
-    marginBottom: 8,
-  },
+  heading: { marginLeft: 16, marginBottom: 8 },
   nextSection: {
     marginTop: 28,
   },

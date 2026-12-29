@@ -14,6 +14,7 @@ import { usePreventRemove } from 'expo-router/react-navigation';
 import { cleanSyncText } from '@shared-expense/domain';
 import { useLocalDatabase } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import { useKeyboardScroll } from '../ui/use-keyboard-scroll';
@@ -181,12 +182,9 @@ function NameEditor({
         ]}
       >
         {isGroup && (
-          <Text
-            accessibilityRole="header"
-            style={[styles.sectionLabel, { color: colors.textMuted }]}
-          >
+          <SectionHeading style={styles.heading}>
             {t('groups.details')}
-          </Text>
+          </SectionHeading>
         )}
         <GroupedSection>
           <View style={styles.row}>
@@ -237,11 +235,7 @@ function NameEditor({
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
+  heading: { marginHorizontal: 16, marginBottom: 8 },
   row: {
     minHeight: 54,
     flexDirection: 'row',

@@ -19,6 +19,7 @@ import { ReadOnlyCopyError } from '../sync/records';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
 import { HeaderActions } from '../ui/header-actions';
 import { OpaqueSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { SwipeScrollView } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
@@ -468,15 +469,9 @@ export function ManageCategoriesScreen({
             </Text>
           )}
           <View style={styles.sectionHeader}>
-            <Text
-              accessibilityRole="header"
-              style={[
-                styles.sectionLabel,
-                { marginBottom: 0, color: colors.textMuted },
-              ]}
-            >
+            <SectionHeading style={styles.besideAbout}>
               {t('categories.title')}
-            </Text>
+            </SectionHeading>
             {!groupArchived && (
               <Pressable
                 accessibilityRole="button"
@@ -500,12 +495,9 @@ export function ManageCategoriesScreen({
             <View
               style={[styles.archived, { backgroundColor: colors.background }]}
             >
-              <Text
-                accessibilityRole="header"
-                style={[styles.sectionLabel, { color: colors.textMuted }]}
-              >
+              <SectionHeading style={styles.heading}>
                 {t('categories.archived')}
-              </Text>
+              </SectionHeading>
               <OpaqueSection>{rows(archivedCategories)}</OpaqueSection>
               <Text style={[styles.footer, { color: colors.textMuted }]}>
                 {t('categories.archiveHint')}
@@ -538,16 +530,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
   readOnlyNotice: { fontSize: fontSizes.callout, marginBottom: 20 },
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginLeft: 16,
-    marginBottom: 8,
-  },
+  heading: { marginLeft: 16, marginBottom: 8 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 8,
   },
+  besideAbout: { marginLeft: 16, flexShrink: 1 },
   about: {
     minWidth: 48,
     minHeight: 48,

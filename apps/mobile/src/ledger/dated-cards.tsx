@@ -1,9 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useThemeColors } from '../ui/theme';
+import { useDateLook } from '../ui/heading-look';
 import { useLocale } from '../ui/i18n/provider';
 import { formatExpenseDate } from './format-date';
-import { fontSizes } from '../ui/sizes';
 
 /**
  * The card or the row of each of `items`, in their order, with the date as a heading above each run
@@ -37,15 +36,12 @@ export function DateHeading({
   previous: { date: string } | undefined;
   trailing?: ReactNode;
 }) {
-  const colors = useThemeColors();
+  const look = useDateLook();
   const locale = useLocale();
   if (item.date === previous?.date) return null;
   return (
     <View style={[styles.line, previous !== undefined && styles.notFirst]}>
-      <Text
-        accessibilityRole="header"
-        style={[styles.date, { color: colors.textMuted }]}
-      >
+      <Text accessibilityRole="header" style={[look, styles.date]}>
         {formatExpenseDate(item.date, locale)}
       </Text>
       {trailing}
@@ -60,6 +56,6 @@ const styles = StyleSheet.create({
     marginLeft: 16,
     marginBottom: 8,
   },
-  date: { flex: 1, fontSize: fontSizes.footnote },
+  date: { flex: 1 },
   notFirst: { marginTop: 12 },
 });

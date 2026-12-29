@@ -33,6 +33,7 @@ import {
 import { offerNotifications, onPromptAnswered } from '../sharing/push-token';
 import { useLocalDatabase } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import type { LabelKey } from '../ui/i18n';
 import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { fontSizes } from '../ui/sizes';
@@ -184,12 +185,9 @@ export function NotificationSection({ groupId }: { groupId: string }) {
 
   return (
     <>
-      <Text
-        accessibilityRole="header"
-        style={[styles.header, { color: colors.textMuted }]}
-      >
+      <SectionHeading style={styles.heading}>
         {t('notifications.title')}
-      </Text>
+      </SectionHeading>
       {permission === 'denied' && (
         <Note
           style={styles.above}
@@ -296,14 +294,7 @@ function Note({
 }
 
 const styles = StyleSheet.create({
-  // As the title of Requests, the other titled section of Members.
-  header: {
-    fontSize: fontSizes.footnote,
-    textTransform: 'uppercase',
-    marginHorizontal: 16,
-    marginTop: 28,
-    marginBottom: 8,
-  },
+  heading: { marginHorizontal: 16, marginTop: 28, marginBottom: 8 },
   above: { marginBottom: 12 },
   below: { marginTop: 12 },
   row: {

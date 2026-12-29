@@ -18,6 +18,7 @@ import { isReadOnlyGroup } from '../groups';
 import { DateField } from '../ui/date-field';
 import { formScrollInsetAdjustment } from '../ui/form-presentation';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { HeaderActions } from '../ui/header-actions';
 import { MenuField } from '../ui/menu-field';
 import { useThemeColors } from '../ui/theme';
@@ -211,9 +212,9 @@ function ExpenseEditor(props: ExpenseFormProps) {
         </GroupedSection>
         {notificationTexts && (
           <>
-            <Text style={[styles.heading, { color: colors.textMuted }]}>
+            <SectionHeading style={styles.heading}>
               {t('ledger.notificationHeading')}
-            </Text>
+            </SectionHeading>
             <GroupedSection>
               <View style={styles.notification}>
                 {notificationTexts.map((text, index) => (
@@ -258,9 +259,9 @@ function ExpenseEditor(props: ExpenseFormProps) {
         <SplitSection editor={editor} reveal={reveal} />
         {!form.split && form.items.length > 0 && (
           <>
-            <Text style={[styles.heading, { color: colors.textMuted }]}>
+            <SectionHeading style={styles.heading}>
               {t('ledger.itemsHeading')}
-            </Text>
+            </SectionHeading>
             <GroupedSection>
               <ItemFields
                 // As new with each scan's items, as under By item.
@@ -273,9 +274,9 @@ function ExpenseEditor(props: ExpenseFormProps) {
         )}
         {editor.result && (
           <>
-            <Text style={[styles.heading, { color: colors.textMuted }]}>
+            <SectionHeading style={styles.heading}>
               {t('ledger.result')}
-            </Text>
+            </SectionHeading>
             <GroupedSection>
               {editor.result.map((row) => (
                 <View key={row.id} style={styles.resultRow}>
@@ -719,12 +720,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   rowLabel: { flex: 1, fontSize: fontSizes.body },
-  heading: {
-    marginTop: 28,
-    marginBottom: 8,
-    marginLeft: 16,
-    fontSize: fontSizes.footnote,
-  },
+  heading: { marginTop: 28, marginBottom: 8, marginLeft: 16 },
   notification: { paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
   notificationText: { fontSize: fontSizes.callout },
   resultRow: {
