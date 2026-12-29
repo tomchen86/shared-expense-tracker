@@ -91,7 +91,7 @@ export function CategoryForm({
       typedName.current = opening;
     }
   }
-  // The icon selected under ICON: the category's chosen icon as the form opened, null for
+  // The icon selected under Icon: the category's chosen icon as the form opened, null for
   // none, until a button is pressed. Events applied while the form is open do not change
   // it (SYNC-474.2).
   const [selectedIcon, setSelectedIcon] = useState(
