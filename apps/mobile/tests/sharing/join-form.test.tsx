@@ -256,3 +256,16 @@ test('the name goes under its label at a large text size, and back beside it', a
   await setTextSize(1);
   expect(direction()).toBe('row');
 });
+
+test('the sentence about a taken name goes when the member with that name leaves the card', async () => {
+  await choosesAgain();
+  await typeName('Blake');
+  await send();
+  expect(joinLines()).toContain(SAME_NAME);
+
+  await cardIsReadAgain([TAYLOR, CASEY_HAS_A_PHONE, JORDAN], 'Jordan');
+
+  expect(joinLines()).not.toContain(SAME_NAME);
+  await send();
+  expect(lastRequest()).toMatchObject({ memberId: null, name: 'Blake' });
+});

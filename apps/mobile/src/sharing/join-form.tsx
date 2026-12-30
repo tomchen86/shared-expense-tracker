@@ -103,6 +103,9 @@ export function useJoinForm(
     );
 
   const { name, picked } = form;
+  const taken = card.members.some(
+    (each) => memberNameKey(each.name) === memberNameKey(name),
+  );
   const member = withId(picked);
   const takeover = member?.hasDevice === true;
   const noApprover =
@@ -112,6 +115,8 @@ export function useJoinForm(
     picked === undefined || (picked === null && !name.trim()) || noApprover;
   return {
     ...form,
+    // The member with that name can leave the card while the sentence shows.
+    refused: taken ? form.refused : 0,
     card,
     canBeNew,
     /** The member to take over, and whether nobody else could approve that. */
@@ -135,12 +140,7 @@ export function useJoinForm(
     disabled,
     send: () => {
       if (disabled) return;
-      if (
-        picked === null &&
-        card.members.some(
-          (each) => memberNameKey(each.name) === memberNameKey(name),
-        )
-      ) {
+      if (picked === null && taken) {
         setForm((now) => ({ ...now, refused: now.refused + 1 }));
         AccessibilityInfo.announceForAccessibility(t(duplicateName));
         return;
