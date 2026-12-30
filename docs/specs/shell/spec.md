@@ -235,14 +235,14 @@ WHERE Android, the mobile app SHALL make the system back button switch to the Ex
 - **WHEN** Archived Groups is pushed on the Settings root screen, and then the back button is pressed two times
 - **THEN** the first time, the app returns to the Settings root screen, and the second time, it switches to Expenses
 
-### Requirement: SHELL-16.4 The "Profile" and "App" sections of the Settings root screen
+### Requirement: SHELL-16.5 The "Profile" and "App" sections of the Settings root screen
 
-The mobile app SHALL show on the Settings root screen the "Profile" section and the "App" section after it: "Profile" has the name field "Your Name", with the description "Used to identify you in shared expenses and balances." below it; "App" has the four rows "Language" (SHELL-92.2), "Manage Categories", "Archived Groups" and "Trash".
+The mobile app SHALL show on the Settings root screen the "Profile" section and the "App" section after it: "Profile" has the name field "Your Name", with the description "Used to identify you in shared expenses and balances." below it, and, on an iPhone, below that description the row "Account" (SHELL-169.1) on a card of its own; "App" has the four rows "Language" (SHELL-92.2), "Manage Categories", "Archived Groups" and "Trash".
 
 #### Scenario: opening Settings
 
-- **WHEN** the Settings tab is selected
-- **THEN** from top to bottom come "Profile", "Your Name", "Used to identify you in shared expenses and balances.", "App", "Language", "Manage Categories", "Archived Groups", "Trash"
+- **WHEN** the Settings tab is selected on an iPhone, or on an Android phone
+- **THEN** from top to bottom come "Profile", "Your Name", "Used to identify you in shared expenses and balances.", on the iPhone "Account", then "App", "Language", "Manage Categories", "Archived Groups", "Trash"; the Android phone has no "Account"
 
 ### Requirement: SHELL-17.1 The name field shows the stored name
 
@@ -1837,7 +1837,7 @@ WHERE iOS, WHILE the filter action is on (SHELL-72.3), the mobile app SHALL show
 
 ### Requirement: SHELL-92.2 The Language row
 
-The mobile app SHALL make the "Language" row of Settings (SHELL-16.4) show the language selected for the app, "System", "English" or "繁體中文", with the accessibility label "Language, <value>". It is "System" while nothing is selected for the app, and otherwise the language SHELL-77.2 gives for the last selection made, in this row or in the phone's settings (SHELL-78.3). Tapping the row opens a list with "System", "English" and "繁體中文", in this order, only the row's value marked as selected: on iOS a system menu that pops up from the row, and on Android a sheet titled "Language" with "Cancel" in the header, like the expense form's lists. "English" and "繁體中文" are written this way in both interface languages; in Traditional Chinese, "Language" is "語言" and "System" is "系統".
+The mobile app SHALL make the "Language" row of Settings (SHELL-16.5) show the language selected for the app, "System", "English" or "繁體中文", with the accessibility label "Language, <value>". It is "System" while nothing is selected for the app, and otherwise the language SHELL-77.2 gives for the last selection made, in this row or in the phone's settings (SHELL-78.3). Tapping the row opens a list with "System", "English" and "繁體中文", in this order, only the row's value marked as selected: on iOS a system menu that pops up from the row, and on Android a sheet titled "Language" with "Cancel" in the header, like the expense form's lists. "English" and "繁體中文" are written this way in both interface languages; in Traditional Chinese, "Language" is "語言" and "System" is "系統".
 
 #### Scenario: nothing selected
 
@@ -2734,7 +2734,7 @@ WHEN the welcome page shows on an iPhone or an Android phone, the mobile app SHA
 
 ### Requirement: SHELL-169.1 The row "Account" says whether the phone is signed in
 
-WHERE the phone is an iPhone and the build has Apple's sign-in, the mobile app SHALL show on the right of the row "Account" ("帳號") in Settings (SHELL-16.4) whether the phone is signed in (accounts): "Apple" when it is, "Not Signed In" ("未登入") when it is not, and nothing until the phone has read which of the two holds, or when it cannot read it. What it says is right each time the Settings root screen comes to the front, from the account page, after an import and after a launch, and the row asks the API nothing. The row is a button with the accessibility label "Account, <value>" ("帳號，<value>"), "Account" as long as it has no value, and tapping it pushes the screen "Account", `/settings/account`, onto the Settings tab's stack (accounts' ACCOUNTS-35.1). On an Android phone, and in a build without Apple's sign-in, Settings does not have the row, and `/settings/account` shows its title and nothing else.
+WHERE the phone is an iPhone and the build has Apple's sign-in, the mobile app SHALL show on the right of the row "Account" ("帳號") in Settings (SHELL-16.5) whether the phone is signed in (accounts): "Apple" when it is, "Not Signed In" ("未登入") when it is not, and nothing until the phone has read which of the two holds, or when it cannot read it. What it says is right each time the Settings root screen comes to the front, from the account page, after an import and after a launch, and the row asks the API nothing. The row is a button with the accessibility label "Account, <value>" ("帳號，<value>"), "Account" as long as it has no value, and tapping it pushes the screen "Account", `/settings/account`, onto the Settings tab's stack (accounts' ACCOUNTS-35.1). On an Android phone, and in a build without Apple's sign-in, Settings does not have the row, and `/settings/account` shows its title and nothing else.
 
 #### Scenario: a phone that never signed in
 
