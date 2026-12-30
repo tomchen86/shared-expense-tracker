@@ -4,11 +4,11 @@
 
 Sync of shared ledgers: the rules every phone uses to merge its own changes and others' into one result, how the mobile app writes a shared ledger's changes as events and how it applies received events, how the API stores and relays encrypted events for the phones (SYNC-45.3 to SYNC-64.1, SYNC-378.1), how it tells the owner and refuses new groups when the database's usage reaches a threshold (SYNC-461.1 to SYNC-466.1) and how it clears the events and data it no longer needs to keep (SYNC-134.3 to SYNC-148.1, SYNC-379.1), and how the mobile app syncs a shared ledger with the API: encryption, download, upload, and when to sync (SYNC-66.1 to SYNC-79.1, SYNC-82.1 to SYNC-97.1, SYNC-160.2, SYNC-161.1, SYNC-520.1), and how a phone that has fallen behind fills in its data from another member phone's snapshot (SYNC-162.1 to SYNC-173.2). The rules sit in `packages/domain` as pure functions: they read no clock, use no randomness, and compare strings without depending on the language setting, so every phone computes the same result (ADR-0016). The domain package only judges and merges the events given to it; the mobile app writes changes as events waiting to upload (SYNC-20.2 to SYNC-27.3, SYNC-33.1 to SYNC-35.1, SYNC-38.4, SYNC-410.2, SYNC-411.4), and judges and merges received events, then writes them into the data of expenses, categories, groups and members (SYNC-28.4 to SYNC-32.1, SYNC-36.4, SYNC-37.1, SYNC-39.2 to SYNC-44.1).
 
-A record is one piece of synced data in a shared ledger, of eight kinds: expense, category, group, member, invite, "not a duplicate", roster and repayment, identified by its kind and ID. Each record is divided into units (SYNC-5.3, SYNC-6.3, SYNC-80.2, SYNC-200.1, SYNC-250.2, SYNC-380.1), and a merge replaces a unit as a whole. An event is one change: it changes one unit or several units of one record, or permanently deletes that record; a record's first event carries every one of its units, with only an expense's store and a category's icon as exceptions: for an expense with no store, the first event does not carry that unit (SYNC-5.3); a category's icon may be absent from the first event, and a category for which no icon has been chosen or received does not have that unit (SYNC-469.1); this app writes it in an event of its own (SYNC-472.3), records it, when a group becomes a shared ledger, for the categories with a chosen icon (SYNC-473.1), and stores a received icon in the category (SYNC-474.2). Which fields an event has, and their types, are defined in the code of `packages/domain`. Every event carries a format version, and the rules written here are those of format version 1. Moving an expense to the trash or restoring it (ledger) changes the unit "whether it is in the trash"; it is not a permanent deletion.
+A record is one piece of synced data in a shared ledger, of eight kinds: expense, category, group, member, invite, "not a duplicate", roster and repayment, identified by its kind and ID. Each record is divided into units (SYNC-5.3, SYNC-6.3, SYNC-80.2, SYNC-200.1, SYNC-250.2, SYNC-380.1), and a merge replaces a unit as a whole. An event is one change: it changes one unit or several units of one record, or permanently deletes that record; a record's first event carries every one of its units, with only an expense's store, a category's icon and a member's account as exceptions: for an expense with no store, the first event does not carry that unit (SYNC-5.3); a member's account may be absent from the first event, and a member for whom no phone has written one does not have that unit (SYNC-585.1); a category's icon may be absent from the first event, and a category for which no icon has been chosen or received does not have that unit (SYNC-469.1); this app writes it in an event of its own (SYNC-472.3), records it, when a group becomes a shared ledger, for the categories with a chosen icon (SYNC-473.1), and stores a received icon in the category (SYNC-474.2). Which fields an event has, and their types, are defined in the code of `packages/domain`. Every event carries a format version, and the rules written here are those of format version 1. Moving an expense to the trash or restoring it (ledger) changes the unit "whether it is in the trash"; it is not a permanent deletion.
 
 A stamp is made of milliseconds, a counter and a device ID (SYNC-1.1); each event has one, and every unit it changes uses that one. The corrected time is the phone's clock plus the clock offset between it and the server (ADR-0015). The latest stamp the phone has seen is the latest stamp among the events it has merged, its own changes included (SYNC-15.1); after an export file is imported, those this phone had seen before the import and those in the export file count too (BACKUP-27.2). The version a unit is based on is the stamp that unit had on that phone when the change was written, except that for a change saved on Edit Expense, and for a name, color and icon saved on the category form, it is the unit's stamp when the form opened (SYNC-23.6, SYNC-476.2, SYNC-472.3); when the unit did not exist before, none is carried. The received time is the time the API received the event, the same for one event on every phone; a phone judging its own changes it has not sent yet has no received time.
 
-Judging looks only at one event and its envelope, and its result is that the event can be applied, that it is not applied, or an unsupported format version (SYNC-3.1 to SYNC-10.2, SYNC-65.1, SYNC-451.1, SYNC-467.1, SYNC-468.1), so every phone judges the same event the same way; an event not applied is not merged, as if it did not exist. The envelope is the event's received time and the uploader's device ID, that is, the device ID of the phone that uploaded this event, the same for one event on every phone; a phone judging its own changes it has not sent yet has no envelope. Merging is folding an event that can be applied into the record it refers to (SYNC-11.1 to SYNC-13.1, SYNC-15.1 to SYNC-17.1, SYNC-19.3, SYNC-382.1 to SYNC-388.2, SYNC-470.1, SYNC-471.1). The merged result is the value and stamp of each of this record's units; once a record is permanently deleted, only its tombstone is left, that is, the stamp of the event that deleted it. The phone's own money change is the stamp of the event with which this phone itself last changed an expense's money unit, and the content of that unit; whether another phone's event has overwritten it is decided by comparing these two only (SYNC-14.2); the same goes for the phone's own money change to a repayment (SYNC-384.1).
+Judging looks only at one event and its envelope, and its result is that the event can be applied, that it is not applied, or an unsupported format version (SYNC-3.1 to SYNC-10.2, SYNC-65.1, SYNC-451.1, SYNC-467.1, SYNC-468.1), so every phone judges the same event the same way; an event not applied is not merged, as if it did not exist. The envelope is the event's received time and the uploader's device ID, that is, the device ID of the phone that uploaded this event, the same for one event on every phone; a phone judging its own changes it has not sent yet has no envelope. Merging is folding an event that can be applied into the record it refers to (SYNC-11.1 to SYNC-13.1, SYNC-15.1 to SYNC-17.1, SYNC-19.3, SYNC-382.1 to SYNC-388.2, SYNC-470.1, SYNC-471.1, SYNC-586.1, SYNC-587.1). The merged result is the value and stamp of each of this record's units; once a record is permanently deleted, only its tombstone is left, that is, the stamp of the event that deleted it. The phone's own money change is the stamp of the event with which this phone itself last changed an expense's money unit, and the content of that unit; whether another phone's event has overwritten it is decided by comparing these two only (SYNC-14.2); the same goes for the phone's own money change to a repayment (SYNC-384.1).
 
 In the scenarios below, a stamp is written as "milliseconds/counter/device ID", for example `2000/0/phone-a`. Dinner is this expense: the title "Dinner", the date `2025-03-14`, no note, the category Food & Dining, `#D81B60`, the money unit 10001 USD, Casey paying 10001, the shares, in order, Blake 3334, Taylor 3334, Casey 3333, not in the trash; the stamp of its first event is `1000/0/phone-a`.
 
@@ -17,6 +17,8 @@ Repayments, stores and splits (SYNC-380.1 to SYNC-391.2, SYNC-435.2 to SYNC-438.
 The domain scenarios for these three follow the writing above. Blake's repayment is this repayment: the ID `payback`, the date `2025-03-20`, the money unit 5000 USD, the payer `blake`, the receiver `casey`, not in the trash; the stamp of its first event is `1000/0/phone-b`. Starbucks is this store: the store name "Starbucks Taipei 101", the address "No. 7, Section 5, Xinyi Road, Xinyi District, Taipei City, Taiwan 110", latitude 25.033964, longitude 121.564468; Starbucks with its short address is that store with the short address "No. 7 Xinyi Rd Sec 5, Xinyi District" too, and a store a scenario names without one has none; Night market stall is a store with only the store name "Night market stall", and neither an address nor a location. Dinner's even split is: the way Equally, the people sharing, in order, `blake`, `taylor`, `casey`, no rows, the rest split evenly among everyone. Dinner's items is this split: the way By item, the people sharing, in order, `blake`, `taylor`, `casey`, the rows, in order, 4001 for "Pizza" and 6000 for "Drinks", each for everyone, the rest split evenly among everyone.
 
 The scenarios of the mobile app's side (SYNC-389.3 to SYNC-391.2, SYNC-410.2, SYNC-411.4, SYNC-420.1 to SYNC-428.1, SYNC-435.2 to SYNC-438.1, SYNC-487.1 to SYNC-490.1, SYNC-543.1, SYNC-544.1) follow the mobile app's scenarios below, and those that go through a snapshot also follow the snapshot scenarios; what this phone's snapshot has means the records in the snapshot it generates for this shared ledger at that moment (SYNC-114.5). "another phone's repayment" is a repayment `phone-b` records: date `2026-10-30`, 5000 USD, Taylor as the payer and Casey as the receiver, written as their member IDs in Brisbane, not in the trash; unless stated otherwise, the stamp of its first event is `T+120000/0/phone-b`. Starbucks, Starbucks with its short address and Night market stall are the stores above. Dinner's items and Dinner's even split are the two splits above, with the people in them written as Blake's, Taylor's and Casey's member IDs in Brisbane. "the event with items" is the event in which `phone-b` changes Dinner's money unit to one whose amount, currency, payments and shares are all the same as those stored at that moment, and which carries Dinner's items besides; unless stated otherwise, its stamp is `T+120000/0/phone-b`, and the version it is based on is the stamp Dinner's money unit has at that moment.
+
+A member's account (SYNC-585.1 to SYNC-592.1, ADR-0103): beside the name and whether it is removed from the group, a member can have a third unit, the account. Its value says which account the person is signed in to and since when: a code, which is another one in every group and by itself tells nobody who the person is (accounts' ACCOUNTS-50.1), and the time of the sign-in; or it is null, which it becomes when the person signs out. A member may never have this unit, and one without it is not signed in. Each phone writes it only for the member it stands for, in an event of its own and only during a sync whose download is done (SYNC-588.1, SYNC-589.1), and nobody sees it (SYNC-591.1). In the scenarios, account A is the code `4f3fd2184dcfff6ca7742d3079536d8a4ec301c024ce25b5d5ce380ab0df608c` with the time 1794983520000, and account B the code `1f962439817632b50fa524459f0d4434a35dbc00c6b3f0f4651b1919a0a52de6` with the time 1794983580000. In those of the mobile app, Brisbane's group ID is `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, and a phone that is signed in has a noted sign-in that the API took (accounts' ACCOUNTS-40.1), of its own user's Apple account as accounts' scenarios name it, issued at 1794983520000 unless a scenario says otherwise.
 
 Repayments on the mobile app's side (SYNC-389.3, SYNC-420.1 to SYNC-428.1, SYNC-487.1): this group's repayments, or the repayments it stores, are the repayments ledger stores (LEDGER-344.1); the payer of a repayment's record is its payer, the receiver its receiver, and the repayments a shared ledger stores are the merged result (SYNC-389.3). This phone's own money change to a repayment is the stamp of the event with which it last wrote this repayment's money unit itself, and the content of that unit (SYNC-424.2), kept only on this phone. An overwritten repayment and a repayment that needs review follow what is said for expenses (below, "The amount mark"): a repayment that needs review is a repayment that has been overwritten, is not in the trash, and whose stored money unit differs from the unit the own money change records; the current unit is its stored amount, currency, payer and receiver, and your unit is the unit the own money change records; two units are the same when the amount, currency, payer and receiver are all the same (SYNC-384.1). A repayment recorded only on this phone is a repayment a shared ledger stores while the local data has no record of it; a repayment whose record lacks units is a repayment a shared ledger stores for which the local data records fewer than three units and no tombstone, a repayment recorded only on this phone included (SYNC-427.3). The screens that show the new data after applying do not include New Repayment and Edit Repayment already open (ledger's LEDGER-390.1). Unless stated otherwise, these scenarios have Dinner; "Taylor's repayment" is the one this phone then records on Brisbane's New Repayment: From is You, To is Casey, the amount "50.00", the date `2026-10-30`, that is, 5000 USD, the payer Taylor, the receiver Casey, and its first event is `T+60000/1/phone-a`; "changing the repayment to 60.00" is changing the amount to "60.00" on Edit Repayment of Taylor's repayment and tapping Save, which writes the event `T+60000/2/phone-a`; "another phone's 90.00" is the event in which `phone-b` changes Taylor's repayment's money unit to 9000 USD, the payer Taylor, the receiver Casey; unless stated otherwise, its stamp is `T+120000/0/phone-b` and the version it is based on is `T+60000/1/phone-a`, so the phone that wrote it has not seen that 60.00. With only Dinner, your net on Brisbane's screen is "You owe $33.34"; with Taylor's repayment or another phone's repayment as well, it is "You're owed $16.66".
 
@@ -570,7 +572,7 @@ IF an event breaks more than one kind of rule, THEN the domain package SHALL rep
 
 ### Requirement: SYNC-11.1 Merges unit by unit, and the later stamp stays
 
-WHEN merging an event into the record it refers to, the domain package SHALL decide each unit the event changes like this: when the record does not have this unit yet, or the event's stamp is later than this unit's stamp in the record (SYNC-1.1), it is replaced with the event's value, and the event's stamp is kept with it; when the event's stamp is earlier, the record's existing value and stamp are kept; when the two stamps are the same, the greater value is kept (SYNC-19.3, SYNC-385.1, SYNC-387.1, SYNC-388.2, SYNC-471.1). Units the event does not change all stay unchanged; the record and the event given are not altered.
+WHEN merging an event into the record it refers to, the domain package SHALL decide each unit the event changes like this: when the record does not have this unit yet, or the event's stamp is later than this unit's stamp in the record (SYNC-1.1), it is replaced with the event's value, and the event's stamp is kept with it; when the event's stamp is earlier, the record's existing value and stamp are kept; when the two stamps are the same, the greater value is kept (SYNC-19.3, SYNC-385.1, SYNC-387.1, SYNC-388.2, SYNC-471.1, SYNC-587.1). Units the event does not change all stay unchanged; the record and the event given are not altered.
 
 #### Scenario: a record's first event
 
@@ -877,7 +879,7 @@ IF the record given to it to merge is not the one the event refers to, that is, 
 
 ### Requirement: SYNC-19.3 Keeps the greater value when the stamps are the same
 
-WHEN an event's stamp is the same as the stamp of a unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which event is merged first. The comparison does not go by the language setting: strings are compared UTF-16 code unit by code unit from the start, the first difference deciding which is greater, and when everything before it is the same, the longer one is greater; numbers are compared by value; "yes" is greater than "no"; having a note is greater than having no note; categories are compared by color, ID, then name, in that order; an expense's money unit is compared by amount, currency, payments, shares, then split, in that order; payments and shares are each compared one at a time from the start, each one first by amount, then by participant, and when everything before it is the same, the list with more of them is greater; splits are compared as SYNC-388.2 says. When comparing in order, the first difference decides which is greater. A repayment's money unit is compared as SYNC-385.1 says, an expense's store as SYNC-387.1 says, and a category's icon as SYNC-471.1 says. For a category's name unit use the ordering in SYNC-507.1.
+WHEN an event's stamp is the same as the stamp of a unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which event is merged first. The comparison does not go by the language setting: strings are compared UTF-16 code unit by code unit from the start, the first difference deciding which is greater, and when everything before it is the same, the longer one is greater; numbers are compared by value; "yes" is greater than "no"; having a note is greater than having no note; categories are compared by color, ID, then name, in that order; an expense's money unit is compared by amount, currency, payments, shares, then split, in that order; payments and shares are each compared one at a time from the start, each one first by amount, then by participant, and when everything before it is the same, the list with more of them is greater; splits are compared as SYNC-388.2 says. When comparing in order, the first difference decides which is greater. A repayment's money unit is compared as SYNC-385.1 says, an expense's store as SYNC-387.1 says, a category's icon as SYNC-471.1 says, and a member's account as SYNC-587.1 says. For a category's name unit use the ordering in SYNC-507.1.
 
 #### Scenario: title
 
@@ -1593,6 +1595,83 @@ WHEN a category's icon in an event or a snapshot has the same stamp as that unit
 - **WHEN** the phone's Fuel and the snapshot's Fuel have the same stamp for the icon, and one side is ⛽️ and the other null, or one side is ⛽️ and the other 🚗, whichever side is the phone's
 - **THEN** after merging, the icon is ⛽️ and 🚗 respectively
 
+### Requirement: SYNC-585.1 The value of a member's account unit
+
+IF the value of a member's account unit in an event is neither null nor an object with exactly the entries `code`, a text of 64 lowercase hexadecimal characters, and `signedInAtMs`, a whole number between 0 and 9,007,199,254,740,991, THEN the domain package SHALL judge that it is not applied; the reason is the structure. An object means that the member is signed in to the account that `code` stands for in this group (accounts' ACCOUNTS-50.1), and that this sign-in was at `signedInAtMs`, in milliseconds since 1970-01-01T00:00:00Z; null means that the member is signed in to none. This rule does not look at whether any account has that code, nor at whether that time is still to come. A member's first event may carry the account, or may not; other events may also change only the account. A member's account in a snapshot's content follows the same rule, and a snapshot that breaks it cannot be imported (SYNC-98.10); the same holds when the phone judges its own changes not yet sent (SYNC-21.1). Its counterpart for an export file: backup's BACKUP-134.1.
+
+#### Scenario: valid accounts
+
+- **WHEN** what is judged is member Blake's first event (name "Blake", not removed from the group), carrying account A as well; an event changing only Blake's account to account A, with or without the version it is based on; an event changing it to null; and events changing it to account A with the time 0, or 9007199254740991, or with the code of 64 times `0`
+- **THEN** each can be applied
+
+#### Scenario: neither null nor such an object
+
+- **WHEN** the account's value is the code of account A alone, the number 7, the boolean false, an array of account A, an empty object, or account A without its code, without its time, or with the entry `provider` as well
+- **THEN** none is applied; the reason is the structure
+
+#### Scenario: a code or a time written another way
+
+- **WHEN** the code is empty, has 63 or 65 characters, has capitals, has a `g` in it, is followed by a line feed, or is a number; or the time is −1, 1.5, 9007199254740992, null or the text `1794983520000`
+- **THEN** none is applied; the reason is the structure
+
+#### Scenario: the structure comes before the device and the clock
+
+- **WHEN** an event changing only Blake's account has an empty object as the account, and its stamp's device ID is also not the uploader's device ID, or its stamp is also one hour later than the received time
+- **THEN** it is not applied; the reason is the structure (SYNC-10.2)
+
+#### Scenario: a snapshot
+
+- **WHEN** what is judged is a snapshot that can be imported (SYNC-98.10), whose records are only the group `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8` (name "Brisbane") and the category `cat-none` ("Uncategorized", `#757575`, not archived), except that it also has the record of member Blake (ID `3f2c1d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f`) carrying three units, the name "Blake", not removed from the group, and account A; or Blake's account is null; or Blake has only one unit, the account
+- **THEN** each can be imported; it cannot be imported when Blake's account is an empty object, has a code in capitals or a time of 1.5; it also cannot be imported when the group's record or that of `cat-none` carries an account unit
+
+### Requirement: SYNC-586.1 A member's account and its other units are merged separately
+
+The domain package SHALL merge a member's account as one unit (SYNC-11.1), the same for events and snapshots (SYNC-99.1): the value with the later stamp stays, and the time in the value plays no part in that. Null is a value too: a null with a later stamp prevails over an earlier account, and a later account prevails over an earlier null. The account and the member's other units are merged separately, so an event changing the name or whether the member is removed from the group leaves the account alone, and neither its value nor its stamp changes; changing the account leaves them alone too. A member that had no account unit has one after an event changing the account is merged.
+
+#### Scenario: renaming, removing and adding back
+
+- **WHEN** Blake's first event is `1000/0/phone-a`, the event `2000/0/phone-a` changes Blake's account to account A, and then `3000/0/phone-b` changes only the name, to "Blake Lee", `4000/0/phone-b` removes Blake from the group and `5000/0/phone-b` adds Blake back
+- **THEN** the account is still account A, and its stamp is still `2000/0/phone-a`; the same when the event changing the account is merged last
+
+#### Scenario: the later one stays
+
+- **WHEN** `2000/0/phone-a` changes Blake's account to account B, and `3000/0/phone-b` to account A, whose time is a minute before account B's, merged in the two orders
+- **THEN** the account is account A in each, with the stamp `3000/0/phone-b`
+
+#### Scenario: null is a value too
+
+- **WHEN** `2000/0/phone-a` changes the account to account A and `3000/0/phone-b` to null; or `2000/0/phone-a` changes it to null and `3000/0/phone-b` to account A; each merged in the two orders
+- **THEN** in the former the account is null, in the latter account A, with the stamp `3000/0/phone-b` in each
+
+#### Scenario: changing the account leaves the other units alone
+
+- **WHEN** after Blake's first event, whose stamp is `1000/0/phone-a`, an event `2000/0/phone-b` changing only the account is merged
+- **THEN** the values and stamps of the name and of whether Blake is removed from the group do not change, the stamps still `1000/0/phone-a`
+
+#### Scenario: a snapshot
+
+- **WHEN** the phone's Blake has account B with the stamp `2000/0/phone-a`, and the snapshot's Blake account A with the stamp `3000/0/phone-b`; or the phone's Blake has account B with the stamp `2000/0/phone-a`, and the snapshot's Blake has no account unit; the snapshot's record is merged into the phone's
+- **THEN** the account is account A with `3000/0/phone-b` and account B with `2000/0/phone-a` respectively; with the phone and the snapshot swapped, the result is the same too
+
+### Requirement: SYNC-587.1 Keeps the greater account when the stamps are the same
+
+WHEN a member's account in an event or a snapshot has the same stamp as that unit in the record, the domain package SHALL keep the greater of the two values, with the stamp unchanged, so the result does not depend on which is merged first or which side is the snapshot: an account is greater than null; two accounts are compared by `code`, as SYNC-19.3 compares strings, and by `signedInAtMs` when the codes are the same.
+
+#### Scenario: an account and null
+
+- **WHEN** two events, each with the stamp `2000/0/phone-a`, one changing Blake's account to account A and the other to null, are merged in the two orders
+- **THEN** account A stays in each, with the stamp still `2000/0/phone-a`
+
+#### Scenario: two accounts
+
+- **WHEN** two events with the same stamp change Blake's account to account A, and to account B, whose time is later; or to account A, and to account A with a time one millisecond later; each merged in the two orders
+- **THEN** what stays is account A, whose code begins with `4` while account B's begins with `1`; and the one with the later time
+
+#### Scenario: a snapshot
+
+- **WHEN** the phone's Blake and the snapshot's Blake have the same stamp for the account, and one side has account A and the other null, or one side has account A and the other account B, whichever side is the phone's
+- **THEN** after merging, Blake's account is account A in each case
+
 ### Requirement: SYNC-20.2 When a group becomes a shared ledger, every record gets a stamp
 
 WHEN a group becomes a shared ledger, the mobile app SHALL, in one SQLite transaction, record it as a shared ledger, record this phone's device ID, and record for each of its records each unit's current value and stamp, writing no event: before taking any stamp it checks the events waiting to upload (SYNC-84.2). Each record takes a stamp of its own, the same one for every unit, by SYNC-2.1 with this phone's device ID and the corrected time of that check. For the first stamp it starts from the latest stamp seen after the check. If this would give a stamp more than 300,000 milliseconds ahead of that time, it starts instead from the latest remaining stamp (SYNC-85.3, with nothing further to replace), even if that stamp itself is ahead. The latest stamp seen becomes the last one given. The check and all its effects in the local data are part of this transaction. Members are each later than the one before in the order of Members (GROUPS-24.5), former members each later than the one before in the order they were removed, and categories each later than the one before in the stored order (CATEGORIES-7.6). If any one of them cannot be saved, none is kept, and the group is still not a shared ledger; when the group is already a shared ledger, nothing changes.
@@ -2292,7 +2371,7 @@ The mobile app SHALL keep a shared ledger's archiving on this phone: archiving o
 
 ### Requirement: SYNC-36.4 Applies events of groups and members
 
-WHEN an event of a shared ledger's group or member is applied, the mobile app SHALL make the stored group name and members the merged result, and make the open screens show the new data without relaunching: members whose two units have all arrived and who are not removed from the group are members of the group, and a member's events carry no user ID: a member this phone sees for the first time has no user ID when no entry in the roster represents them (SYNC-251.2); members removed from the group are former members, and their payments and shares do not change (GROUPS-66.1), with only your own member and the members another phone represents (SYNC-251.2) as exceptions: whatever "whether it is removed from the group" is, they are still members of the group on this phone, this unit's value and stamp are stored as usual, and they are ordered by this stamp (SYNC-37.1); the members another phone represents are worked out from the roster, whatever that entry's user ID, so every phone works out the same; once every roster record representing them has been changed to represent no one (SYNC-250.2), they are no longer an exception, and those whose "whether it is removed from the group" is "yes" become former members; a member whose name is changed keeps their member ID and user ID, so your member is still you; members whose units have not all arrived appear on no screen.
+WHEN an event of a shared ledger's group or member is applied, the mobile app SHALL make the stored group name and members the merged result, and make the open screens show the new data without relaunching: members whose two units, name and whether it is removed from the group, have both arrived and who are not removed from the group are members of the group, and a member's events carry no user ID: a member this phone sees for the first time has no user ID when no entry in the roster represents them (SYNC-251.2); members removed from the group are former members, and their payments and shares do not change (GROUPS-66.1), with only your own member and the members another phone represents (SYNC-251.2) as exceptions: whatever "whether it is removed from the group" is, they are still members of the group on this phone, this unit's value and stamp are stored as usual, and they are ordered by this stamp (SYNC-37.1); the members another phone represents are worked out from the roster, whatever that entry's user ID, so every phone works out the same; once every roster record representing them has been changed to represent no one (SYNC-250.2), they are no longer an exception, and those whose "whether it is removed from the group" is "yes" become former members; a member whose name is changed keeps their member ID and user ID, so your member is still you; members whose units have not all arrived appear on no screen.
 
 #### Scenario: the group is renamed
 
@@ -4511,6 +4590,158 @@ IF the event to be written after a sync's download for a repayment whose record 
 
 - **WHEN** Brisbane stores the repayment whose payer is an ID of 70,000 "a", with Casey as the receiver, 20.00 USD, of which the local data has no record; on its Edit Repayment, From is changed to Blake, Save is tapped, and Brisbane is synced again
 - **THEN** it is saved, and the form closes; after the sync, the three units of this repayment's record have all arrived, and another phone also stores it after syncing
+
+### Requirement: SYNC-588.1 A sync makes the account of the phone's own member say what the phone's sign-in says
+
+WHEN the mobile app syncs a shared ledger (SYNC-68.4) and the download before this sync's upload is done, as SYNC-411.4 says, the mobile app SHALL, before the upload, compare the account unit of the member this phone stands for there (SYNC-589.1) with who is signed in on this phone (accounts). What the unit should say is the account code of that account in this group (accounts' ACCOUNTS-50.1) with the time of the sign-in, or null when the phone is signed out. When it says so already, or the member has no such unit and the phone is signed out, nothing is written. Otherwise the mobile app merges the value into the record and writes one event waiting to upload, as SYNC-21.1 says, that carries only this unit, the version it is based on being the stamp the unit had. The event is uploaded in this sync, unless it is held behind another event (SYNC-480.1, SYNC-481.1), and later like any other when it could not be. What another phone has written into this unit is put right the same way, so a sync writes at most one such event.
+
+Whether the phone is signed in goes by the noted sign-in of the device ID that this phone has in this shared ledger: one of which the phone does not know that the API took it leaves the phone signed out, and a sign-out that the API did not confirm leaves it signed in (accounts' ACCOUNTS-45.1). In a sync whose download is not done nothing is written: what has not been read yet can hold this unit. A read-only copy does not sync, nor write events (SYNC-302.1).
+
+#### Scenario: signed in, and signed out again
+
+- **WHEN** Taylor's phone, which has never been signed in, syncs Brisbane; it is signed in, and syncs Brisbane twice; it is signed out, and syncs twice
+- **THEN** the first sync writes nothing; the second uploads one event, which carries only the account of Taylor's member, the code `1f962439817632b50fa524459f0d4434a35dbc00c6b3f0f4651b1919a0a52de6` and 1794983520000, with no version it is based on; the third uploads nothing; the fourth uploads one event that changes the account to null, based on the stamp of the one before; and the fifth uploads nothing
+
+#### Scenario: signed in again before a sync
+
+- **WHEN** the sign-in of Taylor's phone is in Brisbane; the phone is signed out, and signed in again before the next sync, to the same account with a sign-in of an hour later; or to an account whose `sub` is that of Casey's Apple account, with a sign-in of the same time, or of a minute earlier
+- **THEN** that sync uploads one event: with the same code and 1794987120000; or with the code `4f3fd2184dcfff6ca7742d3079536d8a4ec301c024ce25b5d5ce380ab0df608c` and the time of that sign-in
+
+#### Scenario: two groups
+
+- **WHEN** Taylor's phone is signed in, and syncs Brisbane and Tokyo, both shared ledgers
+- **THEN** each group gets one event, and each has the code of Taylor's account in that group: they are not the same
+
+#### Scenario: a sign-in that does not count
+
+- **WHEN** the phone has noted a sign-in and does not know whether the API took it, and syncs Brisbane; or the only sign-in it has noted is that of another device ID than the one it has in Brisbane
+- **THEN** no event is written
+
+#### Scenario: another phone writes into the unit
+
+- **WHEN** Taylor's phone is signed in and has synced; Casey's phone changes the account of Taylor's member to a made-up code, or to Taylor's own, with the time 9007199254740991, or to null, and syncs; and Taylor's phone syncs three times
+- **THEN** the first of the three syncs uploads one event with Taylor's own code and time, the other two nothing; and Casey's phone has Taylor's own account once it syncs
+
+#### Scenario: a code for somebody who never signed in
+
+- **WHEN** Taylor's phone has never been signed in, Casey's phone changes the account of Taylor's member to a made-up code, and Taylor's phone syncs twice
+- **THEN** the first sync uploads one event that changes the account to null, and the second nothing
+
+#### Scenario: a sync whose download is not done
+
+- **WHEN** Taylor's phone is signed in, and its download of Brisbane stops at an event of a key epoch it has no key for, or at an event of format version 2; or gets no answer
+- **THEN** no event is written; once a sync can download to the end, it uploads the one event
+
+#### Scenario: an upload that fails
+
+- **WHEN** Taylor's phone is signed in, and the upload of a sync of Brisbane does not reach the API, or its answer does not reach the phone, or it is answered with status 500; and the phone syncs again
+- **THEN** after the second sync the API has one event that carries an account, and nothing waits to upload
+
+#### Scenario: an older state of the local data
+
+- **WHEN** Taylor's phone is signed in and has synced; its local data goes back to a state from before the sign-in (SYNC-92.3), and it syncs twice
+- **THEN** no further event is uploaded, and the unit is what it was before the data went back
+
+#### Scenario: an import before the event is written
+
+- **WHEN** Taylor's phone is signed in and exports; a sync of Brisbane has finished its download, and before it writes the event, an import replaces the local data with that file
+- **THEN** the local data is the file's, without such an event (SYNC-323.2); the next sync writes it and uploads it
+
+#### Scenario: a group left before the event is written
+
+- **WHEN** Taylor's phone is signed in; a sync of Brisbane has finished its download, and before it writes the event, Brisbane becomes a read-only copy, because the user has left it (sharing's SHARING-276.3)
+- **THEN** no event is written into the copy
+
+#### Scenario: a group that has just become a shared ledger
+
+- **WHEN** a phone that is signed in makes Tokyo a shared ledger, and syncs it
+- **THEN** the API has one event that carries the account of the phone's own member, and none that carries the account of another member
+
+### Requirement: SYNC-589.1 Only the phone that stands for a member writes that member's account
+
+IF this phone's record in the roster represents no one, or somebody who is not a member of the group, or another phone's record represents the same member and its stamp is not earlier than that of this phone's record, THEN the mobile app SHALL write no event of SYNC-588.1. The member that a phone stands for is the one that its record in the roster represents. As long as the roster has no record of this phone, as in a group it created, before its first approval, that member is the one who is you (SYNC-251.2), and any other phone's record that represents this member keeps this phone from writing.
+
+#### Scenario: a phone that joined, and the one that approved it
+
+- **WHEN** Taylor's phone creates Brisbane, invites Casey's phone and approves its request to be Casey, each phone is signed in to its own person's account, and the two sync in turns until there are no new events
+- **THEN** each of the two members has the account of their own phone's sign-in, and each phone has uploaded one event that carries an account; when the two phones then sync five more times each, neither uploads anything
+
+#### Scenario: two phones of one member
+
+- **WHEN** the roster's records of `phone-b` and `phone-c` both represent Casey, that of `phone-c` with the later stamp; the two phones are signed in to different accounts, and they sync in turns, five times each
+- **THEN** only `phone-c` uploads an event that carries Casey's account, and it uploads one
+
+#### Scenario: two records with the same stamp
+
+- **WHEN** the two records both represent Casey, and their stamps are the same, which no phone with this app brings about
+- **THEN** neither phone writes Casey's account
+
+#### Scenario: a member's place that another phone took over
+
+- **WHEN** Casey's old phone is signed in, and its account is in Brisbane; a new phone, on which nobody is signed in, takes over Casey's place (sharing's SHARING-320.2); and it syncs
+- **THEN** until the new phone's first sync whose download is done, Casey's account is still the old phone's; that sync uploads one event that changes it to null; and were somebody signed in on the new phone, that one event would carry this sign-in
+
+#### Scenario: another phone's record for the member of the group's creator
+
+- **WHEN** Taylor's phone has created Brisbane, whose roster has no record of it; it is signed in, and applies a record of another phone that represents Taylor's member
+- **THEN** it writes no event that carries an account
+
+#### Scenario: a record that represents no one here
+
+- **WHEN** the record of `phone-b` in the roster is changed to represent no one, or a member ID that no member of Brisbane has; `phone-b` is signed in, and applies that change in the download of a sync
+- **THEN** it writes no event that carries an account
+
+### Requirement: SYNC-590.1 A sign-in that cannot be read changes no account
+
+IF the secure store cannot say whether this phone has noted a sign-in, THEN the mobile app SHALL write no event of SYNC-588.1 in this sync, which goes on as it otherwise would.
+
+#### Scenario: the secure store cannot be read
+
+- **WHEN** the account of Taylor's member in Brisbane is that of Taylor's sign-in, the entry of the noted sign-in cannot be read, Dinner is added, and Brisbane is synced
+- **THEN** the event adding Dinner is uploaded, and no event that carries an account; once the entry can be read again, a sync uploads nothing
+
+### Requirement: SYNC-591.1 Nobody notices a member's account
+
+WHEN the mobile app writes a change of a member's account or applies one, from an event or from a snapshot, the mobile app SHALL show nothing of it and change nothing else: no screen says which members are signed in; the group, its members, their order, its expenses and repayments and their last modified times stay as they are stored; no alert, no message and no mark shows; and an upload that carries only such events says that it adds neither an expense nor a repayment (SYNC-520.1), so nobody gets a push for it.
+
+#### Scenario: the phone that writes it
+
+- **WHEN** Taylor's phone, with Dinner in Brisbane, is signed in, and syncs
+- **THEN** of the local data only the record of Taylor's member and what a sync keeps for itself, the events, the cursor and the latest stamp, have changed; the upload says that it adds nothing
+
+#### Scenario: the phone that receives it
+
+- **WHEN** Taylor's phone has Brisbane's screen, its Members, its Balances or the expense list open, and applies the event that carries the account of Casey's member, and later the one that changes it to null
+- **THEN** each of these screens says word for word what it said before, no alert shows, and of the local data only the record of Casey's member and what a sync keeps for itself have changed
+
+### Requirement: SYNC-592.1 Signing in and signing out sync the shared ledgers
+
+WHEN this phone becomes signed in or signed out (accounts) because the API took a sign-in, confirmed a sign-out or said which account it has, the mobile app SHALL sync each shared ledger on this phone once, archived ones included. Nothing waits for these syncs, and no alert shows when one of them is not done. An import, which can change who is signed in too, starts none for this.
+
+#### Scenario: signing in and signing out
+
+- **WHEN** Taylor's phone, on which Brisbane and the archived Tokyo are shared ledgers, Osaka is not, and Kyoto is a read-only copy, signs in on the account page, and later signs out
+- **THEN** after each of the two, Brisbane and Tokyo are each synced, and each sync uploads the event of SYNC-588.1; the API receives nothing for Osaka and Kyoto, and their local data stays as it is
+
+#### Scenario: the page does not wait
+
+- **WHEN** Taylor's phone signs in on the account page, and later signs out, while the API does not answer the requests for Brisbane's events
+- **THEN** the page shows that the phone is signed in, and signed out, all the same, and no alert shows once those requests have had no answer for 60 seconds (SYNC-97.1)
+
+#### Scenario: a sign-in whose answer was lost
+
+- **WHEN** the API takes the sign-in, its answer does not reach the phone, and the user goes back and opens the account page again, where the API says that it has the account
+- **THEN** Brisbane is synced once the phone knows it, and not before
+
+#### Scenario: an account that the API has no more
+
+- **WHEN** the phone is signed in, and the user opens the account page, where the API says that the phone is signed in to no account
+- **THEN** the page shows that the phone is signed out, and Brisbane is synced
+
+#### Scenario: nothing changes
+
+- **WHEN** a phone that is signed in opens the account page, and the API has the noted sign-in; or a sign-in is refused, or the user closes Apple's sheet; or the answer to a sign-out does not reach the phone, or is status 500
+- **THEN** no sync starts because of it
 
 ### Requirement: SYNC-440.1 When a sync starts, a stored repayment that differs from its record follows the record
 
@@ -7448,7 +7679,7 @@ WHEN judging whether a value is a snapshot's content, the domain package SHALL r
 
 ### Requirement: SYNC-99.1 Merges a record in a snapshot into the phone's record
 
-WHEN a record in a snapshot is merged into the same record on the phone, the domain package SHALL give the same result as merging together all the events that each of the two sides has merged (SYNC-11.1 to SYNC-13.1, SYNC-19.3, SYNC-80.2, SYNC-250.2, SYNC-382.1 to SYNC-388.2, SYNC-470.1, SYNC-471.1): when the phone does not have this record, the result is the snapshot's record; when either of the two sides has a tombstone, the result has only a tombstone, and when the two sides each have one, the one with the later stamp stays; otherwise, for each unit, the value and stamp of the side whose stamp is later stay, a unit only one side has stays as it is, and when the stamps are the same, the greater value stays. The creation stamp: when the snapshot's record is a record that already existed when the group became a shared ledger, the snapshot's is used, and the result is such a record too; otherwise, when the phone's record is such a record, the phone's stays, and the result is such a record too; when neither of the two is, the earlier one stays. It also reports the latest stamp the phone has seen: the latest among the one it had seen before and every stamp of this record in the snapshot (those of its units, of its tombstone and of its creation). The data given is not altered; when the two records' kinds or IDs differ, it throws an error and returns no result.
+WHEN a record in a snapshot is merged into the same record on the phone, the domain package SHALL give the same result as merging together all the events that each of the two sides has merged (SYNC-11.1 to SYNC-13.1, SYNC-19.3, SYNC-80.2, SYNC-250.2, SYNC-382.1 to SYNC-388.2, SYNC-470.1, SYNC-471.1, SYNC-586.1, SYNC-587.1): when the phone does not have this record, the result is the snapshot's record; when either of the two sides has a tombstone, the result has only a tombstone, and when the two sides each have one, the one with the later stamp stays; otherwise, for each unit, the value and stamp of the side whose stamp is later stay, a unit only one side has stays as it is, and when the stamps are the same, the greater value stays. The creation stamp: when the snapshot's record is a record that already existed when the group became a shared ledger, the snapshot's is used, and the result is such a record too; otherwise, when the phone's record is such a record, the phone's stays, and the result is such a record too; when neither of the two is, the earlier one stays. It also reports the latest stamp the phone has seen: the latest among the one it had seen before and every stamp of this record in the snapshot (those of its units, of its tombstone and of its creation). The data given is not altered; when the two records' kinds or IDs differ, it throws an error and returns no result.
 
 #### Scenario: the phone does not have this record
 
@@ -8359,7 +8590,7 @@ WHEN the mobile app imports a snapshot that can be imported, the mobile app SHAL
 
 ### Requirement: SYNC-125.4 A phone that did not have this group before has this shared ledger after importing
 
-WHEN the phone importing a snapshot did not have this group before, the mobile app SHALL make this group a shared ledger on this phone, its data being the snapshot's merged result, the same as what applying events gives: this phone's device ID in this shared ledger is the device ID of its device identity; the group's name is the merged result, it is not archived, and it is placed last among this phone's groups; the members whose two units have all arrived are members or former members, ordered as SYNC-37.1 says, with user IDs following the roster the snapshot brings (SYNC-251.2), and members whom no entry in the roster represents have no user ID; the categories whose three units have all arrived are this group's categories, ordered as SYNC-42.1 says, and the one the snapshot names is this group's Uncategorized; the expenses whose six units have all arrived are this group's expenses, their categories following SYNC-41.2, those in the trash being in the trash, the store each stores being the value of the store unit, and no store when there is no such unit or the value is no store (SYNC-390.4), with only a store not yet sent in the copy when joining again kept as sharing's SHARING-289.6 says; records whose units have not all arrived yet and records that have been permanently deleted appear on no screen. Among expenses of the same day, whichever has the later creation stamp counts as added later (LEDGER-28.1); among expenses in the trash, whichever has the later stamp for "whether it is in the trash" counts as moved in later (LEDGER-77.4, LEDGER-241.2), and they all count as moved in after the expenses already in this phone's trash; an expense's last modified time (LEDGER-120.1) is the milliseconds of the latest stamp among its units, the store unit's stamp counting too when it has that unit; the money unit's stamp counts as usual, whether or not the change that wrote it replaced only the split, because a snapshot carries only the merged result. This phone's personal data and other groups do not change.
+WHEN the phone importing a snapshot did not have this group before, the mobile app SHALL make this group a shared ledger on this phone, its data being the snapshot's merged result, the same as what applying events gives: this phone's device ID in this shared ledger is the device ID of its device identity; the group's name is the merged result, it is not archived, and it is placed last among this phone's groups; the members whose two units, name and whether it is removed from the group, have both arrived are members or former members, ordered as SYNC-37.1 says, with user IDs following the roster the snapshot brings (SYNC-251.2), and members whom no entry in the roster represents have no user ID; the categories whose three units have all arrived are this group's categories, ordered as SYNC-42.1 says, and the one the snapshot names is this group's Uncategorized; the expenses whose six units have all arrived are this group's expenses, their categories following SYNC-41.2, those in the trash being in the trash, the store each stores being the value of the store unit, and no store when there is no such unit or the value is no store (SYNC-390.4), with only a store not yet sent in the copy when joining again kept as sharing's SHARING-289.6 says; records whose units have not all arrived yet and records that have been permanently deleted appear on no screen. Among expenses of the same day, whichever has the later creation stamp counts as added later (LEDGER-28.1); among expenses in the trash, whichever has the later stamp for "whether it is in the trash" counts as moved in later (LEDGER-77.4, LEDGER-241.2), and they all count as moved in after the expenses already in this phone's trash; an expense's last modified time (LEDGER-120.1) is the milliseconds of the latest stamp among its units, the store unit's stamp counting too when it has that unit; the money unit's stamp counts as usual, whether or not the change that wrote it replaced only the split, because a snapshot carries only the merged result. This phone's personal data and other groups do not change.
 
 #### Scenario: the new phone has Brisbane
 

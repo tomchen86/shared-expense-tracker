@@ -48,6 +48,7 @@ export {
   syncUnitIds,
   syncUnitUuids,
   winningSyncUnit,
+  type SyncAccount,
   type SyncChange,
   type SyncDeletion,
   type SyncEvent,

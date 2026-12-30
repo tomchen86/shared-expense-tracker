@@ -1,0 +1,407 @@
+import { act, within } from '@testing-library/react-native';
+import { makeReadOnlyCopy } from '../../src/sync';
+import {
+  accountIs,
+  linkedTo,
+  nextSignInIsRefused,
+  openPage,
+  leavePage,
+  pageShows,
+  questions,
+  rests,
+  secondsPass,
+  signIn,
+  signInRequest,
+  signIns,
+  signOut,
+  signOutRequest,
+  signOuts,
+  startAccounts,
+  tapApple,
+} from './accounts-app';
+import { onNextSheet, sheets } from './accounts-apple-app';
+import { openBalances, showGroup } from './group-balances-app';
+import {
+  accessibleName,
+  alertsShown,
+  openMembers,
+  screenOf,
+} from './group-details-app';
+import { linesIn } from './ledger-expense-list-app';
+import { addGroupExpense, archiveGroup } from './ledger-group-expense-app';
+import {
+  apiAnswersNext,
+  apiLosesNextAnswer,
+  mistakes,
+  removeWorld,
+  resetWorld,
+} from './sharing-app';
+import { tab, tapTab } from './shell-tabs-app';
+import {
+  LATER,
+  YOU,
+  appDatabase,
+  at,
+  changed,
+  eachTestGetsAPhone,
+  everything,
+  groupId,
+  leaveMembers,
+  members,
+  receive,
+  showMembers,
+} from './sync-app';
+import {
+  deviceId,
+  download,
+  eventRequests,
+  holdAnswers,
+  mark,
+  startEventApi,
+  startSynced,
+  upload,
+} from './sync-screens-app';
+
+// Runs on iOS. Each test starts the whole app with Taylor saved as your name, on a phone
+// with a device identity and shared ledgers (sync-screens-app), and signs in and out on the
+// account page, with accounts-app's Apple and its routes of the API. The tests watch what
+// reaches the event API because of that, and what the screens say.
+
+jest.mock('../../src/storage/expo', () => ({
+  openPhoneDatabase: async () =>
+    jest.requireActual<typeof import('./sync-app')>('./sync-app').openPhone(),
+}));
+
+// Not virtual, as in ledger-expense-form.test.tsx.
+jest.mock('expo-localization', () => {
+  const phone = () =>
+    jest.requireActual<typeof import('./ledger-expense-app')>(
+      './ledger-expense-app',
+    );
+  return {
+    ...jest.requireActual<object>('expo-localization'),
+    getLocales: () => phone().phoneLocales(),
+    getCalendars: () => phone().phoneCalendars(),
+    useLocales: () => phone().phoneLocales(),
+    useCalendars: () => phone().phoneCalendars(),
+  };
+});
+
+jest.mock(
+  'expo-secure-store',
+  () =>
+    jest.requireActual<typeof import('./sharing-app')>('./sharing-app')
+      .secureStore,
+  { virtual: true },
+);
+
+jest.mock(
+  'expo-crypto',
+  () =>
+    jest.requireActual<typeof import('./sharing-app')>('./sharing-app')
+      .randomSource,
+  { virtual: true },
+);
+
+// Where the build says the API is (sync-screens-app).
+jest.mock('../../src/sharing/api-address', () => ({
+  apiUrl: () =>
+    jest
+      .requireActual<typeof import('./sync-screens-app')>('./sync-screens-app')
+      .builtApiUrl(),
+}));
+
+// Apple's button and sheet (accounts-apple-app).
+jest.mock(
+  '../../src/accounts/apple',
+  () =>
+    jest.requireActual<typeof import('./accounts-apple-app')>(
+      './accounts-apple-app',
+    ).appleStandIn,
+);
+
+eachTestGetsAPhone('sync-sign-in-');
+
+beforeEach(() => {
+  resetWorld();
+  startAccounts();
+  startEventApi();
+});
+
+afterEach(async () => {
+  const wrong = mistakes();
+  await removeWorld();
+  expect(wrong).toEqual([]);
+});
+
+/**
+ * Asserts that since `from` the event API got one upload for each of these groups, after a
+ * download, and nothing for any other group. How many downloads follow is not the point: one
+ * comes after the upload, and an event that a sync writes can start another sync (SYNC-88.1).
+ */
+function expectSyncsWithAnUpload(from: number, groups: string[]) {
+  const requests = eventRequests(from);
+  for (const group of groups) {
+    const [first, ...rest] = requests.filter((line) => line.includes(group));
+    expect(first).toContain(download(group).split('?')[0]);
+    expect(rest.filter((line) => line === upload(group))).toHaveLength(1);
+  }
+  expect(
+    requests.filter((line) => !groups.some((group) => line.includes(group))),
+  ).toEqual([]);
+}
+
+/** Every row of the local data that names one of these groups. */
+const rowsOf = (groups: string[]) =>
+  Object.fromEntries(
+    Object.entries(everything()).map(([table, rows]) => [
+      table,
+      rows.filter((row) => groups.some((id) => row.includes(id))),
+    ]),
+  );
+
+test('[SYNC-592.1] syncs each shared ledger once the phone is signed in and once it is signed out, an archived one too, and touches no other group', async () => {
+  await startSynced(
+    { Brisbane: ['Casey'], Tokyo: ['Dana'], Osaka: [], Kyoto: [] },
+    ['Brisbane', 'Tokyo', 'Kyoto'],
+  );
+  const [brisbane, tokyo, osaka, kyoto] = [
+    await groupId('Brisbane'),
+    await groupId('Tokyo'),
+    await groupId('Osaka'),
+    await groupId('Kyoto'),
+  ];
+  await archiveGroup('Tokyo');
+  await act(async () => {
+    await makeReadOnlyCopy(appDatabase(), kyoto, 'left');
+  });
+  await openPage();
+  const others = rowsOf([osaka, kyoto]);
+
+  for (const change of [tapApple, signOut]) {
+    const from = mark();
+    await change();
+    await rests();
+
+    expectSyncsWithAnUpload(from, [brisbane, tokyo]);
+    expect(rowsOf([osaka, kyoto])).toEqual(others);
+  }
+
+  expect(signIns()).toHaveLength(1);
+  expect(signOuts()).toHaveLength(1);
+  expect(pageShows()).toBe('out');
+});
+
+test('[SYNC-592.1] the account page waits for none of these syncs, and no alert shows when they get no answer', async () => {
+  await startSynced();
+  const brisbane = await groupId('Brisbane');
+  await openPage();
+  holdAnswers();
+  const from = mark();
+
+  await tapApple();
+  expect(eventRequests(from)).toHaveLength(1);
+  expect(eventRequests(from)[0]).toContain(download(brisbane).split('?')[0]);
+  expect(pageShows()).toBe('in');
+  await signOut();
+  expect(pageShows()).toBe('out');
+
+  const asked = alertsShown().length;
+  await secondsPass(130);
+  await rests();
+  expect(alertsShown()).toHaveLength(asked);
+  expect(pageShows()).toBe('out');
+});
+
+test('[SYNC-592.1] syncs when the API says that it took a sign-in whose answer was lost, and not before', async () => {
+  await startSynced();
+  const brisbane = await groupId('Brisbane');
+  await openPage();
+  apiLosesNextAnswer(signInRequest);
+  const from = mark();
+
+  await tapApple();
+  expect(linkedTo(await deviceId())).toBeDefined();
+  expect(pageShows()).toBe('out');
+  expect(eventRequests(from)).toEqual([]);
+  await leavePage();
+  await openPage();
+
+  expect(pageShows()).toBe('in');
+  expectSyncsWithAnUpload(from, [brisbane]);
+});
+
+test('[SYNC-592.1] syncs when the API says that it has the phone’s account no more', async () => {
+  await startSynced();
+  const brisbane = await groupId('Brisbane');
+  await signIn();
+  await leavePage();
+  accountIs(await deviceId(), null);
+  const from = mark();
+
+  await openPage();
+
+  expect(pageShows()).toBe('out');
+  expectSyncsWithAnUpload(from, [brisbane]);
+});
+
+test.each([
+  {
+    name: 'the API has the account that the phone has noted',
+    before: signIn,
+    then: async () => {
+      await leavePage();
+      const asked = questions().length;
+      await openPage();
+      expect(questions()).toHaveLength(asked + 1);
+      expect(pageShows()).toBe('in');
+    },
+  },
+  {
+    name: 'a sign-in is refused',
+    before: openPage,
+    then: async () => {
+      nextSignInIsRefused('in-use');
+      await tapApple();
+      expect(signIns()).toHaveLength(1);
+      expect(pageShows()).toBe('out');
+    },
+  },
+  {
+    name: 'the user closes Apple’s sheet',
+    before: openPage,
+    then: async () => {
+      onNextSheet((sheet) => sheet.close());
+      await tapApple();
+      expect(sheets()).toHaveLength(1);
+      expect(pageShows()).toBe('out');
+    },
+  },
+  {
+    name: 'the answer to a sign-out is lost',
+    before: signIn,
+    then: async () => {
+      apiLosesNextAnswer(signOutRequest);
+      await signOut();
+      expect(signOuts()).toHaveLength(1);
+      expect(pageShows()).toBe('in');
+    },
+  },
+  {
+    name: 'the API fails at a sign-out',
+    before: signIn,
+    then: async () => {
+      apiAnswersNext(signOutRequest, 500, '');
+      await signOut();
+      expect(signOuts()).toHaveLength(1);
+      expect(pageShows()).toBe('in');
+    },
+  },
+])('[SYNC-592.1] starts no sync when $name', async ({ before, then }) => {
+  await startSynced();
+  await before();
+  await rests();
+  const from = mark();
+
+  await then();
+  await rests();
+
+  expect(eventRequests(from)).toEqual([]);
+});
+
+type HostView = ReturnType<typeof screenOf>;
+
+/** Everything that a screen says, to a person who reads it and to one who hears it. */
+const saidOn = (root: HostView) => ({
+  lines: linesIn(root),
+  buttons: within(root).queryAllByRole('button').map(accessibleName),
+});
+
+/** Adds Brisbane's Dinner: Casey pays, split between Blake, Taylor and Casey. */
+const addDinner = () =>
+  addGroupExpense({
+    group: 'Brisbane',
+    title: 'Dinner',
+    payer: 'Casey',
+    sharers: ['Blake', YOU, 'Casey'],
+  });
+
+test.each([
+  {
+    name: 'the group’s screen',
+    open: () => showGroup('Brisbane'),
+    root: () => screenOf('Brisbane'),
+  },
+  {
+    name: 'Members',
+    open: () => showMembers('Brisbane'),
+    root: () => screenOf('Members'),
+  },
+  {
+    name: 'Balances',
+    open: async () => {
+      await showGroup('Brisbane');
+      await openBalances('Brisbane');
+    },
+    root: () => screenOf('Balances'),
+  },
+  {
+    name: 'the expense list',
+    open: () => tapTab('Expenses'),
+    root: () => tab('Expenses'),
+  },
+])(
+  '[SYNC-591.1] $name says word for word the same when another phone tells of its member’s sign-in, and of the sign-out',
+  async ({ open, root }) => {
+    await startSynced();
+    await addDinner();
+    const brisbane = await groupId('Brisbane');
+    const { Casey } = await members('Brisbane');
+    await open();
+    await rests();
+    const said = saidOn(root());
+    expect(said.lines.length).toBeGreaterThan(0);
+
+    for (const [index, account] of [
+      { code: 'ab'.repeat(32), signedInAtMs: LATER },
+      null,
+    ].entries()) {
+      await receive(
+        brisbane,
+        changed('member', Casey, at(LATER + 1000 * (index + 1)), { account }),
+      );
+      await rests();
+      expect(saidOn(root())).toEqual(said);
+    }
+
+    expect(alertsShown()).toEqual([]);
+  },
+);
+
+test('[SYNC-591.1] the group’s screens and the expense list say word for word the same once this phone has signed in, and once it has signed out', async () => {
+  await startSynced();
+  await addDinner();
+  const sayAll = async () => {
+    await showGroup('Brisbane');
+    const group = saidOn(screenOf('Brisbane'));
+    await openMembers('Brisbane');
+    const list = saidOn(screenOf('Members'));
+    await leaveMembers('Brisbane');
+    await tapTab('Expenses');
+    return { group, list, expenses: saidOn(tab('Expenses')) };
+  };
+  const brisbane = await groupId('Brisbane');
+  await openPage();
+  const before = await sayAll();
+
+  for (const change of [tapApple, signOut]) {
+    await tapTab('Settings');
+    const from = mark();
+    await change();
+    await rests();
+    expectSyncsWithAnUpload(from, [brisbane]);
+    const alerts = alertsShown().length;
+    expect(await sayAll()).toEqual(before);
+    expect(alertsShown()).toHaveLength(alerts);
+  }
+});

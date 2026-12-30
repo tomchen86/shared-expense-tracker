@@ -93,6 +93,16 @@ export type SyncStore = {
   shortAddress?: string;
 } | null;
 
+/**
+ * The value of a member's account unit (SYNC-585.1): the account that the member is signed in
+ * to, as its code in this group (ACCOUNTS-50.1), or null for none.
+ */
+export type SyncAccount = {
+  code: string;
+  /** The time of the sign-in: milliseconds since the Unix epoch. */
+  signedInAtMs: number;
+} | null;
+
 /** Each kind of record's units, and the value each unit holds (SYNC-5.3, SYNC-6.3, SYNC-250.2). */
 export interface SyncUnits {
   expense: {
@@ -121,7 +131,12 @@ export interface SyncUnits {
     icon?: string | null;
   };
   group: { name: string };
-  member: { name: string; removed: boolean };
+  member: {
+    name: string;
+    removed: boolean;
+    /** Left out while the member has never had the unit: it is then signed in to no account. */
+    account?: SyncAccount;
+  };
   invite: { link: { secret: string; expiresAtMs: number } };
   /**
    * A roster entry (ADR-0039): its ID is a device ID, and it says which member that device
@@ -671,7 +686,10 @@ const isBoolean = (value: unknown) => typeof value === 'boolean';
 
 const unitValidators: {
   [T in SyncRecordType]: {
-    [U in keyof SyncUnits[T]]-?: (value: unknown) => boolean;
+    // The rules do not take a member's account: an event that holds one is refused.
+    [U in Exclude<keyof SyncUnits[T], 'account'>]-?: (
+      value: unknown,
+    ) => boolean;
   };
 } = {
   expense: {
