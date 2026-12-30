@@ -82,7 +82,7 @@ async function request(
 const pathFor = (groupId: string, code: string) =>
   `/groups/${groupId}/invites/${code}`;
 
-/** `deviceId` is the identity the group was read with (SHARING-321.1), as for an invite. */
+/** `deviceId` is the identity the group was read with (SHARING-321.2), as for an invite. */
 export async function createSharedGroup(
   database: Database,
   groupId: string,

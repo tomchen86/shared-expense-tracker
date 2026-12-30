@@ -35,7 +35,7 @@ export function refreshInviteCard(
       const update = await snapshot;
       if (!update) return;
       const { invite, card } = update;
-      // The card is sent for the identity the invite was read with (SHARING-321.1).
+      // The card is sent for the identity the invite was read with (SHARING-321.2).
       let signer: string | null = null;
       const send = await database.transaction(async (tx) => {
         signer = await storedDeviceId(tx);

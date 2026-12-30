@@ -80,7 +80,7 @@ export async function keysOfJoinsUnderWay(database: SqlExecutor) {
 }
 
 /**
- * Delete the manifest last so a retry can find every key that remains (SHARING-321.1).
+ * Delete the manifest last so a retry can find every key that remains (SHARING-321.2).
  */
 export async function discardJoinKeysForIdentityChange(
   codes: readonly string[],

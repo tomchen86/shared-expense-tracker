@@ -78,7 +78,7 @@ export async function readDeviceIdentity(
 
 /**
  * The stored device ID, or null when none is stored. Read in the transaction that reads
- * what a request is made from, it is the identity the request is for (SHARING-321.1).
+ * what a request is made from, it is the identity the request is for (SHARING-321.2).
  */
 export async function storedDeviceId(tx: SqlExecutor): Promise<string | null> {
   const [{ deviceId }] = await tx.all<{ deviceId: string | null }>(
@@ -207,7 +207,7 @@ export async function createDevice(
 /**
  * This phone's device identity, ready to sign, made first when the phone has none.
  * A missing seed resolves to `lost` (SHARING-29.1). Only a join submission supplies
- * `onLost` to replace the identity (SHARING-321.1). A failed read or write rejects.
+ * `onLost` to replace the identity (SHARING-321.2). A failed read or write rejects.
  */
 export function ensureDevice(
   database: SqlExecutor,

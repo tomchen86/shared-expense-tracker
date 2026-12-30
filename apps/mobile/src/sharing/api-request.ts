@@ -63,7 +63,7 @@ export interface ApiRequest {
   /**
    * The device identity the request was made for, read with what the request was made
    * from: the one stored when it is handed over, unless said, null when none was stored.
-   * A phone holding another one by its device turn sends nothing (SHARING-321.1).
+   * A phone holding another one by its device turn sends nothing (SHARING-321.2).
    */
   deviceId?: string | null;
 }
@@ -80,7 +80,7 @@ export type ApiResult =
   | { outcome: 'authorization-lost' }
   /**
    * Not sent: the phone holds another device identity than the one the request was made
-   * for, whose authorization need not be lost (SHARING-321.1, BACKUP-29.2), or its local
+   * for, whose authorization need not be lost (SHARING-321.2, BACKUP-29.2), or its local
    * data was replaced while the request waited for its turn (BACKUP-86.1).
    */
   | { outcome: 'identity-changed' };

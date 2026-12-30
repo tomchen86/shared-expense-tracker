@@ -132,7 +132,7 @@ function groupRefusalIn(
 
 interface Ledger {
   device: string;
-  /** The device identity stored as the ledger was read, if any (SHARING-321.1). */
+  /** The device identity stored as the ledger was read, if any (SHARING-321.2). */
   identity: string | null;
   cursor: number;
   /** The highest key epoch among the events of the pages stored so far (SYNC-304.1). */

@@ -30,7 +30,7 @@ export function newInviteCredentials(): InviteCredentials {
 
 /** Read in one transaction so the names, member order and cursor describe one ledger state. */
 export async function readCard(tx: SqlExecutor, groupId: string) {
-  // A read-only copy invites nobody: nothing is sent for it (SYNC-302.1, SHARING-321.1).
+  // A read-only copy invites nobody: nothing is sent for it (SYNC-302.1, SHARING-321.2).
   const [group] = await tx.all<{
     name: string;
     unavailable: number;
