@@ -746,6 +746,11 @@ WHEN Apple's sheet has handed over a token that the phone may send (ACCOUNTS-39.
 - **WHEN** the API has taken the sign-in, the app ends before the answer is there, and it is launched again; and the account page opens
 - **THEN** in Settings "Account" has "Not Signed In" at first; on the page the API is asked, Apple's sheet does not show, and the page has "Signed in with Apple"; back in Settings "Account" has "Apple", also after another launch without a connection
 
+#### Scenario: a user who takes a while
+
+- **WHEN** Apple's sheet stays open for 7 seconds, and hands over a token issued at T+7 s; the API takes the sign-in; and the user goes back and opens the account page again
+- **THEN** the page still has "Signed in with Apple"
+
 #### Scenario: it cannot be kept
 
 - **WHEN** the secure store cannot save anything when Apple's sheet hands over the token; then it can again, and Apple's button is tapped once more
@@ -763,7 +768,7 @@ WHEN Apple's sheet has handed over a token that the phone may send (ACCOUNTS-39.
 
 ### Requirement: ACCOUNTS-41.1 Signing in or out leaves nothing else on the phone
 
-WHEN the phone signs in or out, or tries to, the mobile app SHALL change nothing on the phone but the noted sign-in and what the requests themselves change, which is the device identity and the clock offset (sharing's SHARING-20.1, SHARING-22.1, SHARING-27.2, SHARING-321.2). The expenses, the groups with their members, who the user is in each, the name and the settings stay as they are. The token, a part of it, and the sign-in nonce are written nowhere on the phone, and the `sub` nowhere but in the noted sign-in: not in the local data, not in a file, not in the app's log, and not in an alert.
+WHEN the phone signs in or out, or tries to, the mobile app SHALL change nothing on the phone but the noted sign-in and what the requests themselves change, which is the device identity and the clock offset (sharing's SHARING-20.1, SHARING-22.1, SHARING-27.2) and, on a phone whose authorization has lapsed, everything that SHARING-321.2 names. Apart from that, the expenses, the groups with their members, who the user is in each, the name and the settings stay as they are. The token, a part of it, the authorization code that Apple hands over with it, and the sign-in nonce are written nowhere on the phone, and the `sub` nowhere but in the noted sign-in: not in the local data, not in a file, not in the app's log, and not in an alert.
 
 #### Scenario: before and after
 
@@ -773,7 +778,7 @@ WHEN the phone signs in or out, or tries to, the mobile app SHALL change nothing
 #### Scenario: nothing to be found
 
 - **WHEN** a phone signs in, is refused with each of the four reasons, gets no answer, is handed a token that it may not send, and signs in and out
-- **THEN** neither the token, nor one of its three parts, nor the `sub`, nor the sign-in nonce can be found in the local data's files, in the log or in an alert; and in the secure store there is, while the phone is signed in, only the `sub`
+- **THEN** neither the token, nor one of its three parts, nor the authorization code, nor the `sub`, nor the sign-in nonce can be found in the local data's files, in the log or in an alert; and in the secure store there is, while a sign-in is noted, only the `sub`
 
 ### Requirement: ACCOUNTS-42.1 What the user sees when a sign-in fails
 
@@ -801,8 +806,8 @@ IF a sign-in ends without the phone being signed in, THEN the mobile app SHALL l
 
 #### Scenario: everything else
 
-- **WHEN** Apple's sheet answers with an error other than that the user closed it; or the API refuses the sign-in with the reason `unavailable`, `token` or `request`, or answers it with 500; or it answers the question with 500, or with 200 and `{}`; or the secure store can be neither read nor written when Apple's button is tapped
-- **THEN** each time "Unable to Sign In" shows with "Something went wrong. Try again.", and Apple's sheet does not show in the last three cases
+- **WHEN** Apple's sheet answers with an error other than that the user closed it; or the API refuses the sign-in with the reason `unavailable`, `token` or `request`, or answers it with 500; or it answers the question with 500, or with 200 and `{}`; or the secure store can be neither read nor written when Apple's button is tapped, or cannot be read, but can be written
+- **THEN** each time "Unable to Sign In" shows with "Something went wrong. Try again.", and Apple's sheet does not show in the last four cases; the device ID stays as it was
 
 ### Requirement: ACCOUNTS-43.1 After a sign-in that may be sent again, the next tap needs no second look at Apple's sheet
 
@@ -811,7 +816,7 @@ WHEN the API answered a sign-in with the reason `unavailable`, or gave it neithe
 #### Scenario: put off once
 
 - **WHEN** the API refuses the sign-in with the reason `unavailable`, or answers it with 500; the alert is closed, and Apple's button is tapped again a minute later
-- **THEN** the API is asked again and then receives a sign-in with the same content; Apple's sheet has shown once in all, and the page has "Signed in with Apple"
+- **THEN** the API is asked again and then receives a sign-in with the same content, which is noted again before it is sent; Apple's sheet has shown once in all, and the page has "Signed in with Apple"
 
 #### Scenario: the connection comes and goes
 
@@ -825,7 +830,7 @@ WHEN the API answered a sign-in with the reason `unavailable`, or gave it neithe
 
 #### Scenario: a new sign-in
 
-- **WHEN** the API refuses the sign-in with the reason `in-use`; or it refuses it with the reason `unavailable`, and the user goes back and opens the page again; and Apple's button is tapped
+- **WHEN** the API refuses the sign-in with the reason `in-use`; or it refuses it with the reason `unavailable`, and the user goes back and opens the page again; or a sign-in that was sent again is taken, and the user signs out without leaving the page; and Apple's button is tapped
 - **THEN** in each case Apple's sheet shows again
 
 ### Requirement: ACCOUNTS-44.1 Signing out asks the user first, and the API next
@@ -866,9 +871,9 @@ IF the API does not answer a sign-out with 200, or the noted sign-in cannot be d
 - **WHEN** the API answers the sign-out with 500; or it answers 200, and the secure store cannot delete the entry
 - **THEN** each time "Unable to Sign Out" shows with "Something went wrong. Try again.", and the page has "Signed in with Apple"
 
-### Requirement: ACCOUNTS-46.1 The account page asks the API once each time it opens
+### Requirement: ACCOUNTS-46.1 The account page asks the API whether the noted sign-in still holds
 
-WHEN the account page opens on a phone that is registered, the mobile app SHALL ask the API once, and show what the phone knows until the answer is there. An answer that names the provider and the time of the noted sign-in means that the phone is signed in; any other answer that ACCOUNTS-26.1 allows means that it is signed out, and the noted sign-in is deleted. When there is no answer, or any other one, nothing on the phone changes, and no alert shows. A phone that is not registered, or whose authorization has lapsed, cannot be linked to an account, so there nothing is asked.
+WHEN the account page opens, where it has something to show (ACCOUNTS-35.1), on a phone that has noted a sign-in, whether the API has taken it or not, and nothing is under way (ACCOUNTS-36.1), the mobile app SHALL ask the API once. Meanwhile the page shows what the phone knows, without waiting for the answer, and goes on showing it when none comes. An answer that names the provider and the time of the noted sign-in means that the phone is signed in; any other answer that ACCOUNTS-26.1 allows means that it is signed out, and the noted sign-in is deleted. When there is no answer, or any other one, nothing on the phone changes, and no alert shows. On a phone that has noted no sign-in nothing is asked, because no answer could change anything there, and Apple's button can be tapped as soon as it shows; nor is anything asked on one whose authorization has lapsed, or in a build without the API's URL.
 
 #### Scenario: still signed in
 
@@ -887,8 +892,8 @@ WHEN the account page opens on a phone that is registered, the mobile app SHALL 
 
 #### Scenario: nothing to ask
 
-- **WHEN** the account page opens on a phone without a device identity, on one whose authorization has lapsed, on one whose registration has not reached the API yet, or in a build without the API's URL; and then on a registered phone
-- **THEN** in the first four cases the API receives nothing, the device ID stays as it was, and Apple's button can be tapped; in the last one the API is asked
+- **WHEN** the account page opens on a phone without a device identity, on one whose authorization has lapsed, on one whose registration has not reached the API yet, on a registered phone that never signed in, or in a build without the API's URL
+- **THEN** each time the API receives nothing, the device ID stays as it was, and Apple's button can be tapped
 
 ### Requirement: ACCOUNTS-47.1 Leaving the account page ends what Apple was asked, and not what the API was
 
@@ -916,7 +921,7 @@ WHEN the user leaves the account page during a sign-in or a sign-out, the mobile
 
 ### Requirement: ACCOUNTS-48.1 What was begun for one device ID changes nothing for another
 
-WHEN the device ID in the local data changes while a sign-in or a sign-out is under way, or while the API is being asked, the mobile app SHALL send nothing more for what was begun, and let its result change nothing for the new device ID: whether the phone is signed in goes by the noted sign-in of the device ID that it has now.
+WHEN the device ID in the local data changes, other than by the sign-in itself (sharing's SHARING-20.1, SHARING-321.2), while a sign-in or a sign-out is under way, or while the API is being asked, the mobile app SHALL send nothing more for what was begun, and let its result change nothing for the new device ID: whether the phone is signed in goes by the noted sign-in of the device ID that it has now.
 
 #### Scenario: a file from another phone, during a sign-in
 
@@ -927,6 +932,11 @@ WHEN the device ID in the local data changes while a sign-in or a sign-out is un
 
 - **WHEN** Apple's button is tapped, the API has not answered the question yet, and the user goes back and imports an export file of Casey's phone; then the API answers that the phone is linked to no account; and the account page opens
 - **THEN** Apple's sheet does not show, the API receives nothing more, and the page has Apple's button, which can be tapped
+
+#### Scenario: a file from another phone, while the page asks
+
+- **WHEN** the phone is signed in, the account page opens, the API has not answered yet, and the user goes back and imports an export file of Casey's phone; then the API answers with the noted sign-in; and Settings opens, and then the account page
+- **THEN** in Settings "Account" has "Not Signed In"; the page has Apple's button, and the API is not asked again
 
 ### Requirement: ACCOUNTS-49.1 (manual) Signing in on a real iPhone
 

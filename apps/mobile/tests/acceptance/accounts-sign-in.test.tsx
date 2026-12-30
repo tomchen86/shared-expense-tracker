@@ -31,6 +31,7 @@ import {
   secondsPass,
   signInRequest,
   signIns,
+  signOut,
   signedIn,
   startAccountsWorld,
   started,
@@ -218,10 +219,7 @@ test.each([
     const phone = await taylorsPhone({ registered });
     apiIsAhead(-off);
     await startOn(phone, { now: new Date(T + off).toISOString() });
-    // Else the question of the page itself would have corrected the clock before the tap.
-    goOffline();
     await openPage();
-    goOnline();
     expect(pageShows()).toBe('out');
 
     await tapApple();
@@ -411,6 +409,21 @@ test('[ACCOUNTS-40.1] an app that ended before the answer arrived finds out when
   await relaunch(it);
 
   expect(accountRow()).toBe('Account, Apple');
+});
+
+test("[ACCOUNTS-40.1] a user who took 7 seconds over Apple's sheet is still signed in when the page opens again", async () => {
+  await onThePage();
+  nextSheetWaits();
+  await tapApple();
+  jest.setSystemTime(T + 7_400);
+  sheets()[0].signIn();
+  await rests();
+  expect(pageShows()).toBe('in');
+  await leavePage();
+
+  await openPage();
+
+  expect(pageShows()).toBe('in');
 });
 
 test('[ACCOUNTS-40.1] a sign-in that cannot be noted is not sent, and the next tap begins anew', async () => {
@@ -627,6 +640,19 @@ test.each([
   },
 );
 
+test('[ACCOUNTS-42.1] a phone whose secure store cannot be read keeps its device identity', async () => {
+  const { phone, deviceId } = await onThePage();
+  failSecureStoreReads();
+
+  await tapApple();
+
+  expect(alertsShown()).toEqual(failed(WENT_WRONG));
+  expect(sheets()).toEqual([]);
+  secureStoreWorks();
+  expect(await deviceOn(phone)).toBe(deviceId);
+  expectOnlyTheSeed(deviceId);
+});
+
 // Once more
 
 test.each([
@@ -656,6 +682,20 @@ test.each([
     expect(pageShows()).toBe('in');
   },
 );
+
+test('[ACCOUNTS-43.1] a sign-in that was put off is noted again before it is sent again', async () => {
+  const { deviceId } = await onThePage();
+  nextSignInIsRefused('unavailable');
+  await tapApple();
+  expect(alertsShown()).toHaveLength(1);
+  expectOnlyTheSeed(deviceId);
+
+  neverArrive(signInRequest);
+  await tapApple();
+
+  expect(sheets()).toHaveLength(1);
+  expect(storeEntries(deviceId).others).toHaveLength(1);
+});
 
 test("[ACCOUNTS-43.1] a sign-in outlives a tap without a connection, and is sent by the next one with it, without Apple's sheet", async () => {
   await onThePage();
@@ -722,3 +762,19 @@ test.each([
     expect(pageShows()).toBe('in');
   },
 );
+
+test("[ACCOUNTS-43.1] after a sign-out on the same page, the next tap shows Apple's sheet again", async () => {
+  await onThePage();
+  nextSignInIsRefused('unavailable');
+  await tapApple();
+  await tapApple();
+  expect(sheets()).toHaveLength(1);
+  expect(pageShows()).toBe('in');
+  await signOut();
+  expect(pageShows()).toBe('out');
+
+  await tapApple();
+
+  expect(sheets()).toHaveLength(2);
+  expect(pageShows()).toBe('in');
+});

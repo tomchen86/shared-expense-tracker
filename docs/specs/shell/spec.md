@@ -237,7 +237,7 @@ WHERE Android, the mobile app SHALL make the system back button switch to the Ex
 
 ### Requirement: SHELL-16.5 The "Profile" and "App" sections of the Settings root screen
 
-The mobile app SHALL show on the Settings root screen the "Profile" section and the "App" section after it: "Profile" has the name field "Your Name", with the description "Used to identify you in shared expenses and balances." below it, and, on an iPhone, below that description the row "Account" (SHELL-169.1) on a card of its own; "App" has the four rows "Language" (SHELL-92.2), "Manage Categories", "Archived Groups" and "Trash".
+The mobile app SHALL show on the Settings root screen the "Profile" section and the "App" section after it: "Profile" has the name field "Your Name", with the description "Used to identify you in shared expenses and balances." below it, and, where SHELL-169.1 has it, below that description the row "Account" on a card of its own; "App" has the four rows "Language" (SHELL-92.2), "Manage Categories", "Archived Groups" and "Trash".
 
 #### Scenario: opening Settings
 

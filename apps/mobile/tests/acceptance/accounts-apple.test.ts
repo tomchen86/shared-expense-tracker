@@ -93,6 +93,22 @@ test.each<[string, () => void, AppleAnswer]>([
   },
 );
 
+test('[ACCOUNTS-41.1] writes nothing that Apple hands over to the log, the authorization code neither', async () => {
+  const written: unknown[] = [];
+  for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const)
+    jest
+      .spyOn(console, method)
+      .mockImplementation((...said: unknown[]) => void written.push(...said));
+
+  mockSignIn.mockResolvedValue(credential('header.claims.signature'));
+  await askApple(NONCE);
+  mockSignIn.mockRejectedValue(errorOf('ERR_REQUEST_UNKNOWN'));
+  await askApple(NONCE);
+
+  jest.restoreAllMocks();
+  expect(written).toEqual([]);
+});
+
 test.each([
   ['light', 'black', 2],
   ['dark', 'white', 0],

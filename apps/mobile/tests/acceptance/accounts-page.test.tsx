@@ -342,6 +342,7 @@ test.each([
       return phone;
     },
   ],
+  ['is registered and never signed in', () => taylorsPhone()],
   [
     'was built without the address of the API',
     async () => {
@@ -361,16 +362,6 @@ test.each([
   expect(pageShows()).toBe('out');
   expect(fetchCalls()).toBe(calls);
   expect(await deviceOn(phone)).toBe(deviceId);
-});
-
-test('[ACCOUNTS-46.1] asks on a registered phone that never signed in', async () => {
-  await started();
-  const asked = askedFromNow();
-
-  await openPage();
-
-  expect(asked()).toEqual(['GET']);
-  expect(pageShows()).toBe('out');
 });
 
 // Left meanwhile
@@ -547,4 +538,29 @@ test("[ACCOUNTS-48.1] a sign-in that waits for its question goes no further once
   expect(sheets()).toEqual([]);
   expect(asked()).toEqual([]);
   expect(pageShows()).toBe('out');
+});
+
+test("[ACCOUNTS-48.1] an answer to the page's question says nothing of the device ID of another phone's file", async () => {
+  const casey = await caseysFile();
+  const it = await signedIn();
+  const answer = keepAnswersBack(question);
+  await openPage();
+  expect(pageShows()).toBe('in, dimmed, busy');
+  await leavePage();
+  await importFile(casey.file);
+  expect(await deviceIdOf(it.phone)).toBe(casey.deviceId);
+
+  await answer();
+  await rests();
+  const asked = askedFromNow();
+  await tapTab('Settings');
+  await rests();
+
+  expect(accountRow()).toBe('Account, Not Signed In');
+  await openPage();
+  expect(pageShows()).toBe('out');
+  expect(asked()).toEqual([]);
+  expect(
+    secureStoreEntries().filter(({ key }) => key.includes(casey.deviceId)),
+  ).toEqual([]);
 });

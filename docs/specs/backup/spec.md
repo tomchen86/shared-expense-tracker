@@ -2608,7 +2608,7 @@ WHEN it writes an export file, for "Export Data" or for a move, the mobile app S
 - **WHEN** a registered phone that is signed out exports; it signs in with Apple, and exports again
 - **THEN** apart from the time at which each was made, the data of the two files is the same, and in the bytes of the second one neither the `sub` of the account nor a part of the token can be found
 
-### Requirement: BACKUP-133.1 An import signs the phone neither in nor out
+### Requirement: BACKUP-133.1 An import leaves every noted sign-in as it was
 
 WHEN an import replaces the data on the phone, the mobile app SHALL leave every noted sign-in (accounts' ACCOUNTS-40.1) in the secure store as it was: whether the phone is signed in afterwards goes by the device ID that the export file brings, and by nothing else in the file.
 

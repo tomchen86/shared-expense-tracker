@@ -136,10 +136,11 @@ test('[ACCOUNTS-38.1] asks nobody to sign in at the first launch, for an expense
       .filter((name) => name === APPLES_BUTTON),
   ).toHaveLength(1);
   expect(pageShows()).toBe('out');
-  expect(accountRequests().map(({ method }) => method)).toEqual(['GET']);
+  expect(accountRequests()).toEqual([]);
 
   await tapApple();
 
+  expect(accountRequests().map(({ method }) => method)).toEqual(['GET', 'PUT']);
   expect(sheets()).toHaveLength(1);
   expect(pageShows()).toBe('in');
 });

@@ -14,7 +14,7 @@ What has to hold:
 - The database travels: in an export file, in a move and in the system's backup of the phone (ADR-0020, ADR-0051). A sign-in belongs to one phone.
 - Nobody has to sign in, and a phone that nobody signs in on goes on as before.
 
-On a real iPhone with iOS 27.2.1, `expo-apple-authentication` handed over a token that carried the `nonce` as it was given, and neither a name nor an e-mail address, because neither was asked for. A second sign-in gave a new token with the same ID. Closing the sheet gives an error of its own. An iPhone without an Apple Account shows a message of the system's, and then gives the app the same error as any other failure.
+A trial app of our own, which asks Apple the way `expo-apple-authentication` 58 does, got on an iPhone with iOS 27.2.1 a token that carried the `nonce` as it was given, and neither a name nor an e-mail address, because neither was asked for. A second sign-in gave a new token with the same ID. Closing the sheet gives an error of its own. On a simulator with iOS 27.2 and no Apple Account, iOS shows a message of its own, and then gives the app an error that says only that the reason is unknown.
 
 Other ways considered:
 
@@ -30,16 +30,16 @@ Other ways considered:
 - On an iPhone the app uses the sheet and the button that iOS itself has for Sign in with Apple, through `expo-apple-authentication`. One file of `apps/mobile/src/accounts/` is the only code that names the package, and tests stand in for that file, as for the app's own modules (ADR-0059). It hands back a token, or that the user closed the sheet, or that it failed. The permission that iOS wants for it comes from the app's Expo configuration.
 - The app asks Apple for neither the name nor the e-mail address, and hands over the sign-in nonce and nothing else.
 - A sign-in begins with the question which account the phone is linked to. As any first request it registers the phone and corrects its clock (ADR-0015, ADR-0022). It also shows a missing connection before Apple's sheet does, and finds an earlier sign-in whose answer was lost. Only then does the phone take the start, in corrected time, and compute the nonce from it and from its own keys.
-- A phone whose authorization has lapsed gets a new device identity first, the way it does for a request to join (ADR-0047). The sign-in is something the user asks for, and without an identity there is nothing to link the account to.
+- A phone whose authorization has lapsed gets a new device identity first, the way it does for a request to join (ADR-0047): one occasion more than that decision names. The sign-in is something the user asks for, and without an identity there is nothing to link the account to.
 - The phone reads the token before it sends it, for the ID, the time of issue and the `nonce` only, and does not check the signature, which is the API's part.
 - The phone notes the sign-in before it sends it: the provider, the ID that the provider has for the person, the time of issue, and that the API has not taken it yet. The note lies in the system's secure store beside the seed, under the device ID and with the same protection, so it stays on the phone and belongs to one device identity. The phone counts as signed in once the API has taken the noted sign-in, by its 200 or by an answer that names the same provider and time.
 - The phone keeps neither the token nor the authorization code that Apple hands over with it. A token that the API could not take now, or whose answer was lost, stays in memory while the page is open, so that the user need not go through the sheet twice.
 - Signing out asks the API first and deletes the note once it has confirmed.
-- One sign-in, sign-out or question runs at a time in the whole app, so none can undo what another has just settled.
+- One sign-in, sign-out or question runs at a time in the whole app, so on the phone none undoes what another has just settled.
 
 ## Consequences
 
-- The app asks nobody to sign in. A phone contacts the API for this only when its user signs in or out, or opens the account page on a phone that is registered already.
+- The app asks nobody to sign in. A phone contacts the API for this only when its user signs in or out, or opens the account page on a phone that has noted a sign-in.
 - An export file, an import and a move need no exception: a phone is signed in where its note is, and not where its data is.
 - After an import of another phone's file, or on a phone restored from a backup, the app shows that nobody is signed in, while the API still has the account linked to the device ID from before. Signing in there is then refused, as on any second phone, until the old phone signs out or the account can be moved (ADR-0101).
 - The app cannot tell an iPhone without an Apple Account from another failure of the sheet, so it says the same for both.

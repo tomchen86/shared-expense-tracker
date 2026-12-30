@@ -304,16 +304,14 @@ test('[ACCOUNTS-41.1] leaves nothing of the token, the sub or the nonce in a fil
   expect(pageShows()).toBe('out');
 
   /** What gives the last sign-in away, by name: whatever of it lies where it must not. */
-  const found = (inTheStore = false) => {
+  const found = () => {
     const { token, nonce } = sheets().at(-1)!;
     const secrets = { ...secretsOf(token!, nonce), sub: TAYLORS_APPLE };
     const places = {
       files: Buffer.concat(filesOf(phone)),
       log: Buffer.from(written.join('\n')),
       alerts: Buffer.from(everyAlert()),
-      ...(inTheStore && {
-        store: Buffer.from(JSON.stringify(secureStoreEntries())),
-      }),
+      store: Buffer.from(JSON.stringify(secureStoreEntries())),
     };
     return Object.entries(places).flatMap(([place, bytes]) =>
       Object.entries(secrets)
@@ -333,13 +331,13 @@ test('[ACCOUNTS-41.1] leaves nothing of the token, the sub or the nonce in a fil
     await openPage();
     nextSignInIsRefused(reason);
     await tapApple();
-    expect(found(true)).toEqual([]);
+    expect(found()).toEqual([]);
   }
   await leavePage();
   await openPage();
   nextTokenSays({ iat: '1794983520' });
   await tapApple();
-  expect(found(true)).toEqual([]);
+  expect(found()).toEqual([]);
 
   onNextSheet((sheet) => {
     goOffline();
@@ -347,15 +345,15 @@ test('[ACCOUNTS-41.1] leaves nothing of the token, the sub or the nonce in a fil
   });
   await tapApple();
   expect(sheets()).toHaveLength(6);
-  expect(found()).toEqual([]);
+  expect(found()).toEqual(['sub in store']);
   goOnline();
 
   await tapApple();
   expect(pageShows()).toBe('in');
-  expect(found(true)).toEqual(['sub in store']);
+  expect(found()).toEqual(['sub in store']);
   expect(storeEntries(deviceId).others).toHaveLength(1);
 
   await signOut();
-  expect(found(true)).toEqual([]);
+  expect(found()).toEqual([]);
   expect(await deviceIdOf(phone)).toBe(deviceId);
 });
