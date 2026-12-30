@@ -141,7 +141,8 @@ export async function taylorsBrisbane(): Promise<Inviting> {
 
 /**
  * A new phone asks to join Taylor's group as this member, or as a new one, or to take the
- * member over; Taylor's phone approves, and the new phone joins. `asked` runs in between.
+ * member over; Taylor's phone approves, and the new phone joins, which syncs it once.
+ * `asked` runs before the approval, and `approved` between it and the joining.
  */
 export async function joins(
   invite: Inviting,
@@ -150,13 +151,19 @@ export async function joins(
   {
     takeover = false,
     asked,
-  }: { takeover?: boolean; asked?: (phone: Phone) => Promise<unknown> } = {},
+    approved,
+  }: {
+    takeover?: boolean;
+    asked?: (phone: Phone) => Promise<unknown>;
+    approved?: (phone: Phone) => Promise<unknown>;
+  } = {},
 ): Promise<Phone> {
   const phone = await phoneOf(name, invite);
   setClock(phone, LATER);
   const device = await asks(phone, invite, { memberId, takeover });
   await asked?.(phone);
   await approves(invite.taylor, invite.brisbane, device);
+  await approved?.(phone);
   expect(
     await on(phone, () =>
       phone.sharing.askJoinResult(phone.database, invite.code),

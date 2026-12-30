@@ -316,6 +316,69 @@ describe('SYNC-588.1', () => {
     await rests(taylor);
   });
 
+  test('[SYNC-588.1] writes the account that says so already once more, and only once, when the phone before it had written it', async () => {
+    const { invite, taylor, casey } = await caseyIn();
+    await signsIn(casey, CASEYS_APPLE);
+    await sync(casey);
+    const had = await accountEvents(taylor);
+    expect(had).toEqual([onlyTheAccount(await deviceId(casey), CASEY, CASEYS)]);
+
+    const newer = await joins(invite, 'Newer', CASEY, {
+      takeover: true,
+      asked: (phone) => signsIn(phone, CASEYS_APPLE),
+    });
+    await sync(newer);
+
+    const by = await deviceId(newer);
+    const written = await accountEvents(taylor);
+    expect(written).toEqual([
+      ...had,
+      onlyTheAccount(by, CASEY, CASEYS, had[0].content.stamp),
+    ]);
+    await rests(newer, 2);
+    await syncUntilRest(BRISBANE, taylor, newer);
+    expect(await accountEvents(taylor)).toEqual(written);
+    expect(unitsOn(taylor, 'member', CASEY)!.account).toMatchObject({
+      value: CASEYS,
+      stamp: { device: by },
+    });
+  });
+
+  test('[SYNC-588.1] leaves the account that says so already when another phone wrote it after the phone had its place', async () => {
+    const invite = await taylorsBrisbane();
+    const { taylor } = invite;
+    const casey = await joins(invite, 'Casey', CASEY, {
+      asked: (phone) => signsIn(phone, CASEYS_APPLE),
+      approved: () => writes(taylor, invite.key, CASEY, CASEYS),
+    });
+
+    await syncUntilRest(BRISBANE, casey, taylor);
+
+    expect(accountOn(casey, CASEY)).toEqual(CASEYS);
+    expect(await accountEvents(taylor)).toEqual([
+      onlyTheAccount(invite.A, CASEY, CASEYS),
+    ]);
+  });
+
+  test('[SYNC-588.1] leaves the null that the phone before it wrote when nobody is signed in', async () => {
+    const { invite, taylor, casey } = await caseyIn();
+    await signsIn(casey, CASEYS_APPLE);
+    await sync(casey);
+    await signsOut(casey);
+    await sync(casey);
+    const had = await accountEvents(taylor);
+    expect(had.map(({ content }) => content.units.account?.value)).toEqual([
+      CASEYS,
+      null,
+    ]);
+
+    const newer = await joins(invite, 'Newer', CASEY, { takeover: true });
+    await syncUntilRest(BRISBANE, newer, taylor);
+
+    expect(accountOn(newer, CASEY)).toBeNull();
+    expect(await accountEvents(taylor)).toEqual(had);
+  });
+
   test('[SYNC-588.1] answers every such write of another phone with one event, however often it comes', async () => {
     const { invite, taylor, casey } = await caseyIn();
     await signsIn(taylor, TAYLORS_APPLE);
