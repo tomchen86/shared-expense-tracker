@@ -1,5 +1,11 @@
 import { useMessages } from '../ui/i18n/provider';
-import { useState } from 'react';
+import {
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
 import {
   AccessibilityInfo,
   Pressable,
@@ -23,6 +29,7 @@ import { useThemeColors } from '../ui/theme';
 import type { JoinCard } from './join-invite';
 import type { FormPage } from './use-join-group';
 import { fontSizes } from '../ui/sizes';
+import { RevealContext } from '../ui/use-reveal';
 
 const duplicateName = 'groups.duplicateMember';
 
@@ -66,7 +73,7 @@ export function useJoinForm(
     name: initialName,
     picked: page && firstChoice(page.card, initialName),
     pickedWithPhone: false,
-    duplicate: false,
+    refused: 0,
   });
   const [held, setForm] = useState(start);
   let form = held;
@@ -77,27 +84,26 @@ export function useJoinForm(
   const { card } = page;
   const canBeNew = hasRoom(card);
   const withId = (id: Choice) => card.members.find((each) => each.id === id);
-  let member = withId(form.picked);
+  const chosen = withId(form.picked);
   // The card is read again while the form is open. Whoever was picked and has no row on it
   // any more is picked no longer. Nor is a member who has got a phone since: nobody chose to
   // take that phone's place (SHARING-320.2).
   if (
     form.picked === null
       ? !canBeNew
-      : form.picked && (!member || (member.hasDevice && !form.pickedWithPhone))
-  ) {
+      : form.picked && (!chosen || (chosen.hasDevice && !form.pickedWithPhone))
+  )
     setForm(
       (form = {
         ...form,
         picked: firstChoice(card, initialName),
         pickedWithPhone: false,
-        duplicate: false,
+        refused: 0,
       }),
     );
-    member = withId(form.picked);
-  }
 
   const { name, picked } = form;
+  const member = withId(picked);
   const takeover = member?.hasDevice === true;
   const noApprover =
     takeover &&
@@ -117,14 +123,14 @@ export function useJoinForm(
       setForm((now) => ({
         ...now,
         name: cleanSyncText(typed),
-        duplicate: false,
+        refused: 0,
       })),
     pick: (id: string | null) =>
       setForm((now) => ({
         ...now,
         picked: id,
         pickedWithPhone: withId(id)?.hasDevice === true,
-        duplicate: now.duplicate && id === now.picked,
+        refused: id === now.picked ? now.refused : 0,
       })),
     disabled,
     send: () => {
@@ -135,7 +141,7 @@ export function useJoinForm(
           (each) => memberNameKey(each.name) === memberNameKey(name),
         )
       ) {
-        setForm((now) => ({ ...now, duplicate: true }));
+        setForm((now) => ({ ...now, refused: now.refused + 1 }));
         AccessibilityInfo.announceForAccessibility(t(duplicateName));
         return;
       }
@@ -159,6 +165,12 @@ export function JoinForm({
   const colors = useThemeColors();
   const { fontScale } = useWindowDimensions();
   const { card, picked, takeover } = form;
+  const nameRow = useRef<ComponentRef<typeof View>>(null);
+  const reveal = useContext(RevealContext);
+  // At each tap that sent nothing: the sentence that says why can be scrolled away.
+  useEffect(() => {
+    if (form.refused > 0) reveal(nameRow);
+  }, [form.refused, reveal]);
   const text = [styles.text, { color: colors.text }];
   const secondary = [styles.text, { color: colors.textMuted }];
   const note = [styles.note, { color: colors.textMuted }];
@@ -214,7 +226,7 @@ export function JoinForm({
       <GroupedSection>
         {form.canBeNew && row(t('join.newMember'), null)}
         {picked === null && (
-          <>
+          <View ref={nameRow}>
             <View style={styles.under}>{separator}</View>
             <View
               style={[
@@ -237,14 +249,14 @@ export function JoinForm({
                 style={[styles.input, text]}
               />
             </View>
-            {form.duplicate && (
+            {form.refused > 0 && (
               <Text
                 style={[styles.under, styles.error, { color: colors.error }]}
               >
                 {t(duplicateName)}
               </Text>
             )}
-          </>
+          </View>
         )}
         {card.members.map((member, index) => (
           <View key={member.id}>
