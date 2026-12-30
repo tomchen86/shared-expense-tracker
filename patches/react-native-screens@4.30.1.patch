@@ -126,7 +126,7 @@ index c435fdd1dab11f39dc78367860e8f568c953ea8c..359d75c76fbf51f13501350bf633b3d2
      if (style) {
        id colorObj = style[@"color"];
 diff --git a/ios/RNSScreen.mm b/ios/RNSScreen.mm
-index 049fd22427b2bde17fd7ca59b8de65d0ee07b4b5..af1c518acd2ae7af1bc569e5267bc57c84029804 100644
+index 049fd22427b2bde17fd7ca59b8de65d0ee07b4b5..1e55c060c88ac79b4b83c1f3498b631f32f87eaf 100644
 --- a/ios/RNSScreen.mm
 +++ b/ios/RNSScreen.mm
 @@ -8,6 +8,7 @@
@@ -153,10 +153,25 @@ index 049fd22427b2bde17fd7ca59b8de65d0ee07b4b5..af1c518acd2ae7af1bc569e5267bc57c
    UITapGestureRecognizer *_backdropTapGestureRecognizer;
    RCTSurfaceTouchHandler *_touchHandler;
    react::RNSScreenShadowNode::ConcreteState::Shared _state;
-@@ -1157,6 +1160,22 @@ - (void)updateContentScrollViewEdgeEffectsIfExists
+@@ -1157,6 +1160,37 @@ - (void)updateContentScrollViewEdgeEffectsIfExists
                                        withProvider:self];
  }
  
++// Fabric can mount an empty background view before the content, where the first-subview search stops.
++static UIScrollView *RNSFirstScrollView(UIView *view)
++{
++  if ([view isKindOfClass:UIScrollView.class]) {
++    return static_cast<UIScrollView *>(view);
++  }
++  for (UIView *subview in view.subviews) {
++    UIScrollView *scrollView = RNSFirstScrollView(subview);
++    if (scrollView != nil) {
++      return scrollView;
++    }
++  }
++  return nil;
++}
++
 +// A scroll view that mounts after the screen was pushed, once its data is read, would keep the automatic edge.
 +- (void)mountingTransactionDidMount:(const facebook::react::MountingTransaction &)transaction
 +               withSurfaceTelemetry:(const facebook::react::SurfaceTelemetry &)surfaceTelemetry
@@ -166,10 +181,10 @@ index 049fd22427b2bde17fd7ca59b8de65d0ee07b4b5..af1c518acd2ae7af1bc569e5267bc57c
 +    return;
 +  }
 +
-+  UIScrollView *scrollView = [RNSScrollViewFinder findScrollViewInFirstDescendantChainFrom:self];
++  UIScrollView *scrollView = RNSFirstScrollView(self);
 +  if (scrollView != nil && scrollView != _scrollViewWithEdgeEffects) {
 +    _scrollViewWithEdgeEffects = scrollView;
-+    [self updateContentScrollViewEdgeEffectsIfExists];
++    [RNSScrollEdgeEffectApplicator applyToScrollView:scrollView withProvider:self];
 +  }
 +}
 +
