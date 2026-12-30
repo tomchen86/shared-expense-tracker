@@ -1386,14 +1386,14 @@ WHERE Android, the mobile app SHALL draw section headings (SHELL-160.1) in the m
 - **WHEN** Settings is opened on an Android phone, in light and in dark
 - **THEN** "Profile", "Appearance", "App", "Period Menu" and "Data" are of the medium weight, 14 sp, and in the accent color that the appearance has
 
-### Requirement: SHELL-163.1 The dates above the cards look like section headings on iOS
+### Requirement: SHELL-163.1 The dates above the cards are small and in the secondary text color
 
-WHERE iOS, the mobile app SHALL draw the dates above the cards, which LEDGER-102.2 and the requirements that cite it show, as SHELL-161.1 says of section headings: semibold, at 17 pt at the system's default text size, in the secondary text color. On Android they do not take the look of SHELL-162.1: they are small, 13 sp in the regular weight, and in the secondary text color, because beside them the accent color of the sort button says that the order is not Newest First (LEDGER-122.6). On both, they are headings (LEDGER-102.2), and whole at every text size as SHELL-160.1 says of section headings. The sort button and the count on the line of the first date (LEDGER-122.6) keep their own look.
+The mobile app SHALL draw the dates above the cards, which LEDGER-102.2 and the requirements that cite it show, small, at 13 pt on iOS and 13 sp on Android at the system's default text size, in the regular weight and in the secondary text color. They do not take the look of section headings (SHELL-161.1, SHELL-162.1), so that they stay quieter than the amounts on the cards, and so that on Android the accent color of the sort button beside them stands out, which says that the order is not Newest First (LEDGER-122.6). They are headings (LEDGER-102.2), and whole at every text size as SHELL-160.1 says of section headings.
 
 #### Scenario: the expense list
 
-- **WHEN** there are expenses on `2026-10-30` and `2026-10-29`, and Expenses is opened
-- **THEN** on an iPhone, "Oct 30, 2026" and "Oct 29, 2026" are semibold, 17 pt, and in the secondary text color; on an Android phone they are of the regular weight, 13 sp, and in the secondary text color; on both they are headings
+- **WHEN** there are expenses on `2026-10-30` and `2026-10-29`, and Expenses is opened at the default text size, on an iPhone and on an Android phone
+- **THEN** on both, "Oct 30, 2026" and "Oct 29, 2026" are headings, 13 pt or 13 sp, of the regular weight, and in the secondary text color
 
 ### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 

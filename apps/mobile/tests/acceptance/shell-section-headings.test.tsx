@@ -1,4 +1,5 @@
 import {
+  dateLook,
   headingNames,
   headingsDrawn,
   inLook,
@@ -59,13 +60,13 @@ test('[SHELL-160.1] has no heading of the label Total Spent on Insights', async 
 });
 
 test.each(DATED)(
-  '[SHELL-163.1] draws the dates above the cards of %s as section headings are drawn on iOS',
+  '[SHELL-163.1] draws the dates above the cards of %s as headings, whole, at 13 pt, of the regular weight and in the secondary text color on iOS',
   async (_, dates, open) => {
-    const ios = await iosLook();
+    const look = await dateLook();
 
     const root = await open();
 
-    expect(headingsDrawn(root, dates, ios)).toEqual(inLook(dates, ios));
+    expect(headingsDrawn(root, dates, look)).toEqual(inLook(dates, look));
   },
 );
 
