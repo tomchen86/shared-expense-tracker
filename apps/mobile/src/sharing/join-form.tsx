@@ -65,6 +65,7 @@ export function useJoinForm(
     of: page && formOf(page),
     name: initialName,
     picked: page && firstChoice(page.card, initialName),
+    pickedWithPhone: false,
     duplicate: false,
   });
   const [held, setForm] = useState(start);
@@ -76,19 +77,27 @@ export function useJoinForm(
   const { card } = page;
   const canBeNew = hasRoom(card);
   const withId = (id: Choice) => card.members.find((each) => each.id === id);
+  let member = withId(form.picked);
   // The card is read again while the form is open. Whoever was picked and has no row on it
-  // any more is picked no longer.
-  if (form.picked === null ? !canBeNew : form.picked && !withId(form.picked))
+  // any more is picked no longer. Nor is a member who has got a phone since: nobody chose to
+  // take that phone's place (SHARING-320.2).
+  if (
+    form.picked === null
+      ? !canBeNew
+      : form.picked && (!member || (member.hasDevice && !form.pickedWithPhone))
+  ) {
     setForm(
       (form = {
         ...form,
         picked: firstChoice(card, initialName),
+        pickedWithPhone: false,
         duplicate: false,
       }),
     );
+    member = withId(form.picked);
+  }
 
   const { name, picked } = form;
-  const member = withId(picked);
   const takeover = member?.hasDevice === true;
   const noApprover =
     takeover &&
@@ -114,6 +123,7 @@ export function useJoinForm(
       setForm((now) => ({
         ...now,
         picked: id,
+        pickedWithPhone: withId(id)?.hasDevice === true,
         duplicate: now.duplicate && id === now.picked,
       })),
     disabled,

@@ -6,17 +6,20 @@ import {
   BRISBANE_LINK,
   type CardMember,
   brisbaneInvites,
+  SAME_NAME,
   canSend,
   cardOf,
   chosen,
   eachTestGetsAJoiningPhone,
   joinLines,
   joinSettles,
+  joined,
   lastRequest,
   openLink,
   openRequest,
   pressInJoin,
   send,
+  sendings,
   startAs,
 } from '../acceptance/sharing-join-app';
 import {
@@ -60,9 +63,9 @@ const [TAYLOR, CASEY, BLAKE] = BRISBANE_CARD.members;
 const CASEY_HAS_A_PHONE = { ...CASEY, hasDevice: true };
 
 /** The form for choosing again, open: Dana asked to be Casey, who has a phone by now. */
-async function choosesAgain() {
+async function choosesAgain(name = 'Dana') {
   brisbaneInvites();
-  await startAs();
+  await startAs(name);
   await openLink(BRISBANE_LINK);
   await pressInJoin('Casey');
   await send();
@@ -128,4 +131,46 @@ test('New Member, picked before the card had 20 members, is picked no longer', a
 
   expect(chosen()).toEqual([]);
   expect(canSend()).toBe(false);
+});
+
+test('a member who was picked without a phone and has one now is picked no longer, so no takeover goes out', async () => {
+  await choosesAgain();
+  await pressInJoin('Blake');
+
+  await cardIsReadAgain(
+    [TAYLOR, CASEY_HAS_A_PHONE, { ...BLAKE, hasDevice: true }, JORDAN],
+    'Jordan',
+  );
+
+  expect(chosen()).toEqual(['New Member']);
+  await send();
+  expect(lastRequest()).toMatchObject({ memberId: null, name: 'Dana' });
+  expect(lastRequest()).not.toHaveProperty('takeover');
+});
+
+test('a member picked by default who has a phone now is picked no longer, and the name is taken', async () => {
+  await choosesAgain('blake');
+  expect(chosen()).toEqual(['Blake']);
+
+  await cardIsReadAgain(
+    [TAYLOR, CASEY_HAS_A_PHONE, { ...BLAKE, hasDevice: true }, JORDAN],
+    'Jordan',
+  );
+
+  expect(chosen()).toEqual(['New Member']);
+  const before = sendings().length;
+  await send();
+  expect(joinLines()).toContain(SAME_NAME);
+  expect(sendings()).toHaveLength(before);
+});
+
+test('a member with a phone whose row was tapped stays picked when the card is read again', async () => {
+  await choosesAgain();
+  await pressInJoin(joined('Taylor'));
+
+  await cardIsReadAgain([TAYLOR, CASEY_HAS_A_PHONE, JORDAN], 'Jordan');
+
+  expect(chosen()).toEqual([joined('Taylor')]);
+  await send();
+  expect(lastRequest()).toMatchObject({ memberId: TAYLOR.id, takeover: true });
 });
