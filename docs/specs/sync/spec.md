@@ -4639,8 +4639,8 @@ Whether the phone is signed in goes by the noted sign-in of the device ID that t
 
 #### Scenario: a sign-in that does not count
 
-- **WHEN** the phone has noted a sign-in and does not know whether the API took it, and syncs Brisbane; or the only sign-in it has noted is that of another device ID than the one it has in Brisbane
-- **THEN** no event is written
+- **WHEN** Taylor's phone has noted a sign-in and does not know whether the API took it, or the only sign-in it has noted is that of another device ID than the one it has in Brisbane; and it syncs while Taylor's member has no account in Brisbane, or while the member has that of an earlier sign-in of this phone
+- **THEN** in the first case no event is written; in the second the sync uploads one event that changes the account to null
 
 #### Scenario: another phone writes into the unit
 
@@ -4690,6 +4690,11 @@ IF this phone's record in the roster represents no one, or somebody who is not a
 
 - **WHEN** Taylor's phone creates Brisbane, invites Casey's phone and approves its request to be Casey, each phone is signed in to its own person's account, and the two sync in turns until there are no new events
 - **THEN** each of the two members has the account of their own phone's sign-in, and each phone has uploaded one event that carries an account; when the two phones then sync five more times each, neither uploads anything
+
+#### Scenario: a phone in two groups
+
+- **WHEN** Casey's phone has joined Brisbane as Casey, and has made Tokyo a shared ledger, in which its user is another member; it is signed in, and syncs both
+- **THEN** it uploads one event to each group, with the account of the member it stands for in that group
 
 #### Scenario: two phones of one member
 

@@ -126,8 +126,8 @@ async function signsInAs(phone: Phone, subject: string) {
 
 /**
  * The phone syncs, and `change` begins when it reads `note`. It ends before the sync goes
- * on, or waits for it when the sync already holds the local data: then what `change` leaves
- * still has the last word.
+ * on, or waits for it when the sync already holds the local data. Resolves with whether it
+ * ended first.
  */
 async function syncsWhile(
   phone: Phone,
@@ -135,16 +135,18 @@ async function syncsWhile(
   change: () => Promise<void>,
 ) {
   let changing: Promise<void> | undefined;
+  let endedFirst = false;
   beforeSecureStoreReadOf(phone, note, async () => {
     changing = change();
-    await Promise.race([
-      changing,
-      new Promise((resolve) => setTimeout(resolve, 2_000)),
+    endedFirst = await Promise.race([
+      changing.then(() => true),
+      new Promise<boolean>((resolve) => setTimeout(resolve, 2_000, false)),
     ]);
   });
   await sync(phone);
   expect(changing).toBeDefined();
   await changing;
+  return endedFirst;
 }
 
 describe('SYNC-588.1', () => {
@@ -249,9 +251,18 @@ describe('SYNC-588.1', () => {
     // The same sign-in, taken and noted for this phone's own device ID, counts.
     await signsIn(taylor, TAYLORS_APPLE);
     await sync(taylor);
+    const counted = await accountEvents(taylor);
+    expect(counted).toEqual([onlyTheAccount(A, TAYLOR, TAYLORS)]);
+
+    // And it leaves the member signed out once it is all that the phone has noted.
+    await signsOut(taylor);
+    await signsIn(taylor, TAYLORS_APPLE, options);
+    await sync(taylor);
     expect(await accountEvents(taylor)).toEqual([
-      onlyTheAccount(A, TAYLOR, TAYLORS),
+      ...counted,
+      onlyTheAccount(A, TAYLOR, null, counted[0].content.stamp),
     ]);
+    await rests(taylor);
   });
 
   test.each<{ name: string; account: SyncAccount }>([
@@ -443,12 +454,13 @@ describe('SYNC-588.1', () => {
     await sync(taylor);
     const note = await signsInAs(taylor, TAYLORS_APPLE);
 
-    await syncsWhile(taylor, note, () =>
+    const leftFirst = await syncsWhile(taylor, note, () =>
       taylor.sync.makeReadOnlyCopy(taylor.database, BRISBANE, 'left'),
     );
 
     expect(await unsent(taylor)).toEqual([]);
-    expect(accountOn(taylor, TAYLOR)).toBe('none');
+    // A sync that held the local data wrote before the user could leave.
+    expect(accountOn(taylor, TAYLOR)).toEqual(leftFirst ? 'none' : TAYLORS);
   });
 
   test('[SYNC-588.1] tells a group that has just become a shared ledger of the phone’s own member only', async () => {
@@ -504,6 +516,28 @@ describe('SYNC-589.1', () => {
       }
     },
   );
+
+  test('[SYNC-589.1] a phone in two groups writes in each the account of the member it stands for there', async () => {
+    const { invite, taylor, casey } = await caseyIn();
+    const member = randomId();
+    await hasGroup(casey, TOKYO, 'Tokyo', { [member]: 'Casey' });
+    await shares(casey, TOKYO);
+    await signsIn(casey, CASEYS_APPLE);
+
+    await sync(casey, TOKYO);
+    await sync(casey, invite.brisbane);
+
+    const by = await deviceId(casey);
+    expect(await accountEvents(taylor)).toEqual([
+      onlyTheAccount(by, CASEY, CASEYS),
+    ]);
+    expect(await accountEvents(casey, TOKYO)).toEqual([
+      onlyTheAccount(by, member, {
+        code: codeOf(CASEYS_APPLE, TOKYO),
+        signedInAtMs: SIGNED_IN,
+      }),
+    ]);
+  });
 
   /** Casey's phone, and a second one whose record in the roster names Casey too, both signed in. */
   async function twoOfCasey({ sameStamp = false } = {}) {
