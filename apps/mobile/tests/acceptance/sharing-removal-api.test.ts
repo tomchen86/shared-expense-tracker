@@ -1725,7 +1725,7 @@ describe('SHARING-214.2', () => {
   });
 });
 
-describe('SHARING-321.1', () => {
+describe('SHARING-321.2', () => {
   /** An invite to Tokyo, another group of Taylor's. */
   async function toTokyo({ taylor, invite }: Joined): Promise<Inviting> {
     await taylor.groups.createGroup(taylor.database, 'Tokyo', taylor.identity);
@@ -1739,7 +1739,7 @@ describe('SHARING-321.1', () => {
     return { ...invite, ...other };
   }
 
-  test('[SHARING-321.1] deletes the keys of later epochs too, which an unfinished join of the old identity had fetched, before it sends a request as a new one', async () => {
+  test('[SHARING-321.2] deletes the keys of later epochs too, which an unfinished join of the old identity had fetched, before it sends a request as a new one', async () => {
     const world = await evanBehindTwoRotations();
     const { invite, evan, E, epochsHeld, triesInVain } = world;
     await triesInVain(evan);
@@ -1752,7 +1752,7 @@ describe('SHARING-321.1', () => {
     expect(secureStoreEntries(evan)).not.toContain(`join-keys.${invite.code}`);
   });
 
-  test('[SHARING-321.1] sends no request as a new identity while the key of the latest epoch cannot be deleted, and leaves no key once it can', async () => {
+  test('[SHARING-321.2] sends no request as a new identity while the key of the latest epoch cannot be deleted, and leaves no key once it can', async () => {
     const world = await evanBehindTwoRotations();
     const { brisbane, evan, epochsHeld, triesInVain } = world;
     await triesInVain(evan);

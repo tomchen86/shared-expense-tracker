@@ -43,10 +43,11 @@ const copy =
 const structured =
   /^(?:options|items|buttons|actions|action|menu|headerRightItems|headerLeftItems|headerSearchBarOptions|unstable_headerRightItems|unstable_headerLeftItems)$/;
 const hasWords = (text) => /\p{L}/u.test(text);
-// The two interface languages are written this way in both of them (SHELL-92.2). Nothing else is.
-const languageNames = new Set(['English', '繁體中文']);
+// The two interface languages are written this way in both of them (SHELL-92.2), and so is Apple,
+// the company somebody signs in with (SHELL-169.1). Nothing else is.
+const sameInBoth = new Set(['English', '繁體中文', 'Apple']);
 const needsTranslation = (text) =>
-  hasWords(text) && !languageNames.has(text.trim());
+  hasWords(text) && !sameInBoth.has(text.trim());
 const property = (node) => node?.name?.text;
 const code = /\.[cm]?[jt]sx?$/;
 
@@ -998,7 +999,7 @@ test('data, non-display strings, symbols and translated actions are legitimate',
   ).toEqual([]);
 });
 
-test("the two languages' own names are the same in both, and no other text goes with them", () => {
+test("the two languages' own names and Apple's are the same in both, and no other text goes with them", () => {
   const row = (names) =>
     leaks({
       '/mobile/src/language.tsx': `const names=${names};
@@ -1014,6 +1015,8 @@ test("the two languages' own names are the same in both, and no other text goes 
     });
   expect(pair('English', 'English')).toEqual([]);
   expect(pair('繁體中文', '繁體中文')).toEqual([]);
+  expect(pair('Apple', 'Apple')).toEqual([]);
+  expect(pair('Apple Account', 'Apple Account')).not.toEqual([]);
   expect(pair('Close', 'Close')).not.toEqual([]);
 });
 

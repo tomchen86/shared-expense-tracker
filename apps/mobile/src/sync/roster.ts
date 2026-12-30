@@ -99,7 +99,7 @@ export async function fetchDeviceSyncTimes(
   apiUrl: string,
 ) {
   // Members read the ledger as shared, perhaps before a new identity replaced the one
-  // that held it: only the identity that holds the ledger now asks (SHARING-321.1). A
+  // that held it: only the identity that holds the ledger now asks (SHARING-321.2). A
   // copy has none, and '' is no stored identity, so nothing is sent for it.
   const [{ signer }] = await database.all<{ signer: string }>(
     `SELECT COALESCE((SELECT d.deviceId FROM device_identity d, sync_groups s

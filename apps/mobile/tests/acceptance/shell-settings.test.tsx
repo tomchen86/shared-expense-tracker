@@ -56,10 +56,20 @@ jest.mock('../../src/storage/expo', () => ({
   },
 }));
 
+// An iPhone's build with Apple's sign-in, which Jest has none of by itself (accounts-apple-app).
+jest.mock(
+  '../../src/accounts/apple',
+  () =>
+    jest.requireActual<typeof import('./accounts-apple-app')>(
+      './accounts-apple-app',
+    ).appleStandIn,
+);
+
 const LAYOUT = [
   'Profile',
   'Your Name',
   'Used to identify you in shared expenses and balances.',
+  'Account',
   'App',
   'Language',
   'Manage Categories',
@@ -217,7 +227,7 @@ function scrollViewTheTitleFollows() {
   return view;
 }
 
-test('[SHELL-16.4] shows Profile with the name field and its note, then App with four rows, Language first', async () => {
+test('[SHELL-16.5] shows Profile with the name field, its note and the row Account, then App with four rows, Language first', async () => {
   await startSettings();
 
   expect(inOrder(LAYOUT)).toEqual(LAYOUT);

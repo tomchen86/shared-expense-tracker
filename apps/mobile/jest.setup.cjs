@@ -60,3 +60,7 @@ jest.mock(
     jest.requireActual('./tests/acceptance/recording-marks-stand-in')
       .recordingMarks,
 );
+
+// jest-expo has a stand-in for Apple's native module in every test, on Android too, where a phone has
+// none. Without it a test sees no sign-in with Apple unless it brings its own (accounts-apple-app).
+delete require('expo-modules-core').NativeModulesProxy.ExpoAppleAuthentication;

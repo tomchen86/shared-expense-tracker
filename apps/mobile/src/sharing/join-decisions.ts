@@ -334,7 +334,7 @@ const rejection = (
  * resolves with the ones it can, in the API's order (SHARING-190.2 to 192.1). It lists
  * none without an invite of the ledger that has not expired. Rejects when a request of
  * the list got no answer, or one that is no page. `deviceId` is the identity the ledger
- * was read with (SHARING-321.1).
+ * was read with (SHARING-321.2).
  */
 export async function listReceivedJoinRequests(
   database: Database,
@@ -1230,7 +1230,7 @@ async function askAndEnd(
   state: RequestState,
   progress: JoinProgress,
 ): Promise<JoinResult> {
-  // The request is asked about for the identity it was read with (SHARING-321.1).
+  // The request is asked about for the identity it was read with (SHARING-321.2).
   const question = await questionAbout(database, code, state);
   if (!question) return { outcome: 'no-answer' };
   let joined = false;

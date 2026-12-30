@@ -6,6 +6,7 @@ import {
 import { chooseLanguage } from '../ui/i18n/language-choice';
 import {
   Fragment,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -20,11 +21,14 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { cleanSyncText } from '@shared-expense/domain';
+import { useAccount } from '../accounts/account-provider';
+import { hasAppleSignIn } from '../accounts/apple';
 import type { AppearanceOption } from '../ui/appearance';
 import { AppearancePicker } from '../ui/appearance-picker';
 import { DateField } from '../ui/date-field';
@@ -253,6 +257,7 @@ export function SettingsScreen() {
         <Text style={[styles.note, { color: colors.textMuted }]}>
           {t('shell.identify')}
         </Text>
+        {hasAppleSignIn() && <AccountRow />}
 
         <SectionHeading style={[styles.heading, styles.nextSection]}>
           {t('shell.appearance')}
@@ -479,6 +484,31 @@ export function SettingsScreen() {
   );
 }
 
+/** Whether the phone is signed in, read again each time Settings comes to the front (SHELL-169.1). */
+function AccountRow() {
+  const t = useMessages();
+  const { signedIn, look } = useAccount();
+  useFocusEffect(
+    useCallback(() => {
+      void look();
+    }, [look]),
+  );
+  const value =
+    signedIn === undefined ? '' : signedIn ? 'Apple' : t('accounts.signedOut');
+  return (
+    <GroupedSection style={styles.account}>
+      <ValueRow
+        label={t('accounts.title')}
+        value={value}
+        accessibilityLabel={
+          value ? t('accounts.row', { value }) : t('accounts.title')
+        }
+        onPress={() => router.push('/settings/account')}
+      />
+    </GroupedSection>
+  );
+}
+
 /** The language selected for the app, here or in the phone's settings, or System (SHELL-92.2). */
 function LanguageRow() {
   const t = useMessages();
@@ -500,7 +530,10 @@ function LanguageRow() {
   );
 }
 
-/** A row that opens something, with how that is now on its right. */
+/**
+ * A row that opens something, with how that is now on its right, or below its name at a large text
+ * size, as in the rows of a form (MenuField): there a long value would leave the name no room.
+ */
 export function ValueRow({
   label,
   value,
@@ -513,6 +546,7 @@ export function ValueRow({
   onPress: () => void;
 }) {
   const colors = useThemeColors();
+  const stacked = useWindowDimensions().fontScale > 1.3;
   return (
     <Pressable
       accessibilityRole="button"
@@ -520,19 +554,29 @@ export function ValueRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        stacked && styles.stacked,
         pressed && { backgroundColor: colors.pressedSurface },
       ]}
     >
-      <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>
-        {value}
-      </Text>
       <Text
-        accessible={false}
-        style={[styles.chevron, { color: colors.textMuted }]}
+        style={[
+          stacked ? styles.label : styles.rowLabel,
+          { color: colors.text },
+        ]}
       >
-        ›
+        {label}
       </Text>
+      <View style={styles.value}>
+        <Text style={[styles.valueText, { color: colors.textMuted }]}>
+          {value}
+        </Text>
+        <Text
+          accessible={false}
+          style={[styles.chevron, { color: colors.textMuted }]}
+        >
+          ›
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -575,6 +619,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
   heading: { marginLeft: 16, marginBottom: 8 },
   nextSection: { marginTop: 32 },
+  account: { marginTop: 20 },
   profile: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   label: { fontSize: fontSizes.body },
   input: { fontSize: fontSizes.body, minHeight: 44, paddingVertical: 8 },
@@ -587,7 +632,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
   rowLabel: { fontSize: fontSizes.body, flex: 1 },
+  value: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  valueText: { fontSize: fontSizes.body, flexShrink: 1 },
   // React Native's own style puts it at the top of the row.
   switch: { alignSelf: 'center' },
   chevron: { fontSize: fontSizes.title2, marginLeft: 12 },

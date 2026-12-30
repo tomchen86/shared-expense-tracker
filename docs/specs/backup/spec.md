@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). Their entry points are the two rows "Export Data" and "Import Data" in the "Data" section of the Settings root screen (SHELL-71.4).
+Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). Whether the phone is signed in with Apple (accounts) is in neither: a file does not say it (BACKUP-132.1), and an import does not change what the phone has noted of it (BACKUP-133.1). Their entry points are the two rows "Export Data" and "Import Data" in the "Data" section of the Settings root screen (SHELL-71.4).
 
 All the data is everything in the local data (shell): personal and group expenses with their payments, shares, saved split (ledger's LEDGER-287.5) or items (ledger's LEDGER-635.2), last modified time and store, those in the trash included, and the sort order, filter and saved filters of the expense list and of each group's screen (ledger); each space's categories, archived ones included, each with its chosen icon (categories); groups and members, archived groups and former members included (groups); the local identity and its name, the appearance option and the scan setting (shell), which of the hints have shown (ledger's LEDGER-672.3), and Insights' chart type (insights); and the migration records of the migrations this data has run (ADR-0006). An export file is the file the app makes when it exports: a SQLite database file whose contents are a copy of all the data at one moment, which also records the export time, that is, the moment it was made (ADR-0020). An export file's version is its migration records: when the records are a beginning part of the app's list of migrations, the file is older than the app; when the records hold the whole list and after it migrations the app does not have, the file is newer than the app.
 
@@ -460,7 +460,7 @@ WHEN the user taps "Replace" in the confirmation, the mobile app SHALL, in the s
 
 ### Requirement: BACKUP-86.1 An import keeps this phone's clock offset
 
-WHEN the user taps "Replace" in the confirmation, and the export file has a device identity's record (sharing's SHARING-46.2), the mobile app SHALL, in the same transaction that writes the export file's contents, record as that device identity's clock offset the clock offset this phone records before the import, or 0 when this phone records none, that is, when it has no device identity's record before the import. The clock offset the export file records is not used, whatever integer it is, and also when the export file is this phone's own. So the import itself does not change this phone's corrected time (sync); if an answer of the API changed the clock offset after BACKUP-82.1 checked the export file's stamps, and before "Replace" was tapped, the import keeps the changed one. When the export file has no device identity's record, this phone has none after the import (SHARING-46.2) and records no clock offset: its corrected time is its clock until a request first gives it a device identity (SHARING-20.1) and an answer of the API corrects it (SHARING-27.2). The clock offset is the difference between this phone's clock and the API's time, and only an answer of the API to this phone tells it (SHARING-27.2). The export file's tells that of the phone that exported it, at the moment it last heard from the API: an export file from another phone, or from this phone before its clock was set right, gets this phone's wrong, and an altered one could hold any value, moving this phone's corrected time, and with it every stamp it then takes (SYNC-2.1), as far ahead as it likes. A phone's clock can honestly be wrong by any amount, so no limit on the export file's clock offset could tell an altered one from an honest one. A new device identity after a lapse keeps the clock offset in the same way (SHARING-321.1), and so does a move, which keeps the new phone's whole device identity (SHARING-352.4).
+WHEN the user taps "Replace" in the confirmation, and the export file has a device identity's record (sharing's SHARING-46.2), the mobile app SHALL, in the same transaction that writes the export file's contents, record as that device identity's clock offset the clock offset this phone records before the import, or 0 when this phone records none, that is, when it has no device identity's record before the import. The clock offset the export file records is not used, whatever integer it is, and also when the export file is this phone's own. So the import itself does not change this phone's corrected time (sync); if an answer of the API changed the clock offset after BACKUP-82.1 checked the export file's stamps, and before "Replace" was tapped, the import keeps the changed one. When the export file has no device identity's record, this phone has none after the import (SHARING-46.2) and records no clock offset: its corrected time is its clock until a request first gives it a device identity (SHARING-20.1) and an answer of the API corrects it (SHARING-27.2). The clock offset is the difference between this phone's clock and the API's time, and only an answer of the API to this phone tells it (SHARING-27.2). The export file's tells that of the phone that exported it, at the moment it last heard from the API: an export file from another phone, or from this phone before its clock was set right, gets this phone's wrong, and an altered one could hold any value, moving this phone's corrected time, and with it every stamp it then takes (SYNC-2.1), as far ahead as it likes. A phone's clock can honestly be wrong by any amount, so no limit on the export file's clock offset could tell an altered one from an honest one. A new device identity after a lapse keeps the clock offset in the same way (SHARING-321.2), and so does a move, which keeps the new phone's whole device identity (SHARING-352.4).
 
 #### Scenario: another phone's export file
 
@@ -2598,3 +2598,31 @@ WHEN the user imports an export file that does not have the expense that entered
 
 - **WHEN** on Taylor's phone, Fruit was deleted on Trash, and "Coffee", an expense of Brisbane that entered Bean Bar's payment, has left the phone with "Delete Copy"; and a new phone imports the file that Taylor's phone exports
 - **THEN** on both phones there is Green Grocer's row, and none of Bean Bar
+
+### Requirement: BACKUP-132.1 An export file says nothing of a sign-in
+
+WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write the same file whether the phone is signed in (accounts) or not: nothing in it says that somebody signed in, with which provider, or as whom.
+
+#### Scenario: signed out and signed in
+
+- **WHEN** a registered phone that is signed out exports; it signs in with Apple, and exports again
+- **THEN** apart from the time at which each was made, the data of the two files is the same, and in the bytes of the second one neither the `sub` of the account nor a part of the token can be found
+
+### Requirement: BACKUP-133.1 An import leaves every noted sign-in as it was
+
+WHEN an import replaces the data on the phone, the mobile app SHALL leave every noted sign-in (accounts' ACCOUNTS-40.1) in the secure store as it was: whether the phone is signed in afterwards goes by the device ID that the export file brings, and by nothing else in the file.
+
+#### Scenario: another phone's file
+
+- **WHEN** Taylor's phone and Casey's phone are both signed in, each with an account of its own; and Taylor's phone imports a file that Casey's phone exported after its sign-in
+- **THEN** in Settings of Taylor's phone "Account" has "Not Signed In", and the account page has Apple's button
+
+#### Scenario: the phone's own file
+
+- **WHEN** a registered phone exports file A, signs in with Apple, exports file B, and imports file A; then it signs out, and imports file B
+- **THEN** after the first import "Account" in Settings has "Apple", and after the second one "Not Signed In"
+
+#### Scenario: a file from before the phone had a device identity
+
+- **WHEN** a phone without a device identity exports file A; it signs in with Apple, exports file B and imports file A; and then it imports file B
+- **THEN** after the first import "Account" in Settings has "Not Signed In", and after the second one "Apple"

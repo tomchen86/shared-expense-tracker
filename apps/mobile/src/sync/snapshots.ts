@@ -288,7 +288,7 @@ export async function sendSnapshot(
 
 /** What the phone that joins a group checks and does as it takes its snapshot in. */
 export interface Joining {
-  /** The device identity that joins: nothing is asked for under another (SHARING-321.1). */
+  /** The device identity that joins: nothing is asked for under another (SHARING-321.2). */
   deviceId: string;
   /** Whether the snapshot is one to take in: asked once it is judged, before anything is written. */
   accepts: (snapshot: SyncSnapshot) => boolean;

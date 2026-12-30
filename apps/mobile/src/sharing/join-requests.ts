@@ -206,7 +206,7 @@ const forget = (
   });
 
 /** Replace a lapsed identity in its device turn, after clearing the discarded requests' keys. */
-async function replaceLapsedJoinDevice(
+export async function replaceLapsedDevice(
   db: Database,
   previousId: string,
   retryCode: string | null,
@@ -252,7 +252,7 @@ export function renewBeforeCopyConfirmation(db: Database) {
   return inDeviceTurn(async () => {
     const identity = await readDeviceIdentity(db).catch(() => undefined);
     if (identity?.status !== 'lost') return false;
-    await replaceLapsedJoinDevice(db, identity.deviceId, null);
+    await replaceLapsedDevice(db, identity.deviceId, null);
     return true;
   });
 }
@@ -317,7 +317,7 @@ async function sendOnce(
           throw new SeedReadError('Cannot read seed', { cause });
         },
         (previousId) =>
-          replaceLapsedJoinDevice(db, previousId, isNew ? null : stored.code),
+          replaceLapsedDevice(db, previousId, isNew ? null : stored.code),
       ),
     );
   } catch (error) {

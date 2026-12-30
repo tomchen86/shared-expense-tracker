@@ -3,10 +3,6 @@ import { label, phrase } from './contract';
 export const move = {
   'move.qrError': label('Unable to Show QR Code', '無法顯示 QR 碼'),
   'move.error': label('Unable to Move Data', '無法移轉資料'),
-  'move.failed': label(
-    'Something went wrong. Try again.',
-    '發生錯誤，請再試一次。',
-  ),
   'move.expired': label('QR Code Expired', 'QR 碼已過期'),
   'move.newQr': label(
     'Show a new QR code to try again.',

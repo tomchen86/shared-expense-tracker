@@ -792,22 +792,30 @@ describe('the Workers entry file', () => {
     });
 
     test('[SYNC-464.1] [SYNC-461.1] reaches a threshold at exactly that share of the limit, and not one byte of limit later', async () => {
-      // Nothing is stored, so nothing writes between the test's reading and the API's.
       const { env } = await bindings(25);
-      const atHalf = async (extra: number) => ({
+      const atHalf = (bytes: number, extra: number) => ({
         ...ROOMY_USAGE,
         environment: 'staging',
-        planBytes: (await databaseBytes()) * 2 + extra,
+        planBytes: bytes * 2 + extra,
         tellAtPercent: 50,
         refuseAtPercent: 60,
       });
 
-      // One byte of limit more, and the usage is below 50%, however little: nothing is told.
-      env.DATABASE_USAGE = await atHalf(1);
-      await cronFires(env);
+      // PostgreSQL can change the database size between readings. Check the extra
+      // byte of limit only when the size stayed the same across the trigger.
+      for (let attempt = 1; ; attempt++) {
+        const bytes = await databaseBytes();
+        env.DATABASE_USAGE = atHalf(bytes, 1);
+        await cronFires(env);
+        if ((await databaseBytes()) === bytes) break;
+        if (attempt === 3) {
+          throw new Error('Database size changed on all three attempts');
+        }
+        github.requests = [];
+      }
       expect(github.requests).toHaveLength(0);
 
-      env.DATABASE_USAGE = await atHalf(0);
+      env.DATABASE_USAGE = atHalf(await databaseBytes(), 0);
       await cronFires(env);
       expect(issueTitles()).toEqual([titleOf(50, 'staging')]);
     });

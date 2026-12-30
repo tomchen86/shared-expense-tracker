@@ -23,6 +23,7 @@ export default function SettingsLayout() {
         name="index"
         options={{ title: t('shell.settings'), headerLargeTitleEnabled: true }}
       />
+      <Stack.Screen name="account" options={{ title: t('accounts.title') }} />
       <Stack.Screen
         name="archived-groups"
         options={{ title: t('groups.archivedGroups') }}

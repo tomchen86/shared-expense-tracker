@@ -109,6 +109,8 @@ interface World {
   storeDeletes: 'work' | 'fail';
   /** While a test holds the secure store's writes, they wait for this. */
   writesHeld: Promise<void> | undefined;
+  /** While a test holds the secure store's reads, they wait for this. */
+  readsHeld: Promise<void> | undefined;
   draws: Draw[];
   drawn: number;
   nextSeeds: Uint8Array[];
@@ -146,6 +148,7 @@ const newWorld = (): World => ({
   storeWrites: 'work',
   storeDeletes: 'work',
   writesHeld: undefined,
+  readsHeld: undefined,
   draws: [],
   drawn: 0,
   nextSeeds: [],
@@ -247,7 +250,11 @@ export const secureStore = {
     if (held) await held;
     storeSet(key, value, options);
   },
-  getItemAsync: async (key: string, options?: object) => storeGet(key, options),
+  getItemAsync: async (key: string, options?: object) => {
+    const held = world().readsHeld;
+    if (held) await held;
+    return storeGet(key, options);
+  },
   deleteItemAsync: async (key: string, options?: object) =>
     storeDelete(key, options),
   setItem: (key: string, value: string, options?: object) =>
@@ -301,6 +308,19 @@ export function holdSecureStoreWrites(): () => void {
   });
   return () => {
     state.writesHeld = undefined;
+    release();
+  };
+}
+
+/** Holds every `getItemAsync` in the same way; writes and deletes go on. */
+export function holdSecureStoreReads(): () => void {
+  const state = world();
+  let release = () => {};
+  state.readsHeld = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return () => {
+    state.readsHeld = undefined;
     release();
   };
 }
@@ -817,9 +837,13 @@ export function apiAnswers(
   world().answers.set(`${method} ${pathWithQuery}`, { status, body });
 }
 
-/** Gives the API a route: what it answers to the requests the route takes, once they have passed its checks. */
-export function apiRoutes(route: Route) {
-  world().routes.push(route);
+/**
+ * Gives the API a route: what it answers to the requests the route takes, once they have
+ * passed its checks. The routes are asked in turn; `first` puts this one before the others.
+ */
+export function apiRoutes(route: Route, { first = false } = {}) {
+  if (first) world().routes.unshift(route);
+  else world().routes.push(route);
 }
 
 /**

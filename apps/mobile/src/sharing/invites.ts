@@ -78,7 +78,7 @@ async function prepare(
     refreshInviteCard(database, groupId, true);
     return existing;
   }
-  // Each request is for the identity the ledger was read with (SHARING-321.1).
+  // Each request is for the identity the ledger was read with (SHARING-321.2).
   const initial = await database.transaction(async (tx) => ({
     ...(await cardForNewInvite(tx, groupId)),
     signer: await storedDeviceId(tx),

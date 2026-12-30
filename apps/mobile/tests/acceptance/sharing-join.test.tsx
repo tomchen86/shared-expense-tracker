@@ -8,6 +8,15 @@ import {
 } from '@testing-library/react-native';
 import { listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
+import {
+  NO_SIGN_IN,
+  WENT_WRONG as SIGN_IN_WENT_WRONG,
+  openPage,
+  pageShows,
+  startAccounts,
+  tapApple,
+} from './accounts-app';
+import { sheets } from './accounts-apple-app';
 import { writtenTwice, type Twice } from './backup-stored-json-app';
 import {
   addMember,
@@ -76,6 +85,7 @@ import {
   removeSecureStoreEntry,
   secureStoreEntries,
   secureStoreWorks,
+  uuidsDrawn,
 } from './sharing-app';
 import {
   WEEK,
@@ -246,7 +256,17 @@ jest.mock(
   { virtual: true },
 );
 
+// Apple's button and sheet (accounts-apple-app), for a phone that signs in (SHARING-321.2).
+jest.mock(
+  '../../src/accounts/apple',
+  () =>
+    jest.requireActual<typeof import('./accounts-apple-app')>(
+      './accounts-apple-app',
+    ).appleStandIn,
+);
+
 eachTestGetsAJoiningPhone('sharing-join-');
+beforeEach(startAccounts);
 
 const WELCOME = 'Welcome! Ask to join this group to track expenses together.';
 /** All the lines of Brisbane's form, with New Member picked. */
@@ -2925,7 +2945,7 @@ describe('SHARING-320.2', () => {
   });
 });
 
-describe('SHARING-321.1', () => {
+describe('SHARING-321.2', () => {
   /** Dana's phone has asked to join Tokyo, so it has a device identity, and has then lost its seed. */
   async function lostAfterAskingTokyo() {
     brisbaneInvites();
@@ -2939,7 +2959,7 @@ describe('SHARING-321.1', () => {
     return { app, lost, first };
   }
 
-  test('[SHARING-321.1] [SHARING-134.3] gives a phone that lost its authorization a new device identity when it sends a request, and registers it', async () => {
+  test('[SHARING-321.2] [SHARING-134.3] gives a phone that lost its authorization a new device identity when it sends a request, and registers it', async () => {
     const { lost } = await lostAfterAskingTokyo();
     await openLink(BRISBANE_LINK);
     const registered = registrationsReceived().length;
@@ -2966,7 +2986,7 @@ describe('SHARING-321.1', () => {
     expectWaiting();
   });
 
-  test('[SHARING-321.1] seals the request with the box key of the new seed, bound to the new device ID', async () => {
+  test('[SHARING-321.2] seals the request with the box key of the new seed, bound to the new device ID', async () => {
     const { first } = await lostAfterAskingTokyo();
     const before = JSON.parse(openedRequest(first, S2)!) as { boxKey: string };
     await openLink(BRISBANE_LINK);
@@ -2980,7 +3000,7 @@ describe('SHARING-321.1', () => {
     expect(sending.deviceId).toBe(deviceIdOnPhone());
   });
 
-  test('[SHARING-321.1] deletes the requests the old identity had stored, and asks nothing about them', async () => {
+  test('[SHARING-321.2] deletes the requests the old identity had stored, and asks nothing about them', async () => {
     await lostAfterAskingTokyo();
     await openLink(BRISBANE_LINK);
     expect(rowsWith(CODE_B)).toHaveLength(1);
@@ -3001,7 +3021,7 @@ describe('SHARING-321.1', () => {
     ).toEqual([]);
   });
 
-  test('[SHARING-321.1] deletes the group keys that an approved request of the old identity had put in the secure store', async () => {
+  test('[SHARING-321.2] deletes the group keys that an approved request of the old identity had put in the secure store', async () => {
     await lostAfterAskingTokyo();
     // What joining Tokyo saved before it could finish (SHARING-217.2): the group's key, and
     // the entry that says whose it is. The seed is gone; these are not.
@@ -3019,7 +3039,7 @@ describe('SHARING-321.1', () => {
     expect(names).toEqual([expect.stringContaining(deviceIdOnPhone()!)]);
   });
 
-  test('[SHARING-321.1] takes no new identity while a key of an old request cannot be deleted, and deletes it the next time', async () => {
+  test('[SHARING-321.2] takes no new identity while a key of an old request cannot be deleted, and deletes it the next time', async () => {
     const { lost } = await lostAfterAskingTokyo();
     const TOKYO_KEY = `group-key.${TOKYO_ID}.1`;
     addSecureStoreEntry(TOKYO_KEY, 'ab'.repeat(32));
@@ -3052,7 +3072,7 @@ describe('SHARING-321.1', () => {
     ]);
   });
 
-  test('[SHARING-321.1] [SHARING-141.2] leaves no new seed behind, and stays as it was, when the local data cannot take the new identity', async () => {
+  test('[SHARING-321.2] [SHARING-141.2] leaves no new seed behind, and stays as it was, when the local data cannot take the new identity', async () => {
     const { lost } = await lostAfterAskingTokyo();
     await openLink(BRISBANE_LINK);
     const sent = received().length;
@@ -3070,7 +3090,7 @@ describe('SHARING-321.1', () => {
     expectForm();
   });
 
-  test('[SHARING-321.1] makes a shared ledger that is no copy yet a read-only copy, for the lost authorization, before it takes the new identity', async () => {
+  test('[SHARING-321.2] makes a shared ledger that is no copy yet a read-only copy, for the lost authorization, before it takes the new identity', async () => {
     await startAt({ Paris: [] });
     // The first Invite makes Paris a shared ledger and gives the phone its identity.
     await invited('Paris');
@@ -3101,7 +3121,69 @@ describe('SHARING-321.1', () => {
     expect(joinLines()).toContain(WAITING);
   });
 
-  test('[SHARING-321.1] sends nothing for a sync that waited for the device identity while it was changing, and leaves the new identity unregistered', async () => {
+  /** This phone shares Paris and waits for Tokyo's approval; it has lost its seed, and the account page is open. */
+  async function lostBeforeTheAccountPage() {
+    await startAt({ Paris: [] });
+    await invited('Paris');
+    await closeInvite();
+    await leaveMembers('Paris');
+    const paris = await groupId('Paris');
+    tokyoInvites();
+    await tapTab('Expenses');
+    await openLink(TOKYO_LINK);
+    // This phone's name is Taylor, and the card has a Taylor (SHARING-128.1).
+    await typeName('Dana');
+    await send();
+    await closeJoin();
+    expect(rowsWith(CODE_B)).toHaveLength(1);
+    const lost = deviceIdOnPhone()!;
+    const from = received().length;
+    loseTheSeed();
+    await openPage();
+    expect(pageShows()).toBe('out');
+    expect(deviceIdOnPhone()).toBe(lost);
+    expect(received()).toHaveLength(from);
+    expect(await readOnlyCopyOf(appDatabase(), paris)).toBeUndefined();
+    return { paris, lost, sent: () => received().slice(from) };
+  }
+
+  test('[SHARING-321.2] [ACCOUNTS-37.1] gives a phone that lost its authorization a new device identity when it signs in with Apple, and nothing before', async () => {
+    const { paris, lost, sent } = await lostBeforeTheAccountPage();
+
+    await tapApple();
+
+    const now = deviceIdOnPhone()!;
+    expect(now).not.toBe(lost);
+    expect(uuidsDrawn()).toContain(now);
+    expect(
+      sent().map(({ method, path, deviceId }) => [method, path, deviceId]),
+    ).toEqual([
+      ['POST', '/devices', now],
+      ['GET', '/account', now],
+      ['PUT', '/account', now],
+    ]);
+    expect(await readOnlyCopyOf(appDatabase(), paris)).toMatchObject({
+      reason: 'lapsed',
+    });
+    expect(rowsWith(CODE_B)).toEqual([]);
+    expect(pageShows()).toBe('in');
+  });
+
+  test("[SHARING-321.2] [ACCOUNTS-42.1] changes nothing, and shows no Apple's sheet, when no new device identity can be made for a sign-in", async () => {
+    const { paris, lost, sent } = await lostBeforeTheAccountPage();
+    failSecureStoreWrites();
+
+    await tapApple();
+
+    expect(alertsShown()).toEqual([[NO_SIGN_IN, SIGN_IN_WENT_WRONG]]);
+    expect(sheets()).toEqual([]);
+    expect(sent()).toEqual([]);
+    expect(deviceIdOnPhone()).toBe(lost);
+    expect(await readOnlyCopyOf(appDatabase(), paris)).toBeUndefined();
+    expect(rowsWith(CODE_B)).toHaveLength(1);
+  });
+
+  test('[SHARING-321.2] sends nothing for a sync that waited for the device identity while it was changing, and leaves the new identity unregistered', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'], Paris: [] });
     await invited('Paris');
     await closeInvite();
@@ -3144,7 +3226,7 @@ describe('SHARING-321.1', () => {
     expect(received().slice(from)).toEqual([]);
   });
 
-  test('[SHARING-321.1] takes no new identity when the app starts or when a link is opened and closed: only when a request is sent', async () => {
+  test('[SHARING-321.2] takes no new identity when the app starts or when a link is opened and closed: only when a request is sent', async () => {
     let app = await startAt({ Paris: [] });
     await invited('Paris');
     await closeInvite();
@@ -3174,7 +3256,7 @@ describe('SHARING-321.1', () => {
     expect(registrationsReceived()).toHaveLength(2);
   });
 
-  test('[SHARING-321.1] asks about the read-only copy only after the new identity is in place, and keeps that identity when Cancel is pressed', async () => {
+  test('[SHARING-321.2] asks about the read-only copy only after the new identity is in place, and keeps that identity when Cancel is pressed', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await invited('Brisbane');
     await closeInvite();
@@ -3212,7 +3294,7 @@ describe('SHARING-321.1', () => {
     ]);
   });
 
-  test('[SHARING-321.1] [SHARING-141.2] says that it cannot send, and does not ask about the read-only copy, when the local data cannot take the new identity', async () => {
+  test('[SHARING-321.2] [SHARING-141.2] says that it cannot send, and does not ask about the read-only copy, when the local data cannot take the new identity', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await invited('Brisbane');
     await closeInvite();
