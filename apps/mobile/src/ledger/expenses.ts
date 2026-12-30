@@ -461,7 +461,7 @@ export interface CardSelection {
   orderBy?: string;
   /**
    * Also read what only the details show: the way each expense has (LEDGER-287.5) and what a
-   * personal one keeps of its receipt (LEDGER-635.1).
+   * personal one keeps of its receipt (LEDGER-635.2).
    */
   details?: boolean;
 }
@@ -668,7 +668,7 @@ export async function categoriesForStores(
        ORDER BY e.spaceId = ? DESC, ${RECENTLY_EDITED}`,
       [spaceId],
     ),
-    // The categories that can be given, in stored order (CATEGORIES-7.5).
+    // The categories that can be given, in stored order (CATEGORIES-7.6).
     database.all<{ id: string; name: string }>(
       `SELECT id, name FROM categories
        WHERE spaceId = ? AND isArchived = 0 AND isUncategorized = 0 ORDER BY position`,
@@ -728,8 +728,8 @@ type ExpenseInput = Pick<
    */
   store?: Store | null;
   /**
-   * What a personal expense keeps of its receipt (LEDGER-635.1). Left out, it keeps nothing,
-   * and so does a group's, whose items are its split's (LEDGER-637.1).
+   * What a personal expense keeps of its receipt (LEDGER-635.2). Left out, it keeps nothing,
+   * and so does a group's, whose items are its split's (LEDGER-637.2).
    */
   personalItems?: PersonalItems;
   /** The IDs of the recorded payments of the payment that a new expense enters (LEDGER-738.1). */

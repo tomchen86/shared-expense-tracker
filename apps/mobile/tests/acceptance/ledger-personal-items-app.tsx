@@ -22,8 +22,8 @@ import {
 } from './ledger-scan-app';
 import type { StandInPage } from './receipt-scanner-stand-in';
 
-// The items of a personal expense (LEDGER-630.1 to LEDGER-638.1): the receipts that the tests
-// scan, the heading ITEMS on the form, and what the phone's database holds of the items. The
+// The items of a personal expense (LEDGER-630.2 to LEDGER-638.2): the receipts that the tests
+// scan, the heading Items on the form, and what the phone's database holds of the items. The
 // fields and buttons are By item's, so the helpers of ledger-group-expense-app read them here
 // too: they go by the names a screen reader gives.
 
@@ -43,7 +43,7 @@ export const SOUP: Row = ['Soup', '6.50'];
 export const RYE_BREAD: Row = ['Rye Bread', '4.00'];
 export const VOUCHER: Row = ['Voucher', '-2.00'];
 
-/** The voucher receipt of LEDGER-630.1: money off an item, off everything, and a tax. */
+/** The voucher receipt of LEDGER-630.2: money off an item, off everything, and a tax. */
 export const VOUCHER_RECEIPT = deli(
   '8.25',
   SOUP,
@@ -53,7 +53,7 @@ export const VOUCHER_RECEIPT = deli(
   VOUCHER,
   ['Sales Tax', '0.75'],
 );
-/** What the fields of its items hold, and what its details list below ITEMS. */
+/** What the fields of its items hold, and what its details list below Items. */
 export const VOUCHER_ITEMS = [
   ['Soup', '6.50'],
   ['Rye Bread', '3.00'],
@@ -74,7 +74,7 @@ export const MISREAD = deli('10.50', SOUP, ['Rye Bread', '3.00']);
 /** The second item's row has only a number, and an amount (LEDGER-618.1). */
 export const NAMELESS = deli('10.50', SOUP, ['400123', '4.00']);
 
-/** Twelve items that differ, so that the tenth to the twelfth come after the second (LEDGER-635.1). */
+/** Twelve items that differ, so that the tenth to the twelfth come after the second (LEDGER-635.2). */
 export const TWELVE: Row[] = [
   'Salt',
   'Rice',
@@ -131,8 +131,8 @@ export async function addPersonal(...pages: StandInPage[]) {
   return addTheExpense();
 }
 
-/** The heading ITEMS on the form, or null when the form has none. */
-export const itemsHeading = () => within(formScreen()).queryByText('ITEMS');
+/** The heading Items on the form, or null when the form has none. */
+export const itemsHeading = () => within(formScreen()).queryByText('Items');
 
 /** Whether the form has anything of a personal expense's items: a heading, a row, a button. */
 export const showsItems = () =>
@@ -153,13 +153,13 @@ export function expectNoFocus() {
     expect(field.props.autoFocus).not.toBe(true);
 }
 
-/** What the lines of a details screen say below ITEMS, up to the next section or the end. */
+/** What the lines of a details screen say below Items, up to the next section or the end. */
 export function linesUnderItems(lines: string[]): string[] | undefined {
-  const start = lines.indexOf('ITEMS');
+  const start = lines.indexOf('Items');
   if (start < 0) return undefined;
-  expect(lines.lastIndexOf('ITEMS')).toBe(start);
+  expect(lines.lastIndexOf('Items')).toBe(start);
   const below = lines.slice(start + 1);
-  const end = below.findIndex((line) => line === 'NOTE');
+  const end = below.findIndex((line) => line === 'Note');
   return end < 0 ? below : below.slice(0, end);
 }
 

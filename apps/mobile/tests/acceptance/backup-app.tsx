@@ -501,7 +501,7 @@ type ChineseDataRow = '匯出資料' | '匯入資料';
 export const dataRow = (name: DataRow | ChineseDataRow) =>
   screen.getByRole('button', { name });
 
-/** Presses a DATA row and lets the app answer. */
+/** Presses a Data row and lets the app answer. */
 export async function pressRow(name: DataRow | ChineseDataRow) {
   await fireEvent.press(dataRow(name));
   await settle();
@@ -1023,7 +1023,7 @@ export function fromBeforeCategoryIcons(file: string): Promise<string> {
 }
 
 /**
- * `file` as the version of the app before a personal expense could have items (LEDGER-635.1)
+ * `file` as the version of the app before a personal expense could have items (LEDGER-635.2)
  * would have exported it: the migrations before the one that makes their tables, whatever
  * comes after it.
  */

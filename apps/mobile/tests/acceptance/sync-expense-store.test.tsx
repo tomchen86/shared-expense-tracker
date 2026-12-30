@@ -214,7 +214,7 @@ test('[SYNC-22.4] [LEDGER-265.2] writes a store that is only a name with a null 
   expect(unitsIn(events[0]).store).toEqual({ value: STALL });
 });
 
-test('[LEDGER-230.5] [SYNC-22.4] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
+test('[LEDGER-230.6] [SYNC-22.4] lists the store of a new expense that was not added by its name, after its category and before its note', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinnerAt('Night market stall');
@@ -228,7 +228,7 @@ test('[LEDGER-230.5] [SYNC-22.4] lists the store of a new expense that was not a
       [
         NOT_ADDED,
         CLOCK_TEXT,
-        'YOU ENTERED',
+        'You Entered',
         'Dinner',
         '$100.01',
         'Paid by Casey',

@@ -15,6 +15,7 @@ import {
 } from '../sharing/received-requests';
 import { showActionMenu } from '../ui/action-menu';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { useThemeColors } from '../ui/theme';
 import { memberNameKey, type GroupMember } from './index';
 import { fontSizes } from '../ui/sizes';
@@ -219,9 +220,9 @@ export function JoinRequests({
   if (requests.length === 0) return null;
   return (
     <>
-      <Text style={[styles.header, { color: colors.textMuted }]}>
+      <SectionHeading style={styles.heading}>
         {t('join.requests')}
-      </Text>
+      </SectionHeading>
       <GroupedSection style={styles.section}>
         {requests.map((request) => {
           const member = members.find(({ id }) => id === request.memberId);
@@ -275,12 +276,7 @@ export function JoinRequests({
 }
 
 const styles = StyleSheet.create({
-  header: {
-    fontSize: fontSizes.footnote,
-    textTransform: 'uppercase',
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
+  heading: { marginHorizontal: 16, marginBottom: 8 },
   section: { marginBottom: 20 },
   row: {
     minHeight: 54,

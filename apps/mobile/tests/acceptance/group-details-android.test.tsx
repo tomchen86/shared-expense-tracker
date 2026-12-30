@@ -336,7 +336,7 @@ test('[GROUPS-102.1] closes Group Categories with Back on Android', async () => 
   expect(isOpen('Brisbane')).toBe(true);
 });
 
-test("[GROUPS-40.3] opens Rename Group when the group's large title is long pressed on Android", async () => {
+test("[GROUPS-40.4] opens Rename Group when the group's large title is long pressed on Android", async () => {
   await startWithName();
   await createGroup('Brisbane');
   await openGroup('Brisbane');
@@ -351,7 +351,7 @@ test("[GROUPS-40.3] opens Rename Group when the group's large title is long pres
   );
 });
 
-test('[GROUPS-40.3] opens Rename Group rising from the bottom with Cancel on the left and Save on the right on Android', async () => {
+test('[GROUPS-40.4] opens Rename Group rising from the bottom with Cancel on the left and Save on the right on Android', async () => {
   await startWithName();
   await createGroup('Brisbane');
   await openGroup('Brisbane');

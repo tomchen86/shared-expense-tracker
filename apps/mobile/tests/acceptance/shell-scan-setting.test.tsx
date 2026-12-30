@@ -103,9 +103,9 @@ afterEach(async () => {
   await removePhones();
 });
 
-/** What Settings shows from the last switch of the PERIOD MENU section to the DATA heading. */
-function betweenPeriodsAndData(quarter = 'Quarter', data = 'DATA') {
-  const lines = linesIn(tab(data === 'DATA' ? 'Settings' : '設定'));
+/** What Settings shows from the last switch of the Period Menu section to the Data heading. */
+function betweenPeriodsAndData(quarter = 'Quarter', data = 'Data') {
+  const lines = linesIn(tab(data === 'Data' ? 'Settings' : '設定'));
   return lines.slice(lines.indexOf(quarter), lines.indexOf(data) + 1);
 }
 
@@ -132,7 +132,7 @@ async function offersToScan() {
 test('[SHELL-110.1] shows the switch, off at first, with what it does, between the period menu and the data', async () => {
   await startOn(phone);
 
-  expect(betweenPeriodsAndData()).toEqual(['Quarter', SWITCH, FOOTER, 'DATA']);
+  expect(betweenPeriodsAndData()).toEqual(['Quarter', SWITCH, FOOTER, 'Data']);
   expect(shortcutOn(SWITCH)).toBe(false);
 
   await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
@@ -148,18 +148,18 @@ test('[SHELL-110.1] shows the switch, off at first, with what it does, between t
 test('[SHELL-110.1] shows nothing of it on a phone that cannot scan, nor before the phone has answered', async () => {
   onAndroid('ready', 27);
   const app = await startOn(phone);
-  expect(betweenPeriodsAndData()).toEqual(['Quarter', 'DATA']);
+  expect(betweenPeriodsAndData()).toEqual(['Quarter', 'Data']);
   await close(app);
 
   onAndroid('ready', 28);
   // More than one screen may ask.
   for (let asked = 0; asked < 9; asked += 1) hold('android');
   await startOn(phone);
-  expect(betweenPeriodsAndData()).toEqual(['Quarter', 'DATA']);
+  expect(betweenPeriodsAndData()).toEqual(['Quarter', 'Data']);
 
   letAllGo();
   await settle();
-  expect(betweenPeriodsAndData()).toEqual(['Quarter', SWITCH, FOOTER, 'DATA']);
+  expect(betweenPeriodsAndData()).toEqual(['Quarter', SWITCH, FOOTER, 'Data']);
 });
 
 test('[SHELL-110.1] shows it only where the currency of New Expense has two decimal places', async () => {
@@ -171,12 +171,12 @@ test('[SHELL-110.1] shows it only where the currency of New Expense has two deci
     await close(app);
   }
   expect(seen).toEqual({
-    JPY: ['Quarter', 'DATA'],
-    KWD: ['Quarter', 'DATA'],
-    TWD: ['Quarter', SWITCH, FOOTER, 'DATA'],
+    JPY: ['Quarter', 'Data'],
+    KWD: ['Quarter', 'Data'],
+    TWD: ['Quarter', SWITCH, FOOTER, 'Data'],
     // New Expense is in USD there (LEDGER-15.2).
-    XAU: ['Quarter', SWITCH, FOOTER, 'DATA'],
-    null: ['Quarter', SWITCH, FOOTER, 'DATA'],
+    XAU: ['Quarter', SWITCH, FOOTER, 'Data'],
+    null: ['Quarter', SWITCH, FOOTER, 'Data'],
   });
 });
 
@@ -231,7 +231,7 @@ test('[SHELL-110.1] [SHELL-111.1] carries the switch through a phone that cannot
   await importFile(file);
   await tapTab('Settings');
   await settle();
-  expect(betweenPeriodsAndData()).toEqual(['Quarter', 'DATA']);
+  expect(betweenPeriodsAndData()).toEqual(['Quarter', 'Data']);
   expect(await offersToScan()).toBe(false);
   await close(app);
   const passedOn = await exportWith(old);

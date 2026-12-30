@@ -136,7 +136,7 @@ test('[LEDGER-72.2] moves the expense to the trash from the dialog of the detail
   expect(noticeShown()).toBe(true);
 });
 
-test('[LEDGER-78.5] [SHELL-48.3] puts only Expense actions on the read-only details on Android, with Delete Permanently and Cancel in its list dialog', async () => {
+test('[LEDGER-78.6] [SHELL-48.3] puts only Expense actions on the read-only details on Android, with Delete Permanently and Cancel in its list dialog', async () => {
   await openTrashedCoffeeRun();
 
   await waitFor(() =>
@@ -155,7 +155,7 @@ test('[LEDGER-78.5] [SHELL-48.3] puts only Expense actions on the read-only deta
   expect(listDialogButtons()).toEqual(['Delete Permanently', 'Cancel']);
 });
 
-test('[LEDGER-78.5] goes back from the read-only details to Trash with Back on Android', async () => {
+test('[LEDGER-78.6] goes back from the read-only details to Trash with Back on Android', async () => {
   await openTrashedCoffeeRun();
 
   await pressBack();

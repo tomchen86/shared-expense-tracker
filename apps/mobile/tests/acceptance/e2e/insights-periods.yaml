@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[INSIGHTS-33.3] [INSIGHTS-28.3] [INSIGHTS-46.2] [LEDGER-434.1] [LEDGER-435.1] [LEDGER-436.1] [LEDGER-437.1] Swipes between months, jumps to a month or year, cancels and keeps a custom range on a swipe'
+name: '[INSIGHTS-33.3] [INSIGHTS-28.3] [INSIGHTS-46.3] [LEDGER-434.1] [LEDGER-435.1] [LEDGER-436.1] [LEDGER-437.1] Swipes between months, jumps to a month or year, cancels and keeps a custom range on a swipe'
 tags:
   - android
 ---

@@ -102,7 +102,7 @@ jest.mock('expo-localization', () => {
 const T = Date.parse('2026-11-18T06:32:00Z');
 const iso = (ms: number) => new Date(ms).toISOString();
 
-/** The heading of a repayment's block on Changes Not Applied (LEDGER-387.1). */
+/** The heading of a repayment's block on Changes Not Applied (LEDGER-387.2). */
 const REPAYMENT_CHANGE = 'Repayment change not applied';
 
 let phone: Phone;
@@ -381,7 +381,7 @@ async function openChangesNotApplied() {
   await waitFor(() => expect(blocks()).toHaveLength(2));
 }
 
-test("[BACKUP-14.1] [LEDGER-230.5] names the expense a change that was not applied was made to, after an import in which that event writes the ID of its record twice, the first another expense's", async () => {
+test("[BACKUP-14.1] [LEDGER-230.6] names the expense a change that was not applied was made to, after an import in which that event writes the ID of its record twice, the first another expense's", async () => {
   const { shared } = await taylorsFiles();
   const file = withEventKeyTwice(shared, 'sync_refusals', titles('Brunch'), [
     ['id'],
@@ -394,15 +394,15 @@ test("[BACKUP-14.1] [LEDGER-230.5] names the expense a change that was not appli
   expect(blocks()[0]).toEqual([
     EXPENSE_CHANGE,
     CLOCK_TEXT,
-    'EXPENSE',
+    'Expense',
     'Lunch',
-    'YOU ENTERED',
+    'You Entered',
     'Brunch',
     DISMISS,
   ]);
 });
 
-test('[BACKUP-14.1] [LEDGER-387.1] names who paid whom in the repayment a change that was not applied was made to, after an import in which that event writes the type of its record twice, the first an expense', async () => {
+test('[BACKUP-14.1] [LEDGER-387.2] names who paid whom in the repayment a change that was not applied was made to, after an import in which that event writes the type of its record twice, the first an expense', async () => {
   const { shared } = await taylorsFiles();
   const file = withEventKeyTwice(shared, 'sync_refusals', repays(3000), [
     ['type'],
@@ -415,9 +415,9 @@ test('[BACKUP-14.1] [LEDGER-387.1] names who paid whom in the repayment a change
   expect(blocks()[1]).toEqual([
     REPAYMENT_CHANGE,
     CLOCK_TEXT,
-    'REPAYMENT',
+    'Repayment',
     'You paid Casey',
-    'YOU ENTERED',
+    'You Entered',
     '$30.00',
     'You paid Casey',
     DISMISS,

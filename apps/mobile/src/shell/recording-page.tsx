@@ -135,11 +135,7 @@ export function Step({
 /** For what stands below the switch. */
 export const pageStyles = StyleSheet.create({
   nextSection: { marginTop: 32 },
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginLeft: 16,
-    marginBottom: 8,
-  },
+  heading: { marginLeft: 16, marginBottom: 8 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 16 },
 });
 

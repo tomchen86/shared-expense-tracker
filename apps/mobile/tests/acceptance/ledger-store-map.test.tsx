@@ -238,7 +238,7 @@ describe('LEDGER-267.1', () => {
     const details = within(detailScreen());
     const label = details.getByText('Store');
     const category = details.getByText('Food & Dining');
-    // The Store row is the link, with Store in it (LEDGER-263.2): the map is above both.
+    // The Store row is the link, with Store in it (LEDGER-263.3): the map is above both.
     expect(inTreeOrder(category, detailMap()!, label)).toBe(true);
     expect(inTreeOrder(category, detailMap()!, detailStore()!)).toBe(true);
     const card = around(detailMap()!, label);

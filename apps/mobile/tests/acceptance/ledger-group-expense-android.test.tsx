@@ -420,7 +420,7 @@ test('[LEDGER-47.5] [LEDGER-50.6] shows Split between Everyone and Split Equally
   ]);
 });
 
-test('[LEDGER-283.2] [LEDGER-285.3] [LEDGER-286.3] [LEDGER-54.3] splits by percentage on Android: a field for each person, no sentence until one is typed, then the sentence in the secondary text colour until they add up, RESULT, and the shares stored', async () => {
+test('[LEDGER-283.2] [LEDGER-285.3] [LEDGER-286.4] [LEDGER-54.3] splits by percentage on Android: a field for each person, no sentence until one is typed, then the sentence in the secondary text colour until they add up, Result, and the shares stored', async () => {
   const colors = await textColors();
   await startWithGroups(BRISBANE);
   await openNewExpense();
@@ -469,7 +469,7 @@ async function newByAmount() {
   await chooseWay('By amount');
 }
 
-test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.3] [LEDGER-286.3] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, RESULT, and the shares stored', async () => {
+test('[LEDGER-291.1] [LEDGER-292.1] [LEDGER-293.3] [LEDGER-286.4] [LEDGER-54.3] splits By amount on Android: a field for each person, the sentence while they are over, Left over, Result, and the shares stored', async () => {
   await newByAmount();
 
   expect(rowValue('Split')).toBe('By amount');
@@ -708,7 +708,7 @@ test("[GROUPS-64.1] opens New Expense for the group from the + button on the gro
   expect(rowValue('Group')).toBe('Brisbane');
 });
 
-test("[LEDGER-66.7] [LEDGER-72.2] puts Edit and, at its right, Expense actions on a group expense's details on Android", async () => {
+test("[LEDGER-66.8] [LEDGER-72.2] puts Edit and, at its right, Expense actions on a group expense's details on Android", async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await tapTab('Expenses');
@@ -743,7 +743,7 @@ test("[LEDGER-67.2] disables the header's Edit and Expense actions on an archive
   expect(actions).toBeDisabled();
 });
 
-test('[LEDGER-242.2] puts no Expense actions on the read-only details of a group expense opened from Deleted Expenses on Android', async () => {
+test('[LEDGER-242.3] puts no Expense actions on the read-only details of a group expense opened from Deleted Expenses on Android', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await tapTab('Expenses');

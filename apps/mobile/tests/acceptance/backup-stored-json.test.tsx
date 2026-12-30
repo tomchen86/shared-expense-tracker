@@ -293,7 +293,7 @@ let exported: { name: string; bytes: Buffer } | undefined;
  * phone applied what `phone-b` wrote: Supper, alike Dinner; the "not a duplicate" record
  * that names the two; Lunch, which that phone then moved to the trash; Brunch at 90.00 and
  * the second repayment at 40.00, each based on the amount Taylor's change was based on, so
- * both need review (LEDGER-152.5, LEDGER-385.2); and Tea, in a category the phone has not
+ * both need review (LEDGER-152.6, LEDGER-385.3); and Tea, in a category the phone has not
  * received, so Tea stores Uncategorized (SYNC-41.2). Its roster has `phone-b` for Casey and
  * `phone-c` for Blake, and no phone for Dana.
  */
@@ -612,7 +612,7 @@ test.each([
       }),
   ],
 ])(
-  '[BACKUP-14.1] [LEDGER-414.1] names the member whose phone changed the current amount after an import in which %s',
+  '[BACKUP-14.1] [LEDGER-414.2] names the member whose phone changed the current amount after an import in which %s',
   async (_, twice) => {
     await importOnNewPhone(twice(await taylorsFile()));
 
@@ -713,7 +713,7 @@ test("[BACKUP-11.4] counts no change as lost for a repayment the local data has 
   expect(message).not.toMatch(/sent yet/);
 });
 
-test('[BACKUP-14.1] [LEDGER-152.5] names no way under the current amount of an expense that needs review, after an import whose expense record writes the value of its money unit twice, the last with no split', async () => {
+test('[BACKUP-14.1] [LEDGER-152.6] names no way under the current amount of an expense that needs review, after an import whose expense record writes the value of its money unit twice, the last with no split', async () => {
   const taylors = await taylorsFile();
   const [taylor, casey] = ['Taylor', 'Casey'].map((name) =>
     idIn(taylors, 'group_members', `name = '${name}'`),
@@ -750,11 +750,11 @@ test('[BACKUP-14.1] [LEDGER-152.5] names no way under the current amount of an e
   );
   const lines = detailLinesOn('Groups');
   expect(
-    lines.slice(lines.indexOf('CURRENT') + 1, lines.indexOf('YOURS')),
+    lines.slice(lines.indexOf('Current') + 1, lines.indexOf('Yours')),
   ).toEqual([...sideOf('$90.00', 'Casey', [YOU, 'Casey']), 'Changed by Casey']);
 });
 
-test('[BACKUP-14.1] [LEDGER-385.2] names who paid and who received in your change of a repayment that needs review, after an import whose own money of the repayment writes each of the two twice', async () => {
+test('[BACKUP-14.1] [LEDGER-385.3] names who paid and who received in your change of a repayment that needs review, after an import whose own money of the repayment writes each of the two twice', async () => {
   const taylors = await taylorsFile();
   const file = withKeysTwice(
     taylors,

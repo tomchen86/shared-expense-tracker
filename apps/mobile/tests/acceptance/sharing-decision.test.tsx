@@ -96,7 +96,13 @@ import {
   wantsToTakeOver,
   withdraws,
 } from './sharing-decision-app';
-import { inviteBar, keepAnswersBack, pressInvite } from './sharing-invite-app';
+import {
+  inviteBar,
+  inviteScreen,
+  keepAnswersBack,
+  pressInvite,
+} from './sharing-invite-app';
+import { headingsDrawn, inLook, iosLook } from './heading-look';
 import { holdWrites, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 import {
@@ -2070,5 +2076,25 @@ describe('SHARING-326.1', () => {
     expect(takeovers(from)).toHaveLength(1);
     expect(membersShown()[0]).toBe(takeoverRow('Casey'));
     expect(requestsOn(brisbane)).toEqual([D]);
+  });
+});
+
+test('[SHELL-160.1] [SHELL-161.1] draws Requests and Notifications on Members, and Requests on Invite, as section headings', async () => {
+  const look = await iosLook();
+  await inMembersWithDana();
+  const onMembers = headingsDrawn(
+    screenOf('Members'),
+    ['Requests', 'Notifications'],
+    look,
+  );
+
+  await pressInvite();
+
+  expect({
+    onMembers,
+    onInvite: headingsDrawn(inviteScreen(), ['Requests'], look),
+  }).toEqual({
+    onMembers: inLook(['Requests', 'Notifications'], look),
+    onInvite: inLook(['Requests'], look),
   });
 });

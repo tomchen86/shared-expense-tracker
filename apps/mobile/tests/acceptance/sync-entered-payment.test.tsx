@@ -323,7 +323,7 @@ describe('LEDGER-738.1', () => {
 });
 
 describe('LEDGER-737.1', () => {
-  test('[LEDGER-737.1] [LEDGER-739.1] [LEDGER-749.1] enters the payment that the form was opened from, though another phone’s expense has taken it off the list meanwhile', async () => {
+  test('[LEDGER-737.1] [LEDGER-739.1] [LEDGER-749.2] enters the payment that the form was opened from, though another phone’s expense has taken it off the list meanwhile', async () => {
     await startShared();
     const brisbane = await groupId('Brisbane');
     const ids = await members('Brisbane');

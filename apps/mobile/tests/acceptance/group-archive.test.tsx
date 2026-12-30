@@ -623,7 +623,7 @@ test("[GROUPS-55.3] says the same on an archived group's screen opened at its UR
   );
 });
 
-test("[GROUPS-40.3] opens no Rename Group when an archived group's large title is long pressed", async () => {
+test("[GROUPS-40.4] opens no Rename Group when an archived group's large title is long pressed", async () => {
   await startWithGroups(['Brisbane']);
   await openArchived('Brisbane');
   await waitFor(() => expect(largeTitle('Brisbane')).toBeDefined());

@@ -204,7 +204,7 @@ export const ninety = async (
 
 // A repayment that needs review (SYNC-424.2, LEDGER-384.1 to LEDGER-386.1, GROUPS-197.1)
 
-/** What the mark's block on a repayment's details says under its first line (LEDGER-385.2). */
+/** What the mark's block on a repayment's details says under its first line (LEDGER-385.3). */
 export const REPAYMENT_MARK_TEXT =
   'This repayment was changed on another phone before your change reached it. Choose which version to keep.';
 
@@ -212,10 +212,10 @@ export const REPAYMENT_MARK_TEXT =
 export const BLOCK_90_60 = [
   MARK,
   REPAYMENT_MARK_TEXT,
-  'CURRENT',
+  'Current',
   '$90.00',
   ROW,
-  'YOURS',
+  'Yours',
   '$60.00',
   ROW,
   KEEP_CURRENT,
@@ -262,14 +262,14 @@ export function repaymentBlock(on: ExpenseTab = 'Groups') {
   return end < 0 ? [] : lines.slice(0, end + 1);
 }
 
-/** The two lines the block shows under CURRENT and under YOURS. */
+/** The two lines the block shows under Current and under Yours. */
 export function repaymentSides(on: ExpenseTab = 'Groups') {
   const lines = repaymentBlock(on);
   const side = (heading: string) => {
     const from = lines.indexOf(heading);
     return from < 0 ? undefined : lines.slice(from + 1, from + 3);
   };
-  return { current: side('CURRENT'), yours: side('YOURS') };
+  return { current: side('Current'), yours: side('Yours') };
 }
 
 /** The button named `name` of the mark's block on the details open on the tab. */

@@ -208,7 +208,7 @@ describe('SHELL-120.3', () => {
   test('[SHELL-120.3] shows the row, off at first, right before the data, in both languages', async () => {
     await startOn(phone);
 
-    expect(between(SCAN_NOTE, 'DATA')).toEqual([TITLE, 'Off']);
+    expect(between(SCAN_NOTE, 'Data')).toEqual([TITLE, 'Off']);
     expect(recordingRow('Off')).toBeTruthy();
 
     await leaveAndComeBack(() => setAppLanguage('zh-Hant'));
@@ -222,7 +222,7 @@ describe('SHELL-120.3', () => {
   test('[SHELL-120.3] shows it where receipts cannot be scanned, and opens a screen by its name', async () => {
     setRegionCurrency('JPY');
     await startOn(phone);
-    expect(between('Quarter', 'DATA')).toEqual([TITLE, 'Off']);
+    expect(between('Quarter', 'Data')).toEqual([TITLE, 'Off']);
 
     await openRecording('Off');
     expect(recordingScreens()).toBe(1);
@@ -236,28 +236,28 @@ describe('SHELL-120.3', () => {
   test('[SHELL-120.3] shows nothing of it on a phone without the action, nor before the phone has answered', async () => {
     recordingSwitchIs(null);
     const app = await startOn(phone);
-    expect(between(SCAN_NOTE, 'DATA')).toEqual([]);
+    expect(between(SCAN_NOTE, 'Data')).toEqual([]);
     expect(hasRecordingRow()).toBe(false);
     await close(app);
 
     recordingSwitchIs('on');
     const answer = hold('asking for the switch');
     await startOn(phone);
-    expect(between(SCAN_NOTE, 'DATA')).toEqual([]);
+    expect(between(SCAN_NOTE, 'Data')).toEqual([]);
 
     await answer();
-    expect(between(SCAN_NOTE, 'DATA')).toEqual([TITLE, 'Not Finished']);
+    expect(between(SCAN_NOTE, 'Data')).toEqual([TITLE, 'Not Finished']);
   });
 
   test('[SHELL-120.3] shows nothing of it before the phone has said what is done, and then what holds', async () => {
     await paymentCameIn();
     const say = holdMarks();
     await startOn(phone);
-    expect(between(SCAN_NOTE, 'DATA')).toEqual([]);
+    expect(between(SCAN_NOTE, 'Data')).toEqual([]);
 
     await act(async () => say());
     await settle();
-    expect(between(SCAN_NOTE, 'DATA')).toEqual([TITLE, 'On']);
+    expect(between(SCAN_NOTE, 'Data')).toEqual([TITLE, 'On']);
   });
 });
 

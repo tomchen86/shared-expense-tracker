@@ -165,7 +165,7 @@ test("[SHELL-72.3] puts a screen's menu to the right of Filters on Android", asy
   );
 });
 
-test('[LEDGER-434.1] [LEDGER-435.1] [SHELL-88.1] Android offers the same optional periods and no arbitrary year when empty', async () => {
+test('[LEDGER-434.1] [LEDGER-435.1] [SHELL-88.2] Android offers the same optional periods and no arbitrary year when empty', async () => {
   await startExpenses();
   expect(periodChoices(expensesRoot())?.options.map((o) => o.name)).toEqual(
     defaultPeriods,

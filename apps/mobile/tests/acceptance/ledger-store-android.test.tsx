@@ -841,7 +841,7 @@ test('[LEDGER-276.1] shows only the name of a store that has only a name on Andr
     expect(card.queryByText(line)).not.toBeNull();
 });
 
-test('[LEDGER-276.1] shows the store of a group expense between the category tag and YOUR POSITION on Android', async () => {
+test('[LEDGER-276.1] shows the store of a group expense between the category tag and Your Position on Android', async () => {
   await startWithGroups(BRISBANE);
   await openNewExpense();
   await fillGroupExpense({
@@ -860,7 +860,7 @@ test('[LEDGER-276.1] shows the store of a group expense between the category tag
     'Food & Dining',
     'Store',
     'Night market stall',
-    'YOUR POSITION',
+    'Your Position',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
 });

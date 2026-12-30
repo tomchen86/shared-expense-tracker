@@ -16,6 +16,8 @@ import {
   setAppLanguage,
   setRegionCurrency,
 } from './ledger-expense-app';
+import { screenOf } from './group-details-app';
+import { androidLook, headingsDrawn, inLook } from './heading-look';
 import { linesIn } from './ledger-expense-list-app';
 import { shortcutOn } from './ledger-list-period-app';
 import {
@@ -129,7 +131,7 @@ const WAITING = [
   'Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives.',
   'If it does not, turn on payment notifications in your bank or wallet app.',
 ];
-const FROM = 'RECORDS PAYMENTS FROM';
+const FROM = 'Records Payments From';
 const NOT_HERE =
   "If your bank's app is not here, its payments are not recorded.";
 const NO_APP =
@@ -176,7 +178,7 @@ afterEach(async () => {
 /** What Settings says between the periods and the data, without the row's chevron. */
 function beforeTheData() {
   const lines = linesIn(tab('Settings')).filter((line) => line !== '›');
-  return lines.slice(lines.indexOf('Quarter') + 1, lines.indexOf('DATA'));
+  return lines.slice(lines.indexOf('Quarter') + 1, lines.indexOf('Data'));
 }
 
 /** Starts the app on a phone like this and opens the recording screen from Settings. */
@@ -372,7 +374,7 @@ describe('SHELL-121.2 and SHELL-130.2', () => {
     expect(steps()).toEqual([]);
   });
 
-  test('[SHELL-120.3] [SHELL-121.2] [SHELL-130.2] [SHELL-135.1] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
+  test('[SHELL-120.3] [SHELL-121.2] [SHELL-130.2] [SHELL-135.2] [SHELL-151.1] says all of it in Traditional Chinese', async () => {
     setAppLanguage('zh-Hant');
     recordingSwitchIs('on');
     const app = await startOn(phone);
@@ -557,10 +559,10 @@ describe('SHELL-131.1 to SHELL-133.1', () => {
   );
 });
 
-describe('SHELL-135.1 and SHELL-136.1', () => {
+describe('SHELL-135.2 and SHELL-136.1', () => {
   const ON = [TITLE, NOTE, ACCESS, 'Allowed'];
 
-  test('[SHELL-135.1] names the listed apps on the phone by their names, each once, and says what a missing one means', async () => {
+  test('[SHELL-135.2] names the listed apps on the phone by their names, each once, and says what a missing one means', async () => {
     listedAppsAre('Wallet', 'Example Pay', 'Example Bank', 'Example Pay');
     await startOnPage('on', true);
 
@@ -580,7 +582,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     ['untouched', [TITLE, NOTE]],
     ['off', [TITLE, NOTE, HIDDEN]],
   ] as const)(
-    '[SHELL-135.1] says that there is no such app also with the switch %s, before anybody gives the access',
+    '[SHELL-135.2] says that there is no such app also with the switch %s, before anybody gives the access',
     async (recording, above) => {
       await startOnPage(recording, false);
 
@@ -589,7 +591,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     },
   );
 
-  test('[SHELL-135.1] says so in Traditional Chinese with the switch off', async () => {
+  test('[SHELL-135.2] says so in Traditional Chinese with the switch off', async () => {
     setAppLanguage('zh-Hant');
     await startOn(phone);
     await openRecording('關閉', CHINESE, '，');
@@ -597,7 +599,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     await expectSaid([CHINESE, CHINESE_NOTE, CHINESE_NO_APP], CHINESE);
   });
 
-  test('[SHELL-135.1] says nothing of the apps before the phone has named them', async () => {
+  test('[SHELL-135.2] says nothing of the apps before the phone has named them', async () => {
     const answer = hold('asking for the listed apps');
     await startOnPage('on', true);
     await expectSaid(ON);
@@ -606,7 +608,7 @@ describe('SHELL-135.1 and SHELL-136.1', () => {
     await expectSaid([...ON, NO_APP]);
   });
 
-  test('[SHELL-135.1] [SHELL-151.1] looks again which there are when the user comes back', async () => {
+  test('[SHELL-135.2] [SHELL-151.1] looks again which there are when the user comes back', async () => {
     await startOnPage('on', true);
     await expectSaid([...ON, NO_APP]);
 
@@ -839,4 +841,15 @@ describe('SHELL-137.1 and SHELL-138.1', () => {
       '請在手機的「設定」中搜尋「通知存取權」，再選擇這個 App。',
     ]);
   });
+});
+
+test('[SHELL-160.1] [SHELL-162.1] draws Records Payments From as a section heading', async () => {
+  const look = await androidLook();
+  listedAppsAre('Example Bank');
+  await startOnPage('on', true);
+  await waitFor(() => expect(hasText('Example Bank')).toBe(true));
+
+  expect(headingsDrawn(screenOf(TITLE), [FROM], look)).toEqual(
+    inLook([FROM], look),
+  );
 });

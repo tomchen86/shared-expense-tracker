@@ -8,7 +8,7 @@ export const POSSIBLE_DUPLICATE = 'sync.duplicate';
 
 /**
  * The mark's warning icon, `size` points at the standard text size and as much larger as
- * the system's text is (LEDGER-155.1). A screen reader skips it: the words beside it say
+ * the system's text is (LEDGER-155.2). A screen reader skips it: the words beside it say
  * what it means.
  */
 export function ReviewIcon({ size }: { size: number }) {

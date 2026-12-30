@@ -69,7 +69,7 @@ async function markOwnRepaymentMoney(
  * Marks this phone's money as overridden when an applied repayment event overrides it
  * (SYNC-424.2). Resolves with whether the repayment is marked now, newly or already: the
  * screens then read its review again, which an event can change without changing the
- * stored repayment (LEDGER-415.1).
+ * stored repayment (LEDGER-415.2).
  */
 export async function markRepaymentIfOverridden(
   tx: SqlExecutor,

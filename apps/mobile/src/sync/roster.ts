@@ -51,8 +51,8 @@ export const moneyWriterSql = (groupId: string) =>
        FROM group_members WHERE groupId = ${groupId})))`;
 
 /**
- * The member whose phone wrote the money unit `record` holds now (LEDGER-414.1,
- * LEDGER-415.1), with `roster` as `moneyWriterSql` gives it. The phone is the device in the
+ * The member whose phone wrote the money unit `record` holds now (LEDGER-414.2,
+ * LEDGER-415.2), with `roster` as `moneyWriterSql` gives it. The phone is the device in the
  * stamp the record holds for that unit, and its roster entry is the one with that ID,
  * whatever wrote the entry. Nobody without that entry, when it represents nobody, and when
  * the group has no member with the ID it names.

@@ -91,7 +91,7 @@ export const recording = {
     'If it does not, turn on payment notifications in your bank or wallet app.',
     '如果沒有出現，請在銀行或錢包 App 中打開付款通知。',
   ),
-  'recording.from': label('RECORDS PAYMENTS FROM', '會記錄這些 App 的付款'),
+  'recording.from': label('Records Payments From', '會記錄這些 App 的付款'),
   'recording.notHere': label(
     "If your bank's app is not here, its payments are not recorded.",
     '如果這裡沒有你的銀行 App，它的付款不會記錄。',

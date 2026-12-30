@@ -259,7 +259,7 @@ async function addItemDinner(input: Partial<GroupExpenseInput> = {}) {
   return onlyExpense();
 }
 
-/** The shares the RESULT block shows, top to bottom: the second of each person's three lines. */
+/** The shares the Result block shows, top to bottom: the second of each person's three lines. */
 const resultShares = () =>
   (resultLines() ?? []).filter((_, index) => index % 3 === 1);
 
@@ -279,11 +279,11 @@ const OVER = /^The items are /;
 const peopleAmountFields = () =>
   amountFields().filter((name) => !/^Item \d+ amount$/.test(name));
 
-/** The details' lines after HOW IT WAS SPLIT up to Group. */
+/** The details' lines after How It Was Split up to Group. */
 function howItWasSplit() {
   const lines = detailLines();
   return lines.slice(
-    lines.indexOf('HOW IT WAS SPLIT') + 1,
+    lines.indexOf('How It Was Split') + 1,
     lines.indexOf('Group'),
   );
 }
@@ -491,7 +491,7 @@ test.each(['Equally', 'By percentage', 'By amount'] as const)(
   },
 );
 
-test('[LEDGER-300.3] [LEDGER-66.7] stores the name of an item without the spaces around it, and no name for one of spaces only', async () => {
+test('[LEDGER-300.3] [LEDGER-66.8] stores the name of an item without the spaces around it, and no name for one of spaces only', async () => {
   await startWithGroups(BRISBANE);
   await addItemDinner({
     items: [
@@ -854,7 +854,7 @@ test(
 );
 
 test(
-  '[LEDGER-303.1] [LEDGER-284.6] [LEDGER-66.7] stores 100 items for everyone with the shares Equally gives, all of them on the details and in Edit Expense, which shows no Add Item',
+  '[LEDGER-303.1] [LEDGER-284.6] [LEDGER-66.8] stores 100 items for everyone with the shares Equally gives, all of them on the details and in Edit Expense, which shows no Add Item',
   async () => {
     await startWithGroups(BRISBANE);
     const ids = await memberIds(file, 'Brisbane');
@@ -1131,9 +1131,9 @@ test('[LEDGER-284.6] splits an amount of a currency without decimals By item', a
   expect(resultShares()).toEqual(['¥384', '¥383', '¥233']);
 });
 
-// RESULT
+// Result
 
-test('[LEDGER-286.3] shows RESULT under the items, Add Item and the Left over row for a split By item', async () => {
+test('[LEDGER-286.4] shows Result under the items, Add Item and the Left over row for a split By item', async () => {
   await newByItem(...WINE_AND_STEAK);
   await choosePayer('Casey');
 
@@ -1160,7 +1160,7 @@ test('[LEDGER-286.3] shows RESULT under the items, Add Item and the Left over ro
   ).toBe(true);
 });
 
-test('[LEDGER-286.3] shows no RESULT while a split By item cannot be worked out', async () => {
+test('[LEDGER-286.4] shows no Result while a split By item cannot be worked out', async () => {
   await newByItem({ amount: '120' });
   expect(resultTitle()).toBeNull();
 

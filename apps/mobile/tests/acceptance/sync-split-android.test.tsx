@@ -96,7 +96,7 @@ test('[SYNC-438.1] [SYNC-391.2] on Android the items another phone wrote show on
   await waitFor(() =>
     expect(detailLines()).toEqual(
       expect.arrayContaining([
-        'HOW IT WAS SPLIT',
+        'How It Was Split',
         'By item',
         'Pizza',
         'Everyone',
@@ -120,6 +120,6 @@ test('[SYNC-438.1] [SYNC-391.2] on Android the items another phone wrote show on
 
   await waitFor(() => expect(detailLines()).not.toContain('Pizza'));
   expect(detailLines()).toEqual(
-    expect.arrayContaining(['HOW IT WAS SPLIT', 'Equally']),
+    expect.arrayContaining(['How It Was Split', 'Equally']),
   );
 });

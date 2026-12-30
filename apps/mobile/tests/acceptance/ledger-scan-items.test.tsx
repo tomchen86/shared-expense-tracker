@@ -489,7 +489,7 @@ test('[LEDGER-615.2] [LEDGER-616.1] fills in no discount of an invoice that has 
   expect(itemSentenceTexts()).toEqual([]);
 });
 
-test('[LEDGER-615.2] [LEDGER-610.1] [LEDGER-66.7] saves what a scan gave: whom the user chose for an item, the discount and the tax', async () => {
+test('[LEDGER-615.2] [LEDGER-610.1] [LEDGER-66.8] saves what a scan gave: whom the user chose for an item, the discount and the tax', async () => {
   await scanThenByItem(VOUCHER_AND_TAX);
   expect(itemsFor()).toEqual(['Everyone', 'Everyone']);
   const ids = await memberIds(file, 'Brisbane');
@@ -1256,7 +1256,7 @@ test('[LEDGER-618.1] says in Traditional Chinese that an item has no name', asyn
   );
 });
 
-test('[LEDGER-66.7] shows the discount on the details in Traditional Chinese', async () => {
+test('[LEDGER-66.8] shows the discount on the details in Traditional Chinese', async () => {
   await scanThenByItem(VOUCHER_AND_TAX);
   await press('Add');
   await expectFormClosed();

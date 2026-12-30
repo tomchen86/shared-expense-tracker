@@ -222,7 +222,7 @@ export const expenseItemSplitMigration = `
 `;
 
 /**
- * The items of a personal expense (LEDGER-635.1), which has no split for them to go with
+ * The items of a personal expense (LEDGER-635.2), which has no split for them to go with
  * (ADR-0091): in the form's order from 1, each with a name or none and an amount; and the
  * discount on all of them, with no row when there is none. The rules the import checks beyond
  * these are BACKUP-113.1's. Without rowids, as the tables before.

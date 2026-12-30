@@ -290,7 +290,7 @@ test('[GROUPS-5.1] opens one New Group when Add group is pressed twice', async (
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups']);
 });
 
-test('[GROUPS-6.1] titles New Group with Cancel on the left and Create on the right of its bar', async () => {
+test('[GROUPS-6.2] titles New Group with Cancel on the left and Create on the right of its bar', async () => {
   await startWithName();
 
   await openNewGroup();
@@ -301,7 +301,7 @@ test('[GROUPS-6.1] titles New Group with Cancel on the left and Create on the ri
   });
 });
 
-test('[GROUPS-6.1] shows only the Name row under GROUP DETAILS, then the note', async () => {
+test('[GROUPS-6.2] shows only the Name row under Group Details, then the note', async () => {
   await startWithName();
 
   await openNewGroup();
@@ -309,7 +309,7 @@ test('[GROUPS-6.1] shows only the Name row under GROUP DETAILS, then the note', 
   const sheet = newGroupScreen();
   expect(
     inTreeOrder(
-      within(sheet).getByText('GROUP DETAILS'),
+      within(sheet).getByText('Group Details'),
       within(sheet).getByText('Name'),
       nameField(),
       within(sheet).getByText(NOTE),
@@ -318,7 +318,7 @@ test('[GROUPS-6.1] shows only the Name row under GROUP DETAILS, then the note', 
   expect(nativeViews(/^TextInput$/, sheet)).toHaveLength(1);
 });
 
-test('[GROUPS-6.1] opens with an empty name field named Group name, which has the focus', async () => {
+test('[GROUPS-6.2] opens with an empty name field named Group name, which has the focus', async () => {
   await startWithName();
 
   await openNewGroup();

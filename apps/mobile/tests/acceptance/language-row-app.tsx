@@ -11,7 +11,7 @@ import { settle } from './shell-appearance-app';
 import { componentsIn, nativeViews, tab, tabs } from './shell-tabs-app';
 import type { MenuFieldProps } from '../../src/ui/menu-field';
 
-// The Language row of Settings (SHELL-92.1), in either interface language. As the rows of Filters
+// The Language row of Settings (SHELL-92.2), in either interface language. As the rows of Filters
 // (ledger-list-filter-app), it is read and pressed on iOS through the props of the ui/ MenuField,
 // since only an E2E flow can open a system menu, and on Android through the row's button and the
 // sheet it opens.

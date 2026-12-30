@@ -436,7 +436,7 @@ describe('what the form holds', () => {
     await expectListed(['Nov 17, 2026', 'Bean Bar']);
   });
 
-  test('[LEDGER-13.3] [LEDGER-15.2] [LEDGER-252.3] is in the form’s order, with Cancel and Add, and no field in focus', async () => {
+  test('[LEDGER-13.4] [LEDGER-15.2] [LEDGER-252.3] is in the form’s order, with Cancel and Add, and no field in focus', async () => {
     setRegionCurrency('AUD');
     await startWith(
       phone,
@@ -448,7 +448,7 @@ describe('what the form holds', () => {
 
     expect(formBarSides()).toEqual({ left: ['Cancel'], right: ['Add'] });
     const [currency] = drawnTexts(formScreen(), 'USD');
-    const [heading] = drawnTexts(formScreen(), 'NOTIFICATION');
+    const [heading] = drawnTexts(formScreen(), 'Notification');
     expect([currency, heading]).not.toContain(undefined);
     expect(
       inTreeOrder(titleField(), currency, amountField(), heading, noteField()),
@@ -460,7 +460,7 @@ describe('what the form holds', () => {
 });
 
 describe('the form after one opened from a payment', () => {
-  test('[LEDGER-14.4] [LEDGER-749.1] holds nothing of the payment', async () => {
+  test('[LEDGER-14.4] [LEDGER-749.2] holds nothing of the payment', async () => {
     await startWith(phone);
     await openFrom('Bean Bar');
     await swipeFormDown();
@@ -469,7 +469,7 @@ describe('the form after one opened from a payment', () => {
     await openNewExpense();
 
     expect(formHolds()).toEqual(EMPTY);
-    expect(drawnTexts(formScreen(), 'NOTIFICATION')).toEqual([]);
+    expect(drawnTexts(formScreen(), 'Notification')).toEqual([]);
     expect(drawnTexts(formScreen(), 'Everyday Card')).toEqual([]);
   });
 });
@@ -776,7 +776,7 @@ describe('a URL whose payment is not pending', () => {
     await settle();
     expect(formHolds()).toEqual(EMPTY);
     expect(notificationLines()).toBeUndefined();
-    expect(drawnTexts(formScreen(), 'NOTIFICATION')).toEqual([]);
+    expect(drawnTexts(formScreen(), 'Notification')).toEqual([]);
     expect(alerts.shown()).toEqual([]);
   });
 });

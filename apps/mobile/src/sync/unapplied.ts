@@ -61,7 +61,7 @@ const CURRENT_NAME = new Map<unknown, string>([
 /**
  * Resolve names against the ledger as it is now, including trash and former members. A
  * repayment's `currentName` is who paid and who received as it is stored now, as JSON
- * (LEDGER-387.1). Which record a refused event is of is read as the phone sent it
+ * (LEDGER-387.2). Which record a refused event is of is read as the phone sent it
  * (storedJson), never by a statement: one that writes a key twice names the last value.
  */
 export async function listGroupUnapplied(

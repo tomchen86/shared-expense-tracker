@@ -5,7 +5,7 @@ export const period = {
   'period.from': label('From', '從'),
   'period.to': label('To', '至'),
   'period.thisMonth': label('This Month', '本月'),
-  'period.menu': label('PERIOD MENU', '期間選單'),
+  'period.menu': label('Period Menu', '期間選單'),
   'period.fortnight': label('Fortnight', '雙週'),
   'period.payday': label('Payday', '發薪日'),
   'period.quarter': label('Quarter', '季度'),

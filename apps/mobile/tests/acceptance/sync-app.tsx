@@ -529,13 +529,13 @@ function firstText(view: HostView): string | undefined {
 
 /**
  * What the open Group Categories lists, top to bottom, as [name, color], under
- * CATEGORIES and under ARCHIVED: every view filled with a palette color is a dot,
+ * Categories and under Archived: every view filled with a palette color is a dot,
  * named by the first text of the nearest view around it, as categories.test.tsx
  * reads them.
  */
 export function categoriesShown() {
   const all = categoriesScreen().queryAll(() => true);
-  const header = within(categoriesScreen()).queryByText('ARCHIVED');
+  const header = within(categoriesScreen()).queryByText('Archived');
   const headerAt = header === null ? Infinity : all.indexOf(header);
   const rows = nativeViews(/./, categoriesScreen())
     .filter((view) => PALETTE.includes(backgroundOf(view) ?? ''))
@@ -556,7 +556,7 @@ export function categoriesShown() {
   };
 }
 
-/** The names Group Categories lists under CATEGORIES, top to bottom. */
+/** The names Group Categories lists under Categories, top to bottom. */
 export const categoryNames = () =>
   categoriesShown().active.map(([name]) => name);
 

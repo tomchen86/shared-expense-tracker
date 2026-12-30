@@ -1509,7 +1509,7 @@ test('[LEDGER-151.1] still shows the mark after a restart', async () => {
 
 // The mark's block on the details
 
-test('[LEDGER-152.5] lists the current amount group and yours above the title of the details, with Keep Current and Use Mine', async () => {
+test('[LEDGER-152.6] lists the current amount group and yours above the title of the details, with Keep Current and Use Mine', async () => {
   await overridden();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Dinner'))).toContain(MARK));
@@ -1519,9 +1519,9 @@ test('[LEDGER-152.5] lists the current amount group and yours above the title of
   const block = [
     MARK,
     MARK_TEXT,
-    'CURRENT',
+    'Current',
     ...CURRENT_90,
-    'YOURS',
+    'Yours',
     ...YOURS_120,
     KEEP_CURRENT,
     USE_MINE,
@@ -1538,7 +1538,7 @@ test('[LEDGER-152.5] lists the current amount group and yours above the title of
   }
 });
 
-test('[LEDGER-152.5] names who paid and who shares each amount group when the amounts are the same', async () => {
+test('[LEDGER-152.6] names who paid and who shares each amount group when the amounts are the same', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   await addDinner();
@@ -1561,7 +1561,7 @@ test('[LEDGER-152.5] names who paid and who shares each amount group when the am
   });
 });
 
-test('[LEDGER-152.5] writes what each payer paid after their name once two people pay, so amount groups that differ only in that can be told apart', async () => {
+test('[LEDGER-152.6] writes what each payer paid after their name once two people pay, so amount groups that differ only in that can be told apart', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const ids = await members('Brisbane');
@@ -1593,7 +1593,7 @@ test('[LEDGER-152.5] writes what each payer paid after their name once two peopl
   });
 });
 
-test('[LEDGER-152.5] shows each amount in the currency of its own amount group', async () => {
+test('[LEDGER-152.6] shows each amount in the currency of its own amount group', async () => {
   const { brisbane, dinner } = await withYourChange();
 
   await receive(
@@ -1609,7 +1609,7 @@ test('[LEDGER-152.5] shows each amount in the currency of its own amount group',
   });
 });
 
-test('[LEDGER-152.5] names each person as they are called now: a renamed member by the new name, a former member by the stored one', async () => {
+test('[LEDGER-152.6] names each person as they are called now: a renamed member by the new name, a former member by the stored one', async () => {
   await overridden();
 
   await renameInGroup('Brisbane', 'Casey', 'Cass');
@@ -1622,7 +1622,7 @@ test('[LEDGER-152.5] names each person as they are called now: a renamed member 
   });
 });
 
-test('[LEDGER-152.5] shows the block on details that are open when the expense is overridden', async () => {
+test('[LEDGER-152.6] shows the block on details that are open when the expense is overridden', async () => {
   const { brisbane, dinner } = await withYourChange();
   await openDetails('Dinner');
   expect(detailLines()).not.toContain(MARK);
@@ -1637,7 +1637,7 @@ test('[LEDGER-152.5] shows the block on details that are open when the expense i
   expect(detailLines()).toContain('$90.00');
 });
 
-test('[LEDGER-152.5] shows no block on the details of an expense that does not need review, nor on the read-only details in Deleted Expenses', async () => {
+test('[LEDGER-152.6] shows no block on the details of an expense that does not need review, nor on the read-only details in Deleted Expenses', async () => {
   await overridden();
   await addGroupExpense({
     group: 'Brisbane',
@@ -1665,15 +1665,15 @@ test('[LEDGER-152.5] shows no block on the details of an expense that does not n
   expect(expenseLines('Groups')).not.toContain(USE_MINE);
 });
 
-// Who changed the current amount group (LEDGER-414.1)
+// Who changed the current amount group (LEDGER-414.2)
 
 /** The mark's block of Dinner once phone-b's 90.00 has overridden your 120.00, while the roster does not say who phone-b is. */
 const BLOCK_90_120 = [
   MARK,
   MARK_TEXT,
-  'CURRENT',
+  'Current',
   ...CURRENT_90,
-  'YOURS',
+  'Yours',
   ...YOURS_120,
   KEEP_CURRENT,
   USE_MINE,
@@ -1690,7 +1690,7 @@ async function openMarkedDinner() {
   await expectBlockOn('Expenses');
 }
 
-test('[LEDGER-414.1] names the member whose phone wrote the current amount group, in a line under that group and above YOURS, and names nobody on the card', async () => {
+test('[LEDGER-414.2] names the member whose phone wrote the current amount group, in a line under that group and above Yours, and names nobody on the card', async () => {
   const { brisbane } = await overridden();
   const { Casey } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Casey));
@@ -1701,10 +1701,10 @@ test('[LEDGER-414.1] names the member whose phone wrote the current amount group
     expect(blockOf(detailLines(), 'Dinner')).toEqual([
       MARK,
       MARK_TEXT,
-      'CURRENT',
+      'Current',
       ...CURRENT_90,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       ...YOURS_120,
       KEEP_CURRENT,
       USE_MINE,
@@ -1728,7 +1728,7 @@ test.each<[string, (casey: string) => unknown[]]>([
     (casey) => [represents(OTHER, casey), representsNobody(OTHER)],
   ],
 ])(
-  '[LEDGER-414.1] shows the block without that line while %s, and names the member once the record represents them',
+  '[LEDGER-414.2] shows the block without that line while %s, and names the member once the record represents them',
   async (_, records) => {
     const { brisbane } = await overridden();
     const { Casey } = await members('Brisbane');
@@ -1745,7 +1745,7 @@ test.each<[string, (casey: string) => unknown[]]>([
   },
 );
 
-test('[LEDGER-414.1] shows the line on details that are open when the record is applied, and takes it off when the record comes to represent nobody', async () => {
+test('[LEDGER-414.2] shows the line on details that are open when the record is applied, and takes it off when the record comes to represent nobody', async () => {
   const { brisbane } = await overridden();
   const { Casey } = await members('Brisbane');
   await openMarkedDinner();
@@ -1756,7 +1756,7 @@ test('[LEDGER-414.1] shows the line on details that are open when the record is 
 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
   const lines = blockOf(detailLines(), 'Dinner');
-  expect(lines[lines.indexOf('YOURS') - 1]).toBe('Changed by Casey');
+  expect(lines[lines.indexOf('Yours') - 1]).toBe('Changed by Casey');
 
   await receive(brisbane, representsNobody(OTHER));
 
@@ -1765,7 +1765,7 @@ test('[LEDGER-414.1] shows the line on details that are open when the record is 
   );
 });
 
-test('[LEDGER-414.1] names the member as they are called now, on details that are open when they are renamed', async () => {
+test('[LEDGER-414.2] names the member as they are called now, on details that are open when they are renamed', async () => {
   const { brisbane } = await overridden();
   const { Casey } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Casey));
@@ -1783,7 +1783,7 @@ test('[LEDGER-414.1] names the member as they are called now, on details that ar
   );
 });
 
-test('[LEDGER-414.1] names you, as the block names you elsewhere, when the phone that wrote the current amount group represents your member', async () => {
+test('[LEDGER-414.2] names you, as the block names you elsewhere, when the phone that wrote the current amount group represents your member', async () => {
   const { brisbane } = await overridden();
   const { Taylor } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Taylor));
@@ -1793,7 +1793,7 @@ test('[LEDGER-414.1] names you, as the block names you elsewhere, when the phone
   await waitFor(() => expect(changedBy()).toEqual([`Changed by ${YOU}`]));
 });
 
-test('[LEDGER-414.1] names nobody, and shows no ID, while the record represents someone the group has no member for, and names them once it has', async () => {
+test('[LEDGER-414.2] names nobody, and shows no ID, while the record represents someone the group has no member for, and names them once it has', async () => {
   const DANA = '5d2c0e4f-8b1a-4c3d-9e7f-6a5b4c3d2e1f';
   const { brisbane } = await overridden();
   await receive(brisbane, represents(OTHER, DANA));
@@ -1812,7 +1812,7 @@ test('[LEDGER-414.1] names nobody, and shows no ID, while the record represents 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Dana']));
 });
 
-test('[LEDGER-414.1] names nobody while the record represents a member of another group on this phone, and names the member once it represents one of this group', async () => {
+test('[LEDGER-414.2] names nobody while the record represents a member of another group on this phone, and names the member once it represents one of this group', async () => {
   // Rules out a member found in any group.
   await startShared({ ...BRISBANE, Tokyo: ['Dana'] });
   const brisbane = await groupId('Brisbane');
@@ -1837,7 +1837,7 @@ test('[LEDGER-414.1] names nobody while the record represents a member of anothe
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
 });
 
-test('[LEDGER-414.1] names who wrote the amount group the expense has now, when a third phone that had seen your change replaces the one that overrode it', async () => {
+test('[LEDGER-414.2] names who wrote the amount group the expense has now, when a third phone that had seen your change replaces the one that overrode it', async () => {
   const { brisbane, dinner } = await withYourChange();
   const { Casey, Blake } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Casey), represents(THIRD, Blake));
@@ -1864,7 +1864,7 @@ test('[LEDGER-414.1] names who wrote the amount group the expense has now, when 
   });
 });
 
-test('[LEDGER-414.1] names the third phone on open details when it writes the same amount group again', async () => {
+test('[LEDGER-414.2] names the third phone on open details when it writes the same amount group again', async () => {
   // Rules out a line that follows only a reopening, or only a change of the stored amount group.
   const { brisbane, dinner } = await overridden();
   const { Casey, Blake } = await members('Brisbane');
@@ -1887,7 +1887,7 @@ test('[LEDGER-414.1] names the third phone on open details when it writes the sa
   });
 });
 
-test('[LEDGER-414.1] names the member whose phone stamped the amount group that a snapshot brought and that raised the mark', async () => {
+test('[LEDGER-414.2] names the member whose phone stamped the amount group that a snapshot brought and that raised the mark', async () => {
   // Rules out a device kept from the event that raised the mark or brought the amount
   // group: a snapshot's records name no uploader, and its units keep their writers' stamps.
   const { brisbane, dinner } = await withYourChange();
@@ -1906,10 +1906,10 @@ test('[LEDGER-414.1] names the member whose phone stamped the amount group that 
     expect(blockOf(detailLinesOn('Groups'), 'Dinner')).toEqual([
       MARK,
       MARK_TEXT,
-      'CURRENT',
+      'Current',
       ...CURRENT_90,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       ...YOURS_120,
       KEEP_CURRENT,
       USE_MINE,
@@ -1917,7 +1917,7 @@ test('[LEDGER-414.1] names the member whose phone stamped the amount group that 
   );
 });
 
-test('[LEDGER-414.1] still names who wrote the current amount group when an older change of it by another phone arrives afterwards', async () => {
+test('[LEDGER-414.2] still names who wrote the current amount group when an older change of it by another phone arrives afterwards', async () => {
   // Rules out the device of the last event applied that carries an amount group.
   const { brisbane, dinner } = await withYourChange();
   const { Casey, Blake } = await members('Brisbane');
@@ -1943,7 +1943,7 @@ test('[LEDGER-414.1] still names who wrote the current amount group when an olde
   });
 });
 
-test('[LEDGER-414.1] still names who wrote the current amount group when another phone changes the title afterwards', async () => {
+test('[LEDGER-414.2] still names who wrote the current amount group when another phone changes the title afterwards', async () => {
   // Rules out the device of the last event applied to the expense.
   const { brisbane, dinner } = await overridden();
   const { Casey, Blake } = await members('Brisbane');
@@ -1963,7 +1963,7 @@ test('[LEDGER-414.1] still names who wrote the current amount group when another
   ]);
 });
 
-test('[LEDGER-414.1] names whom the record represents now, when the phone that wrote the current amount group left and was approved again as another member', async () => {
+test('[LEDGER-414.2] names whom the record represents now, when the phone that wrote the current amount group left and was approved again as another member', async () => {
   const { brisbane } = await overridden();
   const { Casey, Blake } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Casey));
@@ -2092,10 +2092,10 @@ test('[LEDGER-154.1] shows your amount group everywhere once Use Mine is pressed
     '$120.00',
     'Your share',
     '$40.00',
-    'PAID BY',
+    'Paid By',
     'Casey',
     '$120.00',
-    'SPLIT',
+    'Split',
     'Blake',
     '$40.00',
     YOU,
@@ -2191,7 +2191,7 @@ test('[LEDGER-154.1] saves your amount group though one of its sharers has left 
     stored(await moneyOf(12000)),
   );
   await openFromGroup('Brisbane', 'Dinner');
-  const split = ['SPLIT', 'Blake', '$40.00', YOU, '$40.00', 'Casey', '$40.00'];
+  const split = ['Split', 'Blake', '$40.00', YOU, '$40.00', 'Casey', '$40.00'];
   expect(shownInOrder(detailLinesOn('Groups'), split)).toEqual(split);
 });
 

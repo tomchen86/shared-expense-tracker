@@ -17,7 +17,7 @@ name: '[SHELL-24.1] Opens a Settings row with one tap while the keyboard is open
 - eraseText: 20
 - inputText: Taylor
 # On an iPhone 17 the keyboard's top, at y=539, crosses Archived Groups. This slow drag starts
-# between the appearance picker and the APP heading, where nothing takes the touch, and brings the
+# between the appearance picker and the App heading, where nothing takes the touch, and brings the
 # row about 110 pt up. The keyboard stays open, as a drag that scrolls leaves it.
 - swipe:
     start: 50%, 44%

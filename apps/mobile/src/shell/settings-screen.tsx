@@ -30,6 +30,7 @@ import type { AppearanceOption } from '../ui/appearance';
 import { AppearancePicker } from '../ui/appearance-picker';
 import { DateField } from '../ui/date-field';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { MenuField } from '../ui/menu-field';
 import { useThemeColors } from '../ui/theme';
 import { useKeyboardInset } from '../ui/use-keyboard-inset';
@@ -56,7 +57,7 @@ import { useRecordingSetting } from './recording-setting';
 import { fontSizes } from '../ui/sizes';
 
 const ASK_FOR_NAME = 'shell.nameHint';
-/** Each language under its own name, whichever the interface is in (SHELL-92.1). */
+/** Each language under its own name, whichever the interface is in (SHELL-92.2). */
 const LANGUAGES = [
   { id: 'en', name: 'English' },
   { id: 'zh-Hant', name: '繁體中文' },
@@ -206,15 +207,14 @@ export function SettingsScreen() {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <Text
-          accessibilityRole="header"
+        <SectionHeading
           onLayout={(event) => {
             profileTop.current = event.nativeEvent.layout.y;
           }}
-          style={[styles.sectionLabel, { color: colors.textMuted }]}
+          style={styles.heading}
         >
           {t('shell.profile')}
-        </Text>
+        </SectionHeading>
         <GroupedSection>
           <View style={styles.profile}>
             <Text style={[styles.label, { color: colors.text }]}>
@@ -254,32 +254,18 @@ export function SettingsScreen() {
           {t('shell.identify')}
         </Text>
 
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.sectionLabel,
-            styles.nextSection,
-            { color: colors.textMuted },
-          ]}
-        >
-          {t('shell.appearanceHeading')}
-        </Text>
+        <SectionHeading style={[styles.heading, styles.nextSection]}>
+          {t('shell.appearance')}
+        </SectionHeading>
         <AppearancePicker
           disabled={isSavingAppearance}
           onChange={(next) => void selectAppearance(next)}
           value={appearance}
         />
 
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.sectionLabel,
-            styles.nextSection,
-            { color: colors.textMuted },
-          ]}
-        >
+        <SectionHeading style={[styles.heading, styles.nextSection]}>
           {t('shell.app')}
-        </Text>
+        </SectionHeading>
         <GroupedSection>
           <LanguageRow />
           <View
@@ -372,16 +358,9 @@ export function SettingsScreen() {
           </Pressable>
         </GroupedSection>
 
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.sectionLabel,
-            styles.nextSection,
-            { color: colors.textMuted },
-          ]}
-        >
+        <SectionHeading style={[styles.heading, styles.nextSection]}>
           {t('period.menu')}
-        </Text>
+        </SectionHeading>
         <GroupedSection>
           <SwitchRow
             label={t('period.fortnight')}
@@ -445,16 +424,9 @@ export function SettingsScreen() {
           </GroupedSection>
         )}
 
-        <Text
-          accessibilityRole="header"
-          style={[
-            styles.sectionLabel,
-            styles.nextSection,
-            { color: colors.textMuted },
-          ]}
-        >
+        <SectionHeading style={[styles.heading, styles.nextSection]}>
           {t('shell.data')}
-        </Text>
+        </SectionHeading>
         <GroupedSection>
           {(
             [
@@ -507,7 +479,7 @@ export function SettingsScreen() {
   );
 }
 
-/** The language selected for the app, here or in the phone's settings, or System (SHELL-92.1). */
+/** The language selected for the app, here or in the phone's settings, or System (SHELL-92.2). */
 function LanguageRow() {
   const t = useMessages();
   const selected = useSelectedLanguage();
@@ -601,11 +573,7 @@ export function SwitchRow({
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginLeft: 16,
-    marginBottom: 8,
-  },
+  heading: { marginLeft: 16, marginBottom: 8 },
   nextSection: { marginTop: 32 },
   profile: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
   label: { fontSize: fontSizes.body },

@@ -633,15 +633,15 @@ test('[CATEGORIES-6.2] gives the nine default categories your personal space on 
   expect(await storedCategories()).toHaveLength(DEFAULTS.length);
 });
 
-test('[CATEGORIES-7.5] lists the categories under CATEGORIES, with Add category in the navigation bar', async () => {
+test('[CATEGORIES-7.6] lists the categories under Categories, with Add category in the navigation bar', async () => {
   await openManageCategories();
 
-  const texts = ['CATEGORIES', ...DEFAULTS.map(([name]) => name)];
+  const texts = ['Categories', ...DEFAULTS.map(([name]) => name)];
   expect(inOrder(texts)).toEqual(texts);
   expect(addCategoryButton().disabled).toBe(false);
 });
 
-test('[CATEGORIES-7.5] makes Add category a plain plus, in the color the system gives it, on iOS', async () => {
+test('[CATEGORIES-7.6] makes Add category a plain plus, in the color the system gives it, on iOS', async () => {
   await openManageCategories();
 
   const items: {
@@ -658,7 +658,7 @@ test('[CATEGORIES-7.5] makes Add category a plain plus, in the color the system 
   expect(add?.tintColor).toBeUndefined();
 });
 
-test('[CATEGORIES-7.5] lists a new category after Uncategorized', async () => {
+test('[CATEGORIES-7.6] lists a new category after Uncategorized', async () => {
   await openManageCategories();
 
   await addCategory('Gym');
@@ -666,7 +666,7 @@ test('[CATEGORIES-7.5] lists a new category after Uncategorized', async () => {
   expect(categoryList()).toEqual([...DEFAULTS, ['Gym', '#43A047']]);
 });
 
-test('[CATEGORIES-7.5] keeps a renamed category in its place', async () => {
+test('[CATEGORIES-7.6] keeps a renamed category in its place', async () => {
   await openManageCategories();
 
   await editCategory('Shopping', 'Groceries');
@@ -674,7 +674,7 @@ test('[CATEGORIES-7.5] keeps a renamed category in its place', async () => {
   expect(categoryList()).toEqual(replacing(2, ['Groceries', '#FBC02D']));
 });
 
-test('[CATEGORIES-7.5] keeps the stored order in each scope when categories of other scopes come between', async () => {
+test('[CATEGORIES-7.6] keeps the stored order in each scope when categories of other scopes come between', async () => {
   const groups = await createGroups('Brisbane');
   await reopenManageCategories();
   await addCategory('Gym');
@@ -727,7 +727,7 @@ test("[CATEGORIES-8.4] selects the first color this scope leaves unused, whateve
   expect(selectedColor()).toBe('#43A047');
 });
 
-test('[CATEGORIES-9.3] shows Cancel, Add, the name field and the 27 colors, with used colors disabled', async () => {
+test('[CATEGORIES-9.4] shows Cancel, Add, the name field and the 27 colors, with used colors disabled', async () => {
   await openManageCategories();
 
   await openNewCategory();
@@ -737,16 +737,16 @@ test('[CATEGORIES-9.3] shows Cancel, Add, the name field and the 27 colors, with
   const colors = screen.getAllByRole('button', { name: COLOR_BUTTON });
   expect(
     inTreeOrder(
-      screen.getByText('NAME'),
+      screen.getByText('Name'),
       nameField(),
-      screen.getByText('COLOR'),
+      screen.getByText('Color'),
       ...colors,
     ),
   ).toBe(true);
   expect(colorButtons()).toEqual(expectedColors(DEFAULT_COLORS, '#43A047'));
 });
 
-test("[CATEGORIES-9.3] shows Save and leaves the category's own color available when editing", async () => {
+test("[CATEGORIES-9.4] shows Save and leaves the category's own color available when editing", async () => {
   await openManageCategories();
 
   await openCategory('Shopping');
@@ -760,7 +760,7 @@ test("[CATEGORIES-9.3] shows Save and leaves the category's own color available 
   );
 });
 
-test('[CATEGORIES-9.3] selects a color when it is pressed, but not a used one', async () => {
+test('[CATEGORIES-9.4] selects a color when it is pressed, but not a used one', async () => {
   await openManageCategories();
   await openNewCategory();
 
@@ -770,7 +770,7 @@ test('[CATEGORIES-9.3] selects a color when it is pressed, but not a used one', 
   expect(colorButtons()).toEqual(expectedColors(DEFAULT_COLORS, '#C62828'));
 });
 
-test("[CATEGORIES-9.3] leaves the color of another scope's category free", async () => {
+test("[CATEGORIES-9.4] leaves the color of another scope's category free", async () => {
   const groups = await createGroups('Brisbane');
   await openGroupCategories(groups.Brisbane);
   await addCategory('Flights', '#C62828');
@@ -781,7 +781,7 @@ test("[CATEGORIES-9.3] leaves the color of another scope's category free", async
   expect(colorButtons()).toEqual(expectedColors(DEFAULT_COLORS, '#43A047'));
 });
 
-test("[CATEGORIES-9.3] leaves the color of another scope's category free when editing", async () => {
+test("[CATEGORIES-9.4] leaves the color of another scope's category free when editing", async () => {
   const groups = await createGroups('Brisbane');
   await reopenManageCategories();
   await addCategory('Gym', '#43A047');
@@ -918,7 +918,7 @@ test('[CATEGORIES-12.4] keeps New Category open and says below the name that the
     inTreeOrder(
       nameField(),
       screen.getByText(ALREADY_EXISTS),
-      screen.getByText('COLOR'),
+      screen.getByText('Color'),
     ),
   ).toBe(true);
   expect(announcements()).toContain(ALREADY_EXISTS);
@@ -1324,7 +1324,7 @@ test.each(NOT_A_GROUP)(
     );
 
     expect(await screen.findByText(GROUP_NOT_FOUND)).toBeOnTheScreen();
-    expect(screen.queryByText('CATEGORIES')).toBeNull();
+    expect(screen.queryByText('Categories')).toBeNull();
     expect(categoryList()).toEqual([]);
     expect(barItem('Add category', navigationBars())).toBeUndefined();
     expect(screen.queryByRole('button', { name: 'Add category' })).toBeNull();
@@ -1538,9 +1538,9 @@ async function archive(name: string) {
   await chooseInAlert('Archive');
 }
 
-const archivedHeader = () => within(categoriesScreen()).queryByText('ARCHIVED');
+const archivedHeader = () => within(categoriesScreen()).queryByText('Archived');
 
-/** What CATEGORIES and ARCHIVED list, top to bottom, as [name, color]. */
+/** What Categories and Archived list, top to bottom, as [name, color]. */
 function sections() {
   const header = archivedHeader();
   const isArchived = (dot: NativeView) =>
@@ -1657,7 +1657,7 @@ async function cancelMoveList(name: string) {
   await waitFor(() => expect(moveList(name)).toBeUndefined());
 }
 
-test('[CATEGORIES-7.5] leaves an archived category out of CATEGORIES and the others in their order', async () => {
+test('[CATEGORIES-7.6] leaves an archived category out of Categories and the others in their order', async () => {
   running = await openManageCategories();
   await spendOn('Health');
 
@@ -1677,7 +1677,7 @@ test('[CATEGORIES-8.4] skips the color of an archived category when New Category
   expect(selectedColor()).toBe('#00ACC1');
 });
 
-test("[CATEGORIES-9.3] keeps an archived category's color in use", async () => {
+test("[CATEGORIES-9.4] keeps an archived category's color in use", async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');
@@ -1690,7 +1690,7 @@ test("[CATEGORIES-9.3] keeps an archived category's color in use", async () => {
   );
 });
 
-test("[CATEGORIES-9.3] keeps an archived category's color in use when editing", async () => {
+test("[CATEGORIES-9.4] keeps an archived category's color in use when editing", async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');
@@ -1973,14 +1973,14 @@ test('[CATEGORIES-36.1] archives a category and leaves its expenses as they were
   expect(await storedExpenses()).toEqual(before);
 });
 
-test('[CATEGORIES-37.2] shows no ARCHIVED and no footer while nothing is archived', async () => {
+test('[CATEGORIES-37.3] shows no Archived and no footer while nothing is archived', async () => {
   running = await openManageCategories();
 
   expect(archivedHeader()).toBeNull();
   expect(screen.queryByText(ARCHIVED_FOOTER)).toBeNull();
 });
 
-test('[CATEGORIES-37.2] lists archived categories under ARCHIVED in their stored order, each with Restore, then the footer', async () => {
+test('[CATEGORIES-37.3] lists archived categories under Archived in their stored order, each with Restore, then the footer', async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');
@@ -2009,7 +2009,7 @@ test('[CATEGORIES-37.2] lists archived categories under ARCHIVED in their stored
   ).toBe(true);
 });
 
-test("[CATEGORIES-37.2] shows a scope's archived categories in that scope only", async () => {
+test("[CATEGORIES-37.3] shows a scope's archived categories in that scope only", async () => {
   const groups = await createGroups('Brisbane');
   await reopenManageCategories();
   await addCategory('Gym');
@@ -2170,7 +2170,7 @@ test('[CATEGORIES-41.1] alerts and keeps the category when deleting cannot be wr
   expect(sections()).toEqual({ active: DEFAULTS, archived: [] });
 });
 
-test('[CATEGORIES-41.1] alerts and keeps the category in CATEGORIES when archiving cannot be written', async () => {
+test('[CATEGORIES-41.1] alerts and keeps the category in Categories when archiving cannot be written', async () => {
   running = await openManageCategories();
   await addCategory('Gym');
   await spendOn('Gym');
@@ -2244,14 +2244,14 @@ test('[CATEGORIES-41.1] moves the expenses when the category is pressed again af
   expect(sections()).toEqual({ active: DEFAULTS, archived: [GYM] });
 });
 
-test('[CATEGORIES-42.2] explains categories from About categories by the CATEGORIES header', async () => {
+test('[CATEGORIES-42.2] explains categories from About categories by the Categories header', async () => {
   running = await openManageCategories();
   const about = within(categoriesScreen()).getByRole('button', {
     name: 'About categories',
   });
   expect(
     inTreeOrder(
-      within(categoriesScreen()).getByText('CATEGORIES'),
+      within(categoriesScreen()).getByText('Categories'),
       about,
       within(categoriesScreen()).getByText('Food & Dining'),
     ),
@@ -2338,7 +2338,7 @@ async function openArchivedBrisbane() {
   await openGroupCategories(groups.Brisbane);
 }
 
-test("[CATEGORIES-43.1] lists an archived group's categories below the read-only notice, without Add category or About categories", async () => {
+test("[CATEGORIES-43.2] lists an archived group's categories below the read-only notice, without Add category or About categories", async () => {
   await openArchivedBrisbane();
 
   expect(categoriesTitles()).toEqual([GROUP_CATEGORIES]);
@@ -2347,7 +2347,7 @@ test("[CATEGORIES-43.1] lists an archived group's categories below the read-only
   expect(
     inTreeOrder(
       shown.getByText(CATEGORIES_READ_ONLY),
-      shown.getByText('CATEGORIES'),
+      shown.getByText('Categories'),
       shown.getByText('Food & Dining'),
     ),
   ).toBe(true);
@@ -2355,7 +2355,7 @@ test("[CATEGORIES-43.1] lists an archived group's categories below the read-only
   expect(screen.queryByRole('button', { name: 'About categories' })).toBeNull();
 });
 
-test('[CATEGORIES-43.1] opens no form when a category of an archived group is pressed', async () => {
+test('[CATEGORIES-43.2] opens no form when a category of an archived group is pressed', async () => {
   await openArchivedBrisbane();
 
   for (const name of ['Shopping', 'Flights', 'Uncategorized']) {
@@ -2367,14 +2367,14 @@ test('[CATEGORIES-43.1] opens no form when a category of an archived group is pr
   expect(rowButtons([...DEFAULT_NAMES, 'Flights'])).toEqual([]);
 });
 
-test('[CATEGORIES-43.1] offers Remove on no category of an archived group', async () => {
+test('[CATEGORIES-43.2] offers Remove on no category of an archived group', async () => {
   await openArchivedBrisbane();
 
   expect(categoryList()).toEqual([...DEFAULTS, FLIGHTS]);
   expect(namesWithAction('Remove')).toEqual([]);
 });
 
-test('[CATEGORIES-43.1] turns read-only when the group is archived on the Groups tab while its Group Categories is open', async () => {
+test('[CATEGORIES-43.2] turns read-only when the group is archived on the Groups tab while its Group Categories is open', async () => {
   const groups = await createGroups('Brisbane');
   await openGroupCategories(groups.Brisbane);
   expect(addCategoryShown()).toBe(true);
@@ -2392,7 +2392,7 @@ test('[CATEGORIES-43.1] turns read-only when the group is archived on the Groups
   expect(showsTitle('Edit Category')).toBe(false);
 });
 
-test('[CATEGORIES-43.1] offers every action again once the group is restored on Archived Groups', async () => {
+test('[CATEGORIES-43.2] offers every action again once the group is restored on Archived Groups', async () => {
   const groups = await createGroups('Brisbane');
   await archiveGroup('Brisbane');
   await openGroupCategories(groups.Brisbane);
@@ -2417,7 +2417,7 @@ test('[CATEGORIES-43.1] offers every action again once the group is restored on 
   expect(nameField()).toHaveDisplayValue('Shopping', AS_TYPED);
 });
 
-test('[CATEGORIES-43.1] offers the actions again when the group is restored on the Groups tab while its Group Categories is open', async () => {
+test('[CATEGORIES-43.2] offers the actions again when the group is restored on the Groups tab while its Group Categories is open', async () => {
   const groups = await createGroups('Brisbane');
   await archiveGroup('Brisbane');
   await openGroupCategories(groups.Brisbane);
@@ -2442,7 +2442,7 @@ test('[CATEGORIES-43.1] offers the actions again when the group is restored on t
   expect(nameField()).toHaveDisplayValue('Shopping', AS_TYPED);
 });
 
-test("[CATEGORIES-43.1] says read-only only on an archived group's Group Categories", async () => {
+test("[CATEGORIES-43.2] says read-only only on an archived group's Group Categories", async () => {
   const groups = await createGroups('Brisbane', 'Tokyo');
   await archiveGroup('Brisbane');
   await openGroupCategories(groups.Brisbane);
@@ -2501,11 +2501,11 @@ test("[SHELL-34.1] colors the read-only notice of an archived group's Group Cate
   const groups = await createGroups('Brisbane');
   await archiveGroup('Brisbane');
   await openGroupCategories(groups.Brisbane);
-  // The notice with whatever holds it apart from CATEGORIES.
+  // The notice with whatever holds it apart from Categories.
   const notice = () =>
     sectionOf(
       within(categoriesScreen()).getByText(CATEGORIES_READ_ONLY),
-      within(categoriesScreen()).getByText('CATEGORIES'),
+      within(categoriesScreen()).getByText('Categories'),
     );
   const light = appColors(notice());
 
@@ -2516,7 +2516,7 @@ test("[SHELL-34.1] colors the read-only notice of an archived group's Group Cate
   expect([...light.uncolored, ...dark.uncolored]).toEqual([]);
 });
 
-test('[SHELL-34.1] colors ARCHIVED, About categories and the Move list with colors that follow the appearance', async () => {
+test('[SHELL-34.1] colors Archived, About categories and the Move list with colors that follow the appearance', async () => {
   fakePhoneAppearance('light');
   running = await openManageCategories();
   await addCategory('Gym');
@@ -2623,7 +2623,7 @@ test('[SHELL-34.1] colors New Category with colors that follow the appearance on
 
 // Sections on iOS (SHELL-74.1)
 
-test('[SHELL-74.1] draws the CATEGORIES and ARCHIVED sections of Manage Categories opened from Settings opaque on the grouped page, with 26-pt continuous corners and no blur, glass or shadow', async () => {
+test('[SHELL-74.1] draws the Categories and Archived sections of Manage Categories opened from Settings opaque on the grouped page, with 26-pt continuous corners and no blur, glass or shadow', async () => {
   running = await openManageCategories();
   await spendOn('Health');
 
@@ -2632,8 +2632,8 @@ test('[SHELL-74.1] draws the CATEGORIES and ARCHIVED sections of Manage Categori
   const on = categoriesScreen();
   const active = within(on).getAllByText('Food & Dining')[0];
   const archived = restoreButton('Health');
-  const categoriesHeader = within(on).getByText('CATEGORIES');
-  const archivedHeading = within(on).getByText('ARCHIVED');
+  const categoriesHeader = within(on).getByText('Categories');
+  const archivedHeading = within(on).getByText('Archived');
   expect([
     outline(cardLook(active, sectionOf(active, categoriesHeader))),
     outline(cardLook(archived, sectionOf(archived, archivedHeading))),

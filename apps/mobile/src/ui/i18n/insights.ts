@@ -6,7 +6,7 @@ export const insights = {
     'These totals are too large to show.',
     '無法顯示這麼大的總額。',
   ),
-  'insights.total': label('TOTAL SPENT', '支出總額'),
+  'insights.total': label('Total Spent', '支出總額'),
   'insights.show': label('Shows these expenses', '顯示這些支出'),
   'insights.empty': label('No expenses yet', '尚無支出'),
   'insights.emptyHint': label(

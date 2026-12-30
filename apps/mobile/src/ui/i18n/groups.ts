@@ -176,7 +176,6 @@ export const groups = {
   'groups.title': label('Groups', '群組'),
   'groups.new': label('New Group', '新增群組'),
   'groups.balances': label('Balances', '分帳餘額'),
-  'groups.detailsHeading': label('GROUP DETAILS', '群組詳細資訊'),
   'groups.youSuffix': phrase(
     { name: 'text' },
     ({ name }) => `${name} (You)`,

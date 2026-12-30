@@ -518,7 +518,7 @@ export interface RepaymentDetails extends RepaymentRow {
   readOnly: string | null;
   /** The units its sync record holds, read with it: a save bases on their stamps (SYNC-422.1). */
   units?: RepaymentUnits;
-  /** The member whose phone wrote the money a marked repayment holds now, if its group has one (LEDGER-415.1). */
+  /** The member whose phone wrote the money a marked repayment holds now, if its group has one (LEDGER-415.2). */
   changedBy?: GroupMember;
 }
 

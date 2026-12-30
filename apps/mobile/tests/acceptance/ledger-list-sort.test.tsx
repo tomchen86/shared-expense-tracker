@@ -573,7 +573,7 @@ test('[LEDGER-120.1] counts moving an expense to the Trash and back as a change'
   expect(cardTitles()).toEqual(['A', 'C', 'B']);
 });
 
-test('[LEDGER-79.6] [LEDGER-120.1] lists an expense restored from Trash first in Recently Edited', async () => {
+test('[LEDGER-79.7] [LEDGER-120.1] lists an expense restored from Trash first in Recently Edited', async () => {
   await startExpenses();
   afterMinutes(1);
   await spend('A');

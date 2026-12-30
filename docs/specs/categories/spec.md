@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Categories for expenses: the palette, the default categories, the rules for category names and colors, category scopes, the icon a category can be given, and adding, renaming and recoloring on Manage Categories and Group Categories. The palette, the default categories, and the name and color rules live in `packages/domain`, and every client applies the same set (ADR-0002); the domain compares only with the other categories passed to it. The mobile app keeps categories in its local data (ADR-0006). Every category has a name and a color from the palette, and belongs to exactly one scope. A category's chosen icon is the icon saved for it in the local data (CATEGORIES-68.2): one of the icons the app offers (CATEGORIES-64.1), or one that another phone or an export file gave it (CATEGORIES-65.1); a category that was never given one has no chosen icon, and its emoji is the one its name gives (CATEGORIES-63.4). A scope is a space: the personal scope is your personal space, and a group scope is a group (ADR-0011). Every scope starts with its own set of default categories (CATEGORIES-6.2, 30.1), and categories added in that scope later belong to it too; a personal category is a category that belongs to the personal scope, and a group category is a category that belongs to a group's scope. The screen that manages categories is Manage Categories when opened with the personal scope and Group Categories when opened with a group scope (CATEGORIES-22.2, 23.4); the two differ only in which scope's categories they manage. An archived group's Group Categories is Group Categories opened with the scope of an archived group (groups), on which categories cannot be added, edited, removed, restored or deleted (CATEGORIES-38.2, 43.1, 44.1, 45.1). The category form is the form that opens when a category is added or edited on this screen. The scope's other categories are the categories in the local data that belong to the same scope as a category, archived ones included, and, when editing, not the one being edited. A category can be archived: archived categories are listed under "ARCHIVED" and are no longer offered for new expenses, but they still belong to their scope, the expenses that used them stay as they were (CATEGORIES-36.1), and tapping one restores it (CATEGORIES-38.2). The expenses that use a category are the expenses in the local data that store the category's ID (LEDGER-27.2). Removing a category is swiping its row under "CATEGORIES" left and tapping "Remove", or doing the screen reader's "Remove" action (CATEGORIES-32.3, 33.3). The number of characters is the number of UTF-16 code units, that is, the length of a JavaScript string, so an emoji such as 😀 counts as two characters.
+Categories for expenses: the palette, the default categories, the rules for category names and colors, category scopes, the icon a category can be given, and adding, renaming and recoloring on Manage Categories and Group Categories. The palette, the default categories, and the name and color rules live in `packages/domain`, and every client applies the same set (ADR-0002); the domain compares only with the other categories passed to it. The mobile app keeps categories in its local data (ADR-0006). Every category has a name and a color from the palette, and belongs to exactly one scope. A category's chosen icon is the icon saved for it in the local data (CATEGORIES-68.2): one of the icons the app offers (CATEGORIES-64.1), or one that another phone or an export file gave it (CATEGORIES-65.1); a category that was never given one has no chosen icon, and its emoji is the one its name gives (CATEGORIES-63.4). A scope is a space: the personal scope is your personal space, and a group scope is a group (ADR-0011). Every scope starts with its own set of default categories (CATEGORIES-6.2, 30.1), and categories added in that scope later belong to it too; a personal category is a category that belongs to the personal scope, and a group category is a category that belongs to a group's scope. The screen that manages categories is Manage Categories when opened with the personal scope and Group Categories when opened with a group scope (CATEGORIES-22.2, 23.4); the two differ only in which scope's categories they manage. An archived group's Group Categories is Group Categories opened with the scope of an archived group (groups), on which categories cannot be added, edited, removed, restored or deleted (CATEGORIES-38.2, 43.2, 44.1, 45.1). The category form is the form that opens when a category is added or edited on this screen. The scope's other categories are the categories in the local data that belong to the same scope as a category, archived ones included, and, when editing, not the one being edited. A category can be archived: archived categories are listed under "Archived" and are no longer offered for new expenses, but they still belong to their scope, the expenses that used them stay as they were (CATEGORIES-36.1), and tapping one restores it (CATEGORIES-38.2). The expenses that use a category are the expenses in the local data that store the category's ID (LEDGER-27.2). Removing a category is swiping its row under "Categories" left and tapping "Remove", or doing the screen reader's "Remove" action (CATEGORIES-32.3, 33.3). The number of characters is the number of UTF-16 code units, that is, the length of a JavaScript string, so an emoji such as 😀 counts as two characters.
 
 ## Requirements
 
@@ -125,14 +125,14 @@ WHEN the app opens its local data and the personal scope has no categories yet, 
 - **WHEN** the app is relaunched after the first launch, and Manage Categories is opened
 - **THEN** it lists only, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Other, Uncategorized: none is created again
 
-### Requirement: CATEGORIES-7.5 The scope's categories are listed in stored order
+### Requirement: CATEGORIES-7.6 The scope's categories are listed in stored order
 
-The mobile app SHALL list the scope's unarchived categories under "CATEGORIES" on Manage Categories and Group Categories in stored order (CATEGORIES-22.2, 23.4), each row with a dot in the category's color and the category's name, and put a "+" button with the accessibility label "Add category" in the navigation bar, which on iOS has the plain style and no color of its own, like the toolbar icons of system apps; an archived group's Group Categories has no such button (CATEGORIES-43.1). The stored order is the order of creation: the scope's default categories come first, and the categories added in the scope later follow in the order they were created; renaming, recoloring, archiving or restoring does not change a category's position.
+The mobile app SHALL list the scope's unarchived categories under "Categories" on Manage Categories and Group Categories in stored order (CATEGORIES-22.2, 23.4), each row with a dot in the category's color and the category's name, and put a "+" button with the accessibility label "Add category" in the navigation bar, which on iOS has the plain style and no color of its own, like the toolbar icons of system apps; an archived group's Group Categories has no such button (CATEGORIES-43.2). The stored order is the order of creation: the scope's default categories come first, and the categories added in the scope later follow in the order they were created; renaming, recoloring, archiving or restoring does not change a category's position.
 
 #### Scenario: opening Manage Categories
 
 - **WHEN** "Manage Categories" is tapped in Settings
-- **THEN** under "CATEGORIES" are the nine default categories, each row with a dot and a name; the navigation bar has the "Add category" button
+- **THEN** under "Categories" are the nine default categories, each row with a dot and a name; the navigation bar has the "Add category" button
 
 #### Scenario: an added category
 
@@ -152,11 +152,11 @@ The mobile app SHALL list the scope's unarchived categories under "CATEGORIES" o
 #### Scenario: an archived category
 
 - **WHEN** Health, which expenses use, is archived
-- **THEN** under "CATEGORIES" are, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Travel, Other, Uncategorized, without Health
+- **THEN** under "Categories" are, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Travel, Other, Uncategorized, without Health
 
 ### Requirement: CATEGORIES-8.4 Opening the category form
 
-WHEN the user taps "Add category" or a category other than Uncategorized, the mobile app SHALL open the category form, except on an archived group's Group Categories (CATEGORIES-43.1): for "Add category" the title is "New Category", the name is empty, and the first available color after comparing with the scope's other categories (CATEGORIES-5.2) is selected; for a category the title is "Edit Category", and the form is filled in with the category's display name (CATEGORIES-73.2) and color.
+WHEN the user taps "Add category" or a category other than Uncategorized, the mobile app SHALL open the category form, except on an archived group's Group Categories (CATEGORIES-43.2): for "Add category" the title is "New Category", the name is empty, and the first available color after comparing with the scope's other categories (CATEGORIES-5.2) is selected; for a category the title is "Edit Category", and the form is filled in with the category's display name (CATEGORIES-73.2) and color.
 
 #### Scenario: add
 
@@ -183,14 +183,14 @@ WHEN the user taps "Add category" or a category other than Uncategorized, the mo
 - **WHEN** "Add category" is tapped after "Gym", which uses `#43A047`, was used by expenses and archived
 - **THEN** `#00ACC1` is selected
 
-### Requirement: CATEGORIES-9.3 What the category form holds
+### Requirement: CATEGORIES-9.4 What the category form holds
 
-The mobile app SHALL give the category form a "Cancel" button, a button that is "Add" when adding and "Save" when editing, a name field with the accessibility label "Category name" under "NAME", and 27 color buttons in palette order under "COLOR": the colors the scope's other categories use are disabled, with the accessibility label "Color <color code> already in use"; the other colors have the accessibility label "Select color <color code>", and tapping one selects that color instead; the selected color is marked as selected.
+The mobile app SHALL give the category form a "Cancel" button, a button that is "Add" when adding and "Save" when editing, a name field with the accessibility label "Category name" under "Name", and 27 color buttons in palette order under "Color": the colors the scope's other categories use are disabled, with the accessibility label "Color <color code> already in use"; the other colors have the accessibility label "Select color <color code>", and tapping one selects that color instead; the selected color is marked as selected.
 
 #### Scenario: New Category
 
 - **WHEN** "New Category" is opened after the first launch
-- **THEN** there are "Cancel" and "Add", and "NAME" comes before "COLOR"; `#D81B60`, `#1E88E5`, `#FBC02D`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41` and `#757575` are disabled, for example "Color #D81B60 already in use"; the other 18 colors are "Select color #43A047", "Select color #00ACC1", "Select color #C62828", "Select color #9E9D24", "Select color #A66F5B", "Select color #D99E77", "Select color #A66A11", "Select color #6C733F", "Select color #8BD916", "Select color #0B733C", "Select color #36D9B8", "Select color #1D6273", "Select color #85BFF2", "Select color #8861F2", "Select color #DC85F2", "Select color #F218B8", "Select color #8C4D6F" and "Select color #F2858D", and only `#43A047` is marked as selected
+- **THEN** there are "Cancel" and "Add", and "Name" comes before "Color"; `#D81B60`, `#1E88E5`, `#FBC02D`, `#00897B`, `#8E24AA`, `#F4511E`, `#3949AB`, `#6D4C41` and `#757575` are disabled, for example "Color #D81B60 already in use"; the other 18 colors are "Select color #43A047", "Select color #00ACC1", "Select color #C62828", "Select color #9E9D24", "Select color #A66F5B", "Select color #D99E77", "Select color #A66A11", "Select color #6C733F", "Select color #8BD916", "Select color #0B733C", "Select color #36D9B8", "Select color #1D6273", "Select color #85BFF2", "Select color #8861F2", "Select color #DC85F2", "Select color #F218B8", "Select color #8C4D6F" and "Select color #F2858D", and only `#43A047` is marked as selected
 
 #### Scenario: Edit Category
 
@@ -302,12 +302,12 @@ IF the name is a duplicate of the name of one of the scope's other categories (C
 #### Scenario: the name of an archived category
 
 - **WHEN** after "Gym" was archived, "gym" is typed on "New Category", and Add is tapped
-- **THEN** the form stays open and shows "A category with this name already exists."; after Cancel there is no gym under "CATEGORIES", and Gym is still under "ARCHIVED"
+- **THEN** the form stays open and shows "A category with this name already exists."; after Cancel there is no gym under "Categories", and Gym is still under "Archived"
 
 #### Scenario: changing to an archived category's name
 
 - **WHEN** after "Gym" was archived, Shopping is renamed "gym", and Save is tapped
-- **THEN** the form stays open and shows "A category with this name already exists."; after Cancel Shopping has not changed, and Gym is still under "ARCHIVED"
+- **THEN** the form stays open and shows "A category with this name already exists."; after Cancel Shopping has not changed, and Gym is still under "Archived"
 
 #### Scenario: a change of case alone, to a name another phone gave another category
 
@@ -341,7 +341,7 @@ WHEN "New Category" opens while all 27 palette colors are used by the scope's ot
 #### Scenario: editing a color another category has too, when the others use all 27
 
 - **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that give Travel `#FBC02D` and add 19 categories with `#3949AB` and the last 18 colors, Shopping's "Edit Category" is opened on Brisbane's Group Categories, and Save is tapped
-- **THEN** all 27 colors are disabled, "Color #FBC02D already in use" is the only one marked as selected (CATEGORIES-9.3), and "All category colors are already in use." does not show; after Save the third row is still "Shopping" with a `#FBC02D` dot
+- **THEN** all 27 colors are disabled, "Color #FBC02D already in use" is the only one marked as selected (CATEGORIES-9.4), and "All category colors are already in use." does not show; after Save the third row is still "Shopping" with a `#FBC02D` dot
 
 #### Scenario: a color becomes free while New Category is open with no color selected
 
@@ -360,7 +360,7 @@ WHEN "New Category" opens while all 27 palette colors are used by the scope's ot
 
 ### Requirement: CATEGORIES-14.2 Uncategorized cannot be edited
 
-IF the category is the default category Uncategorized, THEN the mobile app SHALL make its row not a button that can be tapped, and tapping it opens no category form; every other default category can be tapped to edit it, except on an archived group's Group Categories (CATEGORIES-43.1).
+IF the category is the default category Uncategorized, THEN the mobile app SHALL make its row not a button that can be tapped, and tapping it opens no category form; every other default category can be tapped to edit it, except on an archived group's Group Categories (CATEGORIES-43.2).
 
 #### Scenario: tapping Uncategorized
 
@@ -422,7 +422,7 @@ WHEN the app is relaunched, the mobile app SHALL keep added categories, categori
 #### Scenario: relaunch after archiving, restoring and deleting
 
 - **WHEN** Other is deleted, Gym and Health, which expenses use, are archived, Health is restored, and then the app is relaunched
-- **THEN** "CATEGORIES" is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Uncategorized; under "ARCHIVED" there is only Gym
+- **THEN** "Categories" is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Uncategorized; under "Archived" there is only Gym
 
 ### Requirement: CATEGORIES-18.1 The form cannot be closed while saving
 
@@ -539,12 +539,12 @@ IF the URL has `scopeKind=group` but no `spaceId`, or an empty `spaceId`, THEN t
 
 ### Requirement: CATEGORIES-25.1 Shows Group not found. when the group cannot be found
 
-IF the URL has `scopeKind=group`, but `spaceId` is not the ID of any group in the local data, THEN the mobile app SHALL open no scope: titled "Group Categories", it shows only "Group not found.", with no "CATEGORIES" and no categories, and no "Add category" button in the navigation bar either.
+IF the URL has `scopeKind=group`, but `spaceId` is not the ID of any group in the local data, THEN the mobile app SHALL open no scope: titled "Group Categories", it shows only "Group not found.", with no "Categories" and no categories, and no "Add category" button in the navigation bar either.
 
 #### Scenario: a group that does not exist
 
 - **WHEN** while Brisbane exists, it is opened with `scopeKind=group` and a UUID that is not any group's ID
-- **THEN** the title is "Group Categories", "Group not found." shows, and there is no "CATEGORIES", no category and no "Add category"
+- **THEN** the title is "Group Categories", "Group not found." shows, and there is no "Categories", no category and no "Add category"
 
 #### Scenario: an ID of another kind
 
@@ -609,7 +609,7 @@ WHEN the user changes a category's name or color on Manage Categories or Group C
 
 ### Requirement: CATEGORIES-32.3 (e2e) Swiping left reveals Remove or Delete
 
-WHEN the user swipes left the row of a category other than Uncategorized under "CATEGORIES" on Manage Categories or Group Categories, the mobile app SHALL reveal a "Remove" button on that row, which removes the category when tapped (CATEGORIES-34.1, 35.1); swiping left the row of a category under "ARCHIVED" that no expense uses reveals "Delete" instead, which deletes it when tapped (CATEGORIES-34.1). When the revealed button is tapped, the row closes. Uncategorized, archived categories that expenses use, and the categories on an archived group's Group Categories (CATEGORIES-44.1, 45.1) reveal no button when swiped left.
+WHEN the user swipes left the row of a category other than Uncategorized under "Categories" on Manage Categories or Group Categories, the mobile app SHALL reveal a "Remove" button on that row, which removes the category when tapped (CATEGORIES-34.1, 35.1); swiping left the row of a category under "Archived" that no expense uses reveals "Delete" instead, which deletes it when tapped (CATEGORIES-34.1). When the revealed button is tapped, the row closes. Uncategorized, archived categories that expenses use, and the categories on an archived group's Group Categories (CATEGORIES-44.1, 45.1) reveal no button when swiped left.
 
 #### Scenario: swiping left to remove
 
@@ -623,12 +623,12 @@ WHEN the user swipes left the row of a category other than Uncategorized under "
 
 #### Scenario: swiping left to delete an archived category
 
-- **WHEN** after Travel's only expense was moved to Health (CATEGORIES-40.1), Travel under "ARCHIVED" is swiped left, "Delete" is tapped, and then Delete
-- **THEN** there is no Travel, and no "ARCHIVED"
+- **WHEN** after Travel's only expense was moved to Health (CATEGORIES-40.1), Travel under "Archived" is swiped left, "Delete" is tapped, and then Delete
+- **THEN** there is no Travel, and no "Archived"
 
 ### Requirement: CATEGORIES-33.3 The screen reader's Remove and Delete actions
 
-The mobile app SHALL give every row other than Uncategorized under "CATEGORIES" a screen reader "Remove" action, and every row under "ARCHIVED" that no expense uses a "Delete" action, and doing the action is the same as tapping the button that swiping left reveals (CATEGORIES-32.3); Uncategorized, archived categories that expenses use, and the categories on an archived group's Group Categories (CATEGORIES-43.1) have neither of these two actions.
+The mobile app SHALL give every row other than Uncategorized under "Categories" a screen reader "Remove" action, and every row under "Archived" that no expense uses a "Delete" action, and doing the action is the same as tapping the button that swiping left reveals (CATEGORIES-32.3); Uncategorized, archived categories that expenses use, and the categories on an archived group's Group Categories (CATEGORIES-43.2) have neither of these two actions.
 
 #### Scenario: first launch
 
@@ -648,11 +648,11 @@ The mobile app SHALL give every row other than Uncategorized under "CATEGORIES" 
 #### Scenario: an archived group
 
 - **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, Brisbane is archived, and its Group Categories is opened
-- **THEN** Gym under "ARCHIVED" has no "Delete"; after Brisbane is restored, "Restore Gym" has "Delete"
+- **THEN** Gym under "Archived" has no "Delete"; after Brisbane is restored, "Restore Gym" has "Delete"
 
 ### Requirement: CATEGORIES-34.1 Deleting a category that no expense uses
 
-WHEN the user removes a category that no expense uses, or deletes a category under "ARCHIVED" that no expense uses, the mobile app SHALL show an alert with the title "Delete Category?" and the message "This permanently removes the category.", with the options "Cancel" and a destructive "Delete": Delete permanently deletes the category from the local data, default categories included, and it no longer appears on any screen; Cancel changes nothing. Whether expenses use it is decided by the expenses in the local data at the moment Remove or Delete is tapped.
+WHEN the user removes a category that no expense uses, or deletes a category under "Archived" that no expense uses, the mobile app SHALL show an alert with the title "Delete Category?" and the message "This permanently removes the category.", with the options "Cancel" and a destructive "Delete": Delete permanently deletes the category from the local data, default categories included, and it no longer appears on any screen; Cancel changes nothing. Whether expenses use it is decided by the expenses in the local data at the moment Remove or Delete is tapped.
 
 #### Scenario: deleting an added category
 
@@ -662,7 +662,7 @@ WHEN the user removes a category that no expense uses, or deletes a category und
 #### Scenario: deleting a default category
 
 - **WHEN** Other is removed, and Delete is tapped
-- **THEN** "CATEGORIES" is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Uncategorized; New Expense's category list has no Other either
+- **THEN** "Categories" is, in order, Food & Dining, Transportation, Shopping, Entertainment, Bills & Utilities, Health, Travel, Uncategorized; New Expense's category list has no Other either
 
 #### Scenario: cancel
 
@@ -682,7 +682,7 @@ WHEN the user removes a category that no expense uses, or deletes a category und
 #### Scenario: deleting an archived category
 
 - **WHEN** the archived Gym is no longer used by expenses, "Delete" is done on "Restore Gym", and Delete is tapped
-- **THEN** there is no Gym, and no "ARCHIVED"
+- **THEN** there is no Gym, and no "Archived"
 
 ### Requirement: CATEGORIES-35.1 Removing a category that expenses use asks to archive it
 
@@ -711,54 +711,54 @@ WHEN the user removes a category that expenses use, the mobile app SHALL show an
 #### Scenario: cancel
 
 - **WHEN** Gym is removed while there is one Gym expense, and Cancel is tapped
-- **THEN** Gym is still under "CATEGORIES", and no expense has changed
+- **THEN** Gym is still under "Categories", and no expense has changed
 
 ### Requirement: CATEGORIES-36.1 Archive archives the category
 
-WHEN the user chooses Archive on "Archive “<name>”?", the mobile app SHALL archive the category: it moves from "CATEGORIES" to under "ARCHIVED" (CATEGORIES-37.2), is no longer offered for new expenses (LEDGER-14.4, 17.5), and the expenses that use it all stay as they were.
+WHEN the user chooses Archive on "Archive “<name>”?", the mobile app SHALL archive the category: it moves from "Categories" to under "Archived" (CATEGORIES-37.3), is no longer offered for new expenses (LEDGER-14.4, 17.5), and the expenses that use it all stay as they were.
 
 #### Scenario: archive
 
 - **WHEN** Gym is removed while there are two Gym expenses, and Archive is chosen
-- **THEN** there is no Gym under "CATEGORIES", and under "ARCHIVED" is "Restore Gym"; the category the two expenses store is still Gym's ID, name and color
+- **THEN** there is no Gym under "Categories", and under "Archived" is "Restore Gym"; the category the two expenses store is still Gym's ID, name and color
 
-### Requirement: CATEGORIES-37.2 ARCHIVED lists the scope's archived categories
+### Requirement: CATEGORIES-37.3 "Archived" lists the scope's archived categories
 
-WHILE the scope has archived categories, the mobile app SHALL show "ARCHIVED" below the categories of "CATEGORIES", listing the scope's archived categories in stored order, each row with a dot in the category's color, the category's name and "Restore", with the accessibility label "Restore <name>"; on an archived group's Group Categories these rows have only the dot and the category's name, are not buttons, and have the category's name as their accessibility label; below the last row, "Archived categories remain on historical expenses and in Insights." shows. When the scope has no archived categories, neither "ARCHIVED" nor this sentence shows.
+WHILE the scope has archived categories, the mobile app SHALL show "Archived" below the categories of "Categories", listing the scope's archived categories in stored order, each row with a dot in the category's color, the category's name and "Restore", with the accessibility label "Restore <name>"; on an archived group's Group Categories these rows have only the dot and the category's name, are not buttons, and have the category's name as their accessibility label; below the last row, "Archived categories remain on historical expenses and in Insights." shows. When the scope has no archived categories, neither "Archived" nor this sentence shows.
 
 #### Scenario: no archived categories
 
 - **WHEN** after the first launch, Manage Categories is opened
-- **THEN** there is no "ARCHIVED", and no "Archived categories remain on historical expenses and in Insights."
+- **THEN** there is no "Archived", and no "Archived categories remain on historical expenses and in Insights."
 
 #### Scenario: archiving two categories
 
 - **WHEN** Gym and Health, which expenses use, are archived in that order
-- **THEN** after the categories of "CATEGORIES" comes "ARCHIVED", with "Restore Health" and "Restore Gym" in that order, each row with a dot, a name and "Restore"; last comes "Archived categories remain on historical expenses and in Insights."
+- **THEN** after the categories of "Categories" comes "Archived", with "Restore Health" and "Restore Gym" in that order, each row with a dot, a name and "Restore"; last comes "Archived categories remain on historical expenses and in Insights."
 
 #### Scenario: another scope
 
 - **WHEN** after the personal category Gym was archived, Brisbane's Group Categories is opened
-- **THEN** there is no "ARCHIVED"
+- **THEN** there is no "Archived"
 
 #### Scenario: an archived group
 
 - **WHEN** after Brisbane's Gym was archived, Brisbane is archived, and its Group Categories is opened
-- **THEN** under "ARCHIVED" is "Gym" with a dot, with no "Restore", and not a button; below the last row is still "Archived categories remain on historical expenses and in Insights."
+- **THEN** under "Archived" is "Gym" with a dot, with no "Restore", and not a button; below the last row is still "Archived categories remain on historical expenses and in Insights."
 
 ### Requirement: CATEGORIES-38.2 Tapping an archived category restores it
 
-WHEN the user taps a category under "ARCHIVED", the mobile app SHALL restore it without opening the category form: it goes back to its place in stored order under "CATEGORIES" (CATEGORIES-7.5), is offered for new expenses again, and the expenses that use it all stay as they were; tapped on an archived group's Group Categories, it changes nothing.
+WHEN the user taps a category under "Archived", the mobile app SHALL restore it without opening the category form: it goes back to its place in stored order under "Categories" (CATEGORIES-7.6), is offered for new expenses again, and the expenses that use it all stay as they were; tapped on an archived group's Group Categories, it changes nothing.
 
 #### Scenario: restore
 
 - **WHEN** after Health, which expenses use, was archived, "Restore Health" is tapped
-- **THEN** no category form opens; Health is back as the sixth row, and there is no "ARCHIVED"; New Expense's category list has Health again; no expense has changed
+- **THEN** no category form opens; Health is back as the sixth row, and there is no "Archived"; New Expense's category list has Health again; no expense has changed
 
 #### Scenario: an archived group
 
-- **WHEN** after Brisbane's Gym was archived, Brisbane is archived, and Gym under "ARCHIVED" is tapped on its Group Categories
-- **THEN** Gym is still under "ARCHIVED", and no category form opens; after Brisbane is restored, tapping "Restore Gym" restores Gym
+- **WHEN** after Brisbane's Gym was archived, Brisbane is archived, and Gym under "Archived" is tapped on its Group Categories
+- **THEN** Gym is still under "Archived", and no category form opens; after Brisbane is restored, tapping "Restore Gym" restores Gym
 
 ### Requirement: CATEGORIES-39.1 Move Expenses… lists the categories the expenses can move to
 
@@ -782,7 +782,7 @@ WHEN the user chooses Move Expenses… on "Archive “<name>”?", the mobile ap
 #### Scenario: cancel
 
 - **WHEN** Gym is removed while there is one Gym expense, Move Expenses… is chosen, and after "Move Gym Expenses" opens, Cancel is tapped
-- **THEN** the list closes, Gym is still under "CATEGORIES", and no expense has changed
+- **THEN** the list closes, Gym is still under "Categories", and no expense has changed
 
 ### Requirement: CATEGORIES-40.1 Choosing a category moves the expenses to it, then archives
 
@@ -815,12 +815,12 @@ IF archiving, restoring, deleting or moving expenses cannot be saved in the loca
 #### Scenario: archiving fails
 
 - **WHEN** while the database cannot be written, Gym, which expenses use, is removed, and Archive is chosen
-- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", Gym is still under "CATEGORIES", and there is no "ARCHIVED"
+- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", Gym is still under "Categories", and there is no "Archived"
 
 #### Scenario: restoring fails
 
 - **WHEN** while the database cannot be written, "Restore Gym" is tapped
-- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", and Gym is still under "ARCHIVED"
+- **THEN** "Unable to Update Category" shows with the message "Your change could not be saved. Please try again.", and Gym is still under "Archived"
 
 #### Scenario: moving fails
 
@@ -834,12 +834,12 @@ IF archiving, restoring, deleting or moving expenses cannot be saved in the loca
 
 ### Requirement: CATEGORIES-42.2 The About categories explanation
 
-The mobile app SHALL put a button with the accessibility label "About categories" next to "CATEGORIES" on Manage Categories and Group Categories, which shows, when tapped, an alert with the title "About Categories" and the message "Tap a category to edit it. Swipe left to remove a category. Categories used by expenses can be archived or moved, so historical classifications stay intact. Uncategorized is reserved and cannot be renamed or removed."; an archived group's Group Categories has no such button (CATEGORIES-43.1).
+The mobile app SHALL put a button with the accessibility label "About categories" next to "Categories" on Manage Categories and Group Categories, which shows, when tapped, an alert with the title "About Categories" and the message "Tap a category to edit it. Swipe left to remove a category. Categories used by expenses can be archived or moved, so historical classifications stay intact. Uncategorized is reserved and cannot be renamed or removed."; an archived group's Group Categories has no such button (CATEGORIES-43.2).
 
 #### Scenario: Manage Categories
 
 - **WHEN** "About categories" is tapped on Manage Categories
-- **THEN** "About Categories" shows with the message "Tap a category to edit it. Swipe left to remove a category. Categories used by expenses can be archived or moved, so historical classifications stay intact. Uncategorized is reserved and cannot be renamed or removed."; the button comes after "CATEGORIES" and before the first category
+- **THEN** "About Categories" shows with the message "Tap a category to edit it. Swipe left to remove a category. Categories used by expenses can be archived or moved, so historical classifications stay intact. Uncategorized is reserved and cannot be renamed or removed."; the button comes after "Categories" and before the first category
 
 #### Scenario: Group Categories
 
@@ -851,14 +851,14 @@ The mobile app SHALL put a button with the accessibility label "About categories
 - **WHEN** Group Categories is opened with a UUID that is not any group's ID
 - **THEN** there is no "About categories"
 
-### Requirement: CATEGORIES-43.1 An archived group's Group Categories cannot add, edit or remove categories
+### Requirement: CATEGORIES-43.2 An archived group's Group Categories cannot add, edit or remove categories
 
-WHILE a group is archived, the mobile app SHALL list the group's categories on its Group Categories as usual (CATEGORIES-7.5), show "Archived group. Categories are read-only." at the top, before "CATEGORIES", and show no "Add category" in the navigation bar and no "About categories" on the screen; the category rows under "CATEGORIES" are not buttons, tapping one opens no category form, and they have no screen reader "Remove" action (for swiping left, see CATEGORIES-44.1). Every time the screen appears, for example when switching back to the Settings tab, it shows according to whether the group is archived in the local data at that time.
+WHILE a group is archived, the mobile app SHALL list the group's categories on its Group Categories as usual (CATEGORIES-7.6), show "Archived group. Categories are read-only." at the top, before "Categories", and show no "Add category" in the navigation bar and no "About categories" on the screen; the category rows under "Categories" are not buttons, tapping one opens no category form, and they have no screen reader "Remove" action (for swiping left, see CATEGORIES-44.1). Every time the screen appears, for example when switching back to the Settings tab, it shows according to whether the group is archived in the local data at that time.
 
 #### Scenario: the archived Brisbane
 
 - **WHEN** "Flights" is added on Brisbane's Group Categories, and after Brisbane is archived, its Group Categories is opened by URL
-- **THEN** the title is "Group Categories", and from top to bottom come "Archived group. Categories are read-only.", "CATEGORIES", the nine default categories and Flights; the navigation bar has no "Add category", and the screen has no "About categories" either
+- **THEN** the title is "Group Categories", and from top to bottom come "Archived group. Categories are read-only.", "Categories", the nine default categories and Flights; the navigation bar has no "Add category", and the screen has no "About categories" either
 
 #### Scenario: tapping a category
 
@@ -892,7 +892,7 @@ WHILE a group is archived, the mobile app SHALL list the group's categories on i
 
 ### Requirement: CATEGORIES-44.1 (manual) An archived group's categories reveal no button when swiped left
 
-WHILE a group is archived, the mobile app SHALL make the category rows under "CATEGORIES" on its Group Categories reveal no button when swiped left; a row that was already swiped open before the group was archived is also closed when the screen is returned to, and no longer reveals "Remove".
+WHILE a group is archived, the mobile app SHALL make the category rows under "Categories" on its Group Categories reveal no button when swiped left; a row that was already swiped open before the group was archived is also closed when the screen is returned to, and no longer reveals "Remove".
 
 #### Scenario: swiping left
 
@@ -904,40 +904,40 @@ WHILE a group is archived, the mobile app SHALL make the category rows under "CA
 - **WHEN** while Brisbane's Group Categories is open on the Settings tab, the Shopping row is swiped left to reveal "Remove", then Brisbane is archived on the Groups tab, and then the Settings tab is switched back to
 - **THEN** the Shopping row has already closed, with no "Remove"
 
-### Requirement: CATEGORIES-45.1 (manual) An archived group's categories under "ARCHIVED" reveal no button when swiped left
+### Requirement: CATEGORIES-45.1 (manual) An archived group's categories under "Archived" reveal no button when swiped left
 
-WHILE a group is archived, the mobile app SHALL make the category rows under "ARCHIVED" on its Group Categories reveal no button when swiped left, categories that no expense uses included; a row that was already swiped open before the group was archived is also closed when the screen is returned to, and no longer reveals "Delete". After the group is restored, buttons are revealed as CATEGORIES-32.3 says.
+WHILE a group is archived, the mobile app SHALL make the category rows under "Archived" on its Group Categories reveal no button when swiped left, categories that no expense uses included; a row that was already swiped open before the group was archived is also closed when the screen is returned to, and no longer reveals "Delete". After the group is restored, buttons are revealed as CATEGORIES-32.3 says.
 
 #### Scenario: swiping left
 
-- **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, Brisbane is archived, its Group Categories is opened by URL, and Gym under "ARCHIVED" is swiped left
+- **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, Brisbane is archived, its Group Categories is opened by URL, and Gym under "Archived" is swiped left
 - **THEN** no "Delete" or other button is revealed
 
 #### Scenario: already swiped open before archiving
 
-- **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, while Brisbane's Group Categories is open on the Settings tab, Gym under "ARCHIVED" is swiped left to reveal "Delete", then Brisbane is archived on the Groups tab, and then the Settings tab is switched back to
+- **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, while Brisbane's Group Categories is open on the Settings tab, Gym under "Archived" is swiped left to reveal "Delete", then Brisbane is archived on the Groups tab, and then the Settings tab is switched back to
 - **THEN** the Gym row has already closed, with no "Delete"
 
 #### Scenario: after restoring
 
-- **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, Brisbane was archived, and Brisbane is restored, Gym under "ARCHIVED" is swiped left on its Group Categories
+- **WHEN** after Brisbane's Gym was archived and is no longer used by expenses, Brisbane was archived, and Brisbane is restored, Gym under "Archived" is swiped left on its Group Categories
 - **THEN** "Delete" is revealed
 
 ### Requirement: CATEGORIES-46.1 (manual) The About categories icon lines up with the heading
 
-The mobile app SHALL place the About categories info icon right next to the right of the CATEGORIES heading on Manage Categories and on an unarchived group's Group Categories, with the icon's visible center vertically aligned with the visible center of the heading's text, and keep a tap target of at least 44 pt (iOS) or 48 dp (Android), the About categories accessibility label, and the explanation of CATEGORIES-42.2.
+The mobile app SHALL place the About categories info icon right next to the right of the "Categories" heading on Manage Categories and on an unarchived group's Group Categories, with the icon's visible center vertically aligned with the visible center of the heading's text, and keep a tap target of at least 44 pt (iOS) or 48 dp (Android), the About categories accessibility label, and the explanation of CATEGORIES-42.2.
 
 #### Scenario: default text size
 
 - **WHEN** Manage Categories and Brisbane's Group Categories are opened on an iPhone and on an Android phone
-- **THEN** the icon and CATEGORIES are on the same line and centered vertically, not shifted down by the heading's bottom spacing; tapping the icon opens About Categories
+- **THEN** the icon and "Categories" are on the same line and centered vertically, not shifted down by the heading's bottom spacing; tapping the icon opens About Categories
 
 #### Scenario: larger text
 
 - **WHEN** the text size is set to the system's largest accessibility size, and Manage Categories and Brisbane's Group Categories are opened again on an iPhone and on an Android phone
 - **THEN** the heading and the icon are still in the same heading area and centered vertically, without overlapping or clipping, and the icon's tap target is not smaller because the icon itself is small
 
-### Requirement: CATEGORIES-47.1 (e2e) Scrolling categories up and down does not trigger a row's action
+### Requirement: CATEGORIES-47.2 (e2e) Scrolling categories up and down does not trigger a row's action
 
 WHEN the user starts a vertical drag on a category row of Manage Categories or Group Categories, the mobile app SHALL scroll the category list, without revealing Remove or Delete, opening Edit Category, or restoring an archived category; swiping right on a row whose actions are revealed only closes the actions, without doing the row's tap or removal, and without going back to the previous screen.
 
@@ -954,7 +954,7 @@ WHEN the user starts a vertical drag on a category row of Manage Categories or G
 #### Scenario: an archived category
 
 - **WHEN** after Scroll 1 to Scroll 12 were added on Manage Categories, Travel is archived with its expenses moved to Health, and, scrolled to the bottom, a drag starts downward from the Restore Travel row
-- **THEN** the list scrolls up, and the categories hidden by the top edge show again; scrolled back to the bottom, there are still ARCHIVED and Restore Travel, the unarchived list has no Travel, no form opens, and no Delete is revealed
+- **THEN** the list scrolls up, and the categories hidden by the top edge show again; scrolled back to the bottom, there are still "Archived" and Restore Travel, the unarchived list has no Travel, no form opens, and no Delete is revealed
 
 #### Scenario: group categories
 
@@ -1028,14 +1028,14 @@ WHILE a category row reveals "Remove" or "Delete", WHEN the user scrolls the cat
 - **WHEN** Shopping is swiped left to reveal "Remove", and the Shopping row is tapped
 - **THEN** Shopping's Edit Category opens; after Cancel there is no "Remove", and Shopping is still there
 
-### Requirement: CATEGORIES-60.1 A read-only copy's Group Categories is view-only
+### Requirement: CATEGORIES-60.2 A read-only copy's Group Categories is view-only
 
-WHILE a group is a read-only copy (sync's SYNC-302.1), the mobile app SHALL show its categories as an archived group's Group Categories does (CATEGORIES-43.1 to CATEGORIES-45.1), whether or not it is archived, except for the sentence at the top: it is "Read-only copy. Categories are read-only."
+WHILE a group is a read-only copy (sync's SYNC-302.1), the mobile app SHALL show its categories as an archived group's Group Categories does (CATEGORIES-43.2 to CATEGORIES-45.1), whether or not it is archived, except for the sentence at the top: it is "Read-only copy. Categories are read-only."
 
 #### Scenario: the read-only copy Brisbane
 
 - **WHEN** after "Flights" was added on Brisbane's Group Categories and Brisbane became a read-only copy, "Categories" is opened from its Group actions
-- **THEN** from top to bottom come "Read-only copy. Categories are read-only.", "CATEGORIES", the nine default categories and Flights; the navigation bar has no "Add category", and the screen has no "About categories" either; tapping Flights opens no category form, none of the category rows is a button, and they have no screen reader "Remove" action
+- **THEN** from top to bottom come "Read-only copy. Categories are read-only.", "Categories", the nine default categories and Flights; the navigation bar has no "Add category", and the screen has no "About categories" either; tapping Flights opens no category form, none of the category rows is a button, and they have no screen reader "Remove" action
 
 #### Scenario: an archived read-only copy
 
@@ -1406,7 +1406,7 @@ WHILE a category other than Uncategorized has a chosen icon that is one of the i
 #### Scenario: an archived group
 
 - **WHEN** Brisbane, whose Shopping has the chosen icon 🎁 and one expense, is archived
-- **THEN** the emoji on the card of that expense is still 🎁; tapping Shopping on Brisbane's Group Categories opens no category form (CATEGORIES-43.1)
+- **THEN** the emoji on the card of that expense is still 🎁; tapping Shopping on Brisbane's Group Categories opens no category form (CATEGORIES-43.2)
 
 #### Scenario: Android
 
@@ -1437,14 +1437,14 @@ IF a category's chosen icon is not one of the icons the app offers (CATEGORIES-6
 - **WHEN** an export file in which the personal category Gym has the chosen icon 🦖 is imported, and the phone exports again
 - **THEN** the emoji on the card of a Gym expense is 🏃, and in the new export file Gym's chosen icon is still 🦖
 
-### Requirement: CATEGORIES-66.2 The icons on the category form
+### Requirement: CATEGORIES-66.3 The icons on the category form
 
-The mobile app SHALL put on the category form, under "ICON" below the colors, a button with the accessibility label "Automatic icon" and after it 40 icon buttons in the order of CATEGORIES-64.1, each showing its icon and with the accessibility label "Select icon <icon>"; tapping one of these 41 buttons selects it instead of the one selected before, and the selected one is marked as selected. "Automatic icon" stands for no chosen icon: it shows "Automatic" and the emoji of the stored name at opening for an unchanged translated field (CATEGORIES-74.2), otherwise the emoji of the text as it is typed (CATEGORIES-63.4). No icon button is disabled: categories of one scope may have the same icon.
+The mobile app SHALL put on the category form, under "Icon" below the colors, a button with the accessibility label "Automatic icon" and after it 40 icon buttons in the order of CATEGORIES-64.1, each showing its icon and with the accessibility label "Select icon <icon>"; tapping one of these 41 buttons selects it instead of the one selected before, and the selected one is marked as selected. "Automatic icon" stands for no chosen icon: it shows "Automatic" and the emoji of the stored name at opening for an unchanged translated field (CATEGORIES-74.2), otherwise the emoji of the text as it is typed (CATEGORIES-63.4). No icon button is disabled: categories of one scope may have the same icon.
 
 #### Scenario: New Category
 
 - **WHEN** "New Category" is opened after the first launch
-- **THEN** "ICON" comes after "COLOR" and the 27 color buttons; under it are "Automatic icon" and then "Select icon 🍽️", "Select icon ☕️" and so on to "Select icon 🏷️", 40 of them, in the order of CATEGORIES-64.1; none of the 41 is disabled, and only "Automatic icon" is marked as selected
+- **THEN** "Icon" comes after "Color" and the 27 color buttons; under it are "Automatic icon" and then "Select icon 🍽️", "Select icon ☕️" and so on to "Select icon 🏷️", 40 of them, in the order of CATEGORIES-64.1; none of the 41 is disabled, and only "Automatic icon" is marked as selected
 
 #### Scenario: selecting an icon
 
@@ -1469,11 +1469,11 @@ The mobile app SHALL put on the category form, under "ICON" below the colors, a 
 #### Scenario: Edit Category
 
 - **WHEN** Shopping's "Edit Category" is opened
-- **THEN** it has "ICON" with the same 41 buttons, and "Automatic icon" shows 🛍️
+- **THEN** it has "Icon" with the same 41 buttons, and "Automatic icon" shows 🛍️
 
 ### Requirement: CATEGORIES-67.1 The category form opens with the category's icon
 
-WHEN the category form opens, the mobile app SHALL mark as selected the icon button of the category's chosen icon; "Automatic icon" when the category has no chosen icon, which is so for every "New Category"; and none of the 41 buttons (CATEGORIES-66.2) when the chosen icon is one the app does not offer (CATEGORIES-65.1).
+WHEN the category form opens, the mobile app SHALL mark as selected the icon button of the category's chosen icon; "Automatic icon" when the category has no chosen icon, which is so for every "New Category"; and none of the 41 buttons (CATEGORIES-66.3) when the chosen icon is one the app does not offer (CATEGORIES-65.1).
 
 #### Scenario: New Category
 
@@ -1521,17 +1521,17 @@ WHEN the user taps Add or Save and the category is saved (CATEGORIES-11.4), the 
 
 #### Scenario: renaming and recoloring keep the icon
 
-- **WHEN** after Shopping was given 🎁, it is renamed "Groceries" and `#43A047` is selected, without tapping anything under "ICON", and Save is tapped
+- **WHEN** after Shopping was given 🎁, it is renamed "Groceries" and `#43A047` is selected, without tapping anything under "Icon", and Save is tapped
 - **THEN** Groceries' "Edit Category" has "Select icon 🎁" marked as selected
 
 #### Scenario: an icon the app does not offer is left as it is
 
-- **WHEN** Brisbane's Shopping has the icon 🦖 from another phone, and Shopping is renamed "Groceries" on Brisbane's Group Categories without tapping anything under "ICON"
+- **WHEN** Brisbane's Shopping has the icon 🦖 from another phone, and Shopping is renamed "Groceries" on Brisbane's Group Categories without tapping anything under "Icon"
 - **THEN** Groceries' "Edit Category" again has none of the 41 buttons marked as selected, and the phone wrote no event that changes the icon (sync's SYNC-472.3); when "Automatic icon" is tapped before Save instead, Groceries' "Edit Category" has "Automatic icon" marked as selected
 
 #### Scenario: another phone's icon arrives while the form is open
 
-- **WHEN** Brisbane is a shared ledger with one Shopping expense, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that gives Shopping the icon 🎁, and then "Groceries" is typed and Save is tapped without tapping anything under "ICON"
+- **WHEN** Brisbane is a shared ledger with one Shopping expense, Shopping's "Edit Category" is open on Brisbane's Group Categories, this phone applies another phone's event that gives Shopping the icon 🎁, and then "Groceries" is typed and Save is tapped without tapping anything under "Icon"
 - **THEN** until it closes, the form has "Automatic icon" marked as selected; afterwards Groceries' "Edit Category" has "Select icon 🎁" marked as selected, and the emoji on the expense's card is 🎁
 
 #### Scenario: only this scope's category
@@ -1599,7 +1599,7 @@ WHILE the keyboard is open on the category form, the mobile app SHALL let every 
 
 ### Requirement: CATEGORIES-71.1 The category form keeps its selected color when another category gets it
 
-WHILE the category form is open, the mobile app SHALL keep its selected color until the user taps another color (CATEGORIES-9.3), also when another phone's event gives that color to another category of the scope; Add or Save then saves it (CATEGORIES-11.4). This holds on "Edit Category" and on "New Category", for the color the form opened with and for one the user tapped since, also when it was the last color no other category used (CATEGORIES-13.4). From that event on, CATEGORIES-9.3 says how the color looks: disabled, and marked as selected. "New Category" opened from the expense form (ledger's LEDGER-62.2) compares with the categories that form lists, which the event does not change while it is open (sync's Purpose), so there the color stays one no other category uses, marked as selected.
+WHILE the category form is open, the mobile app SHALL keep its selected color until the user taps another color (CATEGORIES-9.4), also when another phone's event gives that color to another category of the scope; Add or Save then saves it (CATEGORIES-11.4). This holds on "Edit Category" and on "New Category", for the color the form opened with and for one the user tapped since, also when it was the last color no other category used (CATEGORIES-13.4). From that event on, CATEGORIES-9.4 says how the color looks: disabled, and marked as selected. "New Category" opened from the expense form (ledger's LEDGER-62.2) compares with the categories that form lists, which the event does not change while it is open (sync's Purpose), so there the color stays one no other category uses, marked as selected.
 
 #### Scenario: another category gets the color Edit Category opened with
 
@@ -1614,17 +1614,17 @@ WHILE the category form is open, the mobile app SHALL keep its selected color un
 #### Scenario: another category gets the color New Category opened with
 
 - **WHEN** Brisbane is a shared ledger, "New Category" is open on Brisbane's Group Categories with `#43A047` selected, this phone applies another phone's event that adds Hotels with `#43A047`, and then "Gym" is typed and Add is tapped
-- **THEN** from the event until the form closes, "Color #43A047 already in use", disabled, is the only color marked as selected; afterwards "CATEGORIES" has both "Hotels" and "Gym", each with a `#43A047` dot
+- **THEN** from the event until the form closes, "Color #43A047 already in use", disabled, is the only color marked as selected; afterwards "Categories" has both "Hotels" and "Gym", each with a `#43A047` dot
 
 #### Scenario: another category gets the color the user tapped on New Category
 
 - **WHEN** Brisbane is a shared ledger, "New Category" is open on Brisbane's Group Categories, "Select color #C62828" is tapped, this phone applies another phone's event that adds Hotels with `#C62828`, and then "Gym" is typed and Add is tapped
-- **THEN** from the event until the form closes, "Color #C62828 already in use", disabled, is the only color marked as selected; afterwards "CATEGORIES" has both "Hotels" and "Gym", each with a `#C62828` dot
+- **THEN** from the event until the form closes, "Color #C62828 already in use", disabled, is the only color marked as selected; afterwards "Categories" has both "Hotels" and "Gym", each with a `#C62828` dot
 
 #### Scenario: another category gets the last free color while New Category is open
 
 - **WHEN** Brisbane is a shared ledger, this phone has applied another phone's events that add 17 categories with the colors `#43A047` to `#8C4D6F`, "New Category" is open on Brisbane's Group Categories with `#F2858D` selected, this phone applies another phone's event that adds Hotels with `#F2858D`, and then "Gym" is typed and Add is tapped
-- **THEN** from the event until the form closes, all 27 colors are disabled, "Color #F2858D already in use" is the only one marked as selected, and "All category colors are already in use." does not show; afterwards "CATEGORIES" has both "Hotels" and "Gym", each with a `#F2858D` dot
+- **THEN** from the event until the form closes, all 27 colors are disabled, "Color #F2858D already in use" is the only one marked as selected, and "All category colors are already in use." does not show; afterwards "Categories" has both "Hotels" and "Gym", each with a `#F2858D` dot
 
 #### Scenario: New Category opened from the expense form
 
@@ -1633,7 +1633,7 @@ WHILE the category form is open, the mobile app SHALL keep its selected color un
 
 ### Requirement: CATEGORIES-72.1 (manual) The mark on a selected color that is in use can be seen
 
-WHILE a color of the category form is both disabled and marked as selected (CATEGORIES-9.3), the mobile app SHALL dim the color itself as it dims every disabled color, and draw the mark of the selection around it undimmed, as strong as around a selected color that is not disabled, so that the user sees at a glance which of the 27 colors is selected, in light and in dark appearance.
+WHILE a color of the category form is both disabled and marked as selected (CATEGORIES-9.4), the mobile app SHALL dim the color itself as it dims every disabled color, and draw the mark of the selection around it undimmed, as strong as around a selected color that is not disabled, so that the user sees at a glance which of the 27 colors is selected, in light and in dark appearance.
 
 #### Scenario: two categories of a shared ledger with one color
 
@@ -1642,7 +1642,7 @@ WHILE a color of the category form is both disabled and marked as selected (CATE
 
 ### Requirement: CATEGORIES-73.2 A category's display name
 
-The mobile app SHALL display and speak each template name and the reserved Uncategorized in the interface language wherever the current category is identified, including forms, archived rows, move targets, stored expenses, trash, suggestions and notices. In CATEGORIES-2.1 order, their Traditional Chinese names are "餐飲", "交通", "購物", "娛樂", "帳單與公用事業費", "健康", "旅遊", "其他" and "未分類". Only the reserved identity gets the last translation. Display all user names literally, including a nonreserved category called Uncategorized. A historical value reported from an event (LEDGER-230.5) stays verbatim even when its ID still exists. Translation leaves stored names, category IDs, saved expense values, colors, chosen icons and the inputs to CATEGORIES-61.2, CATEGORIES-62.4 and CATEGORIES-63.4 unchanged.
+The mobile app SHALL display and speak each template name and the reserved Uncategorized in the interface language wherever the current category is identified, including forms, archived rows, move targets, stored expenses, trash, suggestions and notices. In CATEGORIES-2.1 order, their Traditional Chinese names are "餐飲", "交通", "購物", "娛樂", "帳單與公用事業費", "健康", "旅遊", "其他" and "未分類". Only the reserved identity gets the last translation. Display all user names literally, including a nonreserved category called Uncategorized. A historical value reported from an event (LEDGER-230.6) stays verbatim even when its ID still exists. Translation leaves stored names, category IDs, saved expense values, colors, chosen icons and the inputs to CATEGORIES-61.2, CATEGORIES-62.4 and CATEGORIES-63.4 unchanged.
 
 #### Scenario: merchant suggestion and data
 

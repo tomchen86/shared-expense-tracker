@@ -21,6 +21,7 @@ import { alertReadOnlyCopy } from '../groups/read-only-copy-alert';
 import { ReadOnlyCopyError } from '../sync/records';
 import { useThemeColors } from '../ui/theme';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { Sheet } from '../ui/sheet';
 import { IconSection } from './icon-section';
 import type { Category } from './repository';
@@ -35,7 +36,7 @@ export interface CategoryFormProps {
   otherCategories: readonly Category[];
   onCancel: () => void;
   /**
-   * `icon` is the icon selected under ICON, or null for Automatic. A form left on what it
+   * `icon` is the icon selected under Icon, or null for Automatic. A form left on what it
    * opened with gives the chosen icon `editingCategory` had then, which decides whether the
    * save writes the icon (CATEGORIES-68.2).
    */
@@ -90,7 +91,7 @@ export function CategoryForm({
       typedName.current = opening;
     }
   }
-  // The icon selected under ICON: the category's chosen icon as the form opened, null for
+  // The icon selected under Icon: the category's chosen icon as the form opened, null for
   // none, until a button is pressed. Events applied while the form is open do not change
   // it (SYNC-474.2).
   const [selectedIcon, setSelectedIcon] = useState(
@@ -188,9 +189,7 @@ export function CategoryForm({
         onPress: () => void handleSubmit(),
       }}
     >
-      <Text style={[styles.sectionLabel, { color: colors.textMuted }]}>
-        {t('categories.nameHeader')}
-      </Text>
+      <SectionHeading style={styles.heading}>{t('common.name')}</SectionHeading>
       <GroupedSection>
         <TextInput
           accessibilityLabel={t('categories.name')}
@@ -215,15 +214,9 @@ export function CategoryForm({
         </Text>
       )}
 
-      <Text
-        style={[
-          styles.sectionLabel,
-          styles.nextSection,
-          { color: colors.textMuted },
-        ]}
-      >
+      <SectionHeading style={[styles.heading, styles.nextSection]}>
         {t('categories.color')}
-      </Text>
+      </SectionHeading>
       <GroupedSection style={styles.colorSection}>
         <View style={styles.colorGrid}>
           {CATEGORY_COLORS.map((color) => {
@@ -280,15 +273,9 @@ export function CategoryForm({
         </Text>
       )}
 
-      <Text
-        style={[
-          styles.sectionLabel,
-          styles.nextSection,
-          { color: colors.textMuted },
-        ]}
-      >
+      <SectionHeading style={[styles.heading, styles.nextSection]}>
         {t('categories.icon')}
-      </Text>
+      </SectionHeading>
       <IconSection
         name={
           editingCategory && name.trim() === comparison.trim()
@@ -309,11 +296,7 @@ export function CategoryForm({
 }
 
 const styles = StyleSheet.create({
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginLeft: 16,
-    marginBottom: 8,
-  },
+  heading: { marginLeft: 16, marginBottom: 8 },
   nextSection: {
     marginTop: 28,
   },

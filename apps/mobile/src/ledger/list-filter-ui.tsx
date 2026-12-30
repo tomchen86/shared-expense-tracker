@@ -20,6 +20,7 @@ import {
   CapsuleMenu,
 } from '../ui/filter-capsules';
 import { GroupedSection, useRowFill } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { materialSymbolFrame, symbolScale } from '../ui/material-symbol-frame';
 import { MenuField } from '../ui/menu-field';
 import { SwipeAction, useCloseSwipeRows } from '../ui/swipe-action';
@@ -85,12 +86,9 @@ export function SavedFilterRows({
   if (!state.savedFilters.length) return null;
   return (
     <>
-      <Text
-        accessibilityRole="header"
-        style={[styles.heading, { color: colors.textMuted }]}
-      >
+      <SectionHeading style={styles.heading}>
         {t('filters.savedHeading')}
-      </Text>
+      </SectionHeading>
       <GroupedSection style={styles.savedSection}>
         {state.savedFilters.map((item) => {
           const { name } = item;
@@ -350,11 +348,7 @@ export function FilterCapsules({
 }
 
 const styles = StyleSheet.create({
-  heading: {
-    fontSize: fontSizes.footnote,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
+  heading: { marginHorizontal: 16, marginBottom: 8 },
   savedSection: { marginBottom: 16 },
   apply: {
     flexDirection: 'row',
