@@ -29,6 +29,7 @@ export function JoinState({
       <StateSymbol {...symbols[state]} />
       <Text
         accessibilityRole="header"
+        dynamicTypeRamp="title2"
         style={[styles.title, { color: colors.text }]}
       >
         {title}

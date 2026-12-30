@@ -192,6 +192,7 @@ export function JoinForm({
       )}
       <Text
         accessibilityRole="header"
+        dynamicTypeRamp="title2"
         style={[styles.title, { color: colors.text }]}
       >
         {card.name}
