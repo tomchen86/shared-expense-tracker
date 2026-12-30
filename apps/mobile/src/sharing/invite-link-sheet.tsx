@@ -6,6 +6,7 @@ import { InviteAction } from '../ui/invite-action';
 import { ScreenWithSheet } from '../ui/screen-with-sheet';
 import { useThemeColors } from '../ui/theme';
 import { JoinForm, useJoinForm } from './join-form';
+import { JoinState } from './join-state';
 import { RequestCardsContext, useJoinGroup } from './use-join-group';
 import { fontSizes } from '../ui/sizes';
 
@@ -23,7 +24,6 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
   );
   const colors = useThemeColors();
   const text = [styles.text, { color: colors.text }];
-  const title = [styles.title, { color: colors.text }];
   function content() {
     if (!page) return null;
     switch (page.kind) {
@@ -39,40 +39,34 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
       }
       case 'approved':
         return (
-          <View style={styles.content}>
-            <Text accessibilityRole="header" style={title}>
-              {t('join.approved')}
-            </Text>
-            <Text style={text}>
-              {t(page.reason ? unfinished[page.reason] : 'join.finishing', {
-                group: page.request.groupName,
-              })}
-            </Text>
+          <JoinState
+            state="approved"
+            title={t('join.approved')}
+            sentence={t(
+              page.reason ? unfinished[page.reason] : 'join.finishing',
+              { group: page.request.groupName },
+            )}
+          >
             {/* A newer app is what finishes it: trying again would not. */}
             {page.reason && page.reason !== 'update-needed' && (
               <InviteAction label={t('common.retry')} inline onPress={retry} />
             )}
-          </View>
+          </JoinState>
         );
-      case 'ended':
+      case 'ended': {
+        const declined = page.request.outcome === 'declined';
         return (
-          <View style={styles.content}>
-            <Text accessibilityRole="header" style={title}>
-              {page.request.outcome === 'declined'
-                ? t('join.declined')
-                : t('join.invalid')}
-            </Text>
-            <Text style={text}>
-              {t(
-                page.request.outcome === 'declined'
-                  ? 'join.declinedBody'
-                  : 'join.invalidBody',
-                { group: page.request.groupName },
-              )}
-            </Text>
+          <JoinState
+            state="ended"
+            title={t(declined ? 'join.declined' : 'join.invalid')}
+            sentence={t(declined ? 'join.declinedBody' : 'join.invalidBody', {
+              group: page.request.groupName,
+            })}
+          >
             <InviteAction label={t('common.ok')} inline onPress={forget} />
-          </View>
+          </JoinState>
         );
+      }
       case 'loading':
         return <Text style={text}>{t('join.loading')}</Text>;
       case 'sending':
@@ -86,38 +80,40 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
             )}
           </View>
         );
-      case 'request':
+      case 'request': {
+        const cancel = (
+          <InviteAction
+            label={t('join.cancel')}
+            destructive
+            onPress={() => askToCancel(page.link, page.request)}
+          />
+        );
+        if (page.request.sent)
+          return (
+            <JoinState
+              state="waiting"
+              title={t('join.waiting')}
+              sentence={t('join.waitingBody', {
+                group: page.request.groupName,
+              })}
+            >
+              {cancel}
+            </JoinState>
+          );
         return (
           <View style={styles.content}>
-            {page.request.sent ? (
-              <>
-                <Text accessibilityRole="header" style={title}>
-                  {t('join.waiting')}
-                </Text>
-                <Text style={text}>
-                  {t('join.waitingBody', { group: page.request.groupName })}
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text accessibilityRole="header" style={title}>
-                  {t('join.unsentBody')}
-                </Text>
-                {page.reason && <Text style={text}>{t(page.reason)}</Text>}
-                <InviteAction
-                  label={t('common.retry')}
-                  inline
-                  onPress={retry}
-                />
-              </>
-            )}
-            <InviteAction
-              label={t('join.cancel')}
-              destructive
-              onPress={() => askToCancel(page.link, page.request)}
-            />
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: colors.text }]}
+            >
+              {t('join.unsentBody')}
+            </Text>
+            {page.reason && <Text style={text}>{t(page.reason)}</Text>}
+            <InviteAction label={t('common.retry')} inline onPress={retry} />
+            {cancel}
           </View>
         );
+      }
     }
   }
   return (

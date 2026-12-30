@@ -24,6 +24,8 @@ export const fontSizes = {
   longTitle: 18,
   largeAmount: 32,
   addButtonGlyph: 32,
+  // The symbol above the title of a state, such as Waiting for Approval.
+  stateSymbol: 54,
   cardTitle: 18,
   cardDetail: 14,
   // A card's category emoji, grown by the system with the text (LEDGER-33.6).
