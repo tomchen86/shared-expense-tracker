@@ -5,12 +5,17 @@ import {
   signInNonceBytes,
   type SignInNonceInput,
 } from '../../src/api';
-import { signInNonce } from '../../src/crypto';
+import {
+  accountCode,
+  signInNonce,
+  type AccountCodeInput,
+} from '../../src/crypto';
 
-// The value that binds a sign-in to a phone, and how a phone reads what the API answers
-// (ADR-0101). The hashes below were computed with Python's hashlib and with shasum from
-// the words of ACCOUNTS-1.1, not with the code under test. The code loads and runs without
-// Web Crypto and Buffer, as on Hermes; importing `node:crypto` throws.
+// The value that binds a sign-in to a phone, how a phone reads what the API answers
+// (ADR-0101), and the code that stands for an account in one group (ADR-0103). The hashes
+// below were computed with Python's hashlib and with shasum from the words of ACCOUNTS-1.1
+// and ACCOUNTS-50.1, not with the code under test. The code loads and runs without Web
+// Crypto and Buffer, as on Hermes; importing `node:crypto` throws.
 
 jest.mock('crypto', () => {
   throw new Error('The phone has no Node crypto');
@@ -162,4 +167,88 @@ test('[ACCOUNTS-3.1] takes nothing for an answer or a refusal whose own fields a
       false,
     ]);
   }
+});
+
+/** Taylor's Apple account in Brisbane. */
+const TAYLORS_ACCOUNT: AccountCodeInput = {
+  provider: 'apple',
+  subject: '001234.0a1b2c3d4e5f60718293a4b5c6d7e8f9.0632',
+  groupId: '9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8',
+};
+const TAYLORS_CODE =
+  '1f962439817632b50fa524459f0d4434a35dbc00c6b3f0f4651b1919a0a52de6';
+
+/** The 94 visible ASCII characters, in the order of their codes. */
+const VISIBLE = Array.from({ length: 94 }, (_, index) =>
+  String.fromCharCode(33 + index),
+).join('');
+
+test.each<[string, Partial<AccountCodeInput>, string]>([
+  ['Taylor’s Apple account in Brisbane', {}, TAYLORS_CODE],
+  [
+    'the same account in another group',
+    { groupId: 'c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f' },
+    'a1d0acecdd7157b34545d0b479dca5dc02369cc84976ffae55f1abd20aca2c72',
+  ],
+  [
+    'another person at Apple',
+    { subject: '001234.f9e8d7c6b5a4938271605f4e3d2c1b0a.0633' },
+    '4f3fd2184dcfff6ca7742d3079536d8a4ec301c024ce25b5d5ce380ab0df608c',
+  ],
+  [
+    'an account at Google',
+    { provider: 'google', subject: '110248495921238986420' },
+    'f612ee8d51b2f04690b541d56f0c0488cfe37cb2837e00406ba3c3aa5080d5ce',
+  ],
+  [
+    'the ID of that Google account at Apple',
+    { subject: '110248495921238986420' },
+    'fbc8f2dbb2c37914401b8735fddc049ce1eb8becec6fa5a399d9bca876627421',
+  ],
+  [
+    'an ID with a quotation mark, a backslash and a slash',
+    { subject: 'a"b\\c/d' },
+    'f188efa9cfe34cc331422af7c1ae89670662d16018cb540e9c8d19254770b1db',
+  ],
+  [
+    'an ID with every visible ASCII character',
+    { provider: 'google', subject: VISIBLE },
+    '5a0ebe279e80550dce64b777664c428e7998ee8895200725db52e4982f4a4055',
+  ],
+  [
+    'the shortest ID',
+    { provider: 'google', subject: '1' },
+    '4567217fe060691a7d6a490a12b3dc3da56f9775b08ab75862935646d57c0e65',
+  ],
+  [
+    'the longest ID',
+    { provider: 'google', subject: '9'.repeat(255) },
+    'ca1bb486d08598c47c7c47151d2d1a7eb8c5f4d905682f887f9381091c0f77c8',
+  ],
+])('[ACCOUNTS-50.1] gives %s its code', (_, changed, code) => {
+  expect(accountCode({ ...TAYLORS_ACCOUNT, ...changed })).toBe(code);
+});
+
+test.each<[string, Record<string, unknown>]>([
+  ['provider in capitals', { provider: 'Apple' }],
+  ['provider that is neither of the two', { provider: 'facebook' }],
+  ['provider that every object has', { provider: 'toString' }],
+  ['provider that is missing', { provider: undefined }],
+  ['`sub` that is empty', { subject: '' }],
+  ['`sub` of 256 characters', { subject: '9'.repeat(256) }],
+  ['`sub` with a space', { subject: '001234 0632' }],
+  ['`sub` with a NUL character', { subject: '001234\u0000' }],
+  ['`sub` with a DEL character', { subject: '001234\u007f' }],
+  ['`sub` with an é', { subject: '001234é' }],
+  ['`sub` that is a number', { subject: 1 }],
+  ['`sub` that is missing', { subject: undefined }],
+  ['group ID in capitals', { groupId: '9B2F6C1E-8D47-4F3A-B1C5-2E7D90A4F6B8' }],
+  ['group ID that is no UUID', { groupId: 'brisbane' }],
+  ['group ID that is missing', { groupId: undefined }],
+])('[ACCOUNTS-51.1] refuses a %s', (_, changed) => {
+  // Taylor's own values give a code, so a function that always throws does not pass.
+  expect(accountCode(TAYLORS_ACCOUNT)).toBe(TAYLORS_CODE);
+  expect(() =>
+    accountCode({ ...TAYLORS_ACCOUNT, ...changed } as AccountCodeInput),
+  ).toThrow();
 });
