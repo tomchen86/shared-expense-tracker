@@ -89,7 +89,8 @@ export function WordButton({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      android_ripple={{ foreground: true }}
+      // React Native draws no ripple unless it is told how it ends.
+      android_ripple={{ borderless: false, foreground: true }}
       style={[styles.word, disabled && styles.disabled]}
     >
       <Text style={[styles.wordText, { color: accent }]}>{word}</Text>
