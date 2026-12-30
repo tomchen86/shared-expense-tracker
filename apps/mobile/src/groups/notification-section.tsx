@@ -10,7 +10,6 @@ import {
   AppState,
   Pressable,
   StyleSheet,
-  Switch,
   Text,
   View,
   type StyleProp,
@@ -37,6 +36,7 @@ import { SectionHeading } from '../ui/section-heading';
 import type { LabelKey } from '../ui/i18n';
 import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { fontSizes } from '../ui/sizes';
+import { Switch } from '../ui/switch';
 import { useThemeColors } from '../ui/theme';
 
 type Setting = keyof NotificationSettings;

@@ -44,3 +44,26 @@ export function colorsForScheme(scheme: ColorSchemeName | null): AndroidColors {
 export function useThemeColors(): ThemeColors {
   return colorsForScheme(useColorScheme());
 }
+
+// The colors that AppCompat's own light and dark themes give a switch.
+const LIGHT_SWITCH = {
+  thumb: '#f1f1f1',
+  thumbOn: '#008577',
+  thumbDisabled: '#bdbdbd',
+  track: 'rgba(0, 0, 0, 0.3)',
+  trackOn: 'rgba(0, 133, 119, 0.3)',
+  trackDisabled: 'rgba(0, 0, 0, 0.1)',
+};
+
+const DARK_SWITCH: typeof LIGHT_SWITCH = {
+  thumb: '#bdbdbd',
+  thumbOn: '#80cbc4',
+  thumbDisabled: '#616161',
+  track: 'rgba(255, 255, 255, 0.3)',
+  trackOn: 'rgba(128, 203, 196, 0.3)',
+  trackDisabled: 'rgba(255, 255, 255, 0.1)',
+};
+
+export function useSwitchColors() {
+  return useColorScheme() === 'dark' ? DARK_SWITCH : LIGHT_SWITCH;
+}

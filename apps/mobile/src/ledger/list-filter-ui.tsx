@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -39,6 +38,7 @@ import type {
   ListFilterState,
 } from './use-list-filter';
 import { fontSizes, radii } from '../ui/sizes';
+import { Switch } from '../ui/switch';
 
 function menuProps(menu: FilterMenu, change: ChangeFilter) {
   return {
