@@ -234,7 +234,7 @@ test('[SHARING-536.1] has the word Send at the right of the header on Android, i
   expect(joinLines()).not.toContain('Send');
 });
 
-test('[SHARING-536.1] [SHARING-127.1] keeps the word in the header on Android, faded, while it cannot be pressed', async () => {
+test('[SHARING-536.1] [SHARING-127.2] keeps the word in the header on Android, faded, while it cannot be pressed', async () => {
   brisbaneInvites();
   await startAs(null);
   await openLink(BRISBANE_LINK);

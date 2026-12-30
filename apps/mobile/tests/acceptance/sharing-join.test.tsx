@@ -649,7 +649,7 @@ describe('SHARING-536.1', () => {
     expect(joinLines()).not.toContain(SEND);
   });
 
-  test('[SHARING-536.1] [SHARING-127.1] keeps the button in the header, disabled, while it cannot be pressed', async () => {
+  test('[SHARING-536.1] [SHARING-127.2] keeps the button in the header, disabled, while it cannot be pressed', async () => {
     brisbaneInvites();
     await startAs(null);
     await openLink(BRISBANE_LINK);
@@ -753,8 +753,8 @@ describe('SHARING-126.1', () => {
   });
 });
 
-describe('SHARING-127.1', () => {
-  test('[SHARING-127.1] disables Send Request until the name field holds more than spaces', async () => {
+describe('SHARING-127.2', () => {
+  test('[SHARING-127.2] disables Send Request until the name field holds more than spaces', async () => {
     brisbaneInvites();
     await startAs(null);
     await openLink(BRISBANE_LINK);
@@ -768,7 +768,7 @@ describe('SHARING-127.1', () => {
     expect(canSend()).toBe(true);
   });
 
-  test('[SHARING-127.1] sends nothing when Send Request is pressed with the name cleared', async () => {
+  test('[SHARING-127.2] sends nothing when Send Request is pressed with the name cleared', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -780,6 +780,21 @@ describe('SHARING-127.1', () => {
     expect(received()).toHaveLength(1);
     expect(rowsWith(CODE_A)).toEqual([]);
     expectForm();
+  });
+
+  test('[SHARING-127.2] lets a request to be a member be sent with no name in the field, but none to be a new member', async () => {
+    brisbaneInvites();
+    await startAs(null);
+    await openLink(BRISBANE_LINK);
+
+    await pressInJoin('Casey');
+
+    expect(canSend()).toBe(true);
+    expect(joinLines()).not.toContain(SAME_NAME);
+
+    await pressInJoin(NEW_MEMBER);
+
+    expect(canSend()).toBe(false);
   });
 });
 
@@ -1953,8 +1968,8 @@ describe('SHARING-133.1', () => {
 
 // Sending the request
 
-describe('SHARING-134.2', () => {
-  test('[SHARING-134.2] makes the identity, registers and sends the request, in that order, on a new phone', async () => {
+describe('SHARING-134.3', () => {
+  test('[SHARING-134.3] makes the identity, registers and sends the request, in that order, on a new phone', async () => {
     brisbaneInvites();
     await startAs();
 
@@ -1978,7 +1993,7 @@ describe('SHARING-134.2', () => {
     ]);
   });
 
-  test('[SHARING-134.2] does not register again on a phone that has an identity', async () => {
+  test('[SHARING-134.3] does not register again on a phone that has an identity', async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -1994,7 +2009,7 @@ describe('SHARING-134.2', () => {
     ]);
   });
 
-  test('[SHARING-134.2] shows only Sending request…, with the request already in its local data, until the API has answered', async () => {
+  test('[SHARING-134.3] shows only Sending request…, with the request already in its local data, until the API has answered', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -2011,7 +2026,7 @@ describe('SHARING-134.2', () => {
     expectWaiting();
   });
 
-  test('[SHARING-134.2] stores the request with its secret, group, trimmed name and picked member: after a restart it sends the same one', async () => {
+  test('[SHARING-134.3] stores the request with its secret, group, trimmed name and picked member: after a restart it sends the same one', async () => {
     brisbaneInvites();
     let app = await startAs();
     await openLink(BRISBANE_LINK);
@@ -2039,7 +2054,66 @@ describe('SHARING-134.2', () => {
     expect(rowsWith(CODE_A)).toHaveLength(1);
   });
 
-  test('[SHARING-134.2] marks the request as sent, without opening Join Group again, when the answer comes after it was closed', async () => {
+  test.each([
+    ['nothing', null],
+    ['only spaces', '   '],
+  ])(
+    '[SHARING-134.3] sends the request of a phone whose name field holds %s under the name of the member picked, and gives the phone no name',
+    async (_what, typed) => {
+      brisbaneInvites();
+      await startAs(null);
+      await openLink(BRISBANE_LINK);
+      if (typed !== null) await typeName(typed);
+      await pressInJoin('Casey');
+
+      await send();
+
+      expectWaiting();
+      expect(lastRequest()).toMatchObject({
+        name: 'Casey',
+        memberId: CASEY_ID,
+      });
+      expect(rowsWith(CODE_A, CASEY_ID, 'Casey')).toHaveLength(1);
+      await closeJoin();
+      await tapTab('Settings');
+      expect(screen.getByLabelText('Your name').props.value ?? '').toBe('');
+    },
+  );
+
+  test('[SHARING-134.3] takes a member over under their name on a phone with no name', async () => {
+    brisbaneInvitesWithTwoPhones();
+    await startAs(null);
+    await openLink(BRISBANE_LINK);
+    await pressInJoin(joined('Taylor'));
+
+    await send();
+
+    expect(sendings()).toHaveLength(1);
+    expect(lastRequest()).toMatchObject({
+      name: 'Taylor',
+      memberId: TAYLOR_ID,
+      takeover: true,
+    });
+  });
+
+  test('[SHARING-134.3] leaves out of the name it takes from the card what no name in a request may hold', async () => {
+    invites(CODE_A, S, {
+      ...BRISBANE_CARD,
+      members: BRISBANE_CARD.members.map((member) =>
+        member.id === CASEY_ID ? { ...member, name: 'Cas\tey ' } : member,
+      ),
+    });
+    await startAs(null);
+    await openLink(BRISBANE_LINK);
+    await pressInJoin('Cas\tey ');
+
+    await send();
+
+    expect(sendings()).toHaveLength(1);
+    expect(lastRequest()).toMatchObject({ name: 'Casey', memberId: CASEY_ID });
+  });
+
+  test('[SHARING-134.3] marks the request as sent, without opening Join Group again, when the answer comes after it was closed', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -2058,7 +2132,7 @@ describe('SHARING-134.2', () => {
     expect(screen.queryByText('Not sent')).toBeNull();
   });
 
-  test("[SHARING-134.2] leaves Join Group on another group's form when the answer comes after its link arrived", async () => {
+  test("[SHARING-134.3] leaves Join Group on another group's form when the answer comes after its link arrived", async () => {
     brisbaneInvites();
     tokyoInvites();
     await startAs();
@@ -2844,7 +2918,7 @@ describe('SHARING-321.1', () => {
     return { app, lost, first };
   }
 
-  test('[SHARING-321.1] [SHARING-134.2] gives a phone that lost its authorization a new device identity when it sends a request, and registers it', async () => {
+  test('[SHARING-321.1] [SHARING-134.3] gives a phone that lost its authorization a new device identity when it sends a request, and registers it', async () => {
     const { lost } = await lostAfterAskingTokyo();
     await openLink(BRISBANE_LINK);
     const registered = registrationsReceived().length;
