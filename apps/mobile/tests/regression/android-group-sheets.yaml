@@ -1,9 +1,9 @@
 appId: com.tomchen.sharedexpensetracker
 name: Android group sheets close without a native header crash
 ---
-# Run this on a Release build. The header crash only shows when JavaScript is fast enough to close
-# the form within a frame of updating its header, which a debug build never is, and it does not
-# happen on every run.
+# Run this on a Release build made with EXPO_PUBLIC_E2E=1, which the seeded start needs. The
+# header crash only shows when JavaScript is fast enough to close the form within a frame of
+# updating its header, which a debug build never is, and it does not happen on every run.
 - runFlow:
     file: ../acceptance/e2e/common/launch-with-seed.yaml
     env:
