@@ -54,7 +54,9 @@ export const SENDING = 'Sending request…';
 export const JOIN_AS = 'Join as';
 export const NEW_MEMBER = 'New Member';
 export const ALREADY_JOINED = 'Already joined';
-export const APPROVAL = 'A member of this group has to approve your request.';
+/** The label beside the name field, which only the form of a new member has. */
+export const NAME = 'Name';
+export const APPROVAL = "You'll join once a member approves.";
 /** The row of a member who has a phone, by its accessible name. */
 export const joined = (member: string) => `${member}, ${ALREADY_JOINED}`;
 /** What stands in APPROVAL's place while a member who has a phone is picked. */
@@ -452,6 +454,10 @@ export function nameField() {
     );
   return field;
 }
+
+/** Whether the form has the name field, for the eye and for a screen reader. */
+export const hasNameField = () =>
+  within(screenOf(TITLE)).queryByLabelText('Your name') !== null;
 
 /** Changes the name field to `name`. */
 export async function typeName(name: string) {

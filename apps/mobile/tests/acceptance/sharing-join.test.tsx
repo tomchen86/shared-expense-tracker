@@ -12,16 +12,27 @@ import { writtenTwice, type Twice } from './backup-stored-json-app';
 import {
   addMember,
   alertsShown,
+  barAction,
+  barItems,
+  barItemsOn,
+  barTitled,
   expectClosed,
   expectOpen,
   isOpen,
-  lastAlertButtonStyles,
   lastAlertButtons,
+  lastAlertButtonStyles,
   pressAlertButton,
   pressOnBar,
   screenOf,
 } from './group-details-app';
 import { createGroup, inTreeOrder } from './groups-app';
+import {
+  headingsDrawn,
+  inLook,
+  iosLook,
+  textsDrawn,
+  themeColors,
+} from './heading-look';
 import {
   deleteRepayment,
   expectRepaymentForm,
@@ -107,6 +118,7 @@ import {
   FULL,
   JOIN_AS,
   LOADING,
+  NAME,
   NEW_MEMBER,
   NOBODY_CAN_APPROVE,
   NOT_SENT,
@@ -120,8 +132,8 @@ import {
   SAME_NAME,
   SEND,
   SENDING,
-  TAYLORS_PHONE,
   TAYLOR_ID,
+  TAYLORS_PHONE,
   TITLE,
   TOKYO_ID,
   TOKYO_LINK,
@@ -142,6 +154,7 @@ import {
   chosen,
   eachTestGetsAJoiningPhone,
   expectWaiting,
+  hasNameField,
   hasSignedFields,
   invites,
   isCancelling,
@@ -149,6 +162,7 @@ import {
   isSending,
   joinButton,
   joined,
+  joinHeader,
   joinLines,
   joinSettles,
   lastRequest,
@@ -235,26 +249,20 @@ jest.mock(
 eachTestGetsAJoiningPhone('sharing-join-');
 
 const WELCOME = 'Welcome! Ask to join this group to track expenses together.';
+/** All the lines of Brisbane's form, with New Member picked. */
 const FORM = [
   'Brisbane',
+  WELCOME,
   JOIN_AS,
   NEW_MEMBER,
+  NAME,
   'Taylor',
   ALREADY_JOINED,
   'Casey',
   'Blake',
   APPROVAL,
-  SEND,
 ];
-// Tests of the rest of the form compare all its other lines, in order. Only
-// the welcome immediately below the group name is accounted for separately.
-function formLines() {
-  const lines = joinLines();
-  if (lines[1] === WELCOME) lines.splice(1, 1);
-  return lines;
-}
-
-/** Join Group shows the form for Brisbane's card: the tests of SHARING-125.3 compare all its lines. */
+/** Join Group shows the form for Brisbane's card: the tests of SHARING-125.4 compare all its lines. */
 function expectForm() {
   expect(joinLines()[0]).toBe('Brisbane');
   expect(choices()).toEqual([NEW_MEMBER, joined('Taylor'), 'Casey', 'Blake']);
@@ -267,6 +275,14 @@ const json = (body: unknown) => JSON.stringify(body);
 /** A request that asks what became of a join request (SHARING-183.1). */
 const isAsking = ({ method, path }: { method: string; path: string }) =>
   method === 'GET' && /^\/invites\/[^/?]+\/request$/.test(path);
+
+/** The phone's language for the app changes to Traditional Chinese while the app is in the background. */
+async function turnsChinese() {
+  await goesToBackground();
+  setAppLanguage('zh-Hant');
+  await comesToForeground();
+  await expectOpen('加入群組');
+}
 
 /** Closes Join Group with Close. */
 async function closeJoin() {
@@ -420,38 +436,73 @@ describe('SHARING-124.1', () => {
   });
 });
 
-describe('SHARING-125.3', () => {
-  test("[SHARING-125.3] [SHARING-434.1] shows the group's name, the welcome, the name field, every member and Send Request, with New Member picked", async () => {
+describe('SHARING-125.4', () => {
+  test("[SHARING-125.4] [SHARING-434.1] [SHARING-535.1] shows the group's name, the welcome, New Member with the name row under it, every member and what happens next, with New Member picked", async () => {
     brisbaneInvites();
     await startAs();
 
     await openLink(BRISBANE_LINK);
 
-    expect(joinLines()).toEqual([FORM[0], WELCOME, ...FORM.slice(1)]);
+    expect(joinLines()).toEqual(FORM);
     const form = within(screenOf(TITLE));
     expect(
       inTreeOrder(
-        form.getByText('Brisbane'),
-        form.getByText(WELCOME),
-        nameField(),
         form.getByText(JOIN_AS),
+        joinButton(NEW_MEMBER)!,
+        nameField(),
+        joinButton(joined('Taylor'))!,
+        form.getByText(APPROVAL),
       ),
     ).toBe(true);
     expect(nameField().props.value).toBe('Dana');
     expect(choices()).toEqual([NEW_MEMBER, joined('Taylor'), 'Casey', 'Blake']);
     expect(chosen()).toEqual([NEW_MEMBER]);
-    expect(joinButton(joined('Taylor'))).toBeOnTheScreen();
-    expect(joinButton(SEND)).toBeOnTheScreen();
+  });
+
+  test('[SHARING-125.4] [SHELL-160.2] [SHELL-161.1] draws Join as as a section heading, and what happens next in the secondary text color', async () => {
+    const heading = await iosLook();
+    const { text, textMuted } = await themeColors();
+    brisbaneInvites();
+    await startAs();
+
+    await openLink(BRISBANE_LINK);
+
+    const form = screenOf(TITLE);
+    expect(headingsDrawn(form, [JOIN_AS], heading)).toEqual(
+      inLook([JOIN_AS], heading),
+    );
+    expect(
+      textsDrawn(form, APPROVAL, { text, secondary: textMuted }),
+    ).toMatchObject([{ words: APPROVAL, color: 'secondary' }]);
+  });
+
+  test('[SHARING-125.4] [SHARING-535.1] [SHARING-536.1] [SHELL-79.2] shows the form in Traditional Chinese', async () => {
+    brisbaneInvites();
+    await startAs();
+    await openLink(BRISBANE_LINK);
+
+    await turnsChinese();
+
+    expect(joinLines('加入群組')).toEqual([
+      'Brisbane',
+      '歡迎！申請加入群組，一起記錄支出吧。',
+      '加入身分',
+      '新成員',
+      '名稱',
+      'Taylor',
+      '已加入',
+      'Casey',
+      'Blake',
+      '成員核准後就會加入。',
+    ]);
+    expect(joinHeader('加入群組')).toEqual(['關閉', '送出申請']);
   });
 
   test('[SHARING-434.1] [SHELL-79.2] the welcome follows the language of the open form and preserves the names', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
-    await goesToBackground();
-    setAppLanguage('zh-Hant');
-    await comesToForeground();
-    await expectOpen('加入群組');
+    await turnsChinese();
     const form = within(screenOf('加入群組'));
     const name = form.getByDisplayValue('Dana');
     const greeting =
@@ -463,17 +514,7 @@ describe('SHARING-125.3', () => {
     expect(form.queryByText(WELCOME)).toBeNull();
   });
 
-  test('[SHARING-125.3] leaves the name field empty, with Enter your name, on a phone with no name', async () => {
-    brisbaneInvites();
-    await startAs(null);
-
-    await openLink(BRISBANE_LINK);
-
-    expect(nameField().props.value ?? '').toBe('');
-    expect(nameField().props.placeholder).toBe('Enter your name');
-  });
-
-  test('[SHARING-125.3] [SHARING-434.1] welcomes and offers New Member and the member with a phone, as a button, when every member has one', async () => {
+  test('[SHARING-125.4] [SHARING-434.1] welcomes and offers New Member and the member with a phone, as a button, when every member has one', async () => {
     tokyoInvites();
     await startAs();
 
@@ -484,16 +525,16 @@ describe('SHARING-125.3', () => {
       WELCOME,
       JOIN_AS,
       NEW_MEMBER,
+      NAME,
       'Taylor',
       ALREADY_JOINED,
       APPROVAL,
-      SEND,
     ]);
     expect(choices()).toEqual([NEW_MEMBER, joined('Taylor')]);
     expect(chosen()).toEqual([NEW_MEMBER]);
   });
 
-  test('[SHARING-125.3] picks a member who has a phone when their row is pressed, and only that row', async () => {
+  test('[SHARING-125.4] picks a member who has a phone when their row is pressed, and only that row', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -508,7 +549,7 @@ describe('SHARING-125.3', () => {
     expect(joinLines()).not.toContain(APPROVAL);
   });
 
-  test('[SHARING-125.3] picks the row that is pressed, and only that one', async () => {
+  test('[SHARING-125.4] picks the row that is pressed, and only that one', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -527,8 +568,56 @@ describe('SHARING-125.3', () => {
     expect(chosen()).toEqual(['Blake']);
     expect(marks()).toEqual([[], [], ['checkmark']]);
   });
+});
 
-  test('[SHARING-125.3] does not change your name when the name field is changed and the request is sent', async () => {
+describe('SHARING-535.1', () => {
+  test('[SHARING-535.1] has an empty name field, with Enter your name, in the name row on a phone with no name', async () => {
+    brisbaneInvites();
+    await startAs(null);
+
+    await openLink(BRISBANE_LINK);
+
+    expect(joinLines()).toEqual(FORM);
+    expect(nameField().props.value ?? '').toBe('');
+    expect(nameField().props.placeholder).toBe('Enter your name');
+  });
+
+  test('[SHARING-535.1] takes the name row away while a member is picked, and brings it back with what was typed and no focus', async () => {
+    brisbaneInvites();
+    await startAs();
+    await openLink(BRISBANE_LINK);
+    expect(nameField().props.autoFocus).not.toBe(true);
+    await typeName('Dana K.');
+
+    await pressInJoin('Casey');
+
+    expect(joinLines()).toEqual(FORM.filter((line) => line !== NAME));
+    expect(hasNameField()).toBe(false);
+
+    await pressInJoin(NEW_MEMBER);
+
+    expect(joinLines()).toEqual(FORM);
+    expect(nameField().props.value).toBe('Dana K.');
+    expect(nameField().props.autoFocus).not.toBe(true);
+  });
+
+  test('[SHARING-535.1] has no name row while the member with your name is picked, and has it with your name once New Member is', async () => {
+    brisbaneInvites();
+    await startAs('casey');
+
+    await openLink(BRISBANE_LINK);
+
+    expect(chosen()).toEqual(['Casey']);
+    expect(joinLines()).not.toContain(NAME);
+    expect(hasNameField()).toBe(false);
+
+    await pressInJoin(NEW_MEMBER);
+
+    expect(joinLines()).toContain(NAME);
+    expect(nameField().props.value).toBe('casey');
+  });
+
+  test('[SHARING-535.1] does not change your name when the name field is changed and the request is sent', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -539,6 +628,80 @@ describe('SHARING-125.3', () => {
     await tapTab('Settings');
 
     expect(screen.getByLabelText('Your name').props.value).toBe('Dana');
+  });
+});
+
+describe('SHARING-536.1', () => {
+  test('[SHARING-536.1] [SHARING-71.2] has Send Request at the right of the header as the confirm action, and not in the content', async () => {
+    brisbaneInvites();
+    await startAs();
+
+    await openLink(BRISBANE_LINK);
+
+    expect(barItems(TITLE)).toEqual({
+      left: ['Close (plain)'],
+      right: [`${SEND} (prominent)`],
+    });
+    expect(barItemsOn(barTitled(TITLE)!, 'Right')[0].icon).toMatchObject({
+      name: 'checkmark',
+    });
+    expect(joinButton(SEND)).toBeUndefined();
+    expect(joinLines()).not.toContain(SEND);
+  });
+
+  test('[SHARING-536.1] [SHARING-127.1] keeps the button in the header, disabled, while it cannot be pressed', async () => {
+    brisbaneInvites();
+    await startAs(null);
+    await openLink(BRISBANE_LINK);
+
+    expect(joinHeader()).toEqual(['Close', SEND]);
+    expect(barAction(TITLE, SEND).disabled).toBe(true);
+    await pressOnBar(TITLE, SEND);
+    expect(received()).toHaveLength(1);
+
+    await typeName('Dana');
+
+    expect(joinHeader()).toEqual(['Close', SEND]);
+    expect(barAction(TITLE, SEND).disabled).toBe(false);
+  });
+
+  test('[SHARING-536.1] has only Close in the header while the invite loads, while the request is sent and while it waits', async () => {
+    brisbaneInvites();
+    await startAs();
+    const card = keepAnswersBack(isRead);
+    await receiveLink(BRISBANE_LINK);
+    await until(() => reads().length === 1, 'the read');
+    expect(joinLines()).toEqual([LOADING]);
+    expect(joinHeader()).toEqual(['Close']);
+
+    await card();
+    await joinSettles();
+    expect(joinHeader()).toEqual(['Close', SEND]);
+
+    const answer = keepAnswersBack(isSending);
+    await pressInJoin(SEND);
+    await until(() => sendings().length === 1, 'the request');
+    expect(joinLines()).toEqual([SENDING]);
+    expect(joinHeader()).toEqual(['Close']);
+
+    await answer();
+    await joinSettles();
+    expect(joinLines()[0]).toBe(WAITING);
+    expect(joinHeader()).toEqual(['Close']);
+  });
+
+  test('[SHARING-536.1] has only Close in the header when the link cannot be used, or there is no network', async () => {
+    brisbaneInvites();
+    await startAs();
+
+    await openLink(linkOf(CODE_A, S2));
+    expect(joinLines()).toEqual([CANNOT_USE]);
+    expect(joinHeader()).toEqual(['Close']);
+
+    goOffline();
+    await openLink(BRISBANE_LINK);
+    expect(joinLines()).toEqual([OFFLINE, 'Try Again']);
+    expect(joinHeader()).toEqual(['Close']);
   });
 });
 
@@ -621,7 +784,7 @@ describe('SHARING-127.1', () => {
 });
 
 describe('SHARING-128.1', () => {
-  test('[SHARING-128.1] does not send a new member whose name is that of a member without a phone, and says so under the name field', async () => {
+  test('[SHARING-128.1] [SHARING-535.1] does not send a new member whose name is that of a member without a phone, and says so in the name row, under the field', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -630,7 +793,13 @@ describe('SHARING-128.1', () => {
 
     await pressInJoin(SEND);
 
-    expect(formLines()).toEqual([FORM[0], SAME_NAME, ...FORM.slice(1)]);
+    expect(joinLines()).toEqual(
+      FORM.flatMap((line) => (line === NAME ? [NAME, SAME_NAME] : line)),
+    );
+    const said = within(screenOf(TITLE)).getByText(SAME_NAME);
+    expect(inTreeOrder(nameField(), said, joinButton(joined('Taylor'))!)).toBe(
+      true,
+    );
     expect(announcements()).toContain(SAME_NAME);
     expect(received()).toHaveLength(1);
     expectNothingLeft(before);
@@ -720,7 +889,6 @@ describe('SHARING-129.2', () => {
     expect(lines.slice(lines.indexOf('Blake') + 1)).toEqual([
       ONLY_MEMBERS,
       APPROVAL,
-      SEND,
     ]);
 
     await pressInJoin('Casey');
@@ -745,7 +913,8 @@ describe('SHARING-129.2', () => {
 
     await openLink(BRISBANE_LINK);
 
-    expect(nameField().props.value).toBe('Dana');
+    expect(joinLines()).not.toContain(NAME);
+    expect(hasNameField()).toBe(false);
     expect(choices()).toEqual(
       cardOf(20, 20).members.map(({ name }) => joined(name)),
     );
@@ -756,7 +925,6 @@ describe('SHARING-129.2', () => {
     expect(lines.slice(lines.lastIndexOf(ALREADY_JOINED) + 1)).toEqual([
       FULL,
       APPROVAL,
-      SEND,
     ]);
 
     await pressInJoin(joined('Member 3'));
@@ -767,7 +935,6 @@ describe('SHARING-129.2', () => {
     expect(picked.slice(picked.lastIndexOf(ALREADY_JOINED) + 1)).toEqual([
       FULL,
       takeoverNote('Member 3'),
-      SEND,
     ]);
   });
 
@@ -2554,8 +2721,7 @@ describe('SHARING-320.1', () => {
     await pressInJoin(joined('Taylor'));
 
     const lines = joinLines();
-    expect(lines.at(-2)).toBe(takeoverNote('Taylor'));
-    expect(lines.at(-1)).toBe(SEND);
+    expect(lines.at(-1)).toBe(takeoverNote('Taylor'));
     expect(lines).not.toContain(APPROVAL);
     expect(canSend()).toBe(true);
   });
@@ -2587,7 +2753,7 @@ describe('SHARING-320.1', () => {
 
     expect(chosen()).toEqual([joined('Taylor')]);
     const lines = joinLines();
-    expect(lines.at(-2)).toBe(NOBODY_CAN_APPROVE);
+    expect(lines.at(-1)).toBe(NOBODY_CAN_APPROVE);
     expect(lines).not.toContain(APPROVAL);
     expect(canSend()).toBe(false);
 
@@ -2595,7 +2761,7 @@ describe('SHARING-320.1', () => {
 
     expect(received()).toHaveLength(1);
     expectNothingLeft(before);
-    expect(joinLines().at(-2)).toBe(NOBODY_CAN_APPROVE);
+    expect(joinLines().at(-1)).toBe(NOBODY_CAN_APPROVE);
   });
 
   test('[SHARING-320.1] goes back to the line about approval, and to a request that takes nobody over, when another row is picked', async () => {

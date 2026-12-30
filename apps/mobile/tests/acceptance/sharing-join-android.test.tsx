@@ -1,19 +1,55 @@
-import { within } from '@testing-library/react-native';
-import { expectOpen, screenOf } from './group-details-app';
-import { inTreeOrder, setAppLanguage } from './ledger-expense-app';
-import { comesToForeground, goesToBackground } from './sharing-refresh-app';
-import { iconNames } from './shell-actions-app';
+import { StyleSheet } from 'react-native';
+import { screen, within } from '@testing-library/react-native';
 import {
+  barAction,
+  barTitled,
+  expectOpen,
+  pressOnBar,
+  screenOf,
+} from './group-details-app';
+import {
+  androidLook,
+  headingsDrawn,
+  inLook,
+  textsDrawn,
+  themeColors,
+} from './heading-look';
+import { inTreeOrder, setAppLanguage } from './ledger-expense-app';
+import { linesIn } from './ledger-expense-list-app';
+import { received } from './sharing-app';
+import { keepAnswersBack, until } from './sharing-invite-app';
+import { receiveLink } from './sharing-invite-link-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
+import { iconNames, touchSize } from './shell-actions-app';
+import {
+  ALREADY_JOINED,
+  APPROVAL,
   BRISBANE_LINK,
+  JOIN_AS,
+  LOADING,
+  NAME,
   NEW_MEMBER,
+  SEND,
+  SENDING,
+  TITLE,
+  WAITING,
   brisbaneInvites,
   chosen,
   eachTestGetsAJoiningPhone,
+  hasNameField,
+  isRead,
+  isSending,
   joinButton,
+  joinHeader,
   joinLines,
+  joinSettles,
+  nameField,
   openLink,
   pressInJoin,
+  reads,
+  sendings,
   startAs,
+  typeName,
 } from './sharing-join-app';
 
 // Runs on Android only (apps/mobile/jest.config.cjs), as sharing-join.test.tsx does on
@@ -67,7 +103,7 @@ jest.mock('expo-symbols', () => ({
 
 eachTestGetsAJoiningPhone('sharing-join-android-');
 
-test('[SHARING-125.3] marks the picked row with the Material check symbol on Android, and only that row', async () => {
+test('[SHARING-125.4] marks the picked row with the Material check symbol on Android, and only that row', async () => {
   brisbaneInvites();
   await startAs();
   await openLink(BRISBANE_LINK);
@@ -90,13 +126,8 @@ test('[SHARING-434.1] welcomes the recipient below the group name on Android', a
   await startAs();
   await openLink(BRISBANE_LINK);
 
-  const form = within(screenOf('Join Group'));
-  const group = form.getByText('Brisbane');
-  const name = form.getByDisplayValue('Dana');
-  const joinAs = form.getByText('Join as');
   const welcome = 'Welcome! Ask to join this group to track expenses together.';
   expect(joinLines().slice(0, 3)).toEqual(['Brisbane', welcome, 'Join as']);
-  expect(inTreeOrder(group, form.getByText(welcome), name, joinAs)).toBe(true);
 });
 
 test('[SHARING-434.1] [SHELL-79.2] welcomes the recipient in Traditional Chinese after returning to the form on Android', async () => {
@@ -117,4 +148,144 @@ test('[SHARING-434.1] [SHELL-79.2] welcomes the recipient in Traditional Chinese
       'Welcome! Ask to join this group to track expenses together.',
     ),
   ).toBeNull();
+});
+
+const FORM = [
+  'Brisbane',
+  'Welcome! Ask to join this group to track expenses together.',
+  JOIN_AS,
+  NEW_MEMBER,
+  NAME,
+  'Taylor',
+  ALREADY_JOINED,
+  'Casey',
+  'Blake',
+  APPROVAL,
+];
+
+test('[SHARING-125.4] [SHARING-535.1] has the name row under New Member while it is picked on Android, and what happens next below the members', async () => {
+  brisbaneInvites();
+  await startAs();
+
+  await openLink(BRISBANE_LINK);
+
+  expect(joinLines()).toEqual(FORM);
+  expect(
+    inTreeOrder(joinButton(NEW_MEMBER)!, nameField(), joinButton('Casey')!),
+  ).toBe(true);
+  await typeName('Dana K.');
+
+  await pressInJoin('Casey');
+
+  expect(joinLines()).toEqual(FORM.filter((line) => line !== NAME));
+  expect(hasNameField()).toBe(false);
+
+  await pressInJoin(NEW_MEMBER);
+
+  expect(joinLines()).toEqual(FORM);
+  expect(nameField().props.value).toBe('Dana K.');
+});
+
+test('[SHARING-125.4] [SHELL-160.2] [SHELL-162.1] draws Join as as a section heading on Android', async () => {
+  const heading = await androidLook();
+  brisbaneInvites();
+  await startAs();
+
+  await openLink(BRISBANE_LINK);
+
+  expect(headingsDrawn(screenOf(TITLE), [JOIN_AS], heading)).toEqual(
+    inLook([JOIN_AS], heading),
+  );
+});
+
+/** Join Group's send button, which a screen reader calls Send Request. */
+const sendInHeader = (title = TITLE, name = SEND) =>
+  within(barTitled(title)!).getByRole('button', { name });
+
+/** How opaque `view` is drawn, through every view out to its screen. */
+function opacityOf(view: ReturnType<typeof sendInHeader>) {
+  let opacity = 1;
+  for (let outer: typeof view | null = view; outer; outer = outer.parent)
+    opacity *= Number(StyleSheet.flatten(outer.props.style)?.opacity ?? 1);
+  return opacity;
+}
+
+test('[SHARING-536.1] has the word Send at the right of the header on Android, in the accent color and large enough to touch, which a screen reader calls Send Request', async () => {
+  const { accent, text } = await themeColors();
+  brisbaneInvites();
+  await startAs();
+
+  await openLink(BRISBANE_LINK);
+
+  expect(joinHeader()).toEqual(['Close', SEND]);
+  const title = within(barTitled(TITLE)!).getByText(TITLE);
+  expect(inTreeOrder(title, sendInHeader())).toBe(true);
+  expect(linesIn(sendInHeader())).toEqual(['Send']);
+  expect(iconNames(sendInHeader(), 'android')).toEqual([]);
+  expect(textsDrawn(sendInHeader(), 'Send', { accent, text })).toMatchObject([
+    { words: 'Send', color: 'accent' },
+  ]);
+  const { width, height } = touchSize(sendInHeader());
+  expect({ wide: width >= 48, tall: height >= 48 }).toEqual({
+    wide: true,
+    tall: true,
+  });
+  expect(joinButton(SEND)).toBeUndefined();
+  expect(joinLines()).not.toContain('Send');
+});
+
+test('[SHARING-536.1] [SHARING-127.1] keeps the word in the header on Android, faded, while it cannot be pressed', async () => {
+  brisbaneInvites();
+  await startAs(null);
+  await openLink(BRISBANE_LINK);
+
+  expect(joinHeader()).toEqual(['Close', SEND]);
+  expect(barAction(TITLE, SEND).disabled).toBe(true);
+  expect(opacityOf(within(sendInHeader()).getByText('Send'))).toBeCloseTo(0.38);
+  await pressOnBar(TITLE, SEND);
+  expect(received()).toHaveLength(1);
+
+  await typeName('Dana');
+
+  expect(barAction(TITLE, SEND).disabled).toBe(false);
+  expect(opacityOf(within(sendInHeader()).getByText('Send'))).toBe(1);
+});
+
+test('[SHARING-536.1] has only Close in the header on Android while the invite loads, while the request is sent and while it waits', async () => {
+  brisbaneInvites();
+  await startAs();
+  const card = keepAnswersBack(isRead);
+  await receiveLink(BRISBANE_LINK);
+  await until(() => reads().length === 1, 'the read');
+  expect(joinLines()).toEqual([LOADING]);
+  expect(joinHeader()).toEqual(['Close']);
+
+  await card();
+  await joinSettles();
+  expect(joinHeader()).toEqual(['Close', SEND]);
+
+  const answer = keepAnswersBack(isSending);
+  await pressInJoin(SEND);
+  await until(() => sendings().length === 1, 'the request');
+  expect(joinLines()).toEqual([SENDING]);
+  expect(joinHeader()).toEqual(['Close']);
+
+  await answer();
+  await joinSettles();
+  expect(joinLines()[0]).toBe(WAITING);
+  expect(joinHeader()).toEqual(['Close']);
+});
+
+test('[SHARING-536.1] [SHELL-79.2] draws 送出 in the header on Android in Traditional Chinese, which a screen reader calls 送出申請', async () => {
+  brisbaneInvites();
+  await startAs();
+  await openLink(BRISBANE_LINK);
+  await goesToBackground();
+  setAppLanguage('zh-Hant');
+  await comesToForeground();
+  await expectOpen('加入群組');
+
+  expect(joinHeader('加入群組')).toEqual(['關閉', '送出申請']);
+  expect(linesIn(sendInHeader('加入群組', '送出申請'))).toEqual(['送出']);
+  expect(screen.queryByText('Send')).toBeNull();
 });
