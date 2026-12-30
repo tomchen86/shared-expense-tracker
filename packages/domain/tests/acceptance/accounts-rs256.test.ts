@@ -186,7 +186,10 @@ test.each(SIZES)(
   '[ACCOUNTS-52.1] takes what a key of $bits bits signed, and nothing that differs from it in one bit or was signed with another key',
   ({ bits, n, signatures }) => {
     const key = { n, e: E };
-    const another = { n: newPair(Math.min(bits, 2050)).key.n, e: E };
+    // Another key of the same size, or its length alone would give it away.
+    const another = published(bits).at(0)?.keyJwk ?? newPair(bits).key;
+    expect([another.n.length, another.e]).toEqual([n.length, E]);
+    expect(another.n).not.toBe(n);
     const messages = [Uint8Array.of(), Uint8Array.of(0), LONG_MESSAGE];
 
     messages.forEach((message, index) => {
