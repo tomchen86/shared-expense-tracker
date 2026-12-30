@@ -21,7 +21,7 @@ import {
 } from '../../../../packages/domain/tests/acceptance/accounts-proof-tokens';
 
 // What the tests of a phone that checks the proof of a sign-in share (ACCOUNTS-65.1 to
-// 72.1). The app's own code runs in Node, on a phone database of its own with the app's
+// 73.1). The app's own code runs in Node, on a phone database of its own with the app's
 // migrations: Taylor's, with Brisbane as a shared ledger, whose members and roster come from
 // events that the app applies as its sync does.
 //

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-An account says which phone is a person's: somebody signs in with Apple or Google on a phone, and the API links their account to that phone (ADR-0101). Nobody needs one, and a phone that is linked to no account does everything the other specs say. This spec has six parts: the value that binds a sign-in to a phone, and how an answer of the API is read, both in `packages/domain` (ACCOUNTS-1.1 to 3.1); how the API takes a sign-in (ACCOUNTS-4.1 to 24.1, 29.1); how the API signs a phone out and tells it which account it is linked to, and what it keeps and writes down (ACCOUNTS-25.1 to 28.1); how the mobile app signs in and out (ACCOUNTS-35.1 to 49.1); the code that stands for an account in one group (ACCOUNTS-50.1, 51.1); and how a phone checks the proof of a sign-in on another phone (ACCOUNTS-52.1 to 72.1). The mobile app signs in with Apple, on an iPhone; it does not sign in on Android, nor with Google.
+An account says which phone is a person's: somebody signs in with Apple or Google on a phone, and the API links their account to that phone (ADR-0101). Nobody needs one, and a phone that is linked to no account does everything the other specs say. This spec has six parts: the value that binds a sign-in to a phone, and how an answer of the API is read, both in `packages/domain` (ACCOUNTS-1.1 to 3.1); how the API takes a sign-in (ACCOUNTS-4.1 to 24.1, 29.1); how the API signs a phone out and tells it which account it is linked to, and what it keeps and writes down (ACCOUNTS-25.1 to 28.1); how the mobile app signs in and out (ACCOUNTS-35.1 to 49.1); the code that stands for an account in one group (ACCOUNTS-50.1, 51.1); and how a phone checks the proof of a sign-in on another phone (ACCOUNTS-52.1 to 73.1). The mobile app signs in with Apple, on an iPhone; it does not sign in on Android, nor with Google.
 
 A provider is Apple or Google, written `apple` and `google` in requests and answers. An account is a person at a provider: it is told by the provider and by the ID the provider has for that person, which the provider's tokens carry as `sub`. The linked phone of an account is the one phone that the API's record of the account names (ACCOUNTS-27.1), and that phone is linked to the account. An account without a record is one the API does not know.
 
@@ -26,7 +26,7 @@ The proof of a sign-in is what a phone shows to the other phones of a group, so 
 
 In the scenarios T is `2026-11-18T06:32:00Z`, that is, 1794983520000, and the API's time is T unless a scenario says otherwise. The device ID of Taylor's phone is `0f8fad5b-d9cb-469f-a165-70867728950e` and that of Casey's phone `7c9e6679-7425-40de-944b-e07fc1f90ae7`; both are registered and linked to no account. The `sub` of Taylor's Apple account is `001234.0a1b2c3d4e5f60718293a4b5c6d7e8f9.0632`, that of Casey's Apple account `001234.f9e8d7c6b5a4938271605f4e3d2c1b0a.0633`, and that of Taylor's Google account `110248495921238986420`. A sign-in starts at T, and its token is right for the phone and the start unless a scenario says otherwise: the provider issued it for this app at T, it expires a day later, it carries the phone's sign-in nonce, and a key that the provider lists signed it. "A token issued at T+60 s" is such a token with that one value. The app has no ID at Google (ACCOUNTS-12.1), so a scenario in which a sign-in with Google can succeed speaks of an API that was given `123456789012-tests.apps.googleusercontent.com` as one.
 
-In the scenarios of ACCOUNTS-54.1 to 72.1, the group is Brisbane, with the ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, and this phone, which checks the proof, is Taylor's. Casey's phone, now called the old one, is the replaced phone and stands for the member Casey, whose account unit has the code of Casey's Apple account in Brisbane, `4f3fd2184dcfff6ca7742d3079536d8a4ec301c024ce25b5d5ce380ab0df608c`, and the time 1792391520000, thirty days before T. The new phone has the device ID `5b8c1d2e-3f4a-4b5c-8d6e-7f8091a2b3c4`, the signing public key `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c` and the box public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, and Casey signed in on it to that account: the start is T, so the nonce is `610096de7256100da393cd5eace7afe1f11bd69af419203ebcf97998e96b35aa`, and the token was issued at T+60 s and is right in every other way too. That is Casey's proof. A check comes two hours after T by this phone's clock, unless the scenario gives the time. Casey's proof with Google is the same with Casey's Google account, whose `sub` is `103547991597142817347`: then the unit has the code `106ab750bedced8ac8d6f8d45e1f5ba388d48730274b6d6227dab295a2b27ff1`, and the domain package is given `123456789012-tests.apps.googleusercontent.com` as the app's ID at Google. Where something about a token is changed, the provider's key signed it as it then is, unless the scenario says otherwise. The phone has the provider's key list, with two keys, one of which signed the token, except where a scenario says what it has. In ACCOUNTS-65.1 to 72.1 the phone has no keys at first, and the provider answers a request for them with that list at once, unless the scenario says otherwise.
+In the scenarios of ACCOUNTS-54.1 to 73.1, the group is Brisbane, with the ID `9b2f6c1e-8d47-4f3a-b1c5-2e7d90a4f6b8`, and this phone, which checks the proof, is Taylor's. Casey's phone, now called the old one, is the replaced phone and stands for the member Casey. It wrote that member's account unit, which has the code of Casey's Apple account in Brisbane, `4f3fd2184dcfff6ca7742d3079536d8a4ec301c024ce25b5d5ce380ab0df608c`, and the time 1792391520000, thirty days before T. The new phone has the device ID `5b8c1d2e-3f4a-4b5c-8d6e-7f8091a2b3c4`, the signing public key `3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c` and the box public key `8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a`, and Casey signed in on it to that account: the start is T, so the nonce is `610096de7256100da393cd5eace7afe1f11bd69af419203ebcf97998e96b35aa`, and the token was issued at T+60 s and is right in every other way too. That is Casey's proof. A check comes two hours after T by this phone's clock, unless the scenario gives the time. Casey's proof with Google is the same with Casey's Google account, whose `sub` is `103547991597142817347`: then the unit has the code `106ab750bedced8ac8d6f8d45e1f5ba388d48730274b6d6227dab295a2b27ff1`, and the domain package is given `123456789012-tests.apps.googleusercontent.com` as the app's ID at Google. Where something about a token is changed, the provider's key signed it as it then is, unless the scenario says otherwise. The phone has the provider's key list, with two keys, one of which signed the token, except where a scenario says what it has. In ACCOUNTS-65.1 to 73.1 the phone has no keys at first, and the provider answers a request for them with that list at once, unless the scenario says otherwise.
 
 In the scenarios of the mobile app, this phone is Taylor's phone, an iPhone in English, with its clock right and signed out. "Signing in" there is opening the account page, tapping Apple's button at T, signing in to Taylor's Apple account in Apple's sheet, which hands over a token issued at T, and the API taking it; a phone that "is signed in" has done that.
 
@@ -1275,7 +1275,7 @@ IF nothing in ACCOUNTS-55.1 to 61.1 speaks against a proof, the signature of its
 
 ### Requirement: ACCOUNTS-65.1 The app checks a proof by what the phone has of the group
 
-WHEN the mobile app checks the proof of a sign-in for a shared ledger, the mobile app SHALL answer what ACCOUNTS-54.1 to 64.1 say of it for the member whom the replaced phone's record in the roster represents (sync's SYNC-250.2), with the account unit of that member's record. The roster and that record are the ones in the local data when it answers, also when it has had to wait for the provider. The app's ID at Apple is its bundle ID, `com.tomchen.sharedexpensetracker`; at Google it has none, so a proof with Google fails. The IDs are in the app's code: no setting and no variable of a build adds one.
+WHEN the mobile app checks the proof of a sign-in for a shared ledger, the mobile app SHALL answer what ACCOUNTS-54.1 to 64.1 say of it for the member whom the replaced phone's record in the roster represents (sync's SYNC-250.2), with the account unit of that member's record, where it counts (ACCOUNTS-73.1). The roster and that record are the ones in the local data when it answers, also when it has had to wait for the provider. The app's ID at Apple is its bundle ID, `com.tomchen.sharedexpensetracker`; at Google it has none, so a proof with Google fails. The IDs are in the app's code: no setting and no variable of a build adds one.
 
 #### Scenario: Casey's new phone
 
@@ -1321,9 +1321,33 @@ IF the group is not a shared ledger on this phone, or a read-only copy there, or
 - **WHEN** Casey's proof is checked for a group that is not on this phone, or that is and is not shared; or Brisbane has become a read-only copy
 - **THEN** each time the proof fails, and Apple is not asked
 
+### Requirement: ACCOUNTS-73.1 An account that another phone wrote before the replaced phone had its place does not count
+
+IF another phone than the replaced one wrote the member's account unit, as the device ID in the unit's stamp says, and that stamp is not later (sync's SYNC-1.1) than the stamp of the replaced phone's record in the roster, THEN the mobile app SHALL judge the proof as that of a member who has no account unit: it fails (ACCOUNTS-60.1). A phone that takes a member's place over (sharing's SHARING-323.1) or gets it by a move (SHARING-353.1) finds such a unit in the record, that of the phone before it, until it has written what its own sign-in says (sync's SYNC-588.1); and the place can have gone to somebody else. What the replaced phone wrote itself counts whatever its stamp, because a phone that created the group can write an account before the roster has a record of it.
+
+#### Scenario: a place that has gone to somebody else
+
+- **WHEN** Dana's phone, with the device ID `d1c0b9a8-7f6e-4d5c-8b4a-392817060504`, has taken over Casey's place, so that by later events Dana's phone represents the member Casey and the old phone no one; it has not written an account yet; and Casey's proof is checked with Dana's phone as the replaced phone
+- **THEN** the proof fails, and Apple is not asked
+
+#### Scenario: once the phone with the place has written its own
+
+- **WHEN** after that Dana's phone writes the account that Dana is signed in to there, with the `sub` `001234.d1d2d3d4d5d6d7d8d9d0e1e2e3e4e5e6.0634`; and two proofs are checked with Dana's phone as the replaced phone, Casey's, and one that has Dana's `sub` and is Casey's in every other way
+- **THEN** the first fails, and the second holds
+
+#### Scenario: written before the record in the roster
+
+- **WHEN** Casey's account unit has a stamp an hour earlier than that of the old phone's record in the roster, and the old phone wrote it, as in a group that it created; or Blake's phone wrote it
+- **THEN** Casey's proof holds; or fails
+
+#### Scenario: written in the same millisecond
+
+- **WHEN** Blake's phone wrote the old phone's record in the roster and Casey's account unit in the same millisecond, the unit with the greater counter; or with the same or the smaller one
+- **THEN** Casey's proof holds; or fails
+
 ### Requirement: ACCOUNTS-67.1 No provider is asked about a proof that fails without its keys
 
-IF something speaks against a proof whatever the provider's key list is (ACCOUNTS-55.1 to 61.1, 66.1, and the length of the signature in ACCOUNTS-63.1), THEN the mobile app SHALL answer that the proof fails without asking the provider.
+IF something speaks against a proof whatever the provider's key list is (ACCOUNTS-55.1 to 61.1, 66.1, 73.1, and the length of the signature in ACCOUNTS-63.1), THEN the mobile app SHALL answer that the proof fails without asking the provider.
 
 #### Scenario: each thing that can be told without a key
 

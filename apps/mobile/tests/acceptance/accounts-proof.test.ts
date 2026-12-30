@@ -94,6 +94,10 @@ afterEach(async () => {
   await endProofWorld();
 });
 
+/** A phone that is in none of Taylor's groups yet, and the account of its user, Dana. */
+const DANAS_PHONE = 'd1c0b9a8-7f6e-4d5c-8b4a-392817060504';
+const DANAS_APPLE = '001234.d1d2d3d4d5d6d7d8d9d0e1e2e3e4e5e6.0634';
+
 /** The one request for Apple's keys, with nothing of the app's in it. */
 const ASKS_APPLE = {
   method: 'GET',
@@ -225,11 +229,7 @@ test('[ACCOUNTS-65.1] fails for a sign-in with Google, whatever the variables of
 test.each<[string, (phone: ProofPhone) => Promise<ShownProof>]>([
   [
     'the roster has no record of the replaced phone',
-    async () =>
-      shownProof(
-        {},
-        { replacedDeviceId: 'd1c0b9a8-7f6e-4d5c-8b4a-392817060504' },
-      ),
+    async () => shownProof({}, { replacedDeviceId: DANAS_PHONE }),
   ],
   [
     'the replaced phone represents no one',
@@ -284,6 +284,78 @@ test.each<[string, (phone: ProofPhone) => Promise<ShownProof>]>([
   expect(await answers(phone, shown)).toBe('fails');
   expect(requests()).toEqual([]);
 });
+
+// ACCOUNTS-73.1: an account that another phone left there
+
+test('[ACCOUNTS-73.1] for a phone that took a place over, a sign-in of the one before fails, and one of its own user holds once it has written its account', async () => {
+  const phone = await taylorsPhone();
+  // What the approval of a takeover writes (SHARING-323.1).
+  await represents(phone, DANAS_PHONE, CASEY);
+  await represents(phone, OLD_PHONE, null);
+  const forDanas = { replacedDeviceId: DANAS_PHONE };
+
+  expect(await answers(phone, shownProof({}, forDanas))).toBe('fails');
+  expect(requests()).toEqual([]);
+
+  await accountIs(
+    phone,
+    CASEY,
+    { code: codeOf('apple', DANAS_APPLE), signedInAtMs: SIGNED_IN },
+    { by: DANAS_PHONE },
+  );
+
+  expect(await answers(phone, shownProof({}, forDanas))).toBe('fails');
+  expect(requests()).toEqual([]);
+  const danas = shownProof({ claims: { sub: DANAS_APPLE } }, forDanas);
+  expect(await answers(phone, danas)).toBe('holds');
+});
+
+/** The stamp of the old phone's record in the roster, which Blake's phone writes. */
+const RECORD = { ms: T + 3 * HOUR, counter: 1 };
+
+test.each([
+  {
+    answer: 'holds',
+    name: 'the replaced phone itself wrote an hour before the roster had its record',
+    by: OLD_PHONE,
+    at: { ms: RECORD.ms - HOUR },
+  },
+  {
+    answer: 'fails',
+    name: 'another phone wrote an hour before the roster had that record',
+    by: BLAKES_PHONE,
+    at: { ms: RECORD.ms - HOUR },
+  },
+  {
+    answer: 'holds',
+    name: 'another phone wrote in the same millisecond as that record, and after it',
+    by: BLAKES_PHONE,
+    at: { ms: RECORD.ms, counter: 2 },
+  },
+  {
+    answer: 'fails',
+    name: 'another phone wrote in the same millisecond as that record, and before it',
+    by: BLAKES_PHONE,
+    at: { ms: RECORD.ms, counter: 0 },
+  },
+  {
+    answer: 'fails',
+    name: 'another phone wrote with the stamp of that record',
+    by: BLAKES_PHONE,
+    at: RECORD,
+  },
+])(
+  '[ACCOUNTS-73.1] a proof $answer by an account that $name',
+  async ({ answer, by, at }) => {
+    const phone = await taylorsPhone({ casey: 'never signed in' });
+    await represents(phone, OLD_PHONE, CASEY, { at: RECORD });
+    const account = { code: CASEYS_APPLE_CODE, signedInAtMs: SIGNED_IN };
+    await accountIs(phone, CASEY, account, { by, at });
+
+    expect(await answers(phone)).toBe(answer);
+    expect(requests()).toHaveLength(answer === 'holds' ? 1 : 0);
+  },
+);
 
 // ACCOUNTS-67.1: nobody is asked in vain
 
