@@ -206,8 +206,9 @@ export async function createDevice(
 
 /**
  * This phone's device identity, ready to sign, made first when the phone has none.
- * A missing seed resolves to `lost` (SHARING-29.1). Only a join submission supplies
- * `onLost` to replace the identity (SHARING-321.2). A failed read or write rejects.
+ * A missing seed resolves to `lost` (SHARING-29.1), unless the caller supplies `onLost`
+ * to replace the identity: a join submission and a sign-in with Apple do (SHARING-321.2).
+ * A failed read or write rejects.
  */
 export function ensureDevice(
   database: SqlExecutor,

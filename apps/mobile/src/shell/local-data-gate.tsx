@@ -23,6 +23,7 @@ import {
   type Database,
   type SqlExecutor,
 } from '../storage';
+import { AccountProvider } from '../accounts/account-provider';
 import { useSyncTriggers } from '../sync/use-sync-triggers';
 import { watchReceivedRequests } from '../sharing/received-requests';
 import { useDoorbell } from '../sharing/use-doorbell';
@@ -377,14 +378,16 @@ export function LocalDataGate({
         >
           <PeriodPreferencesProvider database={database}>
             <RecordingSettingProvider database={database}>
-              {startup.welcome ? (
-                // Nothing inside is there yet, as while the data loads: so no link, hint or alert
-                // comes over the page, and a screen reader finds the page alone (SHELL-145.1).
-                <WelcomePage rows={startup.welcome} onContinue={passPage} />
-              ) : (
-                // Everything inside keeps no state from the data that was replaced.
-                <Fragment key={startup.starts}>{children}</Fragment>
-              )}
+              <AccountProvider database={database} starts={startup.starts}>
+                {startup.welcome ? (
+                  // Nothing inside is there yet, as while the data loads: so no link, hint or alert
+                  // comes over the page, and a screen reader finds the page alone (SHELL-145.1).
+                  <WelcomePage rows={startup.welcome} onContinue={passPage} />
+                ) : (
+                  // Everything inside keeps no state from the data that was replaced.
+                  <Fragment key={startup.starts}>{children}</Fragment>
+                )}
+              </AccountProvider>
             </RecordingSettingProvider>
           </PeriodPreferencesProvider>
         </LocalDataContext.Provider>
