@@ -248,7 +248,7 @@ const DINNER_BLOCK = [
 
 // Which events become changes that were not applied
 
-test('[SYNC-350.1] keeps an event this phone uploaded and every phone refuses, with its ID, its content and the reason', async () => {
+test('[SYNC-350.2] keeps an event this phone uploaded and every phone refuses, with its ID, its content and the reason', async () => {
   const { brisbane } = await start();
   await addDinner();
   const [added] = await unsent();
@@ -269,7 +269,7 @@ test('[SYNC-350.1] keeps an event this phone uploaded and every phone refuses, w
   expect(handed.device).toBe(PHONE);
 });
 
-test('[SYNC-350.1] keeps one for each reason, in the order they were refused, also for events the phone does not remember writing', async () => {
+test('[SYNC-350.2] keeps one for each reason, in the order they were refused, also for events the phone does not remember writing', async () => {
   const { brisbane } = await startWithLunch();
   const { money } = await lunchUnits();
   const stored = await lunch();
@@ -305,7 +305,7 @@ test('[SYNC-350.1] keeps one for each reason, in the order they were refused, al
   expect(await lunch()).toEqual(stored);
 });
 
-test('[SYNC-350.1] keeps none for an event another device uploaded, though it is stamped as this phone', async () => {
+test('[SYNC-350.2] keeps none for an event another device uploaded, though it is stamped as this phone', async () => {
   const { brisbane } = await start();
   const units = await lunchUnits();
 
@@ -324,7 +324,32 @@ test('[SYNC-350.1] keeps none for an event another device uploaded, though it is
   expect(await unapplied()).toEqual([]);
 });
 
-test('[SYNC-350.1] keeps none for an event of this phone that applies', async () => {
+test('[SYNC-350.2] keeps none for an event of this phone that carries only a member’s account, which a sync wrote, and one when it carries a name too', async () => {
+  const { brisbane } = await start();
+  const { Taylor } = await members('Brisbane');
+  const account = { code: 'ab'.repeat(32), signedInAtMs: LATER };
+  const alone = uploadedHere(
+    changed('member', Taylor, ahead(), { account }),
+    LATER,
+  );
+  const withName = uploadedHere(
+    changed('member', Taylor, ahead(1), { account, name: 'Taylor T.' }),
+    LATER,
+  );
+
+  await receiveEvents(brisbane, alone);
+
+  expect(await refused()).toEqual([
+    { ...alone, groupId: brisbane, reason: 'clock' },
+  ]);
+  expect(await unapplied()).toEqual([]);
+  await expectNotApplied('Brisbane', 0);
+
+  await receiveEvents(brisbane, alone, withName);
+  expect((await unapplied()).map(({ id }) => id)).toEqual([withName.id]);
+});
+
+test('[SYNC-350.2] keeps none for an event of this phone that applies', async () => {
   const { brisbane } = await start();
   await addDinner();
 
@@ -334,7 +359,7 @@ test('[SYNC-350.1] keeps none for an event of this phone that applies', async ()
   await expectCards(['Dinner']);
 });
 
-test('[SYNC-350.1] keeps one for an event refused twice, and keeps it after a restart', async () => {
+test('[SYNC-350.2] keeps one for an event refused twice, and keeps it after a restart', async () => {
   const { app, brisbane } = await start();
   await addDinner();
   const handed = await refuseOwn(brisbane);
@@ -345,7 +370,7 @@ test('[SYNC-350.1] keeps one for an event refused twice, and keeps it after a re
   expect((await unapplied()).map(({ id }) => id)).toEqual([handed.id]);
 });
 
-test('[SYNC-350.1] [GROUPS-170.3] keeps it for the shared ledger the event belongs to, and counts each group by itself', async () => {
+test('[SYNC-350.2] [GROUPS-170.3] keeps it for the shared ledger the event belongs to, and counts each group by itself', async () => {
   await startShared({ ...BRISBANE, Tokyo: ['Dana'] });
   const tokyo = await share('Tokyo');
   await addGroupExpense({

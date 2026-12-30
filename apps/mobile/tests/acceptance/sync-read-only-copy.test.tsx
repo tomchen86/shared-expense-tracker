@@ -312,7 +312,7 @@ async function twoUnsentAndOneSent() {
   expect(await unsent()).toHaveLength(1);
 }
 
-/** While the phone was a member, it uploaded a change that no phone applied: its stamp is an hour ahead of when the API got it (SYNC-350.1). */
+/** While the phone was a member, it uploaded a change that no phone applied: its stamp is an hour ahead of when the API got it (SYNC-350.2). */
 async function aChangeWasNotApplied(brisbane: string) {
   const device = await deviceId();
   await receiveEvents(

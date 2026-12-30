@@ -1,4 +1,4 @@
-import { act, within } from '@testing-library/react-native';
+import { act, waitFor, within } from '@testing-library/react-native';
 import { makeReadOnlyCopy } from '../../src/sync';
 import {
   accountIs,
@@ -51,18 +51,24 @@ import {
   leaveMembers,
   members,
   receive,
+  refused,
   showMembers,
+  unsent,
 } from './sync-app';
 import {
+  apiEventIds,
+  apiReceivedAt,
   deviceId,
   download,
   eventRequests,
   holdAnswers,
   mark,
+  releaseAnswers,
   startEventApi,
   startSynced,
   upload,
 } from './sync-screens-app';
+import { HOUR, expectNotApplied, unapplied } from './sync-unapplied-app';
 
 // Runs on iOS. Each test starts the whole app with Taylor saved as your name, on a phone
 // with a device identity and shared ledgers (sync-screens-app), and signs in and out on the
@@ -245,6 +251,31 @@ test('[SYNC-592.1] syncs when the API says that it has the phone’s account no 
 
   expect(pageShows()).toBe('out');
   expectSyncsWithAnUpload(from, [brisbane]);
+});
+
+test('[SYNC-350.2] [SYNC-351.1] tells the user nothing when the event about a sign-in does not apply, takes it back, and sends a new one', async () => {
+  await startSynced();
+  const brisbane = await groupId('Brisbane');
+  const { Taylor } = await members('Brisbane');
+  await openPage();
+  holdAnswers('POST');
+  await tapApple();
+  await waitFor(() => expect(apiEventIds(brisbane)).toHaveLength(1));
+  const [first] = apiEventIds(brisbane);
+  const account = accountOf(Taylor);
+  apiReceivedAt(brisbane, first, LATER - HOUR);
+
+  await releaseAnswers();
+  await rests();
+
+  expect((await refused()).map(({ id, reason }) => [id, reason])).toEqual([
+    [first, 'clock'],
+  ]);
+  expect(await unapplied()).toEqual([]);
+  expect(apiEventIds(brisbane)).toEqual([first, expect.any(String)]);
+  expect(await unsent()).toEqual([]);
+  expect(accountOf(Taylor)).toEqual(account);
+  await expectNotApplied('Brisbane', 0);
 });
 
 test.each([
