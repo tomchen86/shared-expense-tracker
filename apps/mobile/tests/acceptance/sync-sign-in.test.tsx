@@ -168,7 +168,7 @@ const rowsOf = (groups: string[]) =>
     ]),
   );
 
-test('[SYNC-592.1] syncs each shared ledger once the phone is signed in and once it is signed out, an archived one too, and touches no other group', async () => {
+test('[SYNC-592.1] [SYNC-89.5] syncs each shared ledger once the phone is signed in and once it is signed out, an archived one too, and touches no other group', async () => {
   await startSynced(
     { Brisbane: ['Casey'], Tokyo: ['Dana'], Osaka: [], Kyoto: [] },
     ['Brisbane', 'Tokyo', 'Kyoto'],
@@ -183,21 +183,28 @@ test('[SYNC-592.1] syncs each shared ledger once the phone is signed in and once
   await act(async () => {
     await makeReadOnlyCopy(appDatabase(), kyoto, 'left');
   });
-  await openPage();
   const others = rowsOf([osaka, kyoto]);
 
   for (const change of [tapApple, signOut]) {
+    const before = mark();
+    await openPage();
+    await rests();
+    expect(eventRequests(before)).toEqual([]);
+
     const from = mark();
     await change();
     await rests();
 
     expectSyncsWithAnUpload(from, [brisbane, tokyo]);
     expect(rowsOf([osaka, kyoto])).toEqual(others);
+    const after = mark();
+    await leavePage();
+    await rests();
+    expect(eventRequests(after)).toEqual([]);
   }
 
   expect(signIns()).toHaveLength(1);
   expect(signOuts()).toHaveLength(1);
-  expect(pageShows()).toBe('out');
 });
 
 test('[SYNC-592.1] the account page waits for none of these syncs, and no alert shows when they get no answer', async () => {
@@ -211,8 +218,11 @@ test('[SYNC-592.1] the account page waits for none of these syncs, and no alert 
   expect(eventRequests(from)).toHaveLength(1);
   expect(eventRequests(from)[0]).toContain(download(brisbane).split('?')[0]);
   expect(pageShows()).toBe('in');
+  expect(await unsent()).toEqual([]);
   await signOut();
   expect(pageShows()).toBe('out');
+  // Nor is anything written before a sync has downloaded (SYNC-588.1).
+  expect(await unsent()).toEqual([]);
 
   const asked = alertsShown().length;
   await secondsPass(130);

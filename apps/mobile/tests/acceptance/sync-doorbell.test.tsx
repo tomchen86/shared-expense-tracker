@@ -784,7 +784,7 @@ describe('SYNC-371.1', () => {
     return { app, brisbane, attempts, from, attempt };
   }
 
-  test('[SYNC-371.1] [SYNC-89.4] syncs a ledger once when the app starts and its connection is taken at once: the sync that opens the app is the one of the connection', async () => {
+  test('[SYNC-371.1] [SYNC-89.5] syncs a ledger once when the app starts and its connection is taken at once: the sync that opens the app is the one of the connection', async () => {
     const { brisbane, attempts, from } = await startsAgain();
 
     await expectConnected(brisbane, attempts);
@@ -796,7 +796,7 @@ describe('SYNC-371.1', () => {
     expect(eventRequests(from)).toEqual([download(brisbane)]);
   });
 
-  test('[SYNC-371.1] [SYNC-89.4] downloads only once the connection is taken, not while the upgrade has no answer', async () => {
+  test('[SYNC-371.1] [SYNC-89.5] downloads only once the connection is taken, not while the upgrade has no answer', async () => {
     roomsAre('silent');
     const { brisbane, attempt, from } = await startsAgain();
 
@@ -877,7 +877,7 @@ describe('SYNC-371.1', () => {
     );
   });
 
-  test('[SYNC-371.1] [SYNC-89.4] syncs a ledger once when the app comes back from the background and its new connection is taken', async () => {
+  test('[SYNC-371.1] [SYNC-89.5] syncs a ledger once when the app comes back from the background and its new connection is taken', async () => {
     const { brisbane, attempts } = await connected();
     await goesToBackground();
     const from = mark();
@@ -923,8 +923,8 @@ describe('SYNC-371.1', () => {
   });
 });
 
-describe('SYNC-89.4', () => {
-  test('[SYNC-89.4] sends the API nothing and opens no connection for two hours with its connection up and no notice: it only pings', async () => {
+describe('SYNC-89.5', () => {
+  test('[SYNC-89.5] sends the API nothing and opens no connection for two hours with its connection up and no notice: it only pings', async () => {
     const { brisbane, connection, attempts, from } = await connected();
     const calls = fetchCalls();
 
