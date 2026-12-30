@@ -872,7 +872,7 @@ describe('SHARING-212.3', () => {
     await expectCard(['Brisbane', WAITING_CARD]);
   });
 
-  test('[SHARING-212.3] [SHARING-226.5] does not ask about the read-only copy again when the new choice of a request to choose again is sent', async () => {
+  test('[SHARING-212.3] [SHARING-226.6] does not ask about the read-only copy again when the new choice of a request to choose again is sent', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -2231,7 +2231,7 @@ describe('SHARING-289.6', () => {
     },
   );
 
-  test('[SHARING-289.6] [SHARING-226.5] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
+  test('[SHARING-289.6] [SHARING-226.6] replaces a read-only copy with the snapshot once the phone is approved again, without the change the copy never sent', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -2276,7 +2276,7 @@ describe('SHARING-289.6', () => {
     await expectMembers(JOINED);
   });
 
-  test('[SHARING-289.6] [SHARING-226.5] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
+  test('[SHARING-289.6] [SHARING-226.6] replaces a read-only copy that has nothing unsent once the phone is approved again, though sending the request asked nothing', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -2398,7 +2398,7 @@ describe('SHARING-289.6', () => {
     await expectDeleted(['You paid Taylor']);
   });
 
-  test('[SHARING-289.6] [LEDGER-354.4] [SHARING-226.5] keeps the repayment this phone recorded in the copy and never sent when the snapshot replaces it, asks nothing for it, and writes its first event once the sync after the rejoin has downloaded', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] [SHARING-226.6] keeps the repayment this phone recorded in the copy and never sent when the snapshot replaces it, asks nothing for it, and writes its first event once the sync after the rejoin has downloaded', async () => {
     await waiting();
     memberApproves();
     await comesBack();
@@ -2489,7 +2489,7 @@ describe('SHARING-289.6', () => {
     expect(await listRepayments(appDatabase(), BRISBANE_ID)).toEqual(recorded);
   });
 
-  test('[SHARING-289.6] [LEDGER-354.4] [SHARING-226.5] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy, and asks nothing for it or its delete', async () => {
+  test('[SHARING-289.6] [LEDGER-354.4] [SHARING-226.6] keeps a repayment of the copy in the trash, outside your net, when the snapshot replaces the copy, and asks nothing for it or its delete', async () => {
     const PAID = 'You paid Taylor';
     const COUNTED = ["You're owed $20.00"];
     await waiting();
@@ -2851,7 +2851,7 @@ describe('SHARING-289.6', () => {
     ).toBe(0);
   });
 
-  test("[SHARING-289.6] [SHARING-226.5] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
+  test("[SHARING-289.6] [SHARING-226.6] replaces the phone's own copy of the group with the snapshot once it is approved, and keeps it until then", async () => {
     const { own, ids } = await ownCopyAsks();
     expect(await members('Brisbane')).toEqual(ids);
 
@@ -3106,7 +3106,7 @@ describe('LEDGER-393.1', () => {
     await removedAndAsksAgain();
     const shown = alertsShown().length;
     await pressInJoin(SEND);
-    // Lunch was never sent and goes with the copy; the repayment stays (SHARING-226.5).
+    // Lunch was never sent and goes with the copy; the repayment stays (SHARING-226.6).
     expect(alertsShown().slice(shown)).toEqual([
       [REPLACE_THIS_COPY, replaceThisCopy(1)],
     ]);
@@ -3182,7 +3182,7 @@ describe('LEDGER-393.1', () => {
     await removedAndAsksAgain();
     const shown = alertsShown().length;
     await pressInJoin(SEND);
-    // The delete was never sent and goes with the copy; the repayment stays (SHARING-226.5).
+    // The delete was never sent and goes with the copy; the repayment stays (SHARING-226.6).
     expect(alertsShown().slice(shown)).toEqual([
       [REPLACE_THIS_COPY, replaceThisCopy(1)],
     ]);

@@ -207,6 +207,7 @@ import {
   appDatabase,
   everything,
   groupId,
+  lastEventIsOfAnAccount,
   leaveMembers,
   members,
   setClock,
@@ -1214,7 +1215,7 @@ describe('SHARING-130.2', () => {
   });
 });
 
-describe('SHARING-226.5', () => {
+describe('SHARING-226.6', () => {
   /** The phone has a group of its own that the invite's card knows, and Blake is picked in the form. */
   async function formOverOwnCopy() {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
@@ -1225,7 +1226,7 @@ describe('SHARING-226.5', () => {
     await pressInJoin('Blake');
   }
 
-  test('[SHARING-226.5] shows the form to a phone that has its own copy of the group, and asks before it sends the request', async () => {
+  test('[SHARING-226.6] shows the form to a phone that has its own copy of the group, and asks before it sends the request', async () => {
     await formOverOwnCopy();
     const before = everything();
     const shown = alertsShown().length;
@@ -1241,7 +1242,7 @@ describe('SHARING-226.5', () => {
     expect(everything()).toEqual(before);
   });
 
-  test('[SHARING-226.5] sends the request once Send Request is pressed in that alert, and leaves the copy as it was', async () => {
+  test('[SHARING-226.6] sends the request once Send Request is pressed in that alert, and leaves the copy as it was', async () => {
     await formOverOwnCopy();
     const { groups, group_members: groupMembers } = everything();
     const shown = alertsShown().length;
@@ -1256,7 +1257,7 @@ describe('SHARING-226.5', () => {
     expect(everything().group_members).toEqual(groupMembers);
   });
 
-  test('[SHARING-226.5] does not ask again when Try Again sends a request that was confirmed and could not be sent', async () => {
+  test('[SHARING-226.6] does not ask again when Try Again sends a request that was confirmed and could not be sent', async () => {
     await formOverOwnCopy();
     goOffline();
     await pressInJoin(SEND);
@@ -1273,7 +1274,7 @@ describe('SHARING-226.5', () => {
     expect(sendings()).toHaveLength(1);
   });
 
-  test('[SHARING-226.5] sends nothing, and keeps the form as it was, when Cancel is pressed in that alert', async () => {
+  test('[SHARING-226.6] sends nothing, and keeps the form as it was, when Cancel is pressed in that alert', async () => {
     await formOverOwnCopy();
     const before = everything();
     const shown = alertsShown().length;
@@ -1288,7 +1289,7 @@ describe('SHARING-226.5', () => {
     expect(everything()).toEqual(before);
   });
 
-  test('[SHARING-226.5] asks the same when the only member it knows on the card is a former member of that group', async () => {
+  test('[SHARING-226.6] asks the same when the only member it knows on the card is a former member of that group', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await removeFromGroup('Brisbane', 'Blake');
     const ids = await members('Brisbane');
@@ -1321,7 +1322,7 @@ describe('SHARING-226.5', () => {
     [1, ['Dana']],
     [3, ['Dana', 'Evan', 'Finn']],
   ])(
-    '[SHARING-226.5] says how many changes of a read-only copy were never sent, before it sends the request: %s',
+    '[SHARING-226.6] says how many changes of a read-only copy were never sent, before it sends the request: %s',
     async (count, added) => {
       await startAt({ Brisbane: ['Casey', 'Blake'] });
       await share('Brisbane');
@@ -1345,6 +1346,45 @@ describe('SHARING-226.5', () => {
       ]);
       expect(lastAlertButtons()).toEqual(['Cancel', SEND]);
       expect(sendings()).toEqual([]);
+    },
+  );
+
+  test.each([
+    {
+      name: 'sends the request without asking when nothing else waits',
+      others: [],
+      asks: [],
+      sent: 1,
+    },
+    {
+      name: 'asks about the member who was added',
+      others: ['Dana'],
+      asks: [[REPLACE_THIS_COPY, replaceThisCopy(1)]],
+      sent: 0,
+    },
+  ])(
+    '[SHARING-226.6] counts no event of a read-only copy that carries only a member’s account: $name',
+    async ({ others, asks, sent }) => {
+      await startAt({ Brisbane: ['Casey', 'Blake'] });
+      await share('Brisbane');
+      goOffline();
+      await showMembers('Brisbane');
+      for (const name of [...others, 'Evan']) await addMember(name);
+      await leaveMembers('Brisbane');
+      await lastEventIsOfAnAccount();
+      goOnline();
+      await becomesACopy('Brisbane');
+      const link = await othersInvite();
+      await tapTab('Settings');
+      await openLink(link);
+      await waitFor(() => expect(joinLines()).toContain(JOIN_AS));
+      await pressInJoin('Casey');
+      const shown = alertsShown().length;
+
+      await pressInJoin(SEND);
+      await waitFor(() => expect(sendings()).toHaveLength(sent));
+
+      expect(alertsShown().slice(shown)).toEqual(asks);
     },
   );
 
@@ -1377,7 +1417,7 @@ describe('SHARING-226.5', () => {
     [1, []],
     [2, ['Dana']],
   ])(
-    '[SHARING-226.5] [SYNC-437.3] counts an expense whose way was never sent among the changes a read-only copy would lose: %s',
+    '[SHARING-226.6] [SYNC-437.3] counts an expense whose way was never sent among the changes a read-only copy would lose: %s',
     async (count, added) => {
       await startAt({ Brisbane: ['Casey', 'Blake'] });
       await addGroupExpense({
@@ -1410,7 +1450,7 @@ describe('SHARING-226.5', () => {
     },
   );
 
-  test('[SHARING-226.5] [SYNC-436.1] does not ask about a way the money of the expense already carries', async () => {
+  test('[SHARING-226.6] [SYNC-436.1] does not ask about a way the money of the expense already carries', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await addGroupExpense({
       group: 'Brisbane',
@@ -1433,7 +1473,7 @@ describe('SHARING-226.5', () => {
     expect(sendings()).toHaveLength(1);
   });
 
-  test('[SHARING-226.5] [SYNC-437.3] does not ask about an expense split Equally, whose money carries no split', async () => {
+  test('[SHARING-226.6] [SYNC-437.3] does not ask about an expense split Equally, whose money carries no split', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await addGroupExpense({
       group: 'Brisbane',
@@ -1458,7 +1498,7 @@ describe('SHARING-226.5', () => {
     expect(sendings()).toHaveLength(1);
   });
 
-  test('[SHARING-226.5] sends the request without asking when the read-only copy has no change that was never sent', async () => {
+  test('[SHARING-226.6] sends the request without asking when the read-only copy has no change that was never sent', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await share('Brisbane');
     await becomesACopy('Brisbane');
@@ -1493,7 +1533,7 @@ describe('SHARING-226.5', () => {
     return added[0].id;
   }
 
-  test('[SHARING-226.5] [LEDGER-354.4] sends the request without asking when all the read-only copy never sent is a repayment and its delete, which a replaced copy keeps', async () => {
+  test('[SHARING-226.6] [LEDGER-354.4] sends the request without asking when all the read-only copy never sent is a repayment and its delete, which a replaced copy keeps', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await share('Brisbane');
     const brisbane = await groupId('Brisbane');
@@ -1521,7 +1561,7 @@ describe('SHARING-226.5', () => {
     expect(joinLines()).toContain(WAITING);
   });
 
-  test('[SHARING-226.5] sends the request without asking when all the read-only copy never sent is the change of a repayment that has no first event: one stored with no record, whose amount was changed before the phone synced', async () => {
+  test('[SHARING-226.6] sends the request without asking when all the read-only copy never sent is the change of a repayment that has no first event: one stored with no record, whose amount was changed before the phone synced', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await share('Brisbane');
     const brisbane = await groupId('Brisbane');
@@ -1561,7 +1601,7 @@ describe('SHARING-226.5', () => {
     expect(joinLines()).toContain(WAITING);
   });
 
-  test('[SHARING-226.5] counts, among what the read-only copy never sent, the change of a repayment the group has and the other changes, and not the events of a repayment that was never sent', async () => {
+  test('[SHARING-226.6] counts, among what the read-only copy never sent, the change of a repayment the group has and the other changes, and not the events of a repayment that was never sent', async () => {
     await startAt({ Brisbane: ['Casey', 'Blake'] });
     await share('Brisbane');
     const brisbane = await groupId('Brisbane');
@@ -1615,7 +1655,7 @@ describe('SHARING-226.5', () => {
     ],
     ['its type twice, the first an expense', () => [['type'], 'expense']],
   ])(
-    '[SHARING-226.5] counts the change and the delete of a repayment whose first event the API has while its page is still to come, and not the events of a repayment that was never sent, when that first event writes %s',
+    '[SHARING-226.6] counts the change and the delete of a repayment whose first event the API has while its page is still to come, and not the events of a repayment that was never sent, when that first event writes %s',
     async (_, twice) => {
       await startAt({ Brisbane: ['Casey', 'Blake'] });
       await share('Brisbane');
