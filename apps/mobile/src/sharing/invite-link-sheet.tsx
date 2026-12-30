@@ -43,9 +43,10 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
             <Text accessibilityRole="header" style={title}>
               {t('join.approved')}
             </Text>
-            <Text style={text}>{page.request.groupName}</Text>
             <Text style={text}>
-              {page.reason ? t(unfinished[page.reason]) : t('join.finishing')}
+              {t(page.reason ? unfinished[page.reason] : 'join.finishing', {
+                group: page.request.groupName,
+              })}
             </Text>
             {/* A newer app is what finishes it: trying again would not. */}
             {page.reason && page.reason !== 'update-needed' && (
@@ -61,11 +62,13 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
                 ? t('join.declined')
                 : t('join.invalid')}
             </Text>
-            <Text style={text}>{page.request.groupName}</Text>
             <Text style={text}>
-              {page.request.outcome === 'declined'
-                ? t('join.declinedBody')
-                : t('join.invalidBody')}
+              {t(
+                page.request.outcome === 'declined'
+                  ? 'join.declinedBody'
+                  : 'join.invalidBody',
+                { group: page.request.groupName },
+              )}
             </Text>
             <InviteAction label={t('common.ok')} inline onPress={forget} />
           </View>
@@ -91,8 +94,9 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
                 <Text accessibilityRole="header" style={title}>
                   {t('join.waiting')}
                 </Text>
-                <Text style={text}>{page.request.groupName}</Text>
-                <Text style={text}>{t('join.waitingBody')}</Text>
+                <Text style={text}>
+                  {t('join.waitingBody', { group: page.request.groupName })}
+                </Text>
               </>
             ) : (
               <>
@@ -133,7 +137,7 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
 const unfinished = {
   'no-answer': 'join.connect',
   'update-needed': 'join.update',
-  failed: 'common.failed',
+  failed: 'join.unfinished',
 } as const;
 
 const styles = StyleSheet.create({
