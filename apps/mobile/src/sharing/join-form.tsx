@@ -73,6 +73,8 @@ export function useJoinForm(
     name: initialName,
     picked: page && firstChoice(page.card, initialName),
     pickedWithPhone: false,
+    duplicate: false,
+    /** How often Send was tapped with a taken name. */
     refused: 0,
   });
   const [held, setForm] = useState(start);
@@ -98,7 +100,7 @@ export function useJoinForm(
         ...form,
         picked: firstChoice(card, initialName),
         pickedWithPhone: false,
-        refused: 0,
+        duplicate: false,
       }),
     );
 
@@ -116,7 +118,7 @@ export function useJoinForm(
   return {
     ...form,
     // The member with that name can leave the card while the sentence shows.
-    refused: taken ? form.refused : 0,
+    duplicate: form.duplicate && taken,
     card,
     canBeNew,
     /** The member to take over, and whether nobody else could approve that. */
@@ -128,20 +130,24 @@ export function useJoinForm(
       setForm((now) => ({
         ...now,
         name: cleanSyncText(typed),
-        refused: 0,
+        duplicate: false,
       })),
     pick: (id: string | null) =>
       setForm((now) => ({
         ...now,
         picked: id,
         pickedWithPhone: withId(id)?.hasDevice === true,
-        refused: id === now.picked ? now.refused : 0,
+        duplicate: now.duplicate && id === now.picked,
       })),
     disabled,
     send: () => {
       if (disabled) return;
       if (picked === null && taken) {
-        setForm((now) => ({ ...now, refused: now.refused + 1 }));
+        setForm((now) => ({
+          ...now,
+          duplicate: true,
+          refused: now.refused + 1,
+        }));
         AccessibilityInfo.announceForAccessibility(t(duplicateName));
         return;
       }
@@ -169,8 +175,8 @@ export function JoinForm({
   const reveal = useContext(RevealContext);
   // At each tap that sent nothing: the sentence that says why can be scrolled away.
   useEffect(() => {
-    if (form.refused > 0) reveal(nameRow);
-  }, [form.refused, reveal]);
+    if (form.duplicate) reveal(nameRow);
+  }, [form.duplicate, form.refused, reveal]);
   const text = [styles.text, { color: colors.text }];
   const secondary = [styles.text, { color: colors.textMuted }];
   const note = [styles.note, { color: colors.textMuted }];
@@ -249,7 +255,7 @@ export function JoinForm({
                 style={[styles.input, text]}
               />
             </View>
-            {form.refused > 0 && (
+            {form.duplicate && (
               <Text
                 style={[styles.under, styles.error, { color: colors.error }]}
               >
