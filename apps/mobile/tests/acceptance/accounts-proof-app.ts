@@ -3,7 +3,7 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { SyncAccount } from '@shared-expense/domain';
+import type { SyncAccount, SyncStamp } from '@shared-expense/domain';
 import type { Database } from '../../src/storage';
 import type { ShownProof } from '../../src/accounts/sign-in-proof';
 import {
@@ -356,19 +356,27 @@ export const addGroup = (
 
 let written = 0;
 
-/** The phone applies a change of another phone's to Brisbane, as its sync does. */
+/** Where a change is made, by which phone, and when: later than every one before it, unless `at` says. */
+interface Change {
+  groupId?: string;
+  by?: string;
+  at?: Partial<Omit<SyncStamp, 'device'>>;
+}
+
+/** The phone applies a change of another phone's to one of its groups, as its sync does. */
 export function applies(
   phone: ProofPhone,
   type: 'member' | 'device',
   id: string,
   units: Record<string, unknown>,
+  { groupId = BRISBANE, by = BLAKES_PHONE, at }: Change = {},
 ) {
   written += 1;
-  const stamp = { ms: CHECKED_AT + written, counter: 0, device: BLAKES_PHONE };
-  return phone.sync.applySyncEvents(phone.database, BRISBANE, [
+  const stamp = { ms: CHECKED_AT + written, counter: 0, ...at, device: by };
+  return phone.sync.applySyncEvents(phone.database, groupId, [
     {
       id: randomUUID(),
-      device: BLAKES_PHONE,
+      device: by,
       receivedAtMs: stamp.ms,
       content: {
         version: 1,
@@ -383,30 +391,43 @@ export function applies(
   ]);
 }
 
-/** From now on the member's account unit in Brisbane is this one. */
+/** From now on the member's account unit is this one. */
 export const accountIs = (
   phone: ProofPhone,
   memberId: string,
   account: SyncAccount,
-) => applies(phone, 'member', memberId, { account });
+  change?: Change,
+) => applies(phone, 'member', memberId, { account }, change);
 
 /** From now on a phone's record in the roster represents this member, or no one. */
 export const represents = (
   phone: ProofPhone,
   deviceId: string,
   memberId: string | null,
+  change?: Change,
 ) =>
-  applies(phone, 'device', deviceId, {
-    member: memberId && {
-      memberId,
-      userId: randomUUID(),
-      boxKey: NEW_PHONE.boxKey,
+  applies(
+    phone,
+    'device',
+    deviceId,
+    {
+      member: memberId && {
+        memberId,
+        userId: randomUUID(),
+        boxKey: NEW_PHONE.boxKey,
+      },
     },
-  });
+    change,
+  );
+
+/** A group of the phone's own becomes a shared ledger. */
+export const sharesGroup = ({ database, sync }: ProofPhone, groupId: string) =>
+  sync.shareGroup(database, { groupId, device: TAYLORS_PHONE });
 
 /**
  * Taylor's phone, with Brisbane as a shared ledger in which each of the three has a phone,
- * and in which Casey is signed in to the account of the spec, unless `casey` says otherwise.
+ * and in which Casey is signed in on the old phone to the account of the spec, unless
+ * `casey` says otherwise.
  */
 export async function taylorsPhone({
   casey = { code: CASEYS_APPLE_CODE, signedInAtMs: SIGNED_IN },
@@ -419,13 +440,11 @@ export async function taylorsPhone({
     store: new Map([[`device-seed.${TAYLORS_PHONE}`, 'a1'.repeat(32)]]),
   });
   await addGroup(phone, BRISBANE);
-  await phone.sync.shareGroup(phone.database, {
-    groupId: BRISBANE,
-    device: TAYLORS_PHONE,
-  });
+  await sharesGroup(phone, BRISBANE);
   for (const { id, phone: deviceId } of inBrisbane)
     await represents(phone, deviceId, id);
-  if (casey !== 'never signed in') await accountIs(phone, CASEY, casey);
+  if (casey !== 'never signed in')
+    await accountIs(phone, CASEY, casey, { by: OLD_PHONE });
   return phone;
 }
 

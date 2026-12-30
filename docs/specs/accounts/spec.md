@@ -1287,6 +1287,16 @@ WHEN the mobile app checks the proof of a sign-in for a shared ledger, the mobil
 - **WHEN** the replaced phone is Blake's, and Blake is not signed in, or is signed in to another account than Casey
 - **THEN** Casey's proof fails
 
+#### Scenario: a phone in two groups
+
+- **WHEN** Casey's old phone is also in Tokyo, another shared ledger on Taylor's phone, with the ID `c4d5e6f7-0a1b-4c2d-8e3f-4a5b6c7d8e9f`; there it stands for a member with another ID, whose unit has the code of Casey's Apple account in Tokyo; and Casey's proof is checked for Brisbane and for Tokyo
+- **THEN** it holds for both
+
+#### Scenario: checked again
+
+- **WHEN** Casey's proof holds, an event is applied that gives Casey's unit the time 1794987120000, and the same proof is checked again
+- **THEN** it fails
+
 #### Scenario: something changes while Apple is asked
 
 - **WHEN** Apple takes 3 seconds to answer, and meanwhile an event is applied that gives Casey's unit the time 1794987120000, or one after which Casey's old phone represents no one
@@ -1322,7 +1332,7 @@ IF something speaks against a proof whatever the provider's key list is (ACCOUNT
 
 ### Requirement: ACCOUNTS-68.1 The app gets a provider's keys from the provider itself
 
-WHEN the mobile app asks a provider for its keys, the mobile app SHALL send one `GET` to the provider's own address, the one that ACCOUNTS-21.1 gives, follow no redirect, and take as the keys only an answer with status 200 that is a key list and has arrived whole within 5,000 milliseconds. The request goes to the provider and not to the API; it has no body, no cookie and no header that the app adds, and nothing in it says for which group, member or proof it is. A key list is a JSON object whose `keys` is a list with at least one key that counts (ACCOUNTS-64.1). Its counterpart at the API: ACCOUNTS-21.1.
+WHEN the mobile app asks a provider for its keys, the mobile app SHALL send one `GET` to the provider's own address, the one that ACCOUNTS-21.1 gives, follow no redirect, and take as the keys only an answer with status 200 that is a key list and has arrived whole within 5,000 milliseconds. The request goes to the provider and not to the API; it has no body, no cookie and no header that the app adds, and nothing in it says for which group, member or proof it is. A key list is a JSON object whose `keys` is a list with at least one key that counts (ACCOUNTS-64.1), whatever else is in that list. Its counterpart at the API: ACCOUNTS-21.1.
 
 #### Scenario: what Apple receives
 
@@ -1333,6 +1343,11 @@ WHEN the mobile app asks a provider for its keys, the mobile app SHALL send one 
 
 - **WHEN** a phone without keys asks Google for its keys
 - **THEN** Google receives one `GET https://www.googleapis.com/oauth2/v3/certs`, with no body, no header of the app's and no cookie, and the phone has the two keys that Google lists
+
+#### Scenario: other things in the list
+
+- **WHEN** Apple's list also has a key with the `kty` `EC`, `null`, and an RSA key without its modulus and its exponent, and Casey's proof is checked
+- **THEN** the proof holds
 
 #### Scenario: a slow answer
 
@@ -1389,7 +1404,7 @@ WHILE less than 10 minutes have passed by the phone's clock since the mobile app
 
 ### Requirement: ACCOUNTS-71.1 The app asks a provider at most once a minute
 
-WHEN a check needs a key that the mobile app does not have, the mobile app SHALL ask the provider for its keys, but begin that at most once a minute by the phone's clock: a check that comes while the app is asking waits for the same answer and is judged by it, and of one that comes later within the minute the phone cannot tell yet. So however many proofs with made-up key IDs arrive, the provider gets one request a minute from a phone. Its counterpart at the API: ACCOUNTS-24.1.
+WHEN a check needs a key that the mobile app does not have, the mobile app SHALL ask the provider for its keys, but begin that at most once a minute by the phone's clock. A check that comes while the app is asking waits for the keys that this request brings; it shares nothing else with the other checks, and each proof is judged by itself. Of one that comes later within the minute the phone cannot tell yet. So however many proofs with made-up key IDs arrive, the provider gets one request a minute from a phone. Its counterpart at the API: ACCOUNTS-24.1.
 
 #### Scenario: a key that is new
 
@@ -1410,6 +1425,11 @@ WHEN a check needs a key that the mobile app does not have, the mobile app SHALL
 
 - **WHEN** a phone without keys checks two proofs at once, and Apple's answer takes a second
 - **THEN** Apple is asked once, and both hold
+
+#### Scenario: three different proofs at once
+
+- **WHEN** a phone without keys checks three proofs at once, and Apple's answer takes a second: Casey's; one that is right except that a key of somebody else's signed it, under the `kid` of Casey's; and one that is right except for a made-up `kid`; and Casey's is the first of them, or the last
+- **THEN** Apple is asked once; Casey's holds, the second one fails, and of the third the phone cannot tell yet
 
 #### Scenario: a provider that failed
 

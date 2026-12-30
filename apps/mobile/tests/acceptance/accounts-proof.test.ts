@@ -9,11 +9,13 @@ import {
   KID,
   MINUTE,
   NEW_PHONE,
+  OLD_PHONE,
   SECOND,
   SIGNED_IN,
   T,
   TAYLORS_APPLE,
   TAYLORS_APPLE_CODE,
+  codeOf,
   ellipticKeyPair,
   keyPair,
   listedKeys,
@@ -47,6 +49,7 @@ import {
   phoneHolds,
   represents,
   requests,
+  sharesGroup,
   shownProof,
   startProofWorld,
   taylorsPhone,
@@ -120,6 +123,47 @@ test.each<[string, string | null]>([
     expect(await answers(phone)).toBe('holds');
   },
 );
+
+test.each([
+  ['after', ANOTHER_GROUP],
+  ['before', '0a1b2c3d-1111-4222-8333-444455556666'],
+])(
+  '[ACCOUNTS-65.1] holds in each of two groups that the replaced phone is in, the second with an ID that sorts %s the first one’s',
+  async (_, groupId) => {
+    const phone = await taylorsPhone();
+    const caseyThere = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d';
+    await addGroup(phone, groupId, [
+      { id: 'b1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d', name: 'Taylor' },
+      { id: caseyThere, name: 'Casey' },
+    ]);
+    await sharesGroup(phone, groupId);
+    await represents(phone, OLD_PHONE, caseyThere, { groupId });
+    const code = codeOf('apple', CASEYS_APPLE, groupId);
+    await accountIs(
+      phone,
+      caseyThere,
+      { code, signedInAtMs: SIGNED_IN },
+      { groupId, by: OLD_PHONE },
+    );
+
+    expect([
+      await answers(phone),
+      await answers(phone, shownProof({}, { groupId })),
+    ]).toEqual(['holds', 'holds']);
+  },
+);
+
+test('[ACCOUNTS-65.1] the same proof fails when it is checked again after Casey has signed in later', async () => {
+  const phone = await taylorsPhone();
+  expect(await answers(phone)).toBe('holds');
+
+  await accountIs(phone, CASEY, {
+    code: CASEYS_APPLE_CODE,
+    signedInAtMs: T + HOUR,
+  });
+
+  expect(await answers(phone)).toBe('fails');
+});
 
 test.each<[string, (phone: ProofPhone) => Promise<void>]>([
   [
@@ -310,6 +354,24 @@ test('[ACCOUNTS-68.1] gets Google’s two keys from Google with one bare GET', a
 
   expect(await phone.keys.askForKeys('google')).toEqual(listedKeys('google'));
   expect(requests()).toEqual([{ ...ASKS_APPLE, url: GOOGLES_KEYS }]);
+});
+
+test('[ACCOUNTS-68.1] takes a list that has other things beside the keys that count', async () => {
+  const phone = await taylorsPhone();
+  const { n, e, ...withoutBoth } = keyPair('third', 'Th1rdKey00').listed;
+  expect([n, e]).toEqual([expect.any(String), 'AQAB']);
+  appleAnswers({
+    body: {
+      keys: [
+        ellipticKeyPair('elliptic1').listed,
+        null,
+        ...listedKeys(),
+        withoutBoth,
+      ],
+    },
+  });
+
+  expect(await answers(phone)).toBe('holds');
 });
 
 test('[ACCOUNTS-68.1] takes an answer that is there in full after 4 seconds', async () => {
@@ -555,6 +617,29 @@ test('[ACCOUNTS-71.1] asks once for two checks at once, which both hold', async 
   expect(await Promise.all([first, second])).toEqual(['holds', 'holds']);
   expect(timesAsked()).toBe(1);
 });
+
+test.each([
+  ['first', false],
+  ['last', true],
+])(
+  '[ACCOUNTS-71.1] judges each of three proofs that wait for one answer by itself, with Casey’s asked about %s',
+  async (_, turned) => {
+    const phone = await taylorsPhone();
+    appleAnswers({ half: true, rest: SECOND });
+    const asked: [ShownProof, string][] = [
+      [shownProof(), 'holds'],
+      [shownProof({ key: strangersKey(KID.apple) }), 'fails'],
+      [madeUp('ABCDE12345'), 'unknown'],
+    ];
+    if (turned) asked.reverse();
+
+    const all = asked.map(([shown]) => checks(phone, shown));
+    await clockGoesOn(SECOND);
+
+    expect(await Promise.all(all)).toEqual(asked.map(([, answer]) => answer));
+    expect(timesAsked()).toBe(1);
+  },
+);
 
 test('[ACCOUNTS-71.1] does not ask within a minute of a failure either', async () => {
   const phone = await taylorsPhone();
