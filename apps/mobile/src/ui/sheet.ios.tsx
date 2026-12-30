@@ -93,6 +93,12 @@ function SheetScreen({
   return (
     <ScreenStackItem
       {...screen}
+      scrollEdgeEffects={{
+        top: 'soft',
+        bottom: 'automatic',
+        left: 'automatic',
+        right: 'automatic',
+      }}
       // Transparent on a glass sheet, so the system's glass shows from the title down; RNS draws a
       // form sheet's content colour over the whole sheet.
       contentStyle={{ backgroundColor: colors.background }}

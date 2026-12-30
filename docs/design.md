@@ -89,6 +89,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | 元件 | iOS 上誰畫 | 對照的原廠畫面（iOS 版本） | 需求 |
 | --- | --- | --- | --- |
 | 分頁列（`app/(tabs)/_layout.tsx`） | 系統 | 未定 | SHELL-6.1 |
+| 分頁裡各畫面的導覽列（`app/(tabs)/` 下三個分頁的 `_layout.tsx`） | 系統 | 內容往上捲到導覽列後面時淡掉，沒有線（iOS 26 起，系統的 soft 邊緣）。和原廠不同：iOS 27 自己選的是 hard 邊緣，導覽列下面有一條線，把後面的內容切齊，Settings 的首頁就是這樣（27.2），參考檔 `sim27-header-while-scrolling__settings-dark.png`。我們的清單是一張張卡片，那條線會把卡片切斷，所以用淡出的，是 owner 2026-12-30 的決定。打開「減少透明度」時和更早的 iOS 照系統的樣子 | SHELL-168.1 |
 | `HeaderActions` | 系統 | 篩選鈕照 Photos：自己一個玻璃圓，不和旁邊的搜尋鈕或選單鈕連成一個膠囊，那兩個也各自一個圓；有篩選條件時，玻璃圓裡是系統藍的圓底和白色的線，是系統畫的雙色符號，不是圖片，所以跟著深色外觀和「增加對比」變。沒有截過對照的圖。沒有篩選鈕的導覽列照系統的樣子，其他按鈕未定 | SHELL-47.2、SHELL-72.3、SHELL-90.1、SHELL-91.1 |
 | `HeaderActions` 的掃描鈕 | 系統（SwiftUI 的 `Menu`，放在導覽列自己的一個玻璃圓裡） | 只有 New Expense 有，在 ✓ 的左邊：符號是 `doc.viewfinder`，顏色和大小跟導覽列其他的圖示一樣，不能按時跟它們一樣變灰。點一下就掃描，按住才從按鈕打開系統選單，兩個選項各有系統符號（照片、檔案夾）。owner 看過圖決定的樣子（issue 487），沒有截過原廠的圖 | SHELL-114.1、LEDGER-575.1 至 LEDGER-578.1 |
 | `HeaderSearch` | 系統，隨著導覽列展開或收起 | 搜尋鈕照 Photos，自己一個玻璃圓。沒有截過對照的圖 | SHELL-73.2、SHELL-90.1、LEDGER-128.1、LEDGER-441.1 |
@@ -97,7 +98,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `PeriodPicker` | 共用的 `Sheet`，裡面自己畫每列三個的年份或月份按鈕，年份選單用 `MenuField` | 未定 | LEDGER-435.1 至 LEDGER-437.1、SHELL-47.2 |
 | `MenuFace` | 自己畫名稱和向下的箭頭，是不在表單裡的 `MenuField` 的外觀：選月份的年份、Insights 的分析方式 | 未定 | LEDGER-436.1、INSIGHTS-62.1 |
 | 篩選膠囊（`CapsuleMenu`、`AmountCapsule`、`CapsuleButton`） | 膠囊自己畫，上面疊系統的選單和小視窗（SwiftUI） | 未定 | LEDGER-133.3、LEDGER-145.2、LEDGER-443.1、INSIGHTS-61.1 |
-| `Sheet`、`ListSheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1）。沒有桿子：Calendar 的行事曆列表和 Photos 的分享 sheet（26.5），參考檔 `sim26-sheet-without-grabber__calendar-calendars-list.png`、`sim26-sheet-without-grabber__photos-share-sheet.png`；Apple 的設計指南只在能改變高度的 sheet 放桿子。比整個可用高度矮時整張是玻璃：Maps 的地點卡（26.5），參考檔 `sim26-glass-sheet__maps-place-card.png`；開到整個可用高度時是系統不透明的 sheet：上面那張 Calendar 的行事曆列表。內容捲到標題後面淡掉：UIKit 的對照 app 裡，放在 sheet 的清單往上捲（26.5），參考檔 `sim26-scroll-edge-in-sheet__uikit-list-in-sheet.png`。鍵盤把 sheet 推到整個可用高度時，列也變成不透明 sheet 上的樣子：UIKit 的對照 app 裡的 inset grouped 清單和 SwiftUI 的 Form（26.5），參考檔 `sim26-keyboard-full-height-rows__uikit-list-and-swiftui-form.png`。Store 的 sheet 不貼合內容，一打開就是整個可用高度（`Sheet` 的 `fullHeight`，LEDGER-420.1） | SHELL-66.3、SHELL-67.5、LEDGER-420.1 |
+| `Sheet`、`ListSheet`、`formPresentation` | 系統 | Calendar 的 New Event（26.5、27.2.1）。沒有桿子：Calendar 的行事曆列表和 Photos 的分享 sheet（26.5），參考檔 `sim26-sheet-without-grabber__calendar-calendars-list.png`、`sim26-sheet-without-grabber__photos-share-sheet.png`；Apple 的設計指南只在能改變高度的 sheet 放桿子。比整個可用高度矮時整張是玻璃：Maps 的地點卡（26.5），參考檔 `sim26-glass-sheet__maps-place-card.png`；開到整個可用高度時是系統不透明的 sheet：上面那張 Calendar 的行事曆列表。內容捲到標題後面淡掉，和分頁的導覽列用同一種 soft 邊緣（iOS 26 起）：UIKit 的對照 app 裡，放在 sheet 的清單往上捲（26.5），參考檔 `sim26-scroll-edge-in-sheet__uikit-list-in-sheet.png`。鍵盤把 sheet 推到整個可用高度時，列也變成不透明 sheet 上的樣子：UIKit 的對照 app 裡的 inset grouped 清單和 SwiftUI 的 Form（26.5），參考檔 `sim26-keyboard-full-height-rows__uikit-list-and-swiftui-form.png`。Store 的 sheet 不貼合內容，一打開就是整個可用高度（`Sheet` 的 `fullHeight`，LEDGER-420.1） | SHELL-66.3、SHELL-67.5、LEDGER-420.1 |
 | `showActionMenu` | 系統 | 未定 | |
 | `useFilterNamePrompt` | 系統 | 未定 | |
 | `BottomNotice` | 自己畫，底是 `GlassSurface` | 未定 | |
@@ -126,6 +127,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | 我們 | 原廠 | 需求 |
 | --- | --- | --- |
 | 不在 sheet 裡的卡片和區塊的外框有一條光從上面來的細邊 | Settings 的區塊沒有邊 | SHELL-75.2 |
+| 分頁裡的內容往上捲到導覽列後面時淡掉 | iOS 27 的 Settings 在導覽列下面有一條線，內容在那裡切齊 | SHELL-168.1 |
 | + 按鈕在畫面底部的正中間 | Reminders 放在右下角，Contacts 放在底部搜尋列的旁邊，Calendar 放在上方的工具列 | SHELL-41.1 |
 | Sheet 的初始高度貼合內容，比整個可用高度矮時是玻璃，區塊和列是半透明的灰底；Store 的 sheet 例外，一打開就是整個可用高度（LEDGER-420.1） | Calendar 的 New Event 一打開就是整個高度，是不透明的 sheet，區塊和列也不透明 | SHELL-66.3、SHELL-67.5 |
 | 搜尋命中備註深處時，開頭用「…」省略整段前文，直接接上粗體的符合文字 | 一般單行文字在尾端截短 | LEDGER-442.1 |
