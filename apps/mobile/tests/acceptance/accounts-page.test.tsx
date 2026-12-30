@@ -10,6 +10,7 @@ import {
   accountIs,
   accountRow,
   appleButton,
+  askToSignOut,
   askedFromNow,
   caseysFile,
   deviceIdOf,
@@ -24,6 +25,7 @@ import {
   relaunch,
   rests,
   secondsPass,
+  signIn,
   signInRequest,
   signIns,
   signOut,
@@ -36,23 +38,31 @@ import {
   tapTwice,
   taylorsPhone,
 } from './accounts-app';
-import { nextSheetWaits, sheets } from './accounts-apple-app';
+import {
+  CASEYS_APPLE,
+  nextSheetWaits,
+  onNextSheet,
+  sheets,
+} from './accounts-apple-app';
 import {
   alertsShown,
   importFile,
   newPhone,
+  pressAlertButton,
   startOn,
   writeSamsData,
 } from './backup-app';
 import { setAppLanguage } from './ledger-expense-app';
 import { colorOf } from './ledger-group-expense-app';
 import {
+  addSecureStoreEntry,
   apiAnswersNext,
   emptySecureStore,
   failSecureStoreReads,
   fetchCalls,
   goOffline,
   goOnline,
+  holdSecureStoreReads,
   secureStoreEntries,
   secureStoreWorks,
 } from './sharing-app';
@@ -563,4 +573,37 @@ test("[ACCOUNTS-48.1] an answer to the page's question says nothing of the devic
   expect(
     secureStoreEntries().filter(({ key }) => key.includes(casey.deviceId)),
   ).toEqual([]);
+});
+
+test("[ACCOUNTS-48.1] a sign-out that waits for the page's question does not sign out the device ID of a file imported meanwhile", async () => {
+  // A phone that has had two device IDs, and has noted a sign-in for each.
+  let noted: ReturnType<typeof secureStoreEntries> = [];
+  const other = await caseysFile(async () => {
+    onNextSheet((sheet) => sheet.signIn({ sub: CASEYS_APPLE }));
+    await signIn();
+    await leavePage();
+    noted = secureStoreEntries();
+  });
+  const it = await signedIn();
+  for (const { key, value } of noted) addSecureStoreEntry(key, value);
+  const answer = keepAnswersBack(question);
+  const letRead = holdSecureStoreReads();
+  await openPage();
+  await askToSignOut();
+  letRead();
+  await rests();
+  expect(pageShows()).toBe('in, dimmed, busy');
+  await pressAlertButton(SIGN_OUT);
+  await leavePage();
+  await importFile(other.file);
+  expect(await deviceIdOf(it.phone)).toBe(other.deviceId);
+  const asked = askedFromNow();
+
+  await answer();
+  await rests();
+  await tapTab('Settings');
+  await rests();
+
+  expect(asked()).toEqual([]);
+  expect(accountRow()).toBe('Account, Apple');
 });

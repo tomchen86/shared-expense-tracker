@@ -949,6 +949,11 @@ WHEN the device ID in the local data changes, other than by the sign-in itself (
 - **WHEN** the phone is signed in, the account page opens, the API has not answered yet, and the user goes back and imports an export file of Casey's phone; then the API answers with the noted sign-in; and Settings opens, and then the account page
 - **THEN** in Settings "Account" has "Not Signed In"; the page has Apple's button, and the API is not asked again
 
+#### Scenario: a file from another phone, while a sign-out waits for the page's question
+
+- **WHEN** a phone has noted a sign-in for its own device ID and another one for the device ID that an export file has; the account page opens, and "Sign Out" is tapped before the API is asked; the API is asked and has not answered yet, and "Sign Out" is tapped in the alert; the user goes back and imports that file; then the API answers with the noted sign-in
+- **THEN** the API receives no sign-out, and in Settings "Account" has "Apple"
+
 ### Requirement: ACCOUNTS-49.1 (manual) Signing in on a real iPhone
 
 WHERE the app runs on a real iPhone, the mobile app SHALL sign in through the sheet that iOS itself shows for "Sign in with Apple", with Apple's button drawn and named by iOS in the app's language.
