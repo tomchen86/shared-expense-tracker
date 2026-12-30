@@ -390,6 +390,25 @@ WHERE iOS, WHEN the content of a tab's root screen is longer than the screen and
 - **WHEN** on iOS the content of the Settings root screen is longer than the screen (for example, with a larger text size), and it is scrolled up
 - **THEN** the large title collapses into a regular title
 
+### Requirement: SHELL-168.1 (manual) Content fades out behind the header of the iOS tabs
+
+WHERE iOS 26 or later, WHILE "Reduce Transparency" is off, the mobile app SHALL make the content of every screen in a tab, a tab's root screen or one pushed onto it, fade out behind the header when it is scrolled up. There is no line between the header and the content, the content is not cut off neatly at the bottom edge of the header, and the title and the header's buttons stay clearly readable. With "Reduce Transparency" on, and on earlier iOS, the header and the content behind it look as the system draws them. Bottom sheets: SHELL-67.5.
+
+#### Scenario: a list of cards
+
+- **WHEN** on iOS 27 with "Reduce Transparency" off, in light and in dark, Expenses has 30 expenses, and the list is scrolled up until a card is half behind the header
+- **THEN** the card fades out toward the top of the screen, with no line across it and no neat cut; "Expenses" and the header's buttons are clearly readable
+
+#### Scenario: a pushed screen
+
+- **WHEN** on iOS 27 with "Reduce Transparency" off, Manage Categories is opened from Settings with 30 categories, and its list is scrolled up until a row is half behind the header
+- **THEN** the row fades out in the same way, and "Manage Categories" and the back button are clearly readable
+
+#### Scenario: Reduce Transparency
+
+- **WHEN** on iOS 27 "Reduce Transparency" is turned on, and the list of 30 expenses is scrolled up in the same way
+- **THEN** the edge under the header is the one the system draws with that setting, and "Expenses" and the header's buttons are clearly readable
+
 ### Requirement: SHELL-26.1 The APPEARANCE section of the Settings root screen
 
 The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System. What VoiceOver reads of it on iOS: SHELL-40.1.
