@@ -65,6 +65,7 @@ import {
   settle,
 } from './shell-appearance-app';
 import {
+  ACCOUNTS,
   MINUTE,
   OTHER,
   PHONE,
@@ -1036,12 +1037,14 @@ test('[BACKUP-11.5] does not count an unsent change that the export file holds t
   expect(written).toBe(`${EXPORTED_AT_1433}\n\n${lost(1)}`);
 });
 
-test.each([
-  { name: 'when nothing else waits', renamed: false },
-  { name: 'beside a new name for the group', renamed: true },
-])(
-  '[BACKUP-11.5] does not count an unsent event that carries only a member’s account, $name',
-  async ({ renamed }) => {
+test.each(
+  Object.entries(ACCOUNTS).flatMap(([of, account]) => [
+    { of, account, name: 'when nothing else waits', renamed: false },
+    { of, account, name: 'beside a new name for the group', renamed: true },
+  ]),
+)(
+  '[BACKUP-11.5] does not count the unsent event of $of, $name',
+  async ({ account, renamed }) => {
     const taylors = newPhone();
     await writeSharedBrisbane(taylors);
     const { file } = await exportFrom(taylors, iso(T + MINUTE));
@@ -1053,7 +1056,7 @@ test.each([
       );
       const casey = memberOf(group, 'Casey');
       await renameGroupMember(database, group.id, casey, 'Casey C.');
-      await lastEventIsOfAnAccount(database);
+      await lastEventIsOfAnAccount(account, database);
     });
     expect(await unsentOn(taylors)).toHaveLength(renamed ? 2 : 1);
 

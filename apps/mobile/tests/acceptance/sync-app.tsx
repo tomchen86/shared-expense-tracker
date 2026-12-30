@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import {
   checkSyncEvent,
   compareSyncStamps,
+  type SyncAccount,
   type SyncEvent,
   type SyncStamp,
 } from '@shared-expense/domain';
@@ -261,24 +262,26 @@ export async function expenseTitled(title: string) {
 /** The events the phone has not uploaded yet, in the order it wrote them. */
 export const unsent = () => read(listUnsentSyncEvents);
 
+/** What an event of a member's account says: that they have signed in, or that they have signed out. */
+export const ACCOUNTS = {
+  'a sign-in': { code: 'ab'.repeat(32), signedInAtMs: START },
+  'a sign-out': null,
+};
+
 /**
  * Turns the last event that the phone wrote, one that changes a member, into one that
- * carries nothing but an account of that member, as a sync writes it (SYNC-588.1). It
+ * carries nothing but `account` for that member, as a sync writes it (SYNC-588.1). It
  * stays unsent.
  */
 export async function lastEventIsOfAnAccount(
+  account: SyncAccount,
   database: Database = appDatabase(),
 ) {
   const [{ id, content }] = (await listUnsentSyncEvents(database)).slice(-1);
   if (content.type !== 'member') throw new Error('Not an event of a member');
   await database.run(
     "UPDATE sync_outbox SET content = json_set(content, '$.units', json(?)) WHERE id = ?",
-    [
-      JSON.stringify({
-        account: { value: { code: 'ab'.repeat(32), signedInAtMs: START } },
-      }),
-      id,
-    ],
+    [JSON.stringify({ account: { value: account } }), id],
   );
 }
 

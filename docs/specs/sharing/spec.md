@@ -5308,9 +5308,9 @@ WHILE Join Group shows an invite's form, and this phone has a copy of this group
 - **WHEN** the read-only copy Brisbane has no events waiting to upload, and the By percentage split of its Dinner is the one recorded in the money unit when the group became a shared ledger (SYNC-436.1); the link of Brisbane's new invite is opened, and "Send Request" is tapped
 - **THEN** no alert shows; the API receives the request that sends a request
 
-#### Scenario: the read-only copy has only an event about a sign-in
+#### Scenario: the read-only copy has only an event about a sign-in or a sign-out
 
-- **WHEN** the read-only copy Brisbane's only event waiting to upload is one that carries nothing but a member's account; or it also has the event adding the member Dana; the link of Brisbane's new invite is opened, and "Send Request" is tapped
+- **WHEN** the read-only copy Brisbane's only event waiting to upload is one that carries nothing but a member's account, be it a code and a time or null; or it also has the event adding the member Dana; the link of Brisbane's new invite is opened, and "Send Request" is tapped
 - **THEN** respectively, no alert shows, and the API receives the request that sends a request; and "Replace This Copy?" shows, with the message "If your request is approved, the group's version replaces the read-only copy on this phone. 1 change made on this phone was never sent to the group and will be lost."
 
 #### Scenario: the read-only copy has an expense split Equally

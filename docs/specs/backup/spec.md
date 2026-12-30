@@ -256,9 +256,9 @@ WHEN the user picks an export file that can be imported, and BACKUP-28.1 does no
 - **WHEN** Taylor's phone exports only after renaming Brisbane to "Brissie", and this event is never uploaded; this export file is picked
 - **THEN** the message has only the original paragraph
 
-#### Scenario: an event about a sign-in does not count
+#### Scenario: an event about a sign-in or a sign-out does not count
 
-- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; after exporting at T+60000, the shared ledger Brisbane gets one event waiting to upload that carries nothing but a member's account; or Brisbane is also renamed "Brissie", and this event has not been uploaded either; the phone's own export file from just now is picked
+- **WHEN** Taylor's phone, English (United States) with the device in Taipei, has the groups Brisbane and Tokyo and no expenses; after exporting at T+60000, the shared ledger Brisbane gets one event waiting to upload that carries nothing but a member's account, be it a code and a time or null; or Brisbane is also renamed "Brissie", and this event has not been uploaded either; the phone's own export file from just now is picked
 - **THEN** respectively, the message has only "This file was exported on Nov 18, 2026 at 2:33 PM and has 2 groups and 0 expenses. Importing it replaces all the data on this phone. This cannot be undone."; and its second paragraph is "1 change in your shared groups hasn't been sent yet and will be lost. To send it first, tap Cancel, connect to the internet, and open the app again."
 
 #### Scenario: those of a read-only copy do not count

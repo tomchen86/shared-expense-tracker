@@ -70,6 +70,7 @@ import {
   tapTab,
 } from './shell-tabs-app';
 import {
+  ACCOUNTS,
   BRISBANE,
   LATER,
   MINUTE,
@@ -324,30 +325,32 @@ test('[SYNC-350.2] keeps none for an event another device uploaded, though it is
   expect(await unapplied()).toEqual([]);
 });
 
-test('[SYNC-350.2] keeps none for an event of this phone that carries only a member’s account, which a sync wrote, and one when it carries a name too', async () => {
-  const { brisbane } = await start();
-  const { Taylor } = await members('Brisbane');
-  const account = { code: 'ab'.repeat(32), signedInAtMs: LATER };
-  const alone = uploadedHere(
-    changed('member', Taylor, ahead(), { account }),
-    LATER,
-  );
-  const withName = uploadedHere(
-    changed('member', Taylor, ahead(1), { account, name: 'Taylor T.' }),
-    LATER,
-  );
+test.each(Object.entries(ACCOUNTS))(
+  '[SYNC-350.2] keeps none for an event of this phone that carries only the account of %s, which a sync wrote, and one when it carries a name too',
+  async (_, account) => {
+    const { brisbane } = await start();
+    const { Taylor } = await members('Brisbane');
+    const alone = uploadedHere(
+      changed('member', Taylor, ahead(), { account }),
+      LATER,
+    );
+    const withName = uploadedHere(
+      changed('member', Taylor, ahead(1), { account, name: 'Taylor T.' }),
+      LATER,
+    );
 
-  await receiveEvents(brisbane, alone);
+    await receiveEvents(brisbane, alone);
 
-  expect(await refused()).toEqual([
-    { ...alone, groupId: brisbane, reason: 'clock' },
-  ]);
-  expect(await unapplied()).toEqual([]);
-  await expectNotApplied('Brisbane', 0);
+    expect(await refused()).toEqual([
+      { ...alone, groupId: brisbane, reason: 'clock' },
+    ]);
+    expect(await unapplied()).toEqual([]);
+    await expectNotApplied('Brisbane', 0);
 
-  await receiveEvents(brisbane, alone, withName);
-  expect((await unapplied()).map(({ id }) => id)).toEqual([withName.id]);
-});
+    await receiveEvents(brisbane, alone, withName);
+    expect((await unapplied()).map(({ id }) => id)).toEqual([withName.id]);
+  },
+);
 
 test('[SYNC-350.2] keeps none for an event of this phone that applies', async () => {
   const { brisbane } = await start();

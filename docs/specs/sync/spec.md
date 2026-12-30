@@ -3321,10 +3321,10 @@ IF a received event is judged not applied (SYNC-31.2), and the uploader's device
 - **WHEN** Taylor's phone signs in and syncs; after the API has stored the event that carries the account of Taylor's member, and before the upload's response reaches the phone, that event's received time on the API becomes an hour earlier than the milliseconds of its stamp, changed on the API by the test; after that, the upload's response arrives
 - **THEN** the event is not applied because of the clock and leaves a record; Brisbane has no change not applied, and its screen no button for one; the API gets one more event, with the same account, and that one is applied
 
-#### Scenario: an event that carries an account and a name
+#### Scenario: an event that carries an account, alone or with a name
 
-- **WHEN** an event uploaded with the device ID `phone-a` that changes both the name and the account of Taylor's member, and whose stamp is an hour later than its received time, is applied
-- **THEN** Brisbane has one change not applied
+- **WHEN** an event uploaded with the device ID `phone-a`, whose stamp is an hour later than its received time, is applied: one that changes only the account of Taylor's member, be it to a code and a time or to null; or one that changes the member's name as well
+- **THEN** the first leaves a record (SYNC-31.2), and Brisbane has no change not applied; after the second it has one
 
 #### Scenario: one that can be applied
 

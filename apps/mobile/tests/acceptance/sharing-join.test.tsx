@@ -204,6 +204,7 @@ import { iconNames } from './shell-actions-app';
 import { allowWrites, failWrites, settle } from './shell-appearance-app';
 import { selectedTab, tapTab } from './shell-tabs-app';
 import {
+  ACCOUNTS,
   appDatabase,
   everything,
   groupId,
@@ -1349,29 +1350,35 @@ describe('SHARING-226.6', () => {
     },
   );
 
-  test.each([
-    {
-      name: 'sends the request without asking when nothing else waits',
-      others: [],
-      asks: [],
-      sent: 1,
-    },
-    {
-      name: 'asks about the member who was added',
-      others: ['Dana'],
-      asks: [[REPLACE_THIS_COPY, replaceThisCopy(1)]],
-      sent: 0,
-    },
-  ])(
-    '[SHARING-226.6] counts no event of a read-only copy that carries only a member’s account: $name',
-    async ({ others, asks, sent }) => {
+  test.each(
+    Object.entries(ACCOUNTS).flatMap(([of, account]) => [
+      {
+        of,
+        account,
+        name: 'sends the request without asking when nothing else waits',
+        others: [],
+        asks: [],
+        sent: 1,
+      },
+      {
+        of,
+        account,
+        name: 'asks about the member who was added',
+        others: ['Dana'],
+        asks: [[REPLACE_THIS_COPY, replaceThisCopy(1)]],
+        sent: 0,
+      },
+    ]),
+  )(
+    '[SHARING-226.6] does not count the event of $of in a read-only copy: $name',
+    async ({ account, others, asks, sent }) => {
       await startAt({ Brisbane: ['Casey', 'Blake'] });
       await share('Brisbane');
       goOffline();
       await showMembers('Brisbane');
       for (const name of [...others, 'Evan']) await addMember(name);
       await leaveMembers('Brisbane');
-      await lastEventIsOfAnAccount();
+      await lastEventIsOfAnAccount(account);
       goOnline();
       await becomesACopy('Brisbane');
       const link = await othersInvite();

@@ -117,6 +117,7 @@ import {
 } from './shell-appearance-app';
 import { push, tapTab } from './shell-tabs-app';
 import {
+  ACCOUNTS,
   LATER,
   YOU,
   appDatabase,
@@ -674,18 +675,26 @@ describe('GROUPS-155.7', () => {
     },
   );
 
-  test.each([
-    { name: 'when nothing else waits', others: [], count: 0 },
-    { name: 'beside a member who was added', others: ['Dana'], count: 1 },
-  ])(
-    '[GROUPS-155.7] [GROUPS-157.2] counts no event that carries only a member’s account among the changes never sent, $name',
-    async ({ others, count }) => {
+  test.each(
+    Object.entries(ACCOUNTS).flatMap(([of, account]) => [
+      { of, account, name: 'when nothing else waits', others: [], count: 0 },
+      {
+        of,
+        account,
+        name: 'beside a member who was added',
+        others: ['Dana'],
+        count: 1,
+      },
+    ]),
+  )(
+    '[GROUPS-155.7] [GROUPS-157.2] does not count the event of $of among the changes never sent, $name',
+    async ({ account, others, count }) => {
       await startSynced(GROUPS);
       goOffline();
       await showMembers('Brisbane');
       for (const name of [...others, 'Evan']) await addMember(name);
       await leaveMembers('Brisbane');
-      await lastEventIsOfAnAccount();
+      await lastEventIsOfAnAccount(account);
       goOnline();
 
       await copyIsOpen();

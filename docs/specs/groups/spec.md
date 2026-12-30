@@ -2701,9 +2701,9 @@ WHILE a group is a read-only copy, the mobile app SHALL show a banner in the mes
 - **WHEN** Brisbane has one event waiting to upload when it becomes a read-only copy; or three
 - **THEN** below the banner is, respectively, "1 change made on this phone was never sent to the group." and "3 changes made on this phone were never sent to the group."
 
-#### Scenario: an event about a sign-in
+#### Scenario: an event about a sign-in or a sign-out
 
-- **WHEN** the only event waiting to upload that Brisbane has when it becomes a read-only copy is one that carries nothing but a member's account; or the event adding the member Dana is waiting to upload too
+- **WHEN** the only event waiting to upload that Brisbane has when it becomes a read-only copy is one that carries nothing but a member's account, be it a code and a time or null; or the event adding the member Dana is waiting to upload too
 - **THEN** respectively, right below the banner is the "Delete Copy" button, with no line about changes never sent; and below the banner is "1 change made on this phone was never sent to the group."
 
 #### Scenario: a split not sent
