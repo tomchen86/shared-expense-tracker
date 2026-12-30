@@ -35,7 +35,7 @@ export function JoinForm({
   initialName: string;
   preparing?: boolean;
   onSend: (name: string, memberId: string | null, takeover: boolean) => void;
-  /** Given when the form chooses again for a request that was sent (SHARING-212.2). */
+  /** Given when the form chooses again for a request that was sent (SHARING-212.3). */
   onCancel?: () => void;
 }) {
   const t = useMessages();

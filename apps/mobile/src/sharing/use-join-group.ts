@@ -100,7 +100,7 @@ export function useJoinGroup() {
   // import started the screen again.
   const [followed] = useState(() => new WeakSet<Promise<JoinResult>>());
   // The card each request's last question read, for the form that chooses again, or why
-  // it read none. In memory only (SHARING-212.2).
+  // it read none. In memory only (SHARING-212.3).
   const [cards] = useState(() => new Map<string, JoinCard | CardUnread>());
   const close = useCallback(() => {
     active.current = undefined;
@@ -125,7 +125,7 @@ export function useJoinGroup() {
   );
 
   /**
-   * What Join Group shows for a request the local data holds (SHARING-225.1). `asked`
+   * What Join Group shows for a request the local data holds (SHARING-225.2). `asked`
    * is the answer to the question about it, once there is one.
    */
   const pageFor = useCallback(
@@ -554,7 +554,7 @@ export function useJoinGroup() {
     retry() {
       if (page?.kind === 'request') send(page, page.request);
       else if (page?.kind === 'approved' && active.current === page.link) {
-        // Asks and joins again (SHARING-221.1).
+        // Asks and joins again (SHARING-221.2).
         setPage({ ...page, reason: undefined });
         void askAbout(page.request.code);
       } else if (

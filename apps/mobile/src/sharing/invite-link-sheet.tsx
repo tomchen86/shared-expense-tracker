@@ -133,7 +133,7 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
   );
 }
 
-/** Why joining did not finish, as an approved request says it (SHARING-221.1). */
+/** Why joining did not finish, as an approved request says it (SHARING-221.2). */
 const unfinished = {
   'no-answer': 'join.connect',
   'update-needed': 'join.update',
