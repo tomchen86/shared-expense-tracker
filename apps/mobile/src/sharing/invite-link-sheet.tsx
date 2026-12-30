@@ -5,7 +5,7 @@ import { useLocalIdentity } from '../shell';
 import { InviteAction } from '../ui/invite-action';
 import { ScreenWithSheet } from '../ui/screen-with-sheet';
 import { useThemeColors } from '../ui/theme';
-import { JoinForm } from './join-form';
+import { JoinForm, useJoinForm } from './join-form';
 import { RequestCardsContext, useJoinGroup } from './use-join-group';
 import { fontSizes } from '../ui/sizes';
 
@@ -16,6 +16,11 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
   const { page, close, cards, submit, retry, forget, askToCancel } =
     useJoinGroup();
   const { name } = useLocalIdentity();
+  const form = useJoinForm(
+    page?.kind === 'form' ? page : undefined,
+    name,
+    submit,
+  );
   const colors = useThemeColors();
   const text = [styles.text, { color: colors.text }];
   const title = [styles.title, { color: colors.text }];
@@ -24,15 +29,10 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
     switch (page.kind) {
       case 'form': {
         const { again } = page;
+        if (!form) return <Text style={text}>{t('join.sending')}</Text>;
         return (
           <JoinForm
-            key={`${page.link.code}#${page.link.secret}#${again ? 'again' : ''}`}
-            card={page.card}
-            initialName={again ? again.name : name}
-            preparing={page.preparing}
-            onSend={(name, memberId, takeover) =>
-              submit(page, name, memberId, takeover)
-            }
+            form={form}
             onCancel={again && (() => askToCancel(page.link, again))}
           />
         );
@@ -125,6 +125,14 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
       <ScreenWithSheet
         title={t('join.title')}
         onClose={close}
+        confirm={
+          form && {
+            label: t('join.send'),
+            word: t('join.sendWord'),
+            disabled: form.disabled,
+            onPress: form.send,
+          }
+        }
         sheet={content()}
       >
         {children}

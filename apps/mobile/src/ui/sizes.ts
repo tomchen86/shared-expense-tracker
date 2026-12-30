@@ -48,6 +48,8 @@ export const radii = {
   notice: 24,
   tag: 999,
   chartTick: 1,
+  // A word in Android's header: a pill as high as a header button.
+  headerWord: 24,
   // Material 3's dialog, drawn only on Android.
   materialDialog: 28,
 };

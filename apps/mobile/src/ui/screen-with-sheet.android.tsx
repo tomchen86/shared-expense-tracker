@@ -14,7 +14,7 @@ import {
 } from 'react-native-screens';
 import { useTheme } from 'expo-router';
 import { HeaderTitle } from 'expo-router/react-navigation';
-import { ActionButton } from './header-actions.android';
+import { ActionButton, WordButton } from './header-actions.android';
 import { formPresentation } from './form-presentation';
 import { useCoversScreens } from './in-front';
 import { nativeStatusBarStyle } from './appearance';
@@ -26,6 +26,7 @@ export function ScreenWithSheet({
   children,
   title,
   sheet,
+  confirm,
   onClose,
 }: ScreenWithSheetProps) {
   const t = useMessages();
@@ -83,6 +84,7 @@ export function ScreenWithSheet({
                 <View style={{ flex: 1 }}>
                   <HeaderTitle>{title}</HeaderTitle>
                 </View>
+                {confirm && <WordButton {...confirm} />}
               </ScreenStackHeaderLeftView>
             ),
           }}

@@ -170,6 +170,8 @@ export const join = {
     '成員核准後就會加入。',
   ),
   'join.send': label('Send Request', '送出申請'),
+  // All that Android's header has room for.
+  'join.sendWord': label('Send', '送出'),
   'join.badLink': label(
     "This invite link can't be used. Ask the person who sent it to send it again.",
     '無法使用這個邀請連結。請對方再傳送一次。',
