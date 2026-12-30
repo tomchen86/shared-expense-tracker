@@ -22,6 +22,7 @@ function Button({ shows, bar }: { shows: boolean; bar?: string }) {
 }
 
 beforeEach(() => jest.clearAllMocks());
+afterEach(() => jest.useRealTimers());
 
 test('a hint has shown once the system shows its tip, and is taken away with its button', async () => {
   let answer!: () => void;
@@ -41,16 +42,35 @@ test('a hint has shown once the system shows its tip, and is taken away with its
   expect(takeAway).toHaveBeenCalledTimes(1);
 });
 
-test('a hint whose tip the system cannot show has not shown, and comes the next time', async () => {
+test('a tip the system cannot show is asked for again on the same visit', async () => {
+  jest.useFakeTimers();
   mockShow.mockRejectedValueOnce(new Error('The button is on no screen'));
   mockShow.mockResolvedValue(takeAway);
-  const { rerender } = await render(<Button shows />);
+  await render(<Button shows />);
+  await jest.advanceTimersByTimeAsync(499);
+  expect(mockShow).toHaveBeenCalledTimes(1);
   expect(onShow).not.toHaveBeenCalled();
   expect(onEnd).not.toHaveBeenCalled();
-  await rerender(<Button shows={false} />);
-  await rerender(<Button shows />);
+  await jest.advanceTimersByTimeAsync(1);
   expect(mockShow).toHaveBeenCalledTimes(2);
   expect(onShow).toHaveBeenCalledTimes(1);
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+test('a hint that ends while waiting for another try asks no more', async () => {
+  jest.useFakeTimers();
+  mockShow.mockRejectedValue(new Error('The button is on no screen'));
+  const { rerender } = await render(<Button shows />);
+  await jest.advanceTimersByTimeAsync(500);
+  expect(mockShow).toHaveBeenCalledTimes(2);
+  expect(jest.getTimerCount()).toBe(1);
+  await rerender(<Button shows={false} />);
+  await jest.advanceTimersByTimeAsync(0);
+  expect(jest.getTimerCount()).toBe(0);
+  await jest.advanceTimersByTimeAsync(500);
+  expect(mockShow).toHaveBeenCalledTimes(2);
+  expect(onShow).not.toHaveBeenCalled();
+  expect(onEnd).not.toHaveBeenCalled();
 });
 
 test('a tip that comes too late goes at once, and its hint has not shown', async () => {
