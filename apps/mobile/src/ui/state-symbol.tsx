@@ -7,6 +7,8 @@ import { useThemeColors } from './theme';
 export interface StateSymbolProps {
   ios: SFSymbol;
   android: AndroidSymbol;
+  /** It turns once, rests and turns again, on iOS alone (SHARING-538.1). */
+  turns?: boolean;
 }
 
 /** The large grey symbol above the title of a screen that says how something stands. */

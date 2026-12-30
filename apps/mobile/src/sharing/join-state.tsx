@@ -5,7 +5,7 @@ import { StateSymbol } from '../ui/state-symbol';
 import { useThemeColors } from '../ui/theme';
 
 const symbols = {
-  waiting: { ios: 'hourglass', android: 'hourglass' },
+  waiting: { ios: 'hourglass', android: 'hourglass', turns: true },
   approved: { ios: 'checkmark.circle', android: 'check_circle' },
   ended: { ios: 'xmark.circle', android: 'cancel' },
 } as const;
