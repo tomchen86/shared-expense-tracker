@@ -264,7 +264,7 @@ test.each([
   [2, 1, '2 groups and 1 expense'],
   [1234, 2, '1234 groups and 2 expenses'],
 ] as const)(
-  '[SHELL-79.2] [BACKUP-11.4] the shipped import summary for %i groups and %i expenses',
+  '[SHELL-79.2] [BACKUP-11.5] the shipped import summary for %i groups and %i expenses',
   (groups, expenses, english) => {
     const data = { groups, expenses, when: '«time»' };
     const chinese = shipped(traditional, 'backup.summary', data);
