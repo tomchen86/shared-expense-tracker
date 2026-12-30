@@ -574,8 +574,8 @@ describe('SHARING-194.2, two phones restored from one export file', () => {
   });
 });
 
-describe('SHARING-321.1', () => {
-  test('[SHARING-321.1] sends nothing more under the old device ID, not even a request the old identity was about to send again for the clock', async () => {
+describe('SHARING-321.2', () => {
+  test('[SHARING-321.2] sends nothing more under the old device ID, not even a request the old identity was about to send again for the clock', async () => {
     const world = await danaIn();
     const { dana, brisbane, ids } = world;
     const again = await invitesAgain(world);
@@ -616,7 +616,7 @@ describe('SHARING-321.1', () => {
     expect(since.some(({ deviceId: by }) => by === taken)).toBe(true);
   });
 
-  test('[SHARING-321.1] sends an unsent request again under a new identity once the seed is lost, and that identity ends as the member even when a member approves the old identity’s request first', async () => {
+  test('[SHARING-321.2] sends an unsent request again under a new identity once the seed is lost, and that identity ends as the member even when a member approves the old identity’s request first', async () => {
     const world = await danaIn();
     const { invite, taylor, brisbane, ids } = world;
     const phone = await phoneOf('Cas', invite);
@@ -719,8 +719,8 @@ describe('SHARING-321.1', () => {
   });
 });
 
-describe('SHARING-321.1 and SHARING-194.2, two requests to take the same member over', () => {
-  test('[SHARING-321.1] [SHARING-194.2] keeps the identity a member approved first: the request of the other, under an invite that is due to be revoked, cannot be approved', async () => {
+describe('SHARING-321.2 and SHARING-194.2, two requests to take the same member over', () => {
+  test('[SHARING-321.2] [SHARING-194.2] keeps the identity a member approved first: the request of the other, under an invite that is due to be revoked, cannot be approved', async () => {
     const world = await danaIn();
     const { invite, taylor, brisbane, ids, D } = world;
     const phone = await phoneOf('Dana K.', invite);
@@ -2003,7 +2003,7 @@ describe('SHARING-330.1', () => {
     expect(await sentBy(dana, later)).toEqual([]);
   });
 
-  test('[SHARING-330.1] [SHARING-321.1] lets a phone that imported the old phone’s export file take the member over, and replaces its copy', async () => {
+  test('[SHARING-330.1] [SHARING-321.2] lets a phone that imported the old phone’s export file take the member over, and replaces its copy', async () => {
     const world = await danaIn();
     const { invite, taylor, dana, brisbane, ids, D } = world;
     await addPersonalExpense(dana, 'Coffee');
