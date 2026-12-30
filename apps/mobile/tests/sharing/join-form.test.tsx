@@ -1,13 +1,24 @@
 import { waitFor } from '@testing-library/react-native';
 import { leaveAndComeBack } from '../acceptance/ledger-list-period-app';
 import {
+  expectClosed,
+  pressAlertButton,
+} from '../acceptance/group-details-app';
+import { goOffline, goOnline } from '../acceptance/sharing-app';
+import { requestsOnApi } from '../acceptance/sharing-invite-app';
+import {
   BLAKE_ID,
   BRISBANE_CARD,
   BRISBANE_LINK,
+  CANCEL,
+  CODE_A,
   type CardMember,
   brisbaneInvites,
+  NOT_SENT,
   SAME_NAME,
+  TITLE,
   canSend,
+  cancellations,
   cardOf,
   chosen,
   eachTestGetsAJoiningPhone,
@@ -18,6 +29,8 @@ import {
   openLink,
   openRequest,
   pressInJoin,
+  requestCard,
+  rowsWith,
   send,
   sendings,
   startAs,
@@ -173,4 +186,24 @@ test('a member with a phone whose row was tapped stays picked when the card is r
   expect(chosen()).toEqual([joined('Taylor')]);
   await send();
   expect(lastRequest()).toMatchObject({ memberId: TAYLOR.id, takeover: true });
+});
+
+test('cancelling after a new choice that was not sent takes the request off the API and off the phone', async () => {
+  await choosesAgain();
+  await pressInJoin('Blake');
+  goOffline();
+  await send();
+  await waitFor(() => expect(joinLines()[0]).toBe(NOT_SENT));
+  goOnline();
+
+  await pressInJoin(CANCEL);
+  await pressAlertButton(CANCEL);
+
+  await expectClosed(TITLE);
+  expect(cancellations().map(({ path }) => path)).toEqual([
+    `/invites/${CODE_A}/request`,
+  ]);
+  expect(requestsOnApi(CODE_A)).toEqual([]);
+  expect(rowsWith(CODE_A)).toEqual([]);
+  expect(requestCard('Brisbane')).toBeUndefined();
 });

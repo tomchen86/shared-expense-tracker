@@ -85,7 +85,8 @@ export function InviteLinkSheet({ children }: { children: ReactNode }) {
           <InviteAction
             label={t('join.cancel')}
             destructive
-            onPress={() => askToCancel(page.link, page.request)}
+            // Until a new choice is sent, the phone holds the request as it was.
+            onPress={() => askToCancel(page.link, page.stored ?? page.request)}
           />
         );
         if (page.request.sent)
