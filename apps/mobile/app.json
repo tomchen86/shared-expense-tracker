@@ -9,6 +9,7 @@
     "ios": {
       "icon": "./assets/icon.icon",
       "appleTeamId": "493B2XZLZD",
+      "usesAppleSignIn": true,
       "bundleIdentifier": "com.tomchen.sharedexpensetracker",
       "associatedDomains": [
         "applinks:fairspend-staging.tomchen.dev",
