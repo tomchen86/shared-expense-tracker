@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { cleanSyncText, formatAmount } from '@shared-expense/domain';
+import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { MenuField, type MenuFieldOption } from '../ui/menu-field';
 import { fontSizes } from '../ui/sizes';
 import { useThemeColors } from '../ui/theme';
@@ -69,6 +70,7 @@ export function ItemFields({
                 <SymbolView
                   name={{ ios: 'minus.circle.fill', android: 'remove_circle' }}
                   size={22}
+                  style={materialSymbolFrame}
                   tintColor={disabled ? colors.textMuted : colors.error}
                 />
               </Pressable>

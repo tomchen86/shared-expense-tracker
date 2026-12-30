@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import type { GroupBase } from '../groups/group-base';
 import { useLocalDatabase, useLocalIdentity } from '../shell';
+import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { useThemeColors } from '../ui/theme';
 import { DatedCards } from './dated-cards';
 import { markDeletionsSeen } from './deleted';
@@ -95,6 +96,7 @@ export function DeletedExpensesScreen({
                     : { ios: 'chevron.right', android: 'expand_more' }
                 }
                 size={17}
+                style={materialSymbolFrame}
                 weight="semibold"
                 tintColor={colors.accent}
               />
