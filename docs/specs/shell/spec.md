@@ -521,6 +521,15 @@ The mobile app SHALL make the background, text, sections, separators and placeho
 - **WHEN** the phone is light or dark, and the local data cannot be opened
 - **THEN** the error screen has a background color, and the background, "Unable to Load Local Data" and "Your data was not changed." use only colors that follow the phone's appearance
 
+### Requirement: SHELL-165.1 (manual) Android's own controls follow a change of appearance
+
+WHEN the app turns from light to dark or from dark to light while it runs, whether the phone or "Appearance" in Settings changed it, the mobile app SHALL draw the controls that Android draws itself, such as the switches and the search icon in the header, in the colors of the new appearance, on the screens that are open too, without the app being launched again.
+
+#### Scenario: the phone turns dark while the app is open
+
+- **WHEN** on Android, with "System" chosen under "Appearance", Settings and the Expenses root screen have been opened in light; then the phone is switched to dark, and the app is opened again
+- **THEN** the switches on Settings and the search icon in the header of the Expenses root screen have the colors they have when the app is launched in dark; and likewise when the phone is switched back to light
+
 ### Requirement: SHELL-36.1 Opaque on iOS while "Reduce Transparency" is on
 
 WHERE iOS, WHILE "Reduce Transparency" is on, the mobile app SHALL have no blur or glass the app adds itself on the screen, and make the sections all use opaque colors; the app asks the system only once, at launch, and after that switches at once as the system's change notifications say.
