@@ -1,4 +1,11 @@
-import { signedBy, send, type Answer, type Phone } from './sharing-api';
+import { setTimeout as aWhile } from 'node:timers/promises';
+import {
+  signedBy,
+  send,
+  timesStored,
+  type Answer,
+  type Phone,
+} from './sharing-api';
 
 // The push tests stand in for Expo's push service (ADR-0068): the API reaches it with
 // `fetch`, and the stand-in takes every request to `https://exp.host/`, records it, and
@@ -211,6 +218,33 @@ export async function expoReceived(count: number) {
   const until = Date.now() + 2_000;
   while (expo.requests.length < count && Date.now() < until) await sleep(20);
   await quiet();
+}
+
+// Expo can be quiet before the API commits its writes. Leave the verdict
+// to the original assertion and cap retries even if the clock stops.
+export async function waitForCount(
+  read: () => Promise<number>,
+  pending: (count: number) => boolean,
+) {
+  const until = Date.now() + 2_000;
+  let count = await read();
+  for (let retry = 0; pending(count) && retry < 100; retry++) {
+    if (Date.now() >= until) break;
+    await aWhile(20);
+    count = await read();
+  }
+  return count;
+}
+
+export function waitForTicket(id: string) {
+  return waitForCount(
+    () => timesStored(id),
+    (count) => count === 0,
+  );
+}
+
+export async function expectTicketStoredOnce(id: string) {
+  expect(await waitForTicket(id)).toBe(1);
 }
 
 // Handing a token (SHARING-397.2)
