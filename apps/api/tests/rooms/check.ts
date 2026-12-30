@@ -43,12 +43,10 @@ import {
 
 const LOCAL_DATABASE_URL =
   'postgres://postgres:postgres@127.0.0.1:55432/postgres';
-// The deployed API of each environment: the Worker's name in wrangler.jsonc on the
-// account's workers.dev subdomain, as apps/mobile/app.json has them.
+// Each environment's custom domain in wrangler.jsonc and apps/mobile/app.json.
 const DEPLOYED: Record<string, string> = {
-  staging: 'https://shared-expense-tracker-api-staging.tomchen86.workers.dev',
-  production:
-    'https://shared-expense-tracker-api-production.tomchen86.workers.dev',
+  staging: 'https://fairspend-staging.tomchen.dev',
+  production: 'https://fairspend.tomchen.dev',
 };
 const WAIT_MS = 30_000;
 const USAGE = `Usage: pnpm --filter api check:rooms <local|staging|production>

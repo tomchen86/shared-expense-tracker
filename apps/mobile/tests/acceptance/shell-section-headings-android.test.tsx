@@ -1,6 +1,6 @@
 import {
-  androidDateLook,
   androidLook,
+  dateLook,
   headingsDrawn,
   inLook,
   textsDrawn,
@@ -66,13 +66,13 @@ test.each(SCREENS)(
 );
 
 test.each(DATED)(
-  '[SHELL-163.1] draws the dates above the cards of %s as headings, whole, small, of the regular weight and in the secondary text color on Android',
+  '[SHELL-163.1] draws the dates above the cards of %s as headings, whole, at 13 sp, of the regular weight and in the secondary text color on Android',
   async (_, dates, open) => {
-    const android = await androidDateLook();
+    const look = await dateLook();
 
     const root = await open();
 
-    expect(headingsDrawn(root, dates, android)).toEqual(inLook(dates, android));
+    expect(headingsDrawn(root, dates, look)).toEqual(inLook(dates, look));
   },
 );
 

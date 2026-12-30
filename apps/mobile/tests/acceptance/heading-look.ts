@@ -13,7 +13,7 @@ import type { nativeViews } from './shell-tabs-app';
 
 type HostView = ReturnType<typeof nativeViews>[number];
 
-/** What a section heading or a date looks like on a platform: SHELL-161.1 to SHELL-163.1. */
+/** What a section heading or a date looks like: SHELL-161.1 to SHELL-163.1. */
 export interface Look {
   size: number;
   weight: string;
@@ -38,8 +38,8 @@ export const androidLook = async (): Promise<Look> => ({
   color: (await themeColors()).accent,
 });
 
-/** How the dates above the cards look on Android (SHELL-163.1). Call it before the app starts. */
-export const androidDateLook = async (): Promise<Look> => ({
+/** How the dates above the cards look, on both platforms (SHELL-163.1). Call it before the app starts. */
+export const dateLook = async (): Promise<Look> => ({
   size: 13,
   weight: '400',
   color: (await themeColors()).textMuted,
