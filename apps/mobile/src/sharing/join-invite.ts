@@ -97,7 +97,8 @@ function isCard(value: unknown): value is JoinCard {
   return (
     hasName(value) &&
     // A request stores the group's name, and no group has one with these characters
-    // (SYNC-468.1). No request stores the members' names, which may have any.
+    // (SYNC-468.1). The members' names may have any: a request that takes one leaves them out
+    // (SHARING-134.3).
     isSyncText(value.name) &&
     'members' in value &&
     Array.isArray(value.members) &&
