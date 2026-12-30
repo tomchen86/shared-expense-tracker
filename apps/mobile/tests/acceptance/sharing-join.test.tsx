@@ -875,7 +875,7 @@ describe('SHARING-128.1', () => {
   });
 });
 
-describe('SHARING-129.2', () => {
+describe('SHARING-129.3', () => {
   /** 18 members with a phone, then Casey and Blake without one. */
   const TWENTY = {
     name: 'Brisbane',
@@ -886,7 +886,7 @@ describe('SHARING-129.2', () => {
     ],
   };
 
-  test('[SHARING-129.2] offers no New Member when the card lists 20, with nobody picked, and says that one of the members can be joined as', async () => {
+  test('[SHARING-129.3] offers no New Member when the card lists 20, with nobody picked, and says that one of the members can be joined as', async () => {
     invites(CODE_A, S, TWENTY);
     await startAs();
 
@@ -912,7 +912,7 @@ describe('SHARING-129.2', () => {
     expect(lastRequest().memberId).toBe(CASEY_ID);
   });
 
-  test('[SHARING-129.2] picks the member without a phone whose name is yours, among 20', async () => {
+  test('[SHARING-129.3] picks the member without a phone whose name is yours, among 20', async () => {
     invites(CODE_A, S, TWENTY);
     await startAs('casey');
 
@@ -922,7 +922,7 @@ describe('SHARING-129.2', () => {
     expect(canSend()).toBe(true);
   });
 
-  test('[SHARING-129.2] says the group is full under its 20 members when all of them have a phone, and still lets one be picked', async () => {
+  test('[SHARING-129.3] says the group is full under its 20 members when all of them have a phone, and still lets one be picked', async () => {
     invites(CODE_A, S, cardOf(20, 20));
     await startAs();
 
@@ -953,7 +953,7 @@ describe('SHARING-129.2', () => {
     ]);
   });
 
-  test('[SHARING-129.2] offers New Member while the card lists 19 members', async () => {
+  test('[SHARING-129.3] offers New Member while the card lists 19 members', async () => {
     invites(CODE_A, S, cardOf(19, 19));
     await startAs();
 
