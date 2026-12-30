@@ -32,6 +32,7 @@ import {
   DANA_TOKEN,
   TAYLOR_TOKEN,
   approvedMessage,
+  expectTicketStoredOnce,
   expoAnswers,
   expoReceived,
   hasToken,
@@ -43,6 +44,7 @@ import {
   sends,
   tokenRequest,
   useExpo,
+  waitForTicket,
 } from './sharing-push-api';
 import {
   expectRotated,
@@ -576,7 +578,7 @@ describe('SHARING-400.3', () => {
 
     await sentBy(1, () => add(casey, BRISBANE, ['repayment']));
 
-    expect(await timesStored('ticket-1')).toBe(1);
+    await expectTicketStoredOnce('ticket-1');
     for (const text of [
       'Repayment',
       "There's a new repayment in your shared group.",
@@ -610,11 +612,13 @@ describe('SHARING-400.3', () => {
     setTime(first);
     const silent = await rowsAddedBy(() => add(casey, BRISBANE, undefined));
     await sentBy(1, () => add(casey, BRISBANE, ['repayment']));
+    await waitForTicket('ticket-1');
     expect(await timesOfTaylor(first)).toBe(1);
     setTime(second);
-    const pushing = await rowsAddedBy(() =>
-      sentBy(1, () => add(casey, BRISBANE, ['repayment'])),
-    );
+    const pushing = await rowsAddedBy(async () => {
+      await sentBy(1, () => add(casey, BRISBANE, ['repayment']));
+      await waitForTicket('ticket-2');
+    });
 
     // One ticket more than an upload that pushes nothing.
     expect(pushing).toBe(silent + 1);
