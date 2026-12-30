@@ -111,7 +111,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | `InviteAction` | React Native 的 `Button` | 未定 | |
 | `PageButton` | 系統（SwiftUI）：iOS 26 起是玻璃的強調色按鈕，之前是一般的 | Reminders 歡迎頁最下面的「Continue」（27.2） | SHELL-141.1、SHELL-148.1 |
 | `ShareInvite` | 系統（SwiftUI） | 未定 | SHARING-98.2 |
-| `SectionHeading`：區塊上面說它是什麼的那一行。在 iOS 上，清單上每一天的日期也是同一種字（`heading-look`） | 自己畫 | iOS 26 和 27 的 Settings 裡區塊上面的標題，27.2 是 Accessibility 那一頁的「Hearing」：照原樣寫，不用大寫，半粗體，內文的字級，次要文字的顏色。iOS 的日期也用它，讓每個畫面的區塊上面都是同一種字。在 Android 上照系統自己的「設定」：照原樣寫，字比內文小，中等粗細，強調色。Android 的日期不用它，是一般粗細的小字，次要文字的顏色：旁邊的排序鈕用強調色表示順序不是 Newest First（LEDGER-122.6）。字最大時放不下就換行，ⓘ 和排序鈕留在同一行的右邊，不被擠掉；篩選或搜尋時，排序鈕左邊還有筆數，日期至少留那一行的 45%，筆數自己換行 | SHELL-160.1 至 SHELL-163.1 |
+| `SectionHeading`：區塊上面說它是什麼的那一行（樣子在 `heading-look`）。清單上每一天的日期不用它 | 自己畫 | iOS 26 和 27 的 Settings 裡區塊上面的標題，27.2 是 Accessibility 那一頁的「Hearing」：照原樣寫，不用大寫，半粗體，內文的字級，次要文字的顏色。在 Android 上照系統自己的「設定」：照原樣寫，字比內文小，中等粗細，強調色。清單上的日期在兩個系統上都不用它，是一般粗細的小字，次要文字的顏色：日期要比金額安靜，而且在 Android 上，旁邊的排序鈕用強調色表示順序不是 Newest First（LEDGER-122.6）。字最大時放不下就換行，ⓘ 和排序鈕留在同一行的右邊，不被擠掉；篩選或搜尋時，排序鈕左邊還有筆數，日期至少留那一行的 45%，筆數自己換行 | SHELL-160.1 至 SHELL-163.1 |
 | `GroupedSection`、`OpaqueSection` | 自己畫 | Settings 的首頁的區塊（26.5）。在 sheet 裡：UIKit 的對照 app 裡，inset grouped 清單放在 sheet 裡的列（26.5），參考檔 `sim26-rows-in-sheet__uikit-inset-grouped-list-in-sheet.png` | SHELL-74.1、SHELL-75.2；在 sheet 裡 SHELL-36.1、SHELL-67.5 |
 | `GlassSurface` | 系統 | 未定 | SHELL-36.1 |
 | `FadeText` | 自己畫。備註的摘要放不下時先縮小，讓符合的部分不被漸層蓋住 | 沒有：原廠顯示「…」 | SHELL-68.1、LEDGER-442.1 |
