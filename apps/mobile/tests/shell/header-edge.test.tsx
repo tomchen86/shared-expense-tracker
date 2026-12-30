@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import ExpensesLayout from '../../app/(tabs)/(expenses)/_layout';
 import GroupsLayout from '../../app/(tabs)/groups/_layout';
 import SettingsLayout from '../../app/(tabs)/settings/_layout';
+import { formPresentation } from '../../src/ui/form-presentation';
 
 jest.mock('expo-router', () => ({
   Stack: Object.assign(
@@ -10,6 +11,10 @@ jest.mock('expo-router', () => ({
     { Screen: () => null },
   ),
 }));
+
+test('form sheets fade their content under the header', () => {
+  expect(formPresentation).toHaveProperty('scrollEdgeEffects.top', 'soft');
+});
 
 test.each([
   ['expenses', ExpensesLayout],

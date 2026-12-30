@@ -18,6 +18,7 @@ export const formPresentation = {
   headerTransparent: liquidGlass,
   headerStyle: { backgroundColor: 'transparent' },
   headerShadowVisible: false,
+  scrollEdgeEffects: { top: 'soft' as const },
   sheetAllowedDetents: 'fitToContents' as const,
 };
 

@@ -51,14 +51,37 @@ function GroupNameScreen({ form }: { form: Form }) {
   }>();
   const [group] = useGroup(id, { watchSync: false });
   const colors = useThemeColors();
-  if (!group)
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  const sheetScroll = useSheetScroll();
+  const keyboardScroll = useKeyboardScroll(
+    sheetScroll.scrollProps.contentInsetAdjustmentBehavior,
+  );
+  // Keep the empty view's height until the field and its padding can appear together.
   return (
-    <NameEditor
-      form={form}
-      group={group}
-      member={group.members.find((member) => member.id === memberId)}
-    />
+    <ScrollView
+      {...keyboardScroll}
+      {...sheetScroll.scrollProps}
+      style={
+        group
+          ? keyboardScroll.style
+          : { flex: 1, backgroundColor: colors.background }
+      }
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={
+        group && [
+          styles.content,
+          { paddingBottom: 32 + sheetScroll.bottomPadding },
+        ]
+      }
+    >
+      {group && (
+        <NameEditor
+          form={form}
+          group={group}
+          member={group.members.find((member) => member.id === memberId)}
+          screenOptions={sheetScroll.screenOptions}
+        />
+      )}
+    </ScrollView>
   );
 }
 
@@ -66,20 +89,18 @@ function NameEditor({
   form,
   group,
   member,
+  screenOptions,
 }: {
   form: Form;
   group: Group & { formerMembers: GroupMember[] };
   member?: GroupMember;
+  screenOptions: ReturnType<typeof useSheetScroll>['screenOptions'];
 }) {
   const t = useMessages();
 
   const database = useLocalDatabase();
   const navigation = useNavigation();
   const colors = useThemeColors();
-  const sheetScroll = useSheetScroll();
-  const keyboardScroll = useKeyboardScroll(
-    sheetScroll.scrollProps.contentInsetAdjustmentBehavior,
-  );
   const isGroup = form === 'groups.rename';
   const initialName = isGroup ? group.name : member!.name;
   const [name, setName] = useState(initialName);
@@ -153,7 +174,7 @@ function NameEditor({
     <>
       <Stack.Screen
         options={{
-          ...sheetScroll.screenOptions,
+          ...screenOptions,
           gestureEnabled: !saving,
           contentStyle: { backgroundColor: colors.background },
         }}
@@ -172,63 +193,53 @@ function NameEditor({
           onPress: submit,
         }}
       />
-      <ScrollView
-        {...keyboardScroll}
-        {...sheetScroll.scrollProps}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: 32 + sheetScroll.bottomPadding },
-        ]}
-      >
-        {isGroup && (
-          <SectionHeading style={styles.heading}>
-            {t('groups.details')}
-          </SectionHeading>
-        )}
-        <GroupedSection>
-          <View style={styles.row}>
-            {isGroup && (
-              <Text style={[styles.label, { color: colors.text }]}>
-                {t('common.name')}
-              </Text>
-            )}
-            <TextInput
-              accessibilityLabel={
-                isGroup ? t('groups.name') : t('groups.memberName')
+      {isGroup && (
+        <SectionHeading style={styles.heading}>
+          {t('groups.details')}
+        </SectionHeading>
+      )}
+      <GroupedSection>
+        <View style={styles.row}>
+          {isGroup && (
+            <Text style={[styles.label, { color: colors.text }]}>
+              {t('common.name')}
+            </Text>
+          )}
+          <TextInput
+            accessibilityLabel={
+              isGroup ? t('groups.name') : t('groups.memberName')
+            }
+            autoCapitalize="words"
+            autoCorrect={false}
+            autoFocus
+            editable={!saving}
+            onChangeText={(typed) => {
+              if (!submitting.current) {
+                // Without what no event's text may hold (SHELL-76.1).
+                const value = cleanSyncText(typed);
+                typedName.current = value;
+                setName(value);
+                setDuplicate(false);
               }
-              autoCapitalize="words"
-              autoCorrect={false}
-              autoFocus
-              editable={!saving}
-              onChangeText={(typed) => {
-                if (!submitting.current) {
-                  // Without what no event's text may hold (SHELL-76.1).
-                  const value = cleanSyncText(typed);
-                  typedName.current = value;
-                  setName(value);
-                  setDuplicate(false);
-                }
-              }}
-              onSubmitEditing={submit}
-              placeholder={isGroup ? t('groups.name') : t('groups.enterMember')}
-              placeholderTextColor={colors.placeholder}
-              returnKeyType="done"
-              style={[
-                styles.input,
-                isGroup && styles.groupInput,
-                { color: colors.text },
-              ]}
-              value={name}
-            />
-          </View>
-        </GroupedSection>
-        {duplicate && (
-          <Text style={[styles.error, { color: colors.error }]}>
-            {t(ALREADY_EXISTS)}
-          </Text>
-        )}
-      </ScrollView>
+            }}
+            onSubmitEditing={submit}
+            placeholder={isGroup ? t('groups.name') : t('groups.enterMember')}
+            placeholderTextColor={colors.placeholder}
+            returnKeyType="done"
+            style={[
+              styles.input,
+              isGroup && styles.groupInput,
+              { color: colors.text },
+            ]}
+            value={name}
+          />
+        </View>
+      </GroupedSection>
+      {duplicate && (
+        <Text style={[styles.error, { color: colors.error }]}>
+          {t(ALREADY_EXISTS)}
+        </Text>
+      )}
     </>
   );
 }

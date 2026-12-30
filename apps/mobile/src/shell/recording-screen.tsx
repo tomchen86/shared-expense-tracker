@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
-import { Linking } from 'react-native';
+import { Linking, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useThemeColors } from '../ui/theme';
 import { RECORDING_SHORTCUTS } from '../ledger/recording-shortcuts';
 import { languageOf } from '../ui/i18n/locale';
 import { useLocale, useMessages } from '../ui/i18n/provider';
@@ -13,12 +15,24 @@ import { alertSaveFailed } from './settings-screen';
 /** The setting for recording payments (SHELL-121.2). */
 export function RecordingScreen() {
   const { recording } = useRecordingSetting();
-  // Where there is no setting, only a link to this path comes here.
-  if (!recording) return null;
-  return phoneSystem === 'android' ? (
-    <RecordingOnAndroid />
-  ) : (
-    <RecordingOnIPhone />
+  const colors = useThemeColors();
+  return (
+    <SafeAreaView
+      edges={['left', 'right']}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+      >
+        {recording &&
+          (phoneSystem === 'android' ? (
+            <RecordingOnAndroid />
+          ) : (
+            <RecordingOnIPhone />
+          ))}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -97,3 +111,8 @@ function RecordingOnIPhone() {
     </RecordingPage>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
+});

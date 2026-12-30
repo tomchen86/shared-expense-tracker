@@ -5,13 +5,13 @@ import { Dimensions, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { screen, waitFor } from '@testing-library/react-native';
+import { act, screen, waitFor, within } from '@testing-library/react-native';
 import {
   ManageCategoriesScreen,
   ensureDefaultCategories,
 } from '../../src/categories';
 import { ManageCategoriesSheet } from '../../src/categories/manage-categories-screen';
-import { createGroup, listGroups } from '../../src/groups';
+import * as groups from '../../src/groups';
 import { formPresentation } from '../../src/ui/form-presentation';
 import { LocalDataGate } from '../../src/shell';
 import { ensureLocalIdentity } from '../../src/shell/identity';
@@ -44,16 +44,17 @@ beforeEach(async () => {
       return identity;
     },
   );
-  await createGroup(database, 'Brisbane', identity);
-  [{ id: groupId }] = await listGroups(database);
+  await groups.createGroup(database, 'Brisbane', identity);
+  [{ id: groupId }] = await groups.listGroups(database);
 });
 
 afterEach(async () => {
+  jest.restoreAllMocks();
   await database.close();
   rmSync(directory, { recursive: true, force: true });
 });
 
-async function listMaxHeight(index: typeof ManageCategoriesSheet) {
+async function openCategories(index: typeof ManageCategoriesSheet) {
   const { width, height } = Dimensions.get('window');
   await renderRouter(
     {
@@ -76,17 +77,37 @@ async function listMaxHeight(index: typeof ManageCategoriesSheet) {
     },
     { initialUrl: `/?scopeKind=group&spaceId=${groupId}` },
   );
-  // The list mounts once the group is read.
-  const list = await waitFor(() => {
-    const lists = screen.container.queryAll(
-      (node) => String(node.type) === 'RCTScrollView',
-    );
-    expect(lists).toHaveLength(1);
-    return lists[0];
-  });
+  return height - TOP_INSET;
+}
+
+function scroll() {
+  const lists = screen.container.queryAll(
+    (node) => String(node.type) === 'RCTScrollView',
+  );
+  expect(lists).toHaveLength(1);
+  return lists[0];
+}
+
+test('Group Categories keeps its scroll view while reading the group', async () => {
+  const read = Promise.withResolvers<groups.Group[]>();
+  const stored = await groups.listGroups(database);
+  jest.spyOn(groups, 'listGroups').mockReturnValue(read.promise);
+  await openCategories(ManageCategoriesSheet);
+  const list = scroll();
+  expect(within(list).queryAllByText(/./)).toHaveLength(0);
+  expect(within(list).queryAllByLabelText(/./)).toHaveLength(0);
+  await act(async () => read.resolve(stored));
+  expect(scroll()).toBe(list);
+  expect(within(list).getByText('Shopping')).toBeOnTheScreen();
+});
+
+async function listMaxHeight(index: typeof ManageCategoriesSheet) {
+  const fullHeight = await openCategories(index);
+  await waitFor(() => expect(screen.getByText('Shopping')).toBeOnTheScreen());
+  const list = scroll();
   return {
     maxHeight: StyleSheet.flatten(list.props.style)?.maxHeight,
-    fullHeight: height - TOP_INSET,
+    fullHeight,
   };
 }
 
