@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react-native';
 import { HeaderSearch } from '../../src/ui/header-search';
 import { Switch } from '../../src/ui/switch';
+import { colorsForScheme } from '../../src/ui/theme';
 import {
   fakePhoneAppearance,
   switchPhoneTo,
@@ -62,10 +63,12 @@ test('gives the search in the header the colors of the appearance the app has no
     mockSearch.textColor,
     mockSearch.hintTextColor,
   ];
-  const light = colors();
-  expect(light.every((color) => typeof color === 'string')).toBe(true);
+  const themes = (scheme: 'light' | 'dark') => {
+    const { textMuted, text, placeholder } = colorsForScheme(scheme);
+    return [textMuted, text, placeholder];
+  };
+  expect(colors()).toEqual(themes('light'));
 
   await switchPhoneTo('dark');
-  for (const [index, color] of colors().entries())
-    expect(color).not.toBe(light[index]);
+  expect(colors()).toEqual(themes('dark'));
 });
