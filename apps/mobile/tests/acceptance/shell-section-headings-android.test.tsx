@@ -53,7 +53,7 @@ jest.mock('expo-symbols', () => ({
 eachTestGetsAPhone('shell-section-headings-android-');
 
 test.each(SCREENS)(
-  '[SHELL-160.1] [SHELL-162.1] draws the section headings of %s as written, whole, of the medium weight, at 14 sp and in the accent color',
+  '[SHELL-160.2] [SHELL-162.1] draws the section headings of %s as written, whole, of the medium weight, at 14 sp and in the accent color',
   async (_, headings, open) => {
     const android = await androidLook();
 

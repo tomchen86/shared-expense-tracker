@@ -185,7 +185,7 @@ test('[LEDGER-635.2] [LEDGER-636.1] [LEDGER-637.2] [LEDGER-638.2] keeps the item
   expect(detailLines()).not.toContain('Items');
 });
 
-test('[SHELL-160.1] [SHELL-162.1] draws Items as a section heading on the form of a scan and on its details', async () => {
+test('[SHELL-160.2] [SHELL-162.1] draws Items as a section heading on the form of a scan and on its details', async () => {
   const look = await androidLook();
   await scanPersonal(VOUCHER_RECEIPT);
   const onForm = headingsDrawn(formScreen(), ['Items'], look);

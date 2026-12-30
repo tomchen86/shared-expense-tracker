@@ -172,7 +172,7 @@ test('[SHARING-432.1] [SHARING-433.1] Android Back dismisses just the request di
   expect(link()).toEqual([BRISBANE_LINK]);
 });
 
-test('[SHELL-160.1] [SHELL-162.1] draws Requests and Notifications on Members, and Requests on Invite, as section headings', async () => {
+test('[SHELL-160.2] [SHELL-162.1] draws Requests and Notifications on Members, and Requests on Invite, as section headings', async () => {
   const look = await androidLook();
   await inMembersWithDana();
   const onMembers = headingsDrawn(

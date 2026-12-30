@@ -205,7 +205,7 @@ test('[LEDGER-749.2] shows the longer text of a notification in place of its bod
   ]);
 });
 
-test('[SHELL-160.1] [SHELL-162.1] draws Notification above the texts as a section heading', async () => {
+test('[SHELL-160.2] [SHELL-162.1] draws Notification above the texts as a section heading', async () => {
   const look = await androidLook();
   await startWith(phone);
 

@@ -39,7 +39,7 @@ jest.mock('expo-localization', () => {
 eachTestGetsAPhone('shell-section-headings-');
 
 test.each(SCREENS)(
-  '[SHELL-160.1] [SHELL-161.1] draws the section headings of %s as written, whole, semibold, at 17 pt and in the secondary text color',
+  '[SHELL-160.2] [SHELL-161.1] draws the section headings of %s as written, whole, semibold, at 17 pt and in the secondary text color',
   async (_, headings, open) => {
     const ios = await iosLook();
 
@@ -49,7 +49,7 @@ test.each(SCREENS)(
   },
 );
 
-test('[SHELL-160.1] has no heading of the label Total Spent on Insights', async () => {
+test('[SHELL-160.2] has no heading of the label Total Spent on Insights', async () => {
   const [, , open] = SCREENS.find(([name]) => name.startsWith('Insights'))!;
 
   const names = headingNames(await open());

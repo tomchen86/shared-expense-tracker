@@ -68,7 +68,7 @@ import {
 
 import type { Heading } from './heading-look';
 
-// The screens with section headings (SHELL-160.1) and the lists with dates above their cards
+// The screens with section headings (SHELL-160.2) and the lists with dates above their cards
 // (SHELL-163.1): how each is opened, and the headings it has. What needs another phone, a scan or
 // a recorded payment is in the tests of those: Requests and Notifications in sharing-decision,
 // the Items of a scan in ledger-personal-items, Notification in ledger-enter-payment, and

@@ -2079,7 +2079,7 @@ describe('SHARING-326.1', () => {
   });
 });
 
-test('[SHELL-160.1] [SHELL-161.1] draws Requests and Notifications on Members, and Requests on Invite, as section headings', async () => {
+test('[SHELL-160.2] [SHELL-161.1] draws Requests and Notifications on Members, and Requests on Invite, as section headings', async () => {
   const look = await iosLook();
   await inMembersWithDana();
   const onMembers = headingsDrawn(
