@@ -401,7 +401,7 @@ WHERE iOS 26 or later, WHILE "Reduce Transparency" is off, the mobile app SHALL 
 
 #### Scenario: a pushed screen
 
-- **WHEN** on iOS 27 with "Reduce Transparency" off, Manage Categories is opened from Settings with 30 categories, and its list is scrolled up until a row is half behind the header
+- **WHEN** on iOS 27 with "Reduce Transparency" off, Manage Categories is opened from Settings with 20 categories, and its list is scrolled up until a row is half behind the header
 - **THEN** the row fades out in the same way, and "Manage Categories" and the back button are clearly readable
 
 #### Scenario: a group's screen
@@ -1124,7 +1124,7 @@ WHERE iOS, the mobile app SHALL make bottom sheets look as the system presents i
 
 #### Scenario: scrolling content
 
-- **WHEN** on iOS 26 with Reduce Transparency off, in light and in dark, Members is opened for a group with so many members that it scrolls, the sheet opens to the full available height (SHELL-66.3), and then the list is scrolled up
+- **WHEN** on iOS 26 and on iOS 27 with Reduce Transparency off, in light and in dark, Members is opened for a group with so many members that it scrolls, the sheet opens to the full available height (SHELL-66.3), and then the list is scrolled up
 - **THEN** before scrolling, the first section is below the title, not covered by it; when scrolled up, rows pass behind the title and ✕, fading and blurring there like the system's own sheets, the title and ✕ are clearly readable, and rows are not cut off neatly on an invisible line below the title
 
 #### Scenario: closing without a grabber
