@@ -21,6 +21,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
@@ -529,7 +530,10 @@ function LanguageRow() {
   );
 }
 
-/** A row that opens something, with how that is now on its right. */
+/**
+ * A row that opens something, with how that is now on its right, or below its name at a large text
+ * size, as in the rows of a form (MenuField): there a long value would leave the name no room.
+ */
 export function ValueRow({
   label,
   value,
@@ -542,6 +546,7 @@ export function ValueRow({
   onPress: () => void;
 }) {
   const colors = useThemeColors();
+  const stacked = useWindowDimensions().fontScale > 1.3;
   return (
     <Pressable
       accessibilityRole="button"
@@ -549,19 +554,29 @@ export function ValueRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        stacked && styles.stacked,
         pressed && { backgroundColor: colors.pressedSurface },
       ]}
     >
-      <Text style={[styles.rowLabel, { color: colors.text }]}>{label}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>
-        {value}
-      </Text>
       <Text
-        accessible={false}
-        style={[styles.chevron, { color: colors.textMuted }]}
+        style={[
+          stacked ? styles.label : styles.rowLabel,
+          { color: colors.text },
+        ]}
       >
-        ›
+        {label}
       </Text>
+      <View style={styles.value}>
+        <Text style={[styles.valueText, { color: colors.textMuted }]}>
+          {value}
+        </Text>
+        <Text
+          accessible={false}
+          style={[styles.chevron, { color: colors.textMuted }]}
+        >
+          ›
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -617,7 +632,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
   rowLabel: { fontSize: fontSizes.body, flex: 1 },
+  value: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
+  valueText: { fontSize: fontSizes.body, flexShrink: 1 },
   // React Native's own style puts it at the top of the row.
   switch: { alignSelf: 'center' },
   chevron: { fontSize: fontSizes.title2, marginLeft: 12 },
