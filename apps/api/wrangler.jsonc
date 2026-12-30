@@ -4,7 +4,9 @@
   // rooms, and hands every request that asks the database something to the Worker in
   // wrangler.database.jsonc. Nothing here has `placement`: every message of a room passes
   // through this Worker (ADR-0063).
-  // Renaming the Worker, environment or workers.dev subdomain breaks sent invite links and needs a new app build.
+  // Changing a custom domain breaks sent invite links and needs a new app build. So does
+  // renaming the Worker, an environment or the workers.dev subdomain, for the builds that
+  // still call the workers.dev address.
   "name": "shared-expense-tracker-api",
   "main": "src/workers-front.ts",
   // Both Workers run the same code under the same settings: wrangler.database.jsonc has
@@ -46,8 +48,14 @@
   // This Worker ran the daily cleanup until the database Worker took it over (ADR-0064).
   // An empty list is what removes the triggers Cloudflare still has for it: leaving
   // `triggers` out would keep them.
+  // workers.dev stays on: installed builds call it and make invite links on it, and the
+  // deploy workflow asks it for /health.
   "env": {
     "staging": {
+      "routes": [
+        { "pattern": "fairspend-staging.tomchen.dev", "custom_domain": true },
+      ],
+      "workers_dev": true,
       "triggers": { "crons": [] },
       "vars": {
         "APP_LINKS": {
@@ -74,6 +82,8 @@
       "secrets": { "required": ["IP_HASH_KEY"] },
     },
     "production": {
+      "routes": [{ "pattern": "fairspend.tomchen.dev", "custom_domain": true }],
+      "workers_dev": true,
       "triggers": { "crons": [] },
       "vars": {
         "APP_LINKS": {
