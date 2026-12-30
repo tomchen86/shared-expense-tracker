@@ -37,7 +37,7 @@ import { showTransferRefusal } from './transfer-finish';
 const UNABLE_TO_SHOW = 'move.qrError';
 const UNABLE_TO_MOVE = 'move.error';
 const CONNECT = 'common.offline';
-const WENT_WRONG = 'move.failed';
+const WENT_WRONG = 'common.tryAgain';
 const KEEP_AWAKE_TAG = 'move-to-a-new-phone';
 
 const RECEIVE_FAILURES: Record<ReceiveMoveFailure, [LabelKey, LabelKey]> = {

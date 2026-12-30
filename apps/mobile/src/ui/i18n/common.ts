@@ -20,6 +20,10 @@ export const common = {
     'Something went wrong. Try again later.',
     '發生錯誤，請稍後再試。',
   ),
+  'common.tryAgain': label(
+    'Something went wrong. Try again.',
+    '發生錯誤，請再試一次。',
+  ),
   'common.offline': label(
     'Connect to the internet and try again.',
     '請連上網路後再試一次。',

@@ -1,4 +1,5 @@
 import { common } from './common';
+import { accounts } from './accounts';
 import { backup } from './backup';
 import { categories } from './categories';
 import { groups } from './groups';
@@ -21,6 +22,7 @@ import { welcome } from './welcome';
 // Keep the two forms and their shared contract together in the feature modules.
 const catalog = {
   ...common,
+  ...accounts,
   ...backup,
   ...categories,
   ...groups,
