@@ -83,6 +83,7 @@ import {
   CODE_A,
   CODE_B,
   JOIN_AS,
+  NAME,
   NEW_MEMBER,
   NOT_SENT,
   NOT_SENT_OFFLINE,
@@ -93,11 +94,11 @@ import {
   S,
   S2,
   SEND,
-  TAYLORS_PHONE,
   TAYLOR_ID,
+  TAYLORS_PHONE,
   TITLE,
-  TWO_PHONES_CARD,
   TOKYO_LINK,
+  TWO_PHONES_CARD,
   WAITING,
   WENT_WRONG,
   brisbaneInvites,
@@ -113,6 +114,7 @@ import {
   isSending,
   joinButton,
   joined,
+  joinHeader,
   joinLines,
   joinSettles,
   lastRequest,
@@ -530,7 +532,7 @@ describe('SHARING-132.2', () => {
     expect(rowsWith(S)).toEqual(stored);
   });
 
-  test('[SHARING-132.2] [SHARING-212.2] asks the person to choose again from a card with a field it does not know', async () => {
+  test('[SHARING-132.2] [SHARING-212.3] asks the person to choose again from a card with a field it does not know', async () => {
     await waiting('Casey');
     // The app's own fields for a card it could not read.
     cardBecomes(taken(CASEY_ID), BRISBANE_CARD.name, {
@@ -543,7 +545,7 @@ describe('SHARING-132.2', () => {
     await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
-  test('[SHARING-132.2] [SHARING-212.2] draws no form to choose again from a card whose group name holds an unpaired surrogate, and draws it once the card is right', async () => {
+  test('[SHARING-132.2] [SHARING-212.3] draws no form to choose again from a card whose group name holds an unpaired surrogate, and draws it once the card is right', async () => {
     const app = await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -566,8 +568,8 @@ describe('SHARING-132.2', () => {
   });
 });
 
-describe('SHARING-212.2', () => {
-  test('[SHARING-212.2] asks the person to choose again when the member they picked has a phone by now', async () => {
+describe('SHARING-212.3', () => {
+  test('[SHARING-212.3] asks the person to choose again when the member they picked has a phone by now', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
 
@@ -580,20 +582,22 @@ describe('SHARING-212.2', () => {
       'Brisbane',
       JOIN_AS,
       NEW_MEMBER,
+      NAME,
       'Taylor',
       ALREADY_JOINED,
       'Casey',
       ALREADY_JOINED,
       'Blake',
       APPROVAL,
-      SEND,
       CANCEL,
     ]);
+    expect(joinHeader()).toEqual(['Close', SEND]);
+    expect(canSend()).toBe(true);
     expect(nameField().props.value).toBe('Dana');
     expect(chosen()).toEqual([NEW_MEMBER]);
   });
 
-  test('[SHARING-212.2] sends the request again with the new choice, under the same path, and waits', async () => {
+  test('[SHARING-212.3] sends the request again with the new choice, under the same path, and waits', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -612,7 +616,7 @@ describe('SHARING-212.2', () => {
     expect(requestsOnApi(CODE_A)).toHaveLength(1);
   });
 
-  test("[SHARING-212.2] asks a new member to choose again when the name is a member's by now, and picks that member", async () => {
+  test("[SHARING-212.3] asks a new member to choose again when the name is a member's by now, and picks that member", async () => {
     await waiting();
     cardBecomes([
       ...BRISBANE_CARD.members,
@@ -631,7 +635,7 @@ describe('SHARING-212.2', () => {
     expect(chosen()).toEqual(['dana']);
   });
 
-  test('[SHARING-212.2] asks a new member to choose again when the group has its 20 members by now, and offers only its members', async () => {
+  test('[SHARING-212.3] asks a new member to choose again when the group has its 20 members by now, and offers only its members', async () => {
     await waiting();
     cardBecomes(cardOf(20, 18).members);
 
@@ -641,11 +645,12 @@ describe('SHARING-212.2', () => {
 
     await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
     expect(joinLines()).not.toContain(NEW_MEMBER);
+    expect(joinLines()).not.toContain(NAME);
     expect(joinLines()).toContain(ONLY_MEMBERS);
     expect(joinLines()).toContain('Member 20');
   });
 
-  test('[SHARING-212.2] has no card to draw the form with after a restart without a network, and shows the form once Try Again reaches the API', async () => {
+  test('[SHARING-212.3] has no card to draw the form with after a restart without a network, and shows the form once Try Again reaches the API', async () => {
     const app = await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -668,7 +673,7 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
-  test('[SHARING-212.2] says something went wrong, with Try Again, when the question about a request to choose again is answered with what the phone cannot read, and shows the form once it can', async () => {
+  test('[SHARING-212.3] says something went wrong, with Try Again, when the question about a request to choose again is answered with what the phone cannot read, and shows the form once it can', async () => {
     const app = await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -694,7 +699,7 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
-  test('[SHARING-212.2] asks for a connection, with Try Again, when the question is answered and reading the invite for its card gets no answer', async () => {
+  test('[SHARING-212.3] asks for a connection, with Try Again, when the question is answered and reading the invite for its card gets no answer', async () => {
     const app = await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -718,7 +723,7 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
-  test('[SHARING-212.2] keeps the request as it was when the new choice cannot be sent, and sends that choice on Try Again', async () => {
+  test('[SHARING-212.3] keeps the request as it was when the new choice cannot be sent, and sends that choice on Try Again', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -747,7 +752,7 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', WAITING_CARD]);
   });
 
-  test('[SHARING-212.2] shows the form again, under the card that still says Choose again, when a new choice that was not sent is closed and opened', async () => {
+  test('[SHARING-212.3] shows the form again, under the card that still says Choose again, when a new choice that was not sent is closed and opened', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -768,7 +773,7 @@ describe('SHARING-212.2', () => {
     expect(canSend()).toBe(true);
   });
 
-  test('[SHARING-212.2] goes back to waiting when the request fits the card again', async () => {
+  test('[SHARING-212.3] goes back to waiting when the request fits the card again', async () => {
     await waiting('Casey');
     cardBecomes(taken(CASEY_ID));
     await comesBack();
@@ -792,7 +797,7 @@ describe('SHARING-212.2', () => {
     return app;
   }
 
-  test('[SHARING-212.2] leaves a request that takes a member over waiting while that member has a phone and another member has one too', async () => {
+  test('[SHARING-212.3] leaves a request that takes a member over waiting while that member has a phone and another member has one too', async () => {
     await waitingToTakeOverTaylor();
     expect(lastRequest().takeover).toBe(true);
 
@@ -801,7 +806,7 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', WAITING_CARD]);
   });
 
-  test('[SHARING-212.2] asks the person to choose again when the member they wanted to take over has no phone any more', async () => {
+  test('[SHARING-212.3] asks the person to choose again when the member they wanted to take over has no phone any more', async () => {
     await waitingToTakeOverTaylor();
     expect(lastRequest().takeover).toBe(true);
     cardBecomes(
@@ -815,7 +820,7 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', CHOOSE_CARD]);
   });
 
-  test('[SHARING-212.2] asks the person to choose again when no other member has a phone any more, and lets nobody send a takeover then', async () => {
+  test('[SHARING-212.3] asks the person to choose again when no other member has a phone any more, and lets nobody send a takeover then', async () => {
     await waitingToTakeOverTaylor();
     expect(lastRequest().takeover).toBe(true);
     cardBecomes(BRISBANE_CARD.members);
@@ -829,7 +834,7 @@ describe('SHARING-212.2', () => {
     expect(canSend()).toBe(false);
   });
 
-  test('[SHARING-212.2] sends a takeover when the person chooses again a member who has a phone by now', async () => {
+  test('[SHARING-212.3] sends a takeover when the person chooses again a member who has a phone by now', async () => {
     await waiting('Casey');
     cardBecomes(TWO_PHONES_CARD.members);
     await comesBack();
@@ -854,7 +859,7 @@ describe('SHARING-212.2', () => {
     await expectCard(['Brisbane', WAITING_CARD]);
   });
 
-  test('[SHARING-212.2] [SHARING-226.5] does not ask about the read-only copy again when the new choice of a request to choose again is sent', async () => {
+  test('[SHARING-212.3] [SHARING-226.5] does not ask about the read-only copy again when the new choice of a request to choose again is sent', async () => {
     await waiting();
     memberApproves();
     await comesBack();
