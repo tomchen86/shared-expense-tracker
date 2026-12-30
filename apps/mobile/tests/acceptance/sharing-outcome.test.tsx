@@ -97,22 +97,22 @@ import {
   TAYLOR_ID,
   TITLE,
   TWO_PHONES_CARD,
-  brisbaneInvitesWithTwoPhones,
-  canSend,
-  joined,
   TOKYO_LINK,
   WAITING,
-  WAITING_TEXT,
   WENT_WRONG,
   brisbaneInvites,
+  brisbaneInvitesWithTwoPhones,
   cancellations,
+  canSend,
   cardOf,
   chosen,
   eachTestGetsAJoiningPhone,
+  expectWaiting,
   hasSignedFields,
   invites,
   isSending,
   joinButton,
+  joined,
   joinLines,
   joinSettles,
   lastRequest,
@@ -130,6 +130,7 @@ import {
   sendings,
   startAs,
   tokyoInvites,
+  waitingLines,
 } from './sharing-join-app';
 import {
   ALREADY_IN,
@@ -147,16 +148,17 @@ import {
   INVALID_CARD,
   NOT_SENT_CARD,
   WAITING_CARD,
+  UNCATEGORIZED,
   asked,
   cardBecomes,
   closeJoin,
   comesBack,
+  expectUnfinished,
   memberApproves,
   memberRejects,
   memberRemovesThePhone,
   memberUploadsSnapshot,
   phoneDevice,
-  UNCATEGORIZED,
 } from './sharing-outcome-app';
 import {
   DELETED_EXPENSES,
@@ -235,7 +237,6 @@ const isRead = ({ method, path }: Sent) =>
 const isChunk = ({ method, path }: Sent) =>
   method === 'GET' && /\/snapshots\/[^/]+\/chunks\/\d+$/.test(path);
 
-const WAITING_FOR_BRISBANE = [WAITING, 'Brisbane', WAITING_TEXT, CANCEL];
 const UNSENT = [NOT_SENT, 'Try Again', CANCEL];
 const json = (body: unknown) => JSON.stringify(body);
 
@@ -337,13 +338,13 @@ describe('SHARING-210.2', () => {
 
     await tapTab('Groups');
     await openRequest('Brisbane');
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     await answer();
     await closeJoin();
     await openLink(BRISBANE_LINK);
 
     await expectAsked(2);
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
   });
 
   test('[SHARING-210.2] asks about each request it holds', async () => {
@@ -425,7 +426,7 @@ describe('SHARING-211.1', () => {
     await expectAsked(1);
     await waitFor(() => expect(reads()).toHaveLength(readBefore + 1));
     expect(hasSignedFields(reads().at(-1)!)).toBe(false);
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     await closeJoin();
     await expectCard(['Brisbane', WAITING_CARD]);
   });
@@ -607,7 +608,7 @@ describe('SHARING-212.2', () => {
     expect(sendings()).toHaveLength(2);
     expect(sendings()[1].path).toBe(first);
     expect(lastRequest().memberId).toBe(BLAKE_ID);
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     expect(requestsOnApi(CODE_A)).toHaveLength(1);
   });
 
@@ -738,7 +739,7 @@ describe('SHARING-212.2', () => {
 
     await send('Try Again');
 
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     expect(sendings()).toHaveLength(sent + 1);
     expect(lastRequest().memberId).toBe(BLAKE_ID);
     expect(rowsWith(CODE_A, BLAKE_ID)).toHaveLength(1);
@@ -764,7 +765,7 @@ describe('SHARING-212.2', () => {
     goOnline();
     await openRequest('Brisbane');
     await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
-    expect(joinLines()).toContain(SEND);
+    expect(canSend()).toBe(true);
   });
 
   test('[SHARING-212.2] goes back to waiting when the request fits the card again', async () => {
@@ -846,7 +847,7 @@ describe('SHARING-212.2', () => {
       memberId: CASEY_ID,
       takeover: true,
     });
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     // It waits, and is not asked to choose again for a member who has a phone.
     await closeJoin();
     await comesBack();
@@ -896,7 +897,7 @@ describe('SHARING-212.2', () => {
     expect(alertsShown()).toHaveLength(shown);
     expect(sendings()).toHaveLength(sent + 1);
     expect(lastRequest().memberId).toBe(BLAKE_ID);
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
   });
 });
 
@@ -939,7 +940,7 @@ describe('SHARING-213.1', () => {
 
     await openLink(BRISBANE_LINK);
 
-    await waitFor(() => expect(joinLines()).toContain(SEND));
+    await waitFor(() => expect(canSend()).toBe(true));
     expect(joinLines()).not.toContain(DECLINED[0]);
   });
 });
@@ -996,7 +997,7 @@ describe('SHARING-215.1', () => {
       await openRequest('Brisbane');
       await aMomentPasses();
 
-      await expectJoinLines(WAITING_FOR_BRISBANE);
+      await waitFor(() => expectWaiting());
       expect(alertsShown()).toEqual([]);
       goOnline();
       await closeJoin();
@@ -1239,7 +1240,7 @@ describe('SHARING-219.2', () => {
     await tapTab('Groups');
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     allowWrites();
     expect(hasBrisbane()).toBe(false);
     expect(rowsWith(CODE_A).length).toBeGreaterThan(0);
@@ -1372,7 +1373,7 @@ describe('SHARING-216.1', () => {
       await tapTab('Groups');
       await openRequest('Brisbane');
 
-      await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+      await waitFor(expectUnfinished);
       expect(groupKeys()).toEqual([]);
       expect(hasBrisbane()).toBe(false);
     },
@@ -1385,7 +1386,7 @@ describe('SHARING-217.2', () => {
     memberApproves({ shopping: { template: 'shopping' } });
     await tapTab('Groups');
     await openRequest('Brisbane');
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     expect(hasBrisbane()).toBe(false);
     memberApproves({ shopping: 'Shopping' });
     await pressInJoin('Try Again');
@@ -1400,7 +1401,7 @@ describe('SHARING-217.2', () => {
     await tapTab('Groups');
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     expect(hasBrisbane()).toBe(false);
   });
 });
@@ -1414,7 +1415,7 @@ describe('SHARING-217.2', () => {
     await tapTab('Groups');
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     expect(requestsReceived().filter(isSnapshotQuestion)).toEqual([]);
     expect(groupKeys()).toEqual([]);
     expect(hasBrisbane()).toBe(false);
@@ -1482,7 +1483,7 @@ describe('SHARING-217.2', () => {
 
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     expect(groupKeys()).toEqual([]);
     expect(requestsReceived().filter(isSnapshotQuestion)).toEqual([]);
     expect(rowsWith(tokyo)).toEqual(before);
@@ -1500,7 +1501,7 @@ describe('SHARING-217.2', () => {
 
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     expect(groupKeys()).toEqual([]);
     expect(requestsReceived().filter(isSnapshotQuestion)).toEqual([]);
     expect(rowsWith(tokyo)).toEqual(before);
@@ -1525,7 +1526,7 @@ describe('SHARING-217.2', () => {
 
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     expect(groupKeys()).toEqual(keys);
     expect(requestsReceived().slice(from).filter(isSnapshotQuestion)).toEqual(
       [],
@@ -1541,7 +1542,7 @@ describe('SYNC-477.1', () => {
     await tapTab('Groups');
     await fireEvent.press(requestCard('Brisbane')!);
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     expect(hasBrisbane()).toBe(false);
     memberApproves();
 
@@ -1582,7 +1583,7 @@ describe('SHARING-218.2', () => {
       await tapTab('Groups');
       await openRequest('Brisbane');
 
-      await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+      await waitFor(expectUnfinished);
       expect(hasBrisbane()).toBe(false);
     },
   );
@@ -1606,7 +1607,7 @@ describe('SHARING-143.2', () => {
     await tapTab('Groups');
     await openRequest('Brisbane');
     await expectAsked(1);
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     // A member approves it while the person looks at Join Group, which has asked already.
     memberApproves();
 
@@ -1642,7 +1643,7 @@ describe('SHARING-204.1', () => {
 
     await expectAsked(2);
     expect(alertsShown()).toEqual([]);
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     await answer();
   });
 });
@@ -1667,7 +1668,7 @@ describe('SHARING-225.1', () => {
     await waiting();
     await tapTab('Groups');
     await openRequest('Brisbane');
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await expectJoinLines(waitingLines('Brisbane'));
     memberRejects();
 
     await comesBack();
@@ -1686,7 +1687,7 @@ describe('SHARING-225.1', () => {
 
     await comesBack();
 
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await expectJoinLines(waitingLines('Brisbane'));
   });
 });
 
@@ -2672,7 +2673,7 @@ describe('SHARING-289.6', () => {
     await tapTab('Groups');
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await waitFor(expectUnfinished);
     allowWrites();
     expect(await members('Brisbane')).toEqual(ids);
     expect(rowsWith(CODE_A).length).toBeGreaterThan(0);

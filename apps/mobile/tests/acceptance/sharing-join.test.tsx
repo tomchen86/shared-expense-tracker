@@ -130,40 +130,40 @@ import {
   UNABLE_TO_SEND,
   UPDATE_APP,
   WAITING,
-  WAITING_TEXT,
   WENT_WRONG,
   announcements,
   brisbaneInvites,
   brisbaneInvitesWithTwoPhones,
-  canSend,
   cancellations,
+  canSend,
   cardOf,
   cardsAmong,
   choices,
   chosen,
   eachTestGetsAJoiningPhone,
+  expectWaiting,
   hasSignedFields,
   invites,
   isCancelling,
   isRead,
   isSending,
   joinButton,
+  joined,
   joinLines,
   joinSettles,
-  joined,
   lastRequest,
   linkOf,
   nameField,
+  openedRequest,
   openLink,
   openRequest,
-  openedRequest,
   pressInJoin,
   reads,
   replaceThisCopy,
   replaceYourCopy,
   requestCard,
-  requestKeyOf,
   requested,
+  requestKeyOf,
   rowsWith,
   sealedCard,
   send,
@@ -173,6 +173,7 @@ import {
   takeoverNote,
   tokyoInvites,
   typeName,
+  waitingLines,
 } from './sharing-join-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { iconNames } from './shell-actions-app';
@@ -253,7 +254,12 @@ function formLines() {
   return lines;
 }
 
-const WAITING_FOR_BRISBANE = [WAITING, 'Brisbane', WAITING_TEXT, CANCEL];
+/** Join Group shows the form for Brisbane's card: the tests of SHARING-125.3 compare all its lines. */
+function expectForm() {
+  expect(joinLines()[0]).toBe('Brisbane');
+  expect(choices()).toEqual([NEW_MEMBER, joined('Taylor'), 'Casey', 'Blake']);
+}
+
 const UNSENT = [NOT_SENT, 'Try Again', CANCEL];
 
 const json = (body: unknown) => JSON.stringify(body);
@@ -301,7 +307,7 @@ test('[SHARING-19.2] sends one request with no signature, and makes no identity,
   await startAs();
 
   await openLink(BRISBANE_LINK);
-  expect(formLines()).toEqual(FORM);
+  expectForm();
   await closeJoin();
 
   expect(received()).toHaveLength(1);
@@ -350,7 +356,7 @@ describe('SHARING-123.1', () => {
 
     await openLink(link);
 
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 });
 
@@ -366,7 +372,7 @@ describe('SHARING-124.1', () => {
     expect(`${read.method} ${read.path}`).toBe(`GET /invites/${CODE_A}`);
     expect(hasSignedFields(read)).toBe(false);
     expect(read.body).toHaveLength(0);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
     expect(secureStoreEntries()).toEqual([]);
   });
 
@@ -382,7 +388,7 @@ describe('SHARING-124.1', () => {
 
     await act(async () => answer());
     await joinSettles();
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 
   test('[SHARING-124.1] does not open Join Group again, or keep anything, for an answer that comes after it was closed', async () => {
@@ -410,7 +416,7 @@ describe('SHARING-124.1', () => {
 
     expect(mistakes()).toEqual([]);
     expect(reads().map(({ url }) => url)).toEqual([`${API}/invites/${CODE_A}`]);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 });
 
@@ -610,7 +616,7 @@ describe('SHARING-127.1', () => {
     expect(canSend()).toBe(false);
     expect(received()).toHaveLength(1);
     expect(rowsWith(CODE_A)).toEqual([]);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 });
 
@@ -1465,7 +1471,7 @@ describe('SHARING-131.2', () => {
 
     await openLink(BRISBANE_LINK);
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(sendings()).toHaveLength(sent);
     expect(received().filter(isAsking)).toHaveLength(1);
   });
@@ -1499,7 +1505,7 @@ describe('SHARING-131.2', () => {
       await answer();
       await joinSettles();
 
-      expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+      expectWaiting();
       expect(sendings()).toHaveLength(1);
     },
   );
@@ -1513,7 +1519,7 @@ describe('SHARING-131.2', () => {
 
     await openLink(BRISBANE_LINK);
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 });
 
@@ -1648,10 +1654,13 @@ describe('SHARING-132.2', () => {
 
     await openLink(BRISBANE_LINK);
 
-    // `joinLines` gives a tab as a space.
-    expect(formLines()).toEqual(
-      FORM.map((line) => (line === 'Casey' ? 'Cas ey' : line)),
-    );
+    // `choices` gives the row's accessible name, with the tab in it.
+    expect(choices()).toEqual([
+      NEW_MEMBER,
+      joined('Taylor'),
+      'Cas\tey',
+      'Blake',
+    ]);
   });
 
   test('[SHARING-132.2] shows the form for a card with fields it does not know', async () => {
@@ -1670,7 +1679,7 @@ describe('SHARING-132.2', () => {
 
     await openLink(BRISBANE_LINK);
 
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 
   test('[SHARING-132.2] says to update the app when the card has a format version it does not know', async () => {
@@ -1713,7 +1722,7 @@ describe('SHARING-133.1', () => {
     goOnline();
 
     await send('Try Again');
-    expect(formLines()).toEqual(FORM);
+    expectForm();
 
     await closeJoin();
     goOffline();
@@ -1721,7 +1730,7 @@ describe('SHARING-133.1', () => {
     await closeJoin();
     goOnline();
     await openLink(BRISBANE_LINK);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 
   test('[SHARING-133.1] says to connect, and sends nothing, in a build with no address for the API', async () => {
@@ -1751,7 +1760,7 @@ describe('SHARING-133.1', () => {
       expect(joinLines()).toEqual([WENT_WRONG, 'Try Again']);
 
       await send('Try Again');
-      expect(formLines()).toEqual(FORM);
+      expectForm();
     },
   );
   test('[SHARING-133.1] [SHARING-124.1] does not read again by itself when the API refuses the read for too many requests and says how long to wait', async () => {
@@ -1771,7 +1780,7 @@ describe('SHARING-133.1', () => {
     expect(reads()).toHaveLength(1);
 
     await send('Try Again');
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 });
 
@@ -1832,7 +1841,7 @@ describe('SHARING-134.2', () => {
 
     await answer();
     await joinSettles();
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-134.2] stores the request with its secret, group, trimmed name and picked member: after a restart it sends the same one', async () => {
@@ -1854,7 +1863,7 @@ describe('SHARING-134.2', () => {
     await openRequest('Brisbane');
     await send('Try Again');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(sendings()).toHaveLength(1);
     expect(lastRequest(S)).toMatchObject({
       name: 'Dana K.',
@@ -1897,7 +1906,7 @@ describe('SHARING-134.2', () => {
     await settle();
 
     expect(joinLines()[0]).toBe('Tokyo');
-    expect(joinLines()).toContain(SEND);
+    expect(canSend()).toBe(true);
     await closeJoin();
     await tapTab('Groups');
     expect(requestCard('Brisbane')).toBeOnTheScreen();
@@ -2111,7 +2120,7 @@ test('[SHARING-138.1] shows Waiting for Approval, the group, what happens next a
 
   await requested();
 
-  expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+  expect(joinLines()).toEqual(waitingLines('Brisbane'));
   expect(joinButton(CANCEL)).toBeOnTheScreen();
   expect(isOpen(TITLE)).toBe(true);
 });
@@ -2146,7 +2155,7 @@ describe('SHARING-139.2', () => {
 
     await send('Try Again');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(sendings()).toHaveLength(1);
     expect(lastRequest()).toMatchObject({ name: 'Dana', memberId: CASEY_ID });
     expect(rowsWith(CODE_A)).toHaveLength(1);
@@ -2173,7 +2182,7 @@ describe('SHARING-139.2', () => {
     expect(sendings()).toHaveLength(2);
     expect(sendings()[1].path).toBe(sendings()[0].path);
     expect(requestsOnApi(CODE_A)).toHaveLength(1);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-139.2] says something went wrong when the request is refused for too many requests twice', async () => {
@@ -2248,7 +2257,7 @@ describe('SHARING-139.2', () => {
     secureStoreWorks();
     await send('Try Again');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(sendings()).toHaveLength(2);
   });
 
@@ -2266,7 +2275,7 @@ describe('SHARING-139.2', () => {
 
     await send('Try Again');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(sendings()).toHaveLength(2);
     expect(requestsOnApi(CODE_A)).toHaveLength(1);
   });
@@ -2398,7 +2407,7 @@ describe('SHARING-141.2', () => {
     expect(alertsShown()).toEqual([]);
     expect(registrationsReceived()).toHaveLength(registered + 1);
     expect(sendings().at(-1)!.path).toBe(`/invites/${CODE_A}/request`);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-141.2] stays on the form of a phone that has lost its authorization when it cannot get a new identity', async () => {
@@ -2418,7 +2427,7 @@ describe('SHARING-141.2', () => {
     expect(alertsShown().at(-1)).toEqual([UNABLE_TO_SEND, WENT_WRONG]);
     expect(received()).toHaveLength(sent);
     expect(rowsWith(CODE_A)).toEqual([]);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
     expect(deviceIdOnPhone()).toBe(lost);
     expect(secureStoreEntries()).toEqual([]);
 
@@ -2426,7 +2435,7 @@ describe('SHARING-141.2', () => {
     secureStoreWorks();
     await send();
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(deviceIdOnPhone()).not.toBe(lost);
   });
 
@@ -2444,13 +2453,15 @@ describe('SHARING-141.2', () => {
     expect(received()).toHaveLength(1);
     expect(secureStoreEntries()).toEqual([]);
     expect(rowsWith(CODE_A)).toEqual([]);
-    expect(nameField().props.value).toBe('Dana K.');
     expect(chosen()).toEqual(['Casey']);
+    await pressInJoin(NEW_MEMBER);
+    expect(nameField().props.value).toBe('Dana K.');
 
     secureStoreWorks();
+    await pressInJoin('Casey');
     await send();
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(lastRequest()).toMatchObject({
       name: 'Dana K.',
       memberId: CASEY_ID,
@@ -2477,7 +2488,7 @@ describe('SHARING-141.2', () => {
     expect(registrationsReceived()).toHaveLength(registered + 1);
     expect(sendings().at(-1)!.deviceId).toBe(deviceIdOnPhone());
     expect(deviceIdOnPhone()).not.toBe(lost);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(rowsWith(CODE_A)).toHaveLength(1);
   });
 
@@ -2508,7 +2519,7 @@ describe('SHARING-141.2', () => {
     secureStoreWorks();
     await send('Try Again');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(deviceIdOnPhone()).not.toBe(lost);
   });
 
@@ -2527,7 +2538,7 @@ describe('SHARING-141.2', () => {
     expect(alertsShown().at(-1)).toEqual([UNABLE_TO_SEND, WENT_WRONG]);
     expect(sendings()).toHaveLength(1);
     expect(rowsWith(CODE_A)).toEqual([]);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 });
 
@@ -2563,7 +2574,7 @@ describe('SHARING-320.1', () => {
       memberId: TAYLOR_ID,
       takeover: true,
     });
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-320.1] says that nobody can approve, and sends nothing, when no other member has a phone', async () => {
@@ -2645,7 +2656,7 @@ describe('SHARING-320.1', () => {
     await openRequest('Brisbane');
     await send('Try Again');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(lastRequest()).toMatchObject({
       memberId: TAYLOR_ID,
       takeover: true,
@@ -2691,7 +2702,7 @@ describe('SHARING-321.1', () => {
         ({ deviceId, path }) => deviceId === lost && !path.includes(CODE_A),
       ).length,
     );
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-321.1] seals the request with the box key of the new seed, bound to the new device ID', async () => {
@@ -2772,7 +2783,7 @@ describe('SHARING-321.1', () => {
     secureStoreWorks();
     await send();
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(deviceIdOnPhone()).not.toBe(lost);
     expect(rowsWith(CODE_B)).toEqual([]);
     expect(secureStoreEntries().map(({ key }) => key)).toEqual([
@@ -2795,7 +2806,7 @@ describe('SHARING-321.1', () => {
     expect(secureStoreEntries()).toEqual([]);
     expect(rowsWith(CODE_B)).toHaveLength(1);
     expect(rowsWith(CODE_A)).toEqual([]);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 
   test('[SHARING-321.1] makes a shared ledger that is no copy yet a read-only copy, for the lost authorization, before it takes the new identity', async () => {
@@ -3012,7 +3023,7 @@ describe('SHARING-142.1', () => {
 
     await openLink(BRISBANE_LINK);
 
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 
   test('[SHARING-142.1] does nothing on Keep Waiting', async () => {
@@ -3024,7 +3035,7 @@ describe('SHARING-142.1', () => {
     await pressAlertButton('Keep Waiting');
 
     expect(cancellations()).toEqual([]);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(rowsWith(CODE_A)).toHaveLength(1);
   });
 
@@ -3071,7 +3082,7 @@ describe('SHARING-142.1', () => {
       await expectOpen(TITLE);
       await settle();
 
-      expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+      expectWaiting();
       expect(cancellations()).toHaveLength(1);
 
       await answer();
@@ -3135,7 +3146,7 @@ describe('SHARING-143.2', () => {
     await cancelRequest();
 
     expect(alertsShown().at(-1)).toEqual([UNABLE_TO_CANCEL, NOT_SENT_OFFLINE]);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(rowsWith(CODE_A)).toHaveLength(1);
   });
 
@@ -3148,7 +3159,7 @@ describe('SHARING-143.2', () => {
     await cancelRequest();
 
     expect(alertsShown().at(-1)).toEqual([UNABLE_TO_CANCEL, WENT_WRONG]);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(rowsWith(CODE_A)).toHaveLength(1);
   });
 
@@ -3162,7 +3173,7 @@ describe('SHARING-143.2', () => {
 
     allowWrites();
     expect(alertsShown().at(-1)).toEqual([UNABLE_TO_CANCEL, WENT_WRONG]);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(rowsWith(CODE_A)).toHaveLength(1);
 
     await cancelRequest();
@@ -3238,7 +3249,7 @@ describe('SHARING-143.2', () => {
 
       expect(alertsShown()).toHaveLength(shown + 1);
       expect(alertsShown().at(-1)).toEqual([UNABLE_TO_CANCEL, WENT_WRONG]);
-      expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+      expectWaiting();
       expect(rowsWith(CODE_A)).toHaveLength(1);
     },
   );
@@ -3265,7 +3276,7 @@ describe('SHARING-143.2', () => {
 
       expect(alertsShown()).toHaveLength(shown);
       expect(joinLines()[0]).toBe('Tokyo');
-      expect(joinLines()).toContain(SEND);
+      expect(canSend()).toBe(true);
       expect(rowsWith(CODE_A)).toHaveLength(fails ? 1 : 0);
     },
   );
@@ -3326,7 +3337,7 @@ describe('SHARING-144.2', () => {
     await tapTab('Groups');
     await openRequest('Brisbane');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(sendings()).toHaveLength(sent);
     expect(cancellations()).toEqual([]);
   });
@@ -3345,7 +3356,7 @@ describe('SHARING-144.2', () => {
 
     await openLink(BRISBANE_LINK);
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 });
 
@@ -3374,7 +3385,7 @@ describe('SHARING-145.1', () => {
     await send('Try Again');
 
     expect(reads()).toHaveLength(2);
-    expect(formLines()).toEqual(FORM);
+    expectForm();
   });
 
   test('[SHARING-145.1] does not use the answer about a request that comes after it gave the request up', async () => {
@@ -3428,7 +3439,7 @@ describe('SHARING-145.1', () => {
 
     expect(registrationsReceived()).toHaveLength(2);
     expect(sendings()).toHaveLength(1);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-145.1] gives up a cancellation that has had no answer for 60 seconds, says to connect and keeps the request', async () => {
@@ -3456,7 +3467,7 @@ describe('SHARING-145.1', () => {
     await until(() => alertsShown().length > shown, 'the alert');
 
     expect(alertsShown().at(-1)).toEqual([UNABLE_TO_CANCEL, NOT_SENT_OFFLINE]);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(rowsWith(CODE_A)).toHaveLength(1);
   });
 });
@@ -3473,9 +3484,10 @@ describe('SHARING-73.2', () => {
 
     await openLink(BRISBANE_LINK);
 
-    expect(nameField().props.value).toBe('Dana K.');
     expect(chosen()).toEqual(['Casey']);
     expect(reads()).toHaveLength(1);
+    await pressInJoin(NEW_MEMBER);
+    expect(nameField().props.value).toBe('Dana K.');
   });
 
   test("[SHARING-73.2] shows the other group's form, as new, when another group's link arrives", async () => {
@@ -3525,7 +3537,7 @@ describe('GROUPS-108.2', () => {
 
     await openRequest('Brisbane');
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(sendings()).toHaveLength(sent);
 
     await closeJoin();

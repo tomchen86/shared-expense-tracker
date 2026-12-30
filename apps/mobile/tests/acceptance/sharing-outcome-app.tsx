@@ -28,6 +28,8 @@ import {
   TAYLORS_PHONE,
   TAYLOR_ID,
   TITLE,
+  expectState,
+  joinLines,
   joinSettles,
   lastRequest,
   sealedCard,
@@ -50,6 +52,7 @@ export const INVALID_CARD = 'Invite no longer valid';
 
 export const CHOOSE_AGAIN =
   'Choose again. Your earlier choice is no longer available.';
+// What Join Group shows for a request to join Brisbane whose answer has come, all its lines.
 export const DECLINED = [
   'Request Declined',
   'Brisbane',
@@ -67,6 +70,17 @@ export const FINISHING = 'Finishing up…';
 export const FINISH_OFFLINE = 'Connect to the internet to finish joining.';
 export const FINISH_UPDATE = 'Update the app to finish joining this group.';
 export const ALREADY_IN = 'This phone is already in this group.';
+
+// The same states, for a test that only needs to know which of them shows (expectState).
+
+export const expectDeclined = () => expectState(DECLINED[0], 'Brisbane', 'OK');
+export const expectInvalid = () => expectState(INVALID[0], 'Brisbane', 'OK');
+
+/** Approved, but something went wrong before the phone had joined. */
+export function expectUnfinished() {
+  expectState(APPROVED, 'Brisbane', 'Try Again');
+  expect(joinLines().join('\n')).toContain('Try again later.');
+}
 
 const HANDOVER = 'shared-expense/invite/handover/v1';
 const SNAPSHOT = 'shared-expense/snapshot/v1';

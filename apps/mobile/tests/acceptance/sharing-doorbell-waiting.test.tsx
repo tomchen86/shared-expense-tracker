@@ -23,11 +23,10 @@ import {
   NOT_SENT_OFFLINE,
   TITLE,
   TOKYO_LINK,
-  WAITING,
-  WAITING_TEXT,
   brisbaneInvites,
   cancellations,
   eachTestGetsAJoiningPhone,
+  expectWaiting,
   joinLines,
   openLink,
   pressInJoin,
@@ -40,12 +39,12 @@ import {
 import {
   APPROVED_CARD,
   CHOOSE_CARD,
-  DECLINED,
-  INVALID,
   WAITING_CARD,
   asked,
   cardBecomes,
   closeJoin,
+  expectDeclined,
+  expectInvalid,
   memberApproves,
   memberRejects,
   phoneDevice,
@@ -120,7 +119,6 @@ type Sent = { method: string; path: string };
 const isAsking = ({ method, path }: Sent) =>
   method === 'GET' && /^\/invites\/[^/?]+\/request$/.test(path);
 
-const WAITING_FOR_BRISBANE = [WAITING, 'Brisbane', WAITING_TEXT, CANCEL];
 const HOUR = 3_600_000;
 
 const hasBrisbane = () => rowsWith(BRISBANE_ID).length > 0;
@@ -145,7 +143,7 @@ async function waitingOpen() {
   const app = await startAs();
   await openLink(BRISBANE_LINK);
   await send();
-  await expectJoinLines(WAITING_FOR_BRISBANE);
+  await waitFor(() => expectWaiting());
   const connection = await expectConnected();
   await comesToRest();
   return { app, connection, before: asked().length };
@@ -180,7 +178,7 @@ describe('SHARING-393.2', () => {
     expect(attemptsOn(CODE_A)).toHaveLength(1);
     expect(before).toBe(1);
     expect(asked()[0].path).toBe(`/invites/${CODE_A}/request`);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-393.2] [SYNC-370.2] asks at once when the room says the requests changed, joins the group a member approved it for with no screen opened, and connects to the group in place of the request', async () => {
@@ -204,7 +202,7 @@ describe('SHARING-393.2', () => {
     tokyoInvites();
     await openLink(TOKYO_LINK);
     await send();
-    await expectJoinLines([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    await waitFor(() => expectWaiting('Tokyo'));
     await closeJoin();
     await waitFor(() => expect(attemptsOn(CODE_B).at(-1)?.state).toBe('open'));
     await comesToRest();
@@ -228,7 +226,7 @@ describe('SHARING-393.2', () => {
 
     await roomTells(CODE_A, REQUESTS);
 
-    await expectJoinLines(DECLINED);
+    await waitFor(expectDeclined);
     // Within the second, with nothing touched.
     expect(Date.now() - told).toBeLessThan(1_000);
     expect(connection.state).toBe('closed by the app');
@@ -243,7 +241,7 @@ describe('SHARING-393.2', () => {
 
     await roomTells(CODE_A, REQUESTS);
 
-    await expectJoinLines(INVALID);
+    await waitFor(expectInvalid);
     expect(Date.now() - told).toBeLessThan(1_000);
     expect(connection.state).toBe('closed by the app');
   });
@@ -462,7 +460,7 @@ describe('SHARING-393.2', () => {
     expect(attemptsOn(CODE_A)).toEqual([]);
 
     await send('Try Again');
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
 
     await expectConnected();
     expect(attemptsOn(CODE_A)).toHaveLength(1);
@@ -499,7 +497,7 @@ describe('SHARING-393.2', () => {
     await startAs();
     await openLink(BRISBANE_LINK);
     await send();
-    await expectJoinLines(WAITING_FOR_BRISBANE);
+    await waitFor(() => expectWaiting());
     await closeJoin();
     await waitFor(() => expect(attemptsOn(CODE_A)[0]?.state).toBe('refused'));
     const [attempt] = attemptsOn(CODE_A);
