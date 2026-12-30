@@ -88,8 +88,7 @@ export const expectInvalid = () => expectState(INVALID[0], 'Brisbane', 'OK');
 
 /** Approved, but something went wrong before the phone had joined. */
 export function expectUnfinished() {
-  expectState(APPROVED, 'Brisbane', 'Try Again');
-  expect(joinLines().join('\n')).toContain('Try again later.');
+  expect(joinLines()).toEqual([APPROVED, FINISH_FAILED, 'Try Again']);
 }
 
 /** The colors a symbol is given: its own, and through SwiftUI's modifiers its own or those of a view around it. */
@@ -132,15 +131,33 @@ export function symbolsShown(
   ]);
 }
 
+/** Whether a view, or one around it, keeps what it draws from a screen reader. */
+function isHiddenFromReaders(symbol: HostView) {
+  for (let view: HostView | null = symbol; view; view = view.parent)
+    if (
+      view.props['aria-hidden'] === true ||
+      view.props.accessibilityElementsHidden === true ||
+      (modifiersOf(view) as { $type?: string; hidden?: boolean }[]).some(
+        ({ $type, hidden }) =>
+          $type === 'accessibilityHidden' && hidden !== false,
+      )
+    )
+      return true;
+  return false;
+}
+
 /**
  * What a screen reader finds in Join Group's content besides its lines and its buttons: an
- * image, or a view with a name of its own.
+ * image, a symbol of SwiftUI, which iOS names by itself, or a view with a name of its own.
  */
 export const readBesidesTheLines = (title = TITLE) =>
   joinContent(title).flatMap((content) => [
     ...within(content)
       .queryAllByRole(/^ima?ge?$/)
       .map(() => 'an image'),
+    ...swiftViews('systemName', content)
+      .filter((view) => !isHiddenFromReaders(view))
+      .map((view) => `the symbol ${String(view.props.systemName)}`),
     ...[
       ...within(content)
         .queryAllByLabelText(/./)

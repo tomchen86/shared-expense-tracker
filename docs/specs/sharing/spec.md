@@ -4964,7 +4964,7 @@ WHEN the box is opened, the mobile app SHALL write each group key in it to the e
 #### Scenario: cannot be saved to the secure store
 
 - **WHEN** the box is opened, but at that moment the secure store cannot be written to; after it recovers, "Try Again" is tapped
-- **THEN** first the API has received no request that asks whether there is a snapshot, and Join Group shows "Something went wrong. Try again later." and "Try Again"; after the tap, the phone has fully joined
+- **THEN** first the API has received no request that asks whether there is a snapshot, and Join Group shows "Approved", "Unable to finish joining “Brisbane”. Try again later." and "Try Again"; after the tap, the phone has fully joined
 
 #### Scenario: the approval refers to a shared ledger this phone is still in
 
@@ -5017,7 +5017,7 @@ WHEN importing the snapshot while joining, the mobile app SHALL delete that requ
 #### Scenario: cannot be saved
 
 - **WHEN** the local data cannot be written to during the import; after it recovers, "Try Again" is tapped
-- **THEN** first this phone has no group Brisbane, the request is still there, and Join Group shows "Something went wrong. Try again later." and "Try Again"; after the tap, the phone has fully joined
+- **THEN** first this phone has no group Brisbane, the request is still there, and Join Group shows "Approved", "Unable to finish joining “Brisbane”. Try again later." and "Try Again"; after the tap, the phone has fully joined
 
 #### Scenario: bookkeeping after joining
 

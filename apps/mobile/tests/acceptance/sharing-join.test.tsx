@@ -587,6 +587,7 @@ describe('SHARING-535.1', () => {
     expect(joinLines()).toEqual(FORM);
     expect(nameField().props.value ?? '').toBe('');
     expect(nameField().props.placeholder).toBe('Enter your name');
+    expect(nameField().props.autoFocus).not.toBe(true);
   });
 
   test('[SHARING-535.1] takes the name row away while a member is picked, and brings it back with what was typed and no focus', async () => {
@@ -836,6 +837,10 @@ describe('SHARING-128.1', () => {
 
     await pressInJoin('Casey');
     expect(joinLines()).not.toContain(SAME_NAME);
+    // It does not come back with the name row either.
+    await pressInJoin(NEW_MEMBER);
+    expect(joinLines()).not.toContain(SAME_NAME);
+    await pressInJoin('Casey');
     await send();
 
     expect(joinLines()[0]).toBe(WAITING);
@@ -934,7 +939,7 @@ describe('SHARING-129.3', () => {
   test('[SHARING-129.3] says the group is full under its 20 members when all of them have a phone, and still lets one be picked', async () => {
     const { textMuted } = await themeColors();
     invites(CODE_A, S, cardOf(20, 20));
-    await startAs();
+    await startAs(null);
 
     await openLink(BRISBANE_LINK);
 
