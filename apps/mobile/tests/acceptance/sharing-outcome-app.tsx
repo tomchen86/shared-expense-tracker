@@ -27,10 +27,11 @@ import {
   CASEY_ID,
   CODE_A,
   S,
-  TAYLORS_PHONE,
   TAYLOR_ID,
+  TAYLORS_PHONE,
   TITLE,
   expectState,
+  joinButton,
   joinContent,
   joinLines,
   joinSettles,
@@ -132,8 +133,8 @@ export function symbolsShown(
 }
 
 /**
- * What a screen reader finds in Join Group's content besides its lines: an image, or a
- * view with a name of its own that is no line.
+ * What a screen reader finds in Join Group's content besides its lines and its buttons: an
+ * image, or a view with a name of its own.
  */
 export const readBesidesTheLines = (title = TITLE) =>
   joinContent(title).flatMap((content) => [
@@ -147,7 +148,12 @@ export const readBesidesTheLines = (title = TITLE) =>
           String(view.props.accessibilityLabel ?? view.props['aria-label']),
         ),
       ...nativeViews(/ExpoUI/, content).map((view) => swiftLabel(view)),
-    ].filter((name) => name !== undefined && !joinLines(title).includes(name)),
+    ].filter(
+      (name) =>
+        name !== undefined &&
+        !joinLines(title).includes(name) &&
+        joinButton(name, title) === undefined,
+    ),
   ]);
 
 const HANDOVER = 'shared-expense/invite/handover/v1';

@@ -353,16 +353,25 @@ test.each<[string, string, string[], () => unknown]>([
 
     await openRequest('Brisbane');
 
-    await waitFor(() => expect(joinLines()).toEqual(lines));
+    const [title, sentence, button] = lines;
+    // The words of a Material button are no text of React Native's, so no line here.
+    await waitFor(() =>
+      expect(joinLines().filter((line) => line !== button)).toEqual([
+        title,
+        sentence,
+      ]),
+    );
+    expect(joinButton(button)).toBeOnTheScreen();
     const [shown, ...others] = symbolsShown('android', textMuted);
     expect(others).toEqual([]);
     expect(shown).toMatchObject({ name: symbol, isSecondary: true });
-    const title = within(screenOf(TITLE)).getByText(lines[0]);
-    expect(inTreeOrder(shown.view, title)).toBe(true);
-    expect(headingNames(joinContent()[0])).toEqual([lines[0]]);
     expect(
-      textsDrawn(screenOf(TITLE), lines[1], { text, secondary: textMuted }),
-    ).toMatchObject([{ words: lines[1], color: 'secondary' }]);
+      inTreeOrder(shown.view, within(screenOf(TITLE)).getByText(title)),
+    ).toBe(true);
+    expect(headingNames(joinContent()[0])).toEqual([title]);
+    expect(
+      textsDrawn(screenOf(TITLE), sentence, { text, secondary: textMuted }),
+    ).toMatchObject([{ words: sentence, color: 'secondary' }]);
     expect(readBesidesTheLines()).toEqual([]);
   },
 );

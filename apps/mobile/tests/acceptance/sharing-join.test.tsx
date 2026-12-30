@@ -284,6 +284,13 @@ async function turnsChinese() {
   await expectOpen('加入群組');
 }
 
+/** Whether every one of `sentences` on Join Group has the color `secondary`. */
+const areSecondary = (sentences: string[], secondary: unknown) =>
+  sentences.every((words) => {
+    const drawn = textsDrawn(screenOf(TITLE), words, { secondary });
+    return drawn.length === 1 && drawn[0].color === 'secondary';
+  });
+
 /** Closes Join Group with Close. */
 async function closeJoin() {
   await pressOnBar(TITLE, 'Close');
@@ -887,6 +894,7 @@ describe('SHARING-129.3', () => {
   };
 
   test('[SHARING-129.3] offers no New Member when the card lists 20, with nobody picked, and says that one of the members can be joined as', async () => {
+    const { textMuted } = await themeColors();
     invites(CODE_A, S, TWENTY);
     await startAs();
 
@@ -905,6 +913,7 @@ describe('SHARING-129.3', () => {
       ONLY_MEMBERS,
       APPROVAL,
     ]);
+    expect(areSecondary([ONLY_MEMBERS, APPROVAL], textMuted)).toBe(true);
 
     await pressInJoin('Casey');
     expect(canSend()).toBe(true);
@@ -923,6 +932,7 @@ describe('SHARING-129.3', () => {
   });
 
   test('[SHARING-129.3] says the group is full under its 20 members when all of them have a phone, and still lets one be picked', async () => {
+    const { textMuted } = await themeColors();
     invites(CODE_A, S, cardOf(20, 20));
     await startAs();
 
@@ -951,6 +961,9 @@ describe('SHARING-129.3', () => {
       FULL,
       takeoverNote('Member 3'),
     ]);
+    expect(areSecondary([FULL, takeoverNote('Member 3')], textMuted)).toBe(
+      true,
+    );
   });
 
   test('[SHARING-129.3] offers New Member while the card lists 19 members', async () => {
@@ -2819,6 +2832,7 @@ describe('SHARING-320.2', () => {
   });
 
   test('[SHARING-320.2] says that nobody can approve, and sends nothing, when no other member has a phone', async () => {
+    const { textMuted } = await themeColors();
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -2829,6 +2843,7 @@ describe('SHARING-320.2', () => {
     expect(chosen()).toEqual([joined('Taylor')]);
     const lines = joinLines();
     expect(lines.at(-1)).toBe(NOBODY_CAN_APPROVE);
+    expect(areSecondary([NOBODY_CAN_APPROVE], textMuted)).toBe(true);
     expect(lines).not.toContain(APPROVAL);
     expect(canSend()).toBe(false);
 
