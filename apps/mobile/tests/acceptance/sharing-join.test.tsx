@@ -2785,8 +2785,8 @@ describe('SHARING-141.2', () => {
 
 // Taking a member over
 
-describe('SHARING-320.1', () => {
-  test('[SHARING-320.1] says, in place of the line about approval, that the member’s current phone will lose access, while a member who has a phone is picked', async () => {
+describe('SHARING-320.2', () => {
+  test('[SHARING-320.2] says, in place of the line about approval, that the member’s current phone will lose access, while a member who has a phone is picked', async () => {
     brisbaneInvitesWithTwoPhones();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -2800,7 +2800,7 @@ describe('SHARING-320.1', () => {
     expect(canSend()).toBe(true);
   });
 
-  test('[SHARING-320.1] sends a request that takes the member over, and waits', async () => {
+  test('[SHARING-320.2] sends a request that takes the member over, and waits', async () => {
     brisbaneInvitesWithTwoPhones();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -2817,7 +2817,7 @@ describe('SHARING-320.1', () => {
     expectWaiting();
   });
 
-  test('[SHARING-320.1] says that nobody can approve, and sends nothing, when no other member has a phone', async () => {
+  test('[SHARING-320.2] says that nobody can approve, and sends nothing, when no other member has a phone', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -2838,7 +2838,7 @@ describe('SHARING-320.1', () => {
     expect(joinLines().at(-1)).toBe(NOBODY_CAN_APPROVE);
   });
 
-  test('[SHARING-320.1] goes back to the line about approval, and to a request that takes nobody over, when another row is picked', async () => {
+  test('[SHARING-320.2] goes back to the line about approval, and to a request that takes nobody over, when another row is picked', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -2857,7 +2857,7 @@ describe('SHARING-320.1', () => {
     expect(lastRequest()).not.toHaveProperty('takeover');
   });
 
-  test('[SHARING-320.1] takes over a member whose name is the name in the field, which a new member could not have', async () => {
+  test('[SHARING-320.2] takes over a member whose name is the name in the field, which a new member could not have', async () => {
     brisbaneInvitesWithTwoPhones();
     await startAs('Taylor');
     await openLink(BRISBANE_LINK);
@@ -2879,7 +2879,7 @@ describe('SHARING-320.1', () => {
     });
   });
 
-  test('[SHARING-320.1] still knows after a restart that a request it could not send takes a member over', async () => {
+  test('[SHARING-320.2] still knows after a restart that a request it could not send takes a member over', async () => {
     brisbaneInvitesWithTwoPhones();
     let app = await startAs();
     await openLink(BRISBANE_LINK);
