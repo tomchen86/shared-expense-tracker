@@ -2374,7 +2374,7 @@ WHILE a group is not archived, the mobile app SHALL show on its Members another 
 
 ### Requirement: GROUPS-108.2 The Groups root screen lists this phone's requests
 
-WHILE the local data stores requests (sharing), the mobile app SHALL show on the Groups root screen, above the group cards, one request card for each, from top to bottom in the order they were stored: the card shows the name of the group requested, and below it a line by the request's state (sharing): "Waiting for approval" for one waiting for approval, "Not sent" for one not yet sent, "Choose again" for one that must choose again, "Approved" for one approved but not yet fully joined, "Request declined" for one declined, and "Invite no longer valid" for one whose invite is no longer valid; when the state changes, the card changes with it without a relaunch. The card is a button with the role button and the accessibility label "Open request to join <group name>", which, when tapped, opens Join Group, showing this request (SHARING-225.1). When there are no requests, there are none of these cards; when there are no unarchived groups, below the request cards is still the sentence of GROUPS-1.2.
+WHILE the local data stores requests (sharing), the mobile app SHALL show on the Groups root screen, above the group cards, one request card for each, from top to bottom in the order they were stored: the card shows the name of the group requested, and below it a line by the request's state (sharing): "Waiting for approval" for one waiting for approval, "Not sent" for one not yet sent, "Choose again" for one that must choose again, "Approved" for one approved but not yet fully joined, "Request declined" for one declined, and "Invite no longer valid" for one whose invite is no longer valid; when the state changes, the card changes with it without a relaunch. The card is a button with the role button and the accessibility label "Open request to join <group name>", which, when tapped, opens Join Group, showing this request (SHARING-225.2). When there are no requests, there are none of these cards; when there are no unarchived groups, below the request cards is still the sentence of GROUPS-1.2.
 
 #### Scenario: one waiting request
 
@@ -2384,7 +2384,7 @@ WHILE the local data stores requests (sharing), the mobile app SHALL show on the
 #### Scenario: tapping the card
 
 - **WHEN** the card "Open request to join Brisbane", which has "Waiting for approval", is tapped
-- **THEN** Join Group covers the Groups root screen, showing "Waiting for Approval" and "Brisbane"; after it is closed, the Groups root screen shows again
+- **THEN** Join Group covers the Groups root screen, showing "Waiting for Approval" for Brisbane; after it is closed, the Groups root screen shows again
 
 #### Scenario: a request not yet sent
 

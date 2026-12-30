@@ -14,7 +14,6 @@ export interface InviteActionProps {
   inline?: boolean;
   /** Wrap within the width left for the button by a neighbouring label. */
   inRow?: boolean;
-  disabled?: boolean;
   onPress: () => void;
 }
 
@@ -46,7 +45,6 @@ export function ShareInvite({
 export function InviteAction({
   label,
   destructive,
-  disabled,
   onPress,
 }: InviteActionProps) {
   const colors = useThemeColors();
@@ -55,7 +53,6 @@ export function InviteAction({
       title={label}
       accessibilityLabel={label}
       onPress={onPress}
-      disabled={disabled}
       color={destructive ? colors.error : colors.accent}
     />
   );

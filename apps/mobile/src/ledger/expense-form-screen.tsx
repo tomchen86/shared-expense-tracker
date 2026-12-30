@@ -2,14 +2,7 @@ import { categoryLabels, displayName } from '../categories/display';
 import type { Translate, LabelKey } from '../ui/i18n';
 import { useMessages } from '../ui/i18n/provider';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useRoute } from 'expo-router/react-navigation';
 import { cleanSyncText } from '@shared-expense/domain';
@@ -47,6 +40,7 @@ import { usePayerCursor } from './use-payer-cursor';
 import { usePaymentToEnter } from './use-payment-to-enter';
 import { useReceiptScan } from './use-receipt-scan';
 import { fontSizes } from '../ui/sizes';
+import { Switch } from '../ui/switch';
 
 export function NewExpenseScreen() {
   const { groupId, payment } = useLocalSearchParams<{

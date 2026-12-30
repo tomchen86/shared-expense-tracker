@@ -37,7 +37,7 @@ export interface Reveal {
  * How long a reveal waits after the last layout it is told of: the rows that appeared, and an
  * iOS sheet growing to fit them (SHELL-66.3), settle first.
  */
-const SETTLE_MS = 250;
+export const SETTLE_MS = 250;
 
 /**
  * The keyboard events a reveal measures by. On iOS they tell where the keyboard is moving to, so

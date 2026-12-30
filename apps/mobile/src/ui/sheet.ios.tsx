@@ -1,4 +1,11 @@
-import { useId, useLayoutEffect, useState, type ComponentProps } from 'react';
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ComponentRef,
+} from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -18,6 +25,7 @@ import type { SheetProps } from './sheet';
 import { SheetLookProvider, useKeyboardFillsSheet } from './sheet-look';
 import { SwipeScrollView } from './swipe-action';
 import { useThemeColors } from './theme';
+import { RevealContext, useReveal } from './use-reveal';
 
 type SheetItemProps = ComponentProps<typeof ScreenStackItem> & {
   headerHeight: number;
@@ -90,6 +98,13 @@ function SheetScreen({
           availableHeight - headerHeight + titleSpace,
         )
       : undefined;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Only a sheet at full height, right below the status bar, has anything to scroll.
+  const { reveal, onScroll } = useReveal(scroll, {
+    title: titleSpace,
+    bottom: insets.bottom,
+    sheetTop: insets.top,
+  });
   return (
     <ScreenStackItem
       {...screen}
@@ -125,6 +140,9 @@ function SheetScreen({
       }
     >
       <Scroll
+        ref={scroll}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
         automaticallyAdjustKeyboardInsets
         contentInsetAdjustmentBehavior={formScrollInsetAdjustment}
         keyboardShouldPersistTaps="handled"
@@ -137,7 +155,7 @@ function SheetScreen({
             onContentHeight(nativeEvent.layout.height)
           }
         >
-          {children}
+          <RevealContext value={reveal}>{children}</RevealContext>
         </View>
       </Scroll>
       {/* The content runs under the title (SHELL-67.5): see TitleSpace in form-presentation. */}

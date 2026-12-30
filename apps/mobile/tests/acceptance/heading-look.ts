@@ -6,7 +6,7 @@ import { asRead } from './ledger-expense-list-app';
 import { sameColor } from './ledger-list-filter-app';
 import type { nativeViews } from './shell-tabs-app';
 
-// How a section heading, a date above the cards or a label is drawn (SHELL-160.1 to SHELL-163.1,
+// How a section heading, a date above the cards or a label is drawn (SHELL-160.2 to SHELL-163.1,
 // LEDGER-790.1). The look is read from the text on the screen, whatever component draws it: its
 // words as they are drawn, its size, weight and color, its own or those of the text it is part
 // of, and whatever keeps it from growing with the text size or cuts it off.
@@ -157,7 +157,7 @@ export const headingsDrawn = (
     return drawn(texts[0], color);
   });
 
-/** What `headingsDrawn` gives when each heading is as SHELL-160.1 and `look` say. */
+/** What `headingsDrawn` gives when each heading is as SHELL-160.2 and `look` say. */
 export const inLook = (headings: readonly Heading[], look: Look) =>
   headings.map((heading) =>
     asLook(typeof heading === 'string' ? heading : heading[1], look),

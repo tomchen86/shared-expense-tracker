@@ -4,7 +4,14 @@ import { AccessibilityInfo } from 'react-native';
 import { fireEvent, screen, within } from '@testing-library/react-native';
 import { decrypt, deriveKey, encrypt } from '@shared-expense/domain/crypto';
 import { saveName } from './groups-app';
-import { isOpen, screenOf } from './group-details-app';
+import {
+  barAction,
+  barItems,
+  barTitled,
+  headerButtons,
+  isOpen,
+  screenOf,
+} from './group-details-app';
 import { startExpenses } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import { isDisabled, isSelected } from './ledger-group-expense-app';
@@ -47,7 +54,9 @@ export const SENDING = 'Sending request…';
 export const JOIN_AS = 'Join as';
 export const NEW_MEMBER = 'New Member';
 export const ALREADY_JOINED = 'Already joined';
-export const APPROVAL = 'A member of this group has to approve your request.';
+/** The label beside the name field, which only the form of a new member has. */
+export const NAME = 'Name';
+export const APPROVAL = "You'll join once a member approves.";
 /** The row of a member who has a phone, by its accessible name. */
 export const joined = (member: string) => `${member}, ${ALREADY_JOINED}`;
 /** What stands in APPROVAL's place while a member who has a phone is picked. */
@@ -62,9 +71,13 @@ export const ONLY_MEMBERS =
 export const FULL =
   'This group is full. A shared group can have up to 20 members.';
 export const WAITING = 'Waiting for Approval';
-export const WAITING_TEXT =
-  'A member of this group has to approve your request. You can keep using the app while you wait.';
 export const CANCEL = 'Cancel Request';
+/** What Join Group shows while the request to join `group` waits for approval (SHARING-138.2). */
+export const waitingLines = (group: string) => [
+  WAITING,
+  `You asked to join “${group}”. You'll join once a member approves. You can keep using the app while you wait.`,
+  CANCEL,
+];
 export const NOT_SENT = "Your request hasn't been sent.";
 export const NOT_SENT_OFFLINE = 'Connect to the internet and try again.';
 export const TOO_MANY =
@@ -317,8 +330,32 @@ export async function startAs(name: string | null = 'Dana') {
   return app;
 }
 
+/** What Join Group, titled `title`, shows under its title bar: its screen without the bar. */
+export function joinContent(title = TITLE) {
+  const bar = barTitled(title);
+  if (bar === undefined) throw new Error(`${title} is not open`);
+  return bar.parent!.children.filter(
+    (child) => typeof child !== 'string' && child !== bar,
+  ) as (typeof bar)[];
+}
+
 /** The lines Join Group shows under its title bar, top to bottom. */
-export const joinLines = () => linesIn(screenOf(TITLE));
+export const joinLines = (title = TITLE) => joinContent(title).flatMap(linesIn);
+
+/**
+ * Join Group shows the state of a request to join `group` whose title is `title`, with
+ * `button` last. For a test that only needs to know which state shows: the tests of each
+ * state's own requirement compare all its lines.
+ */
+export function expectState(title: string, group: string, button: string) {
+  const lines = joinLines();
+  expect([lines[0], lines.at(-1)]).toEqual([title, button]);
+  expect(lines.slice(1, -1).join('\n')).toContain(group);
+}
+
+/** Join Group shows that the request to join `group` waits for approval. */
+export const expectWaiting = (group = 'Brisbane') =>
+  expectState(WAITING, group, CANCEL);
 
 /** Whether Join Group, if it is open, shows something other than that it is working. */
 const hasResult = () =>
@@ -344,25 +381,48 @@ const isButton = (view: ReturnType<typeof screenOf>) =>
   view.props.accessibilityRole === 'button' || view.props.role === 'button';
 
 /** The buttons in Join Group's content, outermost only, top to bottom. */
-function joinButtons() {
-  const sheet = screenOf(TITLE);
-  return sheet.queryAll(isButton, { includeSelf: false }).filter((view) => {
-    if (String(view.type) === 'RNSScreenStackHeaderConfig') return false;
-    for (
-      let outer = view.parent;
-      outer && outer !== sheet;
-      outer = outer.parent
-    ) {
-      if (isButton(outer)) return false;
-      if (String(outer.type) === 'RNSScreenStackHeaderConfig') return false;
-    }
-    return true;
-  });
-}
+const joinButtons = (title = TITLE) =>
+  joinContent(title).flatMap((content) =>
+    content.queryAll(isButton, { includeSelf: true }).filter((view) => {
+      for (let inner = view; inner !== content; inner = inner.parent!)
+        if (isButton(inner.parent!)) return false;
+      return true;
+    }),
+  );
 
 /** A button in Join Group's content, by its accessible name; undefined when it has none. */
-export const joinButton = (name: string) =>
-  joinButtons().find((view) => nameOf(view) === name);
+export const joinButton = (name: string, title = TITLE) =>
+  joinButtons(title).find((view) => nameOf(view) === name);
+
+/** The accessible names of the buttons in Join Group's header, left to right. */
+export function joinHeader(title = TITLE) {
+  const ios = barItems(title);
+  const android = headerButtons(title);
+  // An iOS bar item reads "Send Request (prominent)": its style is no part of its name.
+  const names = [...ios.left, ...[...ios.right].reverse()].map((item) =>
+    String(item).replace(/ \([a-z]+\)$/, ''),
+  );
+  return [...android.left, ...names, ...android.right];
+}
+
+/**
+ * A button of Join Group by its accessible name, for a test that only uses it: in the
+ * header, or in the content.
+ */
+function joinControl(name: string) {
+  if (joinHeader().includes(name)) return barAction(TITLE, name);
+  const button = joinButton(name);
+  if (button === undefined)
+    throw new Error(
+      `No ${name} in Join Group. In its header: ${joinHeader().join(', ')}. In its content: ${joinLines().join(' | ')}`,
+    );
+  return {
+    disabled: isDisabled(button),
+    press: async () => {
+      await fireEvent.press(button);
+    },
+  };
+}
 
 const ACTIONS = [SEND, 'Try Again', CANCEL];
 
@@ -375,23 +435,28 @@ export const choices = () =>
 /** The rows that are picked: one, or none. */
 export const chosen = () => joinButtons().filter(isSelected).map(nameOf);
 
-/** Whether Send Request is there and can be pressed. */
-export function canSend() {
-  const button = joinButton(SEND);
-  if (button === undefined) throw new Error('No Send Request in Join Group');
-  return !isDisabled(button);
-}
+/** Whether Send Request can be pressed; an error when Join Group has none. */
+export const canSend = () => !joinControl(SEND).disabled;
 
-/** Presses a button in Join Group's content and lets the app take it in. */
+/** Presses a button of Join Group and lets the app take it in. */
 export async function pressInJoin(name: string) {
-  const button = joinButton(name);
-  if (button === undefined) throw new Error(`No ${name} in Join Group`);
-  await fireEvent.press(button);
+  await joinControl(name).press();
   await settle();
 }
 
-export const nameField = () =>
-  within(screenOf(TITLE)).getByLabelText('Your name');
+/** The name field, for a test that reads or changes it. */
+export function nameField() {
+  const field = within(screenOf(TITLE)).queryByLabelText('Your name');
+  if (field === null)
+    throw new Error(
+      `No name field in Join Group, where ${chosen().join(', ') || 'nobody'} is picked: ${joinLines().join(' | ')}`,
+    );
+  return field;
+}
+
+/** Whether the form has the name field, for the eye and for a screen reader. */
+export const hasNameField = () =>
+  within(screenOf(TITLE)).queryByLabelText('Your name') !== null;
 
 /** Changes the name field to `name`. */
 export async function typeName(name: string) {

@@ -18,7 +18,7 @@ interface Modifier {
   order?: string;
 }
 
-const modifiersOf = (view: HostView) =>
+export const modifiersOf = (view: HostView) =>
   (view.props.modifiers ?? []) as Modifier[];
 
 /** Jest names every SwiftUI view alike, so what it is given tells which one it is. */

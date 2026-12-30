@@ -4,6 +4,7 @@ import {
   Alert,
   Pressable,
   StyleSheet,
+  Text,
   View,
   type ColorValue,
 } from 'react-native';
@@ -16,7 +17,7 @@ import { useCoversScreens } from './in-front';
 import { ListDialog } from './list-dialog.android';
 import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
-import { circle } from './sizes';
+import { circle, fontSizes, radii } from './sizes';
 
 export function ActionButton({
   label,
@@ -69,6 +70,30 @@ export function ActionButton({
           <View style={[styles.badge, { backgroundColor: colors.error }]} />
         )}
       </View>
+    </Pressable>
+  );
+}
+
+/** An action that the header draws as `word`; a screen reader has its whole name (SHARING-536.1). */
+export function WordButton({
+  label,
+  word,
+  onPress,
+  disabled,
+}: HeaderAction & { word: string }) {
+  const { accent } = useThemeColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      // React Native draws no ripple unless it is told how it ends.
+      android_ripple={{ borderless: false, foreground: true }}
+      style={[styles.word, disabled && styles.disabled]}
+    >
+      <Text style={[styles.wordText, { color: accent }]}>{word}</Text>
     </Pressable>
   );
 }
@@ -212,6 +237,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   disabled: { opacity: 0.38 },
+  // Material's text button: a pill, which the ripple fills.
+  word: {
+    minWidth: 48,
+    height: 48,
+    paddingHorizontal: 12,
+    borderRadius: radii.headerWord,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  wordText: { fontSize: fontSizes.labelLarge, fontWeight: '500' },
   // Material 3's small badge: a 6 dp dot on the icon's top right corner.
   badge: {
     position: 'absolute',

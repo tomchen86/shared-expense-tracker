@@ -33,23 +33,33 @@ export const join = {
   ),
   'join.inviteLink': label('Invite with Link', '透過連結邀請'),
   'join.link': label('Invite link', '邀請連結'),
-  'join.finishing': label('Finishing up…', '即將完成…'),
+  'join.finishing': phrase(
+    { group: 'text' },
+    ({ group }) => `Joining “${group}”…`,
+    ({ group }) => `正在加入「${group}」…`,
+  ),
   'join.declined': label('Request Declined', '申請遭拒'),
   'join.invalid': label('Invite No Longer Valid', '邀請已失效'),
-  'join.declinedBody': label(
-    'A member of this group declined your request.',
-    '此群組的一位成員拒絕了你的申請。',
+  'join.declinedBody': phrase(
+    { group: 'text' },
+    ({ group }) => `A member of “${group}” declined your request.`,
+    ({ group }) => `「${group}」的成員拒絕了你的申請。`,
   ),
-  'join.invalidBody': label(
-    'This invite has expired or was turned off. Ask a member for a new link.',
-    '這份邀請已過期或已停用。請向群組成員索取新連結。',
+  'join.invalidBody': phrase(
+    { group: 'text' },
+    ({ group }) =>
+      `The invite to “${group}” has expired or was turned off. Ask a member for a new link.`,
+    ({ group }) => `「${group}」的邀請已過期或已停用。請向群組成員索取新連結。`,
   ),
   'join.loading': label('Loading invite…', '正在載入邀請…'),
   'join.sending': label('Sending request…', '正在送出申請…'),
   'join.waiting': label('Waiting for Approval', '等待核准'),
-  'join.waitingBody': label(
-    'A member of this group has to approve your request. You can keep using the app while you wait.',
-    '你的申請需要由此群組的成員核准。等待期間可繼續使用應用程式。',
+  'join.waitingBody': phrase(
+    { group: 'text' },
+    ({ group }) =>
+      `You asked to join “${group}”. You'll join once a member approves. You can keep using the app while you wait.`,
+    ({ group }) =>
+      `你已申請加入「${group}」。成員核准後就會加入，等待期間可繼續使用應用程式。`,
   ),
   'join.unsentBody': label(
     "Your request hasn't been sent.",
@@ -61,13 +71,20 @@ export const join = {
     'Welcome! Ask to join this group to track expenses together.',
     '歡迎！申請加入群組，一起記錄支出吧。',
   ),
-  'join.connect': label(
-    'Connect to the internet to finish joining.',
-    '請連上網路以完成加入群組。',
+  'join.connect': phrase(
+    { group: 'text' },
+    ({ group }) => `Connect to the internet to finish joining “${group}”.`,
+    ({ group }) => `請連上網路以完成加入「${group}」。`,
   ),
-  'join.update': label(
-    'Update the app to finish joining this group.',
-    '請更新應用程式以完成加入此群組。',
+  'join.update': phrase(
+    { group: 'text' },
+    ({ group }) => `Update the app to finish joining “${group}”.`,
+    ({ group }) => `請更新應用程式以完成加入「${group}」。`,
+  ),
+  'join.unfinished': phrase(
+    { group: 'text' },
+    ({ group }) => `Unable to finish joining “${group}”. Try again later.`,
+    ({ group }) => `無法完成加入「${group}」，請稍後再試。`,
   ),
   'join.inviteOffline': label(
     'Connect to the internet to invite people to this group.',
@@ -149,10 +166,12 @@ export const join = {
     '沒有其他成員透過手機加入此群組，因此無人能核准這項申請。',
   ),
   'join.approvalNeeded': label(
-    'A member of this group has to approve your request.',
-    '你的申請需要由此群組的成員核准。',
+    "You'll join once a member approves.",
+    '成員核准後就會加入。',
   ),
   'join.send': label('Send Request', '送出申請'),
+  // All that Android's header has room for.
+  'join.sendWord': label('Send', '送出'),
   'join.badLink': label(
     "This invite link can't be used. Ask the person who sent it to send it again.",
     '無法使用這個邀請連結。請對方再傳送一次。',

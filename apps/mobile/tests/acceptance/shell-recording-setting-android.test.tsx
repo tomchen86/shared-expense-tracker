@@ -843,7 +843,7 @@ describe('SHELL-137.1 and SHELL-138.1', () => {
   });
 });
 
-test('[SHELL-160.1] [SHELL-162.1] draws Records Payments From as a section heading', async () => {
+test('[SHELL-160.2] [SHELL-162.1] draws Records Payments From as a section heading', async () => {
   const look = await androidLook();
   listedAppsAre('Example Bank');
   await startOnPage('on', true);

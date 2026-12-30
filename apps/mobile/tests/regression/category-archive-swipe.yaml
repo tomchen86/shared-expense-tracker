@@ -1,14 +1,10 @@
 appId: com.tomchen.sharedexpensetracker
 name: Swiping a used archived category does not press Restore
 ---
-- launchApp:
-    clearState: true
-- extendedWaitUntil:
-    visible:
-      text: Expenses
-      selected: true
-    timeout: 30000
-- waitForAnimationToEnd
+- runFlow:
+    file: ../acceptance/e2e/common/launch-with-seed.yaml
+    env:
+      SEED: '{}'
 - tapOn: Add expense
 - tapOn: Expense title
 - inputText: Train

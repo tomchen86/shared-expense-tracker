@@ -24,6 +24,8 @@ export const fontSizes = {
   longTitle: 18,
   largeAmount: 32,
   addButtonGlyph: 32,
+  // The symbol above the title of a state, such as Waiting for Approval.
+  stateSymbol: 54,
   cardTitle: 18,
   cardDetail: 14,
   // A card's category emoji, grown by the system with the text (LEDGER-33.6).
@@ -48,6 +50,8 @@ export const radii = {
   notice: 24,
   tag: 999,
   chartTick: 1,
+  // A word in Android's header: a pill as high as a header button.
+  headerWord: 24,
   // Material 3's dialog, drawn only on Android.
   materialDialog: 28,
 };

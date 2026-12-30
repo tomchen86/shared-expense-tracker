@@ -46,7 +46,7 @@ export interface JoinRequest extends InviteCredentials {
   groupName: string;
   name: string;
   memberId: string | null;
-  /** Whether the request asks to take over the member, who has a phone (SHARING-320.1). */
+  /** Whether the request asks to take over the member, who has a phone (SHARING-320.2). */
   takeover?: boolean;
   sent: number;
   /**
@@ -64,7 +64,7 @@ export interface JoinRequest extends InviteCredentials {
 
 /**
  * What is left of a request once the phone has learned that it was declined, or that its
- * invite is gone: the group's name, until the person has seen it (SHARING-213.1).
+ * invite is gone: the group's name, until the person has seen it (SHARING-213.2).
  */
 export interface EndedJoinRequest {
   position: number;
@@ -268,7 +268,7 @@ export type SendResult =
 /**
  * The local row commits before registration or upload. An ambiguous result always leaves
  * it retryable. `stored` is the request as the local data holds it, when `request` is to
- * replace what it chose (SHARING-212.2): the row changes once the API has the new content.
+ * replace what it chose (SHARING-212.3): the row changes once the API has the new content.
  */
 export function sendJoinRequest(
   db: Database,

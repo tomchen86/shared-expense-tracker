@@ -398,7 +398,7 @@ const YOUR_NAME: TextEdit = {
 
 /**
  * Adds a join request this phone sent, which the phone that got it asks to choose again
- * for (SHARING-225.1), under the name `text`: the join form opens with that name.
+ * for (SHARING-225.2), under the name `text`: the join form opens with that name.
  */
 const JOIN_REQUEST_NAME: TextEdit = {
   sql: (text) =>

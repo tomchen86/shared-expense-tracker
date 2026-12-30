@@ -17,7 +17,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -55,6 +54,7 @@ import {
 import { usePeriodPreferences } from './period-preferences';
 import { useRecordingSetting } from './recording-setting';
 import { fontSizes } from '../ui/sizes';
+import { Switch } from '../ui/switch';
 
 const ASK_FOR_NAME = 'shell.nameHint';
 /** Each language under its own name, whichever the interface is in (SHELL-92.2). */

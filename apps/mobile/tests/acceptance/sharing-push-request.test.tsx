@@ -31,7 +31,6 @@ import {
 import {
   BRISBANE_ID,
   BRISBANE_LINK,
-  CANCEL,
   CANNOT_USE,
   CODE_A,
   CODE_B,
@@ -39,10 +38,9 @@ import {
   NOT_SENT,
   TITLE,
   TOKYO_LINK,
-  WAITING,
-  WAITING_TEXT,
   brisbaneInvites,
   eachTestGetsAJoiningPhone,
+  expectWaiting,
   hasSignedFields,
   isSending,
   joinLines,
@@ -58,12 +56,12 @@ import {
   typeName,
 } from './sharing-join-app';
 import {
-  DECLINED,
   NOT_SENT_CARD,
   WAITING_CARD,
   asked,
   closeJoin,
   comesBack,
+  expectDeclined,
   memberApproves,
   memberRejects,
   phoneDevice,
@@ -185,7 +183,6 @@ beforeEach(() => {
   apiTakesPushTokens();
 });
 
-const WAITING_FOR_BRISBANE = [WAITING, 'Brisbane', WAITING_TEXT, CANCEL];
 const DANA_TOKEN_2 = 'ExponentPushToken[Dana2Dana2Dana2Dana2Da]';
 
 const APPROVED_TAP = { kind: 'join-approved', code: CODE_A };
@@ -258,7 +255,7 @@ describe('SHARING-410.2', () => {
 
     expect(promptsShown()).toBe(1);
     expect(promptIsShowing()).toBe(true);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-410.2] does not ask when a request has no result, and asks when Try Again gets it sent', async () => {
@@ -274,7 +271,7 @@ describe('SHARING-410.2', () => {
     await send('Try Again');
 
     expect(before).toBe(0);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(promptsShown()).toBe(1);
   });
 
@@ -331,7 +328,7 @@ describe('SHARING-410.2', () => {
     await openLink(TOKYO_LINK);
     await send();
 
-    expect(joinLines()).toEqual([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    expectWaiting('Tokyo');
     expect(promptsShown()).toBe(1);
   });
 
@@ -347,7 +344,7 @@ describe('SHARING-410.2', () => {
     await openLink(TOKYO_LINK);
     await send();
 
-    expect(joinLines()).toEqual([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    expectWaiting('Tokyo');
     expect(promptsShown()).toBe(1);
   });
 
@@ -390,7 +387,7 @@ describe('SHARING-411.3', () => {
     expect(handed.deviceId).toBe(phoneDevice());
     expect(hasSignedFields(handed)).toBe(true);
     expect(await verifies(handed, registeredKeyOf(phoneDevice())!)).toBe(true);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test("[SHARING-411.3] hands nothing and does not read the push token when the user answers Don't Allow", async () => {
@@ -463,7 +460,7 @@ describe('SHARING-423.1', () => {
     setPhoneRegion('TW');
     await sent();
     await expectReports(english);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
   });
 
   test('[SHARING-412.2] [SHARING-423.1] [SHARING-414.1] a relaunch reports just the app language change once for a waiting applicant', async () => {
@@ -779,7 +776,7 @@ describe('SHARING-412.2', () => {
     loseTheSeed();
     await openLink(TOKYO_LINK);
     await send();
-    expect(joinLines()).toEqual([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    expectWaiting('Tokyo');
     await closeJoin();
     expect(await handOversAtRest()).toBe(1);
 
@@ -830,13 +827,13 @@ describe('SHARING-413.3', () => {
     const alerts = alertsShown().length;
 
     await secondsPass(59);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     await secondsPass(6);
     // The answer comes after the phone gave the request up: it counts for nothing.
     await answer();
     await settle();
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(alertsShown()).toHaveLength(alerts);
     expect(await handOversAtRest()).toBe(1);
     await closeJoin();
@@ -856,7 +853,7 @@ describe('SHARING-413.3', () => {
       await sent();
       await expectHandOvers(1);
 
-      expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+      expectWaiting();
       expect(alertsShown()).toEqual([]);
       expect(await handOversAtRest()).toBe(1);
       await closeJoin();
@@ -895,7 +892,7 @@ describe('SHARING-413.3', () => {
     expect(promptsShown()).toBe(1);
     expect(tokenReads()).toBeGreaterThan(0);
     expect(await handOversAtRest()).toBe(0);
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(alertsShown()).toEqual([]);
     tokenCannotBeRead(false);
     await closeJoin();
@@ -973,7 +970,7 @@ describe('SHARING-417.1', () => {
 
     await tapsNotification(DECLINED_TAP);
 
-    await waitFor(() => expect(joinLines()).toEqual(DECLINED));
+    await waitFor(expectDeclined);
   });
 
   test('[SHARING-417.1] shows what asking finds, not what the notification says: a request still waiting shows waiting for approval', async () => {
@@ -983,7 +980,7 @@ describe('SHARING-417.1', () => {
 
     await tapsNotification(APPROVED_TAP);
 
-    await waitFor(() => expect(joinLines()).toEqual(WAITING_FOR_BRISBANE));
+    await waitFor(() => expectWaiting());
     await waitFor(() => expect(asked().length).toBeGreaterThan(before));
     expect(rowsWith(BRISBANE_ID)).toEqual([]);
   });
@@ -998,7 +995,7 @@ describe('SHARING-417.1', () => {
     await startExpenses();
     setClock(T);
 
-    await waitFor(() => expect(joinLines()).toEqual(DECLINED));
+    await waitFor(expectDeclined);
   });
 
   test('[SHARING-417.1] a tap that brings the app back from the background opens the request, and the app asks as on any opening', async () => {
@@ -1010,7 +1007,7 @@ describe('SHARING-417.1', () => {
     await tapsNotification(DECLINED_TAP);
     await comesToForeground();
 
-    await waitFor(() => expect(joinLines()).toEqual(DECLINED));
+    await waitFor(expectDeclined);
   });
 
   test('[SHARING-417.1] with Join Group open on another request, changes to the request of the notification', async () => {
@@ -1018,11 +1015,11 @@ describe('SHARING-417.1', () => {
     await waiting();
     await openLink(TOKYO_LINK);
     await send();
-    expect(joinLines()).toEqual([WAITING, 'Tokyo', WAITING_TEXT, CANCEL]);
+    expectWaiting('Tokyo');
 
     await tapsNotification(APPROVED_TAP);
 
-    await waitFor(() => expect(joinLines()).toEqual(WAITING_FOR_BRISBANE));
+    await waitFor(() => expectWaiting());
   });
 
   test('[SHARING-417.1] with Join Group open on the request of the notification, does not change it, read the invite again or open a second one', async () => {
@@ -1033,7 +1030,7 @@ describe('SHARING-417.1', () => {
     await tapsNotification(APPROVED_TAP);
     await settle();
 
-    expect(joinLines()).toEqual(WAITING_FOR_BRISBANE);
+    expectWaiting();
     expect(reads()).toHaveLength(read);
     // One Join Group: closing it once goes back to what it covered.
     await closeJoin();
@@ -1052,7 +1049,7 @@ describe('SHARING-417.1', () => {
     expect(alertsShown()).toEqual([]);
     // A positive control: the tap is heard.
     await tapsNotification(APPROVED_TAP);
-    await waitFor(() => expect(joinLines()).toEqual(WAITING_FOR_BRISBANE));
+    await waitFor(() => expectWaiting());
   });
 });
 
@@ -1091,7 +1088,7 @@ describe('SHARING-418.2', () => {
       expect(fetchCalls()).toBe(before);
       // A positive control: a tap the app knows is heard.
       await tapsNotification(APPROVED_TAP);
-      await waitFor(() => expect(joinLines()).toEqual(WAITING_FOR_BRISBANE));
+      await waitFor(() => expectWaiting());
     },
   );
 });

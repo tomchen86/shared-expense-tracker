@@ -3,12 +3,14 @@ import { BackHandler, Keyboard } from 'react-native';
 import { Stack, useFocusEffect } from 'expo-router';
 import type { SearchBarCommands } from 'react-native-screens';
 import type { HeaderSearchProps } from './header-search';
+import { useThemeColors } from './theme';
 
 export const HeaderSearch = memo(function HeaderSearch({
   placeholder,
   initialText,
   onChangeText,
 }: HeaderSearchProps) {
+  const colors = useThemeColors();
   const field = useRef<SearchBarCommands>(null);
   // Android opens the field once for each screen, with `autoFocus`; it takes a text only when open.
   const pending = useRef(initialText);
@@ -35,6 +37,10 @@ export const HeaderSearch = memo(function HeaderSearch({
     <Stack.SearchBar
       ref={field}
       placeholder={placeholder}
+      // Android reads its own only once, when the screen opens (SHELL-165.1).
+      headerIconColor={colors.textMuted}
+      textColor={colors.text}
+      hintTextColor={colors.placeholder}
       placement="integratedButton"
       allowToolbarIntegration={false}
       hideWhenScrolling={false}

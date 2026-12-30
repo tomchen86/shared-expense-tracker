@@ -103,9 +103,10 @@ test('an unfinished local write shows progress and restores the exact form if it
     allowWrites();
   }
   await joinSettles();
-  expect(nameField()).toHaveProp('value', ' Dana K. ');
   expect(chosen()).toEqual(['Casey']);
   expect(await listJoinRequests(appDatabase())).toEqual([]);
+  await pressInJoin('New Member');
+  expect(nameField()).toHaveProp('value', ' Dana K. ');
 });
 
 test('a late invite card leaves the next form and its edits alone', async () => {

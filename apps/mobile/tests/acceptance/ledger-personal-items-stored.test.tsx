@@ -797,7 +797,7 @@ test('[LEDGER-638.2] says 品項 and 折扣 on the details in Traditional Chines
   ]);
 });
 
-test('[SHELL-160.1] [SHELL-161.1] draws Items as a section heading on the form of a scan and on its details', async () => {
+test('[SHELL-160.2] [SHELL-161.1] draws Items as a section heading on the form of a scan and on its details', async () => {
   const look = await iosLook();
   await scanPersonal(VOUCHER_RECEIPT);
   const onForm = headingsDrawn(formScreen(), ['Items'], look);

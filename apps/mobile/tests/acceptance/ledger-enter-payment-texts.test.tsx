@@ -326,7 +326,7 @@ test('[LEDGER-738.1] [LEDGER-26.1] saves nothing when a write of Add fails, whic
   await expectRows(['Bean Bar']);
 });
 
-test('[SHELL-160.1] [SHELL-161.1] draws Notification above the texts as a section heading', async () => {
+test('[SHELL-160.2] [SHELL-161.1] draws Notification above the texts as a section heading', async () => {
   const look = await iosLook();
   await startWith(phone);
 

@@ -49,19 +49,22 @@ import { requestByCode, stateOf } from './own-requests';
 import { offerNotifications, refreshPushToken } from './push-token';
 import { navigateToGroup, usePushTaps } from './use-push-taps';
 
+export interface FormPage {
+  kind: 'form';
+  card: JoinCard;
+  link: InviteCredentials;
+  /** The copy of the group this phone holds, which an approval replaces (SHARING-226.5). */
+  copy?: JoinCopy;
+  /** The request is being stored: a failure brings the form back as it was. */
+  preparing?: boolean;
+  /** The request whose choice no longer fits the card, when the form is to choose again. */
+  again?: JoinRequest;
+}
+
 type Page =
   | (InviteNotice & { link?: InviteCredentials })
   | { kind: 'loading' | 'sending' }
-  | {
-      kind: 'form';
-      card: JoinCard;
-      link: InviteCredentials;
-      /** The copy of the group this phone holds, which an approval replaces (SHARING-226.5). */
-      copy?: JoinCopy;
-      preparing?: boolean;
-      /** The request whose choice no longer fits the card, when the form is to choose again. */
-      again?: JoinRequest;
-    }
+  | FormPage
   | {
       kind: 'request';
       request: JoinRequest;
@@ -100,7 +103,7 @@ export function useJoinGroup() {
   // import started the screen again.
   const [followed] = useState(() => new WeakSet<Promise<JoinResult>>());
   // The card each request's last question read, for the form that chooses again, or why
-  // it read none. In memory only (SHARING-212.2).
+  // it read none. In memory only (SHARING-212.3).
   const [cards] = useState(() => new Map<string, JoinCard | CardUnread>());
   const close = useCallback(() => {
     active.current = undefined;
@@ -125,7 +128,7 @@ export function useJoinGroup() {
   );
 
   /**
-   * What Join Group shows for a request the local data holds (SHARING-225.1). `asked`
+   * What Join Group shows for a request the local data holds (SHARING-225.2). `asked`
    * is the answer to the question about it, once there is one.
    */
   const pageFor = useCallback(
@@ -409,7 +412,7 @@ export function useJoinGroup() {
   );
 
   function send(
-    from: Extract<Page, { kind: 'form' | 'request' }>,
+    from: FormPage | Extract<Page, { kind: 'request' }>,
     request: JoinRequest,
   ) {
     const { link } = from;
@@ -480,7 +483,7 @@ export function useJoinGroup() {
       },
     },
     submit(
-      form: Extract<Page, { kind: 'form' }>,
+      form: FormPage,
       name: string,
       memberId: string | null,
       takeover: boolean,
@@ -554,7 +557,7 @@ export function useJoinGroup() {
     retry() {
       if (page?.kind === 'request') send(page, page.request);
       else if (page?.kind === 'approved' && active.current === page.link) {
-        // Asks and joins again (SHARING-221.1).
+        // Asks and joins again (SHARING-221.2).
         setPage({ ...page, reason: undefined });
         void askAbout(page.request.code);
       } else if (

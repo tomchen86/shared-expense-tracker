@@ -1001,7 +1001,7 @@ const ended = (outcome: 'declined' | 'invalid') =>
   `UPDATE join_requests SET code = NULL, secret = NULL, name = NULL, memberId = NULL,
      takeover = NULL, copyGroupId = NULL, sent = 0, outcome = '${outcome}'`;
 
-/** Whether the request still fits the invite's card, so that a member can approve it (SHARING-212.2). */
+/** Whether the request still fits the invite's card, so that a member can approve it (SHARING-212.3). */
 function fitsCard(
   { members }: JoinCard,
   {

@@ -1,5 +1,5 @@
 import { useMessages } from './i18n/provider';
-import { useEffect } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   BackHandler,
   ScrollView,
@@ -7,6 +7,7 @@ import {
   useColorScheme,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ScreenStack,
   ScreenStackHeaderLeftView,
@@ -14,18 +15,44 @@ import {
 } from 'react-native-screens';
 import { useTheme } from 'expo-router';
 import { HeaderTitle } from 'expo-router/react-navigation';
-import { ActionButton } from './header-actions.android';
+import { ActionButton, WordButton } from './header-actions.android';
 import { formPresentation } from './form-presentation';
 import { useCoversScreens } from './in-front';
 import { nativeStatusBarStyle } from './appearance';
 import { useThemeColors } from './theme';
+import { useKeyboardInset } from './use-keyboard-inset';
+import { RevealContext, useReveal } from './use-reveal';
 import type { ScreenWithSheetProps } from './screen-with-sheet';
+
+/** What the sheet holds, above the keyboard. */
+function SheetBody({ children }: { children: ReactNode }) {
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const keyboardInset = useKeyboardInset(scroll);
+  const { bottom } = useSafeAreaInsets();
+  const { reveal, onScroll } = useReveal(scroll, {
+    title: 0,
+    bottom,
+    sheetTop: 0,
+  });
+  return (
+    <ScrollView
+      ref={scroll}
+      style={keyboardInset}
+      onScroll={onScroll}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: 20 }}
+    >
+      <RevealContext value={reveal}>{children}</RevealContext>
+    </ScrollView>
+  );
+}
 
 /** Keep the running app on the first native screen, under the slide-up sheet. */
 export function ScreenWithSheet({
   children,
   title,
   sheet,
+  confirm,
   onClose,
 }: ScreenWithSheetProps) {
   const t = useMessages();
@@ -83,16 +110,12 @@ export function ScreenWithSheet({
                 <View style={{ flex: 1 }}>
                   <HeaderTitle>{title}</HeaderTitle>
                 </View>
+                {confirm && <WordButton {...confirm} />}
               </ScreenStackHeaderLeftView>
             ),
           }}
         >
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ padding: 20 }}
-          >
-            {sheet}
-          </ScrollView>
+          <SheetBody>{sheet}</SheetBody>
         </ScreenStackItem>
       )}
     </ScreenStack>
