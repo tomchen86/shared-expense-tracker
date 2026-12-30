@@ -1,3 +1,4 @@
+import { StyleSheet } from 'react-native';
 import { waitFor } from '@testing-library/react-native';
 import { leaveAndComeBack } from '../acceptance/ledger-list-period-app';
 import {
@@ -26,6 +27,7 @@ import {
   joinSettles,
   joined,
   lastRequest,
+  nameField,
   openLink,
   openRequest,
   pressInJoin,
@@ -34,6 +36,7 @@ import {
   send,
   sendings,
   startAs,
+  typeName,
 } from '../acceptance/sharing-join-app';
 import {
   CHOOSE_AGAIN,
@@ -41,7 +44,11 @@ import {
   closeJoin,
   comesBack,
 } from '../acceptance/sharing-outcome-app';
-import { settle } from '../acceptance/shell-appearance-app';
+import {
+  resetTextSize,
+  setTextSize,
+  settle,
+} from '../acceptance/shell-appearance-app';
 import { tapTab } from '../acceptance/shell-tabs-app';
 
 // Runs on iOS. The form for choosing again reads the card once more when the app comes back
@@ -72,14 +79,20 @@ jest.mock(
 
 eachTestGetsAJoiningPhone('join-form-');
 
+afterEach(resetTextSize);
+
 const [TAYLOR, CASEY, BLAKE] = BRISBANE_CARD.members;
 const CASEY_HAS_A_PHONE = { ...CASEY, hasDevice: true };
 
-/** The form for choosing again, open: Dana asked to be Casey, who has a phone by now. */
-async function choosesAgain(name = 'Dana') {
+/**
+ * The form for choosing again, open: the phone of `name` asked to be Casey, who has a phone by
+ * now, under that name or the one that was typed.
+ */
+async function choosesAgain(name = 'Dana', typed?: string) {
   brisbaneInvites();
   await startAs(name);
   await openLink(BRISBANE_LINK);
+  if (typed) await typeName(typed);
   await pressInJoin('Casey');
   await send();
   await closeJoin();
@@ -206,4 +219,40 @@ test('cancelling after a new choice that was not sent takes the request off the 
   expect(requestsOnApi(CODE_A)).toEqual([]);
   expect(rowsWith(CODE_A)).toEqual([]);
   expect(requestCard('Brisbane')).toBeUndefined();
+});
+
+test('the form starts anew when Join Group was closed and the same link is opened again', async () => {
+  brisbaneInvites();
+  await startAs();
+  await openLink(BRISBANE_LINK);
+  await typeName('Robin');
+  await pressInJoin(joined('Taylor'));
+  await closeJoin();
+
+  await openLink(BRISBANE_LINK);
+
+  expect(chosen()).toEqual(['New Member']);
+  expect(nameField().props.value).toBe('Dana');
+});
+
+test('choosing again starts with the name of the request, not with the name of the phone', async () => {
+  await choosesAgain('Dana', 'Robin');
+
+  expect(nameField().props.value).toBe('Robin');
+  await send();
+  expect(lastRequest()).toMatchObject({ memberId: null, name: 'Robin' });
+});
+
+test('the name goes under its label at a large text size, and back beside it', async () => {
+  brisbaneInvites();
+  await startAs();
+  await openLink(BRISBANE_LINK);
+  const direction = () =>
+    StyleSheet.flatten(nameField().parent!.props.style).flexDirection;
+
+  await setTextSize(2);
+  expect(direction()).toBe('column');
+
+  await setTextSize(1);
+  expect(direction()).toBe('row');
 });
