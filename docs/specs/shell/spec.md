@@ -404,6 +404,11 @@ WHERE iOS 26 or later, WHILE "Reduce Transparency" is off, the mobile app SHALL 
 - **WHEN** on iOS 27 with "Reduce Transparency" off, Manage Categories is opened from Settings with 30 categories, and its list is scrolled up until a row is half behind the header
 - **THEN** the row fades out in the same way, and "Manage Categories" and the back button are clearly readable
 
+#### Scenario: a group's screen
+
+- **WHEN** on iOS 27 with "Reduce Transparency" off, in light and in dark, a group with 30 expenses is opened from Groups, and its list is scrolled up until a card is half behind the header
+- **THEN** the card fades out in the same way, and the group's name and the header's buttons are clearly readable
+
 #### Scenario: Reduce Transparency
 
 - **WHEN** on iOS 27 "Reduce Transparency" is turned on, and the list of 30 expenses is scrolled up in the same way
