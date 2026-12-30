@@ -246,11 +246,16 @@ export function inOrder(texts: string[]) {
 /**
  * The Appearance radio group. Its options are what screen readers focus, so the
  * group is found by its label rather than as an accessibility element itself.
+ * The heading above it reads the same, and may carry it as a label too.
  */
-function appearanceGroup() {
-  const group = screen.getByLabelText('Appearance');
-  expect(group.props.role ?? group.props.accessibilityRole).toBe('radiogroup');
-  return group;
+export function appearanceGroup(label = 'Appearance') {
+  const groups = screen
+    .getAllByLabelText(label)
+    .filter(
+      ({ props }) => (props.role ?? props.accessibilityRole) === 'radiogroup',
+    );
+  expect(groups).toHaveLength(1);
+  return groups[0];
 }
 
 /** The Appearance options, in screen order. */
@@ -304,9 +309,14 @@ const hex = (color: number) => `#${color.toString(16).padStart(8, '0')}`;
 const isText = (view: HostView) =>
   ['Text', 'TextInput'].includes(String(view.type));
 
+const textOf = (view: HostView): string =>
+  view.children
+    .map((child) => (typeof child === 'string' ? child : textOf(child)))
+    .join('');
+
 function describeView(view: HostView) {
   const shown = isText(view)
-    ? (view.props.value ?? view.props.placeholder ?? view.props.children)
+    ? (view.props.value ?? view.props.placeholder ?? textOf(view))
     : view.props.accessibilityLabel;
   return [view.type, shown && JSON.stringify(shown)].filter(Boolean).join(' ');
 }
@@ -421,13 +431,13 @@ export function sectionOf(view: HostView, other: HostView) {
   return section;
 }
 
-/** The PROFILE and APP sections of the Settings root. */
+/** The Profile and App sections of the Settings root. */
 export function settingsSections() {
   const name = nameField();
   const row = manageCategoriesRow();
   return [
-    { name: 'PROFILE', marker: name, section: sectionOf(name, row) },
-    { name: 'APP', marker: row, section: sectionOf(row, name) },
+    { name: 'Profile', marker: name, section: sectionOf(name, row) },
+    { name: 'App', marker: row, section: sectionOf(row, name) },
   ];
 }
 

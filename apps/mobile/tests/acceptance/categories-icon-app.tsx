@@ -13,7 +13,7 @@ import { settle } from './shell-appearance-app';
 import { navigationBars, push, tab, tapTab } from './shell-tabs-app';
 
 // What the tests of a category's chosen icon share (CATEGORIES-64.1 to CATEGORIES-69.1):
-// the 40 icons, the ICON section of the category form, and the emoji on an expense's card.
+// the 40 icons, the Icon section of the category form, and the emoji on an expense's card.
 // The form is found as the other category tests find it: by its name field, its buttons by
 // their role and accessibility labels, in a navigation bar or as views.
 
@@ -81,7 +81,7 @@ export const AUTOMATIC = 'Automatic icon';
 /** The accessibility label of an icon's button. */
 export const select = (icon: string) => `Select icon ${icon}`;
 
-/** The labels of the 41 buttons under ICON, in order. */
+/** The labels of the 41 buttons under Icon, in order. */
 export const ICON_LABELS = [AUTOMATIC, ...ICONS.map(select)];
 
 // Manage Categories and Group Categories, on the Settings tab
@@ -151,11 +151,11 @@ export async function closeForm(name: 'Add' | 'Save' | 'Cancel') {
   await settle();
 }
 
-// The ICON section (CATEGORIES-66.2)
+// The Icon section (CATEGORIES-66.3)
 
 type HostView = ReturnType<typeof screen.getByRole>;
 
-/** The buttons under ICON, in screen order: "Automatic icon" and each "Select icon <icon>". */
+/** The buttons under Icon, in screen order: "Automatic icon" and each "Select icon <icon>". */
 export const iconButtons = (): HostView[] =>
   screen.queryAllByRole('button', {
     name: /^(Automatic icon|Select icon .+)$/,
@@ -226,7 +226,7 @@ export const chooseIcon = (name: string, icon: string, groupId?: string) =>
   changeCategory(name, { icon }, groupId);
 
 /**
- * The labels marked as selected under ICON when the Edit Category of `name` opens; closes
+ * The labels marked as selected under Icon when the Edit Category of `name` opens; closes
  * the form with Cancel and ends on the Expenses tab.
  */
 export async function selectedFor(name: string, groupId?: string) {

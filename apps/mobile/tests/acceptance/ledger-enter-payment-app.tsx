@@ -34,7 +34,7 @@ import { settle } from './shell-appearance-app';
 import { navigationBars, push } from './shell-tabs-app';
 
 // What the user makes of a pending payment: New Expense opened from it, and its dismissal
-// (LEDGER-730.1 to LEDGER-749.1). The phone is that of ledger-pending-payments-app, and the
+// (LEDGER-730.1 to LEDGER-749.2). The phone is that of ledger-pending-payments-app, and the
 // payments are those of the scenarios: Bean Bar's and, an hour later, Green Grocer's, so that a
 // rule that takes the wrong one of two shows. Every notification, card and shop here is made up.
 
@@ -145,12 +145,12 @@ export const EMPTY = {
 };
 
 /**
- * What the form says of the payment's notifications (LEDGER-749.1): the lines between the heading
- * NOTIFICATION and the category, or undefined without that heading.
+ * What the form says of the payment's notifications (LEDGER-749.2): the lines between the heading
+ * Notification and the category, or undefined without that heading.
  */
 export function notificationLines() {
   const form = formScreen();
-  const [heading, ...others] = drawnTexts(form, 'NOTIFICATION');
+  const [heading, ...others] = drawnTexts(form, 'Notification');
   if (heading === undefined) return undefined;
   if (others.length > 0) throw new Error('The form has two such headings');
   const all = form.queryAll(() => true);

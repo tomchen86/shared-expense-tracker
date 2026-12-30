@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, the welcome page, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the DATA section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The DATA section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The steps are the numbered rows on the recording screen of an iPhone; a step that has its checkmark is done, and what is done belongs to this phone too (SHELL-154.1). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
+The interface language and the app shell: opening the local data, the loading screen while it opens, the error screen when it cannot be opened, the welcome page, this phone's local identity, the tab bar after loading, each tab's own stack and back button, the name, the appearance option, the scan setting, the entry rows, the row for recording payments with the recording screen that it opens, and the "Data" section on the Settings root screen, the app's light and dark appearance, the look of iOS cards and sections and translucent surfaces, the headings of sections (SHELL-160.1), the + button and header actions the screens share, the characters text fields remove as text is entered (SHELL-76.1), and that what is typed is what is shown and saved (SHELL-115.1). The local data is a SQLite database on the phone; opening it runs the migrations in order, then creates a local identity when there is none yet (ADR-0006). A development build is a build in which `__DEV__` is true. A tab's root screen is the bottom screen of the tab's stack, which is the screen seen first when the tab is selected. The name is the name stored in the local identity. The "Data" section is the section on the Settings root screen that holds "Export Data" and "Import Data"; for what tapping these two rows does, see backup. The scan setting is whether New Expense offers to scan receipts, on or off, stored in the local data. The recording switch is whether the app records payments from the notifications that it is handed, by a shortcut on an iPhone (ledger's LEDGER-685.1) and by the system on Android (ledger's LEDGER-750.1), on or off; it belongs to this phone, as the shortcut and the access to notifications (ledger's LEDGER-750.1) do, and is not in the local data (ADR-0098). The steps are the numbered rows on the recording screen of an iPhone; a step that has its checkmark is done, and what is done belongs to this phone too (SHELL-154.1). The appearance option is System, Light or Dark, stored in the local data; the app's appearance is whether the app now uses light or dark: it is the appearance option when that is Light or Dark, and follows the phone when it is System. A color that follows the appearance is a color that differs between light and dark, or a color the system decides by the appearance. "Reduce Transparency" is the iOS Accessibility setting of the same name. Blur is a translucent surface through which the blurred content behind it can be seen; glass is Liquid Glass, from iOS 26 on. The blur or glass the app adds itself does not include what system components, such as the tab bar, the header and segmented controls, draw themselves. The + button is the round button floating at the bottom of a screen; header actions are the cancel, confirm, edit, filter (SHELL-72.3) and scan (SHELL-114.1) actions a screen puts in its own header, and its other actions, put in a menu; a screen can mark actions in a menu as destructive. Their names, the actions they run and whether they are disabled are all decided by the screen. An options menu is a menu a screen puts in the header to let the user choose one of two to three options; its name, title, icon, options, the action each option runs and the current option are all decided by the screen. A screen in a tab is a screen on a tab's stack that shows the tab bar; a screen outside the tabs is a screen that is not on a tab's stack and does not show the tab bar. The bottom safe area is the height at the bottom of a screen that the system covers; in a tab on iOS it also includes the tab bar.
 
 The welcome page is the page that a new user passes before the app (SHELL-140.1). What a requirement, in any spec, says that the app shows or opens once the local data is open, it shows or opens once that page has gone, unless the requirement names the page.
 
@@ -235,14 +235,14 @@ WHERE Android, the mobile app SHALL make the system back button switch to the Ex
 - **WHEN** Archived Groups is pushed on the Settings root screen, and then the back button is pressed two times
 - **THEN** the first time, the app returns to the Settings root screen, and the second time, it switches to Expenses
 
-### Requirement: SHELL-16.3 The PROFILE and APP sections of the Settings root screen
+### Requirement: SHELL-16.4 The "Profile" and "App" sections of the Settings root screen
 
-The mobile app SHALL show on the Settings root screen the PROFILE section and the APP section after it: PROFILE has the name field "Your Name", with the description "Used to identify you in shared expenses and balances." below it; APP has the four rows "Language" (SHELL-92.1), "Manage Categories", "Archived Groups" and "Trash".
+The mobile app SHALL show on the Settings root screen the "Profile" section and the "App" section after it: "Profile" has the name field "Your Name", with the description "Used to identify you in shared expenses and balances." below it; "App" has the four rows "Language" (SHELL-92.2), "Manage Categories", "Archived Groups" and "Trash".
 
 #### Scenario: opening Settings
 
 - **WHEN** the Settings tab is selected
-- **THEN** from top to bottom come "PROFILE", "Your Name", "Used to identify you in shared expenses and balances.", "APP", "Language", "Manage Categories", "Archived Groups", "Trash"
+- **THEN** from top to bottom come "Profile", "Your Name", "Used to identify you in shared expenses and balances.", "App", "Language", "Manage Categories", "Archived Groups", "Trash"
 
 ### Requirement: SHELL-17.1 The name field shows the stored name
 
@@ -414,19 +414,24 @@ WHERE iOS 26 or later, WHILE "Reduce Transparency" is off, the mobile app SHALL 
 - **WHEN** on iOS 27 "Reduce Transparency" is turned on, and the list of 30 expenses is scrolled up in the same way
 - **THEN** the edge under the header is the one the system draws with that setting, and "Expenses" and the header's buttons are clearly readable
 
-### Requirement: SHELL-26.1 The APPEARANCE section of the Settings root screen
+### Requirement: SHELL-26.2 The "Appearance" section of the Settings root screen
 
-The mobile app SHALL show the APPEARANCE section between the PROFILE and APP sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System. What VoiceOver reads of it on iOS: SHELL-40.1.
+The mobile app SHALL show the "Appearance" section between the "Profile" and "App" sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System. In Traditional Chinese the heading and the group's accessibility label are "外觀", and the options are "系統", "淺色" and "深色". What VoiceOver reads of it on iOS: SHELL-40.1.
 
 #### Scenario: opening Settings
 
 - **WHEN** the Settings tab is selected
-- **THEN** from top to bottom come the three section titles "PROFILE", "APPEARANCE" and "APP", and APPEARANCE has "System", "Light" and "Dark", in order
+- **THEN** from top to bottom come the three section titles "Profile", "Appearance" and "App", and "Appearance" has "System", "Light" and "Dark", in order
 
 #### Scenario: none chosen yet
 
 - **WHEN** the app is opened for the first time, and the Settings tab is selected
 - **THEN** System is marked
+
+#### Scenario: Traditional Chinese
+
+- **WHEN** the app is in Traditional Chinese, no appearance option has been chosen yet, and "設定" is selected
+- **THEN** below "外觀" are "系統", "淺色" and "深色", in order, in a group named "外觀", and "系統" is marked
 
 ### Requirement: SHELL-27.2 (manual) The iOS appearance picker
 
@@ -449,7 +454,7 @@ WHERE Android, the mobile app SHALL show the three options of the Appearance rad
 #### Scenario: opening Settings
 
 - **WHEN** on Android the Settings tab is selected
-- **THEN** APPEARANCE has the three buttons "System", "Light" and "Dark" side by side, and System is checked
+- **THEN** "Appearance" has the three buttons "System", "Light" and "Dark" side by side, and System is checked
 
 ### Requirement: SHELL-29.1 Choosing Light or Dark applies at once and is saved
 
@@ -547,7 +552,7 @@ WHERE iOS, WHILE "Reduce Transparency" is on, the mobile app SHALL have no blur 
 #### Scenario: on
 
 - **WHEN** on iOS, with "Reduce Transparency" on, Expenses and Settings are opened
-- **THEN** the + button and the PROFILE and APP sections are all opaque, and the screen has no blur or glass the app adds itself
+- **THEN** the + button and the "Profile" and "App" sections are all opaque, and the screen has no blur or glass the app adds itself
 
 #### Scenario: turned on while running
 
@@ -585,7 +590,7 @@ WHERE Android, the mobile app SHALL add no blur or glass itself, and make the se
 #### Scenario: opening Settings
 
 - **WHEN** Settings is opened on Android
-- **THEN** the screen has no blur or glass the app adds itself, and the PROFILE and APP sections are opaque
+- **THEN** the screen has no blur or glass the app adds itself, and the "Profile" and "App" sections are opaque
 
 ### Requirement: SHELL-39.1 (e2e) One tap on iOS selects an appearance option
 
@@ -598,7 +603,7 @@ WHERE iOS, WHEN the user taps an option of the Appearance segmented control on t
 
 ### Requirement: SHELL-40.1 (e2e) Accessibility of the iOS appearance picker
 
-WHERE iOS, the mobile app SHALL make the Appearance segmented control, in accessibility, a group named "Appearance" holding the three options "System", "Light" and "Dark", with the current option marked as selected, for VoiceOver to read out. The options are those of SHELL-26.1.
+WHERE iOS, the mobile app SHALL make the Appearance segmented control, in accessibility, a group named "Appearance" holding the three options "System", "Light" and "Dark", with the current option marked as selected, for VoiceOver to read out. The options are those of SHELL-26.2.
 
 #### Scenario: opening Settings
 
@@ -907,7 +912,7 @@ WHERE Android, the mobile app SHALL put the options menu the screen gives on the
 
 ### Requirement: SHELL-60.1 Shows an error when a screen cannot read the local data
 
-IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only the two lines of SHELL-4.1 and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.1 applies.
+IF a screen cannot read the local data, THEN the mobile app SHALL not close the app, but make that screen show, below the header, only the two lines of SHELL-4.1 and a button with the role button and the name "Try Again", showing neither data read in part or read before, nor the messages for no data or data not found (such as those of GROUPS-1.2, GROUPS-21.1, LEDGER-39.1, LEDGER-85.1 and CATEGORIES-25.1), nor the + button; the header's title is the title that screen has before it has read its data, such as "Group Details" for a group's screen, and the header has only the back button, or the cancel action of a bottom sheet; the local data is kept as it was before reading. When the Settings root screen cannot read the local data its counts need, SHELL-62.2 applies.
 
 #### Scenario: the Groups root screen
 
@@ -961,16 +966,16 @@ WHEN the user taps "Try Again" on a screen that cannot read the local data, the 
 #### Scenario: a sheet
 
 - **WHEN** after New Expense cannot read the local data, the local data becomes readable again, and "Try Again" is tapped
-- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.3), and the header has "Cancel" and "Add"
+- **THEN** New Expense shows, in order, the title field "Expense title", the form's currency code with the amount field to its right, the category button, the date field "Date" and the note field "Expense note" (LEDGER-13.4), and the header has "Cancel" and "Add"
 
-### Requirement: SHELL-62.1 The Settings root screen shows no count when it cannot read
+### Requirement: SHELL-62.2 The Settings root screen shows no count when it cannot read
 
 IF the Settings root screen cannot read the local data the count of the "Archived Groups" or "Trash" row needs, THEN the mobile app SHALL show the Settings root screen as usual, with only that row showing no count and having the accessibility label "Archived groups" or "Trash" (GROUPS-51.1, LEDGER-76.2), and not show the error of SHELL-60.1; the name field, the appearance option and the three entry rows all work as usual. The Settings root screen reads again when it comes back to the foreground, and shows the counts once it has read.
 
 #### Scenario: nothing can be read
 
 - **WHEN** after the app is launched for the first time, the Settings tab is selected, and the Settings root screen cannot read the local data
-- **THEN** neither "Archived Groups" nor "Trash" has a count on its right, and their accessibility labels are "Archived groups" and "Trash"; the PROFILE, APPEARANCE and APP sections show as usual, with no "Unable to Load Local Data"
+- **THEN** neither "Archived Groups" nor "Trash" has a count on its right, and their accessibility labels are "Archived groups" and "Trash"; the "Profile", "Appearance" and "App" sections show as usual, with no "Unable to Load Local Data"
 
 #### Scenario: only expenses cannot be read
 
@@ -1023,7 +1028,7 @@ WHILE a screen has not finished rereading, the mobile app SHALL keep showing the
 #### Scenario: Group Categories' group archived
 
 - **WHEN** while Brisbane's Group Categories is open on the Settings tab, Brisbane is archived on the Groups tab, the Settings tab is switched back to, and before rereading finishes, Shopping is tapped, "Add category" is tapped, or the screen reader's "Remove" action is done on Shopping
-- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen is read-only: it shows "Archived group. Categories are read-only.", the navigation bar has no "Add category", the screen has no "About categories", and no row has a "Remove" action (CATEGORIES-43.1)
+- **THEN** after rereading finishes, no category form has opened, no alert has shown, and Brisbane's categories are all unchanged; the screen is read-only: it shows "Archived group. Categories are read-only.", the navigation bar has no "Add category", the screen has no "About categories", and no row has a "Remove" action (CATEGORIES-43.2)
 
 #### Scenario: a category renamed elsewhere
 
@@ -1204,18 +1209,18 @@ The mobile app SHALL make the action a left swipe reveals a red circle with a wh
 - **WHEN** Coffee run's card is swiped left more than 60%, then, without lifting the finger, swiped back to within 60% and released
 - **THEN** Coffee run is still on the expense list, and only "Delete" is revealed
 
-### Requirement: SHELL-71.3 The DATA section of the Settings root screen
+### Requirement: SHELL-71.4 The "Data" section of the Settings root screen
 
-The mobile app SHALL show the DATA section after the APP section of the Settings root screen: the three rows "Export Data", "Import Data" and "Move to a New Phone", which the screen reader reads as buttons named "Export Data", "Import Data" and "Move to a New Phone"; below the section is the description "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."; tapping the first two rows pushes no screen, and what they do is in BACKUP-1.2 and BACKUP-10.1; tapping "Move to a New Phone" pushes its screen (sharing's SHARING-340.2).
+The mobile app SHALL show the "Data" section after the "App" section of the Settings root screen: the three rows "Export Data", "Import Data" and "Move to a New Phone", which the screen reader reads as buttons named "Export Data", "Import Data" and "Move to a New Phone"; below the section is the description "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."; tapping the first two rows pushes no screen, and what they do is in BACKUP-1.2 and BACKUP-10.1; tapping "Move to a New Phone" pushes its screen (sharing's SHARING-340.2).
 
 #### Scenario: opening Settings
 
 - **WHEN** the Settings tab is selected
-- **THEN** after "APP" and its rows come, from top to bottom, "DATA", "Export Data", "Import Data", "Move to a New Phone" and "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."
+- **THEN** after "App" and its rows come, from top to bottom, "Data", "Export Data", "Import Data", "Move to a New Phone" and "Export saves all the data on this phone to a file. The file is not encrypted, so anyone who has it can read it. Import replaces all the data on this phone with the data in a file. Move to a New Phone moves everything, including your place in shared groups, to another phone."
 
 #### Scenario: screen reader
 
-- **WHEN** the screen reader reads the DATA section
+- **WHEN** the screen reader reads the "Data" section
 - **THEN** "Export Data", "Import Data" and "Move to a New Phone" are each a button
 
 #### Scenario: no screen pushed
@@ -1303,12 +1308,12 @@ WHERE iOS, the mobile app SHALL make the cards and sections the app draws itself
 #### Scenario: the Settings root screen
 
 - **WHEN** on iOS, with "Reduce Transparency" not on, Settings is opened
-- **THEN** the content of the PROFILE and APP sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
+- **THEN** the content of the "Profile" and "App" sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
 
 #### Scenario: with "Reduce Transparency" on
 
 - **WHEN** on iOS, with "Reduce Transparency" on, Settings is opened
-- **THEN** the content of the PROFILE and APP sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
+- **THEN** the content of the "Profile" and "App" sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
 
 #### Scenario: expense cards
 
@@ -1323,7 +1328,7 @@ WHERE iOS, the mobile app SHALL make the cards and sections the app draws itself
 #### Scenario: Manage Categories
 
 - **WHEN** Manage Categories is opened from Settings, and Health, which has expenses, is archived
-- **THEN** the content of the CATEGORIES and ARCHIVED sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
+- **THEN** the content of the "Categories" and "Archived" sections is on secondarySystemGroupedBackground, the sections are on a systemGroupedBackground page, and the outline has 26 pt continuous-curve rounded corners, with no blur, glass or shadow
 
 ### Requirement: SHELL-75.2 (manual) iOS cards and sections have an edge lit from above
 
@@ -1368,9 +1373,55 @@ The mobile app SHALL put the scan action the screen gives on the right of the he
 - **WHEN** New Expense is opened on Android while it has the scan button
 - **THEN** on the right of the header are, from left to right, `document_scanner` named "Scan Receipt", at least 48×48 dp, and `check` named "Add"
 
+### Requirement: SHELL-160.1 Section headings
+
+The mobile app SHALL show the words of every section heading whole and in the letters in which the specs write them, "Paid By" and not "PAID BY", and give it the role heading; it grows with the system's text size and takes as many lines as it needs, with nothing cut off. A section heading is the line above a block of rows, cards, fields or text that names the block, such as "Appearance" on the Settings root screen (SHELL-26.2), "Icon" on New Category (CATEGORIES-66.3), "Paid By" on the details screen of a group expense (LEDGER-66.8), and the currency code above a section of Balances (GROUPS-71.4) and of Insights, where the screen reader reads the words of INSIGHTS-66.1 in place of the code, once. These are not section headings: a label inside a card or a block, such as "Total Spent" (INSIGHTS-22.5) and "Current" (LEDGER-152.6); the title of a screen, a sheet or a menu, and what stands in place of the rows when there are none; the name of the breakdown, or "Expenses", under the total of Insights (INSIGHTS-62.1, INSIGHTS-68.1); the line above the groups that a search finds (LEDGER-440.1); the row "Older" on Deleted Expenses, which is a button (LEDGER-244.4); and "Join as" on Join Group (SHARING-125.3). The dates above the cards are not section headings either: SHELL-163.1 says how they look.
+
+#### Scenario: a group expense
+
+- **WHEN** Brisbane's Dinner, split by item, has the note "Window seat", and its details screen is opened
+- **THEN** "Your Position", "Paid By", "Split", "How It Was Split" and "Note" are headings, written so
+
+#### Scenario: two currencies
+
+- **WHEN** Brisbane has expenses in JPY and in USD, and its Balances and then its Insights are opened
+- **THEN** on Balances the headings are "JPY" and "USD"; on Insights "JPY" and "USD" are drawn above the sections, and the screen reader reads them as the headings "JPY categories" and "USD categories", each once
+
+#### Scenario: the largest text
+
+- **WHEN** the text is set to the system's largest accessibility text size, and New Group is opened
+- **THEN** "Group Details" is larger, and whole, on more than one line when one line does not hold it
+
+### Requirement: SHELL-161.1 The look of section headings on iOS
+
+WHERE iOS, the mobile app SHALL draw section headings (SHELL-160.1) semibold, at 17 pt at the system's default text size, in the secondary text color. Its counterpart on Android: SHELL-162.1.
+
+#### Scenario: the Settings root screen
+
+- **WHEN** Settings is opened on an iPhone at the default text size
+- **THEN** "Profile", "Appearance", "App", "Period Menu" and "Data" are semibold, 17 pt, and in the secondary text color
+
+### Requirement: SHELL-162.1 The look of section headings on Android
+
+WHERE Android, the mobile app SHALL draw section headings (SHELL-160.1) in the medium weight (500), at 14 sp, in the accent color. Its counterpart on iOS: SHELL-161.1.
+
+#### Scenario: the Settings root screen
+
+- **WHEN** Settings is opened on an Android phone, in light and in dark
+- **THEN** "Profile", "Appearance", "App", "Period Menu" and "Data" are of the medium weight, 14 sp, and in the accent color that the appearance has
+
+### Requirement: SHELL-163.1 The dates above the cards are small and in the secondary text color
+
+The mobile app SHALL draw the dates above the cards, which LEDGER-102.2 and the requirements that cite it show, small, at 13 pt on iOS and 13 sp on Android at the system's default text size, in the regular weight and in the secondary text color. They do not take the look of section headings (SHELL-161.1, SHELL-162.1), so that they stay quieter than the amounts on the cards, and so that on Android the accent color of the sort button beside them stands out, which says that the order is not Newest First (LEDGER-122.6). They are headings (LEDGER-102.2), and whole at every text size as SHELL-160.1 says of section headings.
+
+#### Scenario: the expense list
+
+- **WHEN** there are expenses on `2026-10-30` and `2026-10-29`, and Expenses is opened at the default text size, on an iPhone and on an Android phone
+- **THEN** on both, "Oct 30, 2026" and "Oct 29, 2026" are headings, 13 pt or 13 sp, of the regular weight, and in the secondary text color
+
 ### Requirement: SHELL-76.1 Typed and pasted text has its control characters removed
 
-WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title is blank (ledger's LEDGER-20.2). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item, under By item (ledger's LEDGER-300.3) and on a personal expense's form (LEDGER-630.1), and Store's "Search stores" (LEDGER-254.2); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed as ledger's LEDGER-255.2 says. Search fields, amount and percentage fields, the filter names Filters saves (LEDGER-426.1 to LEDGER-429.1), and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
+WHEN the user types or pastes text in a text field that is saved as a name, title or note, the mobile app SHALL at once remove the characters that sync's SYNC-468.1 does not accept from the field's text, leaving the other characters and their order unchanged; the expense form's note keeps newlines (U+000A) and tabs (U+0009), and other fields remove these two as well. What the field shows, what the form uses to decide and what is saved later are all the text after the removal: after the removal, each field's own rules apply, such as Add not being tappable when the title is blank (ledger's LEDGER-20.2). These fields are: the expense form's title "Expense title", its note "Expense note" and the name of each item, under By item (ledger's LEDGER-300.3) and on a personal expense's form (LEDGER-630.2), and Store's "Search stores" (LEDGER-254.2); "Group name" of New Group and Rename Group, the name field of Members, and "Member name" of Rename Member (groups); "Category name" of the category form (categories); and "Your name" in Settings (SHELL-17.1) and "Your name" of the join form (sharing). The names and addresses of the map search results Store lists and that are chosen in it have these characters removed as ledger's LEDGER-255.2 says. Search fields, amount and percentage fields, the filter names Filters saves (LEDGER-426.1 to LEDGER-429.1), and the text of "Code from New Phone" are not under this requirement: they never become text in the events of a shared ledger. This way the events this app writes have no text that SYNC-468.1 does not accept, and the user does not save text that another phone would save wrongly (ADR-0066).
 
 #### Scenario: an expense's title
 
@@ -1394,7 +1445,7 @@ WHEN the user types or pastes text in a text field that is saved as a name, titl
 
 #### Scenario: an item's name
 
-- **WHEN** the split is By item, or "Split with others" is off and a receipt with items was scanned (ledger's LEDGER-630.1), and `Wi`, then a newline, then `ne`, then NUL are pasted into "Item 1 name"
+- **WHEN** the split is By item, or "Split with others" is off and a receipt with items was scanned (ledger's LEDGER-630.2), and `Wi`, then a newline, then `ne`, then NUL are pasted into "Item 1 name"
 - **THEN** the field is "Wine"; the saved expense's item name is "Wine"
 
 #### Scenario: a typed store name
@@ -1467,7 +1518,7 @@ WHILE the phone's keyboard is slow to answer, as when it has just started, the m
 
 ### Requirement: SHELL-77.2 Choosing the interface language
 
-WHEN launched, the mobile app SHALL use the language selected for it, in the app (SHELL-93.1) or in the phone's settings (SHELL-78.2), from the first screen, including while opening the local data. Without a selection it uses the first supported entry in the phone's language preferences, in their order, or English if none qualifies. Any English variety qualifies as English. Chinese qualifies as Traditional Chinese (Taiwan wording) with an explicit Hant script, or, if no script is in the tag, with a reported traditional script for that language. Only when neither gives a script does the language's own region TW, HK or MO qualify it. Hans never qualifies. The phone's formatting region plays no part in this match.
+WHEN launched, the mobile app SHALL use the language selected for it, in the app (SHELL-93.2) or in the phone's settings (SHELL-78.3), from the first screen, including while opening the local data. Without a selection it uses the first supported entry in the phone's language preferences, in their order, or English if none qualifies. Any English variety qualifies as English. Chinese qualifies as Traditional Chinese (Taiwan wording) with an explicit Hant script, or, if no script is in the tag, with a reported traditional script for that language. Only when neither gives a script does the language's own region TW, HK or MO qualify it. Hans never qualifies. The phone's formatting region plays no part in this match.
 
 #### Scenario: a second preference
 
@@ -1494,9 +1545,9 @@ WHEN launched, the mobile app SHALL use the language selected for it, in the app
 - **WHEN** the phone supplies `zh-HK` without a script and its formatting region is Australia
 - **THEN** the tab says "支出"
 
-### Requirement: SHELL-78.2 (manual) The phone's language settings
+### Requirement: SHELL-78.3 (manual) The phone's language settings
 
-The mobile app SHALL offer English and Traditional Chinese as its only languages in iOS's per-app language settings where available and in Android's app languages from Android 13 on. What is selected there and what is selected in the app's Language row (SHELL-92.1) are one selection: each place shows the last one made in either, and choosing "System" in the app removes it from the phone's settings too. Earlier Android versions have no app languages in the phone's settings; there the selection is made only in the app and otherwise works the same. A phone upgraded from Android 12 to 13 starts with nothing selected for the app.
+The mobile app SHALL offer English and Traditional Chinese as its only languages in iOS's per-app language settings where available and in Android's app languages from Android 13 on. What is selected there and what is selected in the app's Language row (SHELL-92.2) are one selection: each place shows the last one made in either, and choosing "System" in the app removes it from the phone's settings too. Earlier Android versions have no app languages in the phone's settings; there the selection is made only in the app and otherwise works the same. A phone upgraded from Android 12 to 13 starts with nothing selected for the app.
 
 #### Scenario: iOS selection and reset
 
@@ -1510,13 +1561,13 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 
 #### Scenario: selected in the app on an iPhone
 
-- **WHEN** on an iPhone with English then Traditional Chinese in its preferred languages and nothing selected for the app the user chooses "繁體中文" in the app's Language row, looks at the app's language in iOS Settings, returns to the app and chooses "依照系統"
-- **THEN** iOS Settings shows Traditional Chinese as the app's language, and after "依照系統" the app reads "Expenses", also after it is closed and launched again
+- **WHEN** on an iPhone with English then Traditional Chinese in its preferred languages and nothing selected for the app the user chooses "繁體中文" in the app's Language row, looks at the app's language in iOS Settings, returns to the app and chooses "系統" in that row
+- **THEN** iOS Settings shows Traditional Chinese as the app's language, and once "系統" is chosen the app reads "Expenses", also after it is closed and launched again
 
 #### Scenario: iOS without the override
 
 - **WHEN** on a fresh iPhone simulator with no restored settings, English first and Traditional Chinese second, the user installs the app for the first time, opens it on "Expenses", moves Traditional Chinese above English in the phone's preferred languages without ever selecting an app language and reopens the app
-- **THEN** the selected tab is "支出", the action reads "新增支出" and the Language row shows "依照系統"
+- **THEN** the selected tab is "支出", the action reads "新增支出" and the Language row shows "系統"
 
 #### Scenario: Android app language
 
@@ -1530,8 +1581,8 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 
 #### Scenario: selected in the app on Android
 
-- **WHEN** on an Android 13 or later phone in English with nothing selected for the app the user chooses "繁體中文" in the app's Language row, looks at the app in App languages in Settings, returns to the app and chooses "依照系統"
-- **THEN** App languages shows Traditional Chinese for the app at first and the system default after "依照系統", and the app then reads "Expenses"
+- **WHEN** on an Android 13 or later phone in English with nothing selected for the app the user chooses "繁體中文" in the app's Language row, looks at the app in App languages in Settings, returns to the app and chooses "系統" in that row
+- **THEN** App languages shows Traditional Chinese for the app at first and the system default once "系統" is chosen, and the app then reads "Expenses"
 
 #### Scenario: the second system preference after reset
 
@@ -1541,11 +1592,11 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 #### Scenario: Android 12 follows a supported preference
 
 - **WHEN** Android 12 uses English with nothing selected for the app, and the user changes the phone to Traditional Chinese (Taiwan) and opens the app
-- **THEN** the selected tab reads "支出" and the Language row shows "依照系統"
+- **THEN** the selected tab reads "支出" and the Language row shows "系統"
 
 #### Scenario: selected in the app on Android 12
 
-- **WHEN** Android 12 uses English, the user chooses "繁體中文" in the app's Language row, closes the app and launches it; then chooses "依照系統", closes it and launches it again
+- **WHEN** Android 12 uses English, the user chooses "繁體中文" in the app's Language row, closes the app and launches it; then chooses "系統" in that row, closes it and launches it again
 - **THEN** the first launch reads "支出" from its first screen, and the second reads "Expenses"
 
 #### Scenario: no supported preference
@@ -1555,7 +1606,7 @@ The mobile app SHALL offer English and Traditional Chinese as its only languages
 
 ### Requirement: SHELL-79.2 The whole interface in each language
 
-The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.4), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1, SHELL-81.1, the two language names of SHELL-92.1, which are the same in both languages, and what SHELL-83.4 leaves to the operating system. Both layouts are left to right.
+The mobile app SHALL provide every message it displays or speaks in both interface languages, available offline. This includes navigation, fields and hints, menus, action names, errors, confirmations, announcements, accessibility labels and values, text supplied to native views (SHELL-83.4), and every form of a sentence with names, counts, dates or amounts. A message in use has nonblank text in each language, with all its data and the right word order and number form for that language. The English interface quotations in all mobile requirements give the English wording. In Traditional Chinese the entire interface uses the corresponding Traditional Chinese wording, apart from SHELL-80.1, SHELL-81.1, the two language names of SHELL-92.2, which are the same in both languages, and what SHELL-83.4 leaves to the operating system. Both layouts are left to right.
 
 #### Scenario: first announcement
 
@@ -1626,7 +1677,7 @@ WHEN the app returns to the foreground, the mobile app SHALL reread the settings
 
 ### Requirement: SHELL-83.4 (manual) Text supplied to the operating system
 
-The mobile app SHALL supply its own native strings, such as dialog actions and native menu items, in the interface language, and the iOS permission explanations for the camera (SHARING-376.2) and for adding photos (SHARING-427.1) in both interface languages. Which of the two an explanation is shown in is left to iOS, which goes by the phone's languages and not by a language chosen for the app, in the app (SHELL-93.1) or in iOS Settings (SHELL-78.2), also after the next launch. After a language is chosen in the app, what iOS itself draws or names inside the app, such as the button that closes the search field, can stay in the earlier language until the app is next launched. On Android 12 and earlier, the spoken names that Android gives the header's back arrow and the search field's buttons stay in the phone's language. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
+The mobile app SHALL supply its own native strings, such as dialog actions and native menu items, in the interface language, and the iOS permission explanations for the camera (SHARING-376.2) and for adding photos (SHARING-427.1) in both interface languages. Which of the two an explanation is shown in is left to iOS, which goes by the phone's languages and not by a language chosen for the app, in the app (SHELL-93.2) or in iOS Settings (SHELL-78.3), also after the next launch. After a language is chosen in the app, what iOS itself draws or names inside the app, such as the button that closes the search field, can stay in the earlier language until the app is next launched. On Android 12 and earlier, the spoken names that Android gives the header's back arrow and the search field's buttons stay in the phone's language. The operating system controls its own permission buttons, keyboard, file and share panels and the open system date picker.
 
 #### Scenario: scanning a code for the first time
 
@@ -1684,7 +1735,7 @@ The mobile app SHALL use the interface language with the phone's region for date
 
 ### Requirement: SHELL-85.2 (manual) Reading the phone's region separately
 
-WHEN a language is selected for the app, in the app or in the phone's settings (SHELL-78.2), the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.2).
+WHEN a language is selected for the app, in the app or in the phone's settings (SHELL-78.3), the mobile app SHALL still take its region and the currency for a new expense from the phone's own regional settings (LEDGER-15.2).
 
 #### Scenario: an app language without a country
 
@@ -1724,9 +1775,9 @@ WHEN content finishes loading, the mobile app SHALL use the settings in effect a
 - **WHEN** opening local data begins in English, the phone reports Traditional Chinese and the data then finishes opening
 - **THEN** the selected tab is "支出" and the add action is "新增支出"
 
-### Requirement: SHELL-88.1 Optional periods
+### Requirement: SHELL-88.2 Optional periods
 
-The mobile app SHALL offer a "PERIOD MENU" section in Settings with independent "Fortnight" and "Quarter" switches, both off initially. Each enables just its shortcut (LEDGER-434.1). Only while Fortnight is on, "Payday" below it lets the user choose a local date through today for LEDGER-439.1, initially the first day of the month of first enabling it. In Traditional Chinese these labels are "期間選單", "雙週", "季度" and "發薪日".
+The mobile app SHALL offer a "Period Menu" section in Settings with independent "Fortnight" and "Quarter" switches, both off initially. Each enables just its shortcut (LEDGER-434.1). Only while Fortnight is on, "Payday" below it lets the user choose a local date through today for LEDGER-439.1, initially the first day of the month of first enabling it. In Traditional Chinese these labels are "期間選單", "雙週", "季度" and "發薪日".
 
 #### Scenario: one additional choice
 
@@ -1775,14 +1826,14 @@ WHERE iOS, WHILE the filter action is on (SHELL-72.3), the mobile app SHALL show
 - **WHEN** next, Increase Contrast is turned on in the phone's settings, and the user returns to the app
 - **THEN** the disc is the system's higher-contrast blue, and the lines are still white
 
-### Requirement: SHELL-92.1 The Language row
+### Requirement: SHELL-92.2 The Language row
 
-The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the language selected for the app, "System", "English" or "繁體中文", with the accessibility label "Language, <value>". It is "System" while nothing is selected for the app, and otherwise the language SHELL-77.2 gives for the last selection made, in this row or in the phone's settings (SHELL-78.2). Tapping the row opens a list with "System", "English" and "繁體中文", in this order, only the row's value marked as selected: on iOS a system menu that pops up from the row, and on Android a sheet titled "Language" with "Cancel" in the header, like the expense form's lists. "English" and "繁體中文" are written this way in both interface languages; in Traditional Chinese, "Language" is "語言" and "System" is "依照系統".
+The mobile app SHALL make the "Language" row of Settings (SHELL-16.4) show the language selected for the app, "System", "English" or "繁體中文", with the accessibility label "Language, <value>". It is "System" while nothing is selected for the app, and otherwise the language SHELL-77.2 gives for the last selection made, in this row or in the phone's settings (SHELL-78.3). Tapping the row opens a list with "System", "English" and "繁體中文", in this order, only the row's value marked as selected: on iOS a system menu that pops up from the row, and on Android a sheet titled "Language" with "Cancel" in the header, like the expense form's lists. "English" and "繁體中文" are written this way in both interface languages; in Traditional Chinese, "Language" is "語言" and "System" is "系統".
 
 #### Scenario: nothing selected
 
 - **WHEN** the phone's preferred languages are Traditional Chinese then English with nothing selected for the app, and Settings is opened
-- **THEN** the row is "語言，依照系統", and its list is "依照系統", "English", "繁體中文", with only "依照系統" marked
+- **THEN** the row is "語言，系統", and its list is "系統", "English", "繁體中文", with only "系統" marked
 
 #### Scenario: selected in the phone's settings
 
@@ -1792,16 +1843,16 @@ The mobile app SHALL make the "Language" row of Settings (SHELL-16.3) show the l
 #### Scenario: chosen in the app, then changed in the phone's settings
 
 - **WHEN** on a phone whose preferred languages are Traditional Chinese then English "繁體中文" is chosen in the row; then `en-AU` is selected for the app in the phone's settings, and the user returns to the app; later the selection is removed there, and the user returns again
-- **THEN** the first time the interface is in English, the row is "Language, English" and only "English" is marked; the second time the interface is in Traditional Chinese, the row is "語言，依照系統" and only "依照系統" is marked; each is still so after a relaunch
+- **THEN** the first time the interface is in English, the row is "Language, English" and only "English" is marked; the second time the interface is in Traditional Chinese, the row is "語言，系統" and only "系統" is marked; each is still so after a relaunch
 
 #### Scenario: Android
 
 - **WHEN** on an Android phone in English with nothing selected for the app, "Language, System" is tapped, and then "Cancel"
 - **THEN** a sheet titled "Language" with "Cancel" in the header lists "System", "English" and "繁體中文"; after Cancel, the row is still "Language, System"
 
-### Requirement: SHELL-93.1 Choosing a language in Settings applies at once
+### Requirement: SHELL-93.2 Choosing a language in Settings applies at once
 
-WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app SHALL select that language for the app, or with "System" remove the selection, and show the whole open interface, apart from what SHELL-83.4 leaves in another language, in the language SHELL-77.2 then gives, at once and as on a return to the foreground (SHELL-82.2): the app stays on Settings, is not relaunched and does not open the phone's settings.
+WHEN the user chooses an option in the Language row (SHELL-92.2), the mobile app SHALL select that language for the app, or with "System" remove the selection, and show the whole open interface, apart from what SHELL-83.4 leaves in another language, in the language SHELL-77.2 then gives, at once and as on a return to the foreground (SHELL-82.2): the app stays on Settings, is not relaunched and does not open the phone's settings.
 
 #### Scenario: choosing Traditional Chinese
 
@@ -1811,11 +1862,11 @@ WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app
 #### Scenario: back to the phone's languages
 
 - **WHEN** the phone's preferred languages are French, Traditional Chinese and English, English is selected for the app, and "System" is chosen
-- **THEN** the tabs include "支出", and the row is "語言，依照系統"
+- **THEN** the tabs include "支出", and the row is "語言，系統"
 
 #### Scenario: a phone in a language the app does not have
 
-- **WHEN** Japanese is the phone's only preferred language, Traditional Chinese is selected for the app, and "依照系統" is chosen
+- **WHEN** Japanese is the phone's only preferred language, Traditional Chinese is selected for the app, and "系統" is chosen in the row
 - **THEN** the tabs include "Expenses", and the row is "Language, System"
 
 #### Scenario: choosing the phone's own language
@@ -1825,7 +1876,7 @@ WHEN the user chooses an option in the Language row (SHELL-92.1), the mobile app
 
 ### Requirement: SHELL-94.1 The selected language stays on this phone
 
-The mobile app SHALL keep the language selected in the Language row (SHELL-93.1) on this phone after the app is relaunched, except after an upgrade from Android 12 to 13 (SHELL-78.2), and use it from the first screen even when the local data cannot be opened (SHELL-77.2). The selection belongs to this phone alone: an export file, what Move to a New Phone sends (SHARING-334.1) and a sync event do not contain it, and importing or receiving a move leaves it unchanged.
+The mobile app SHALL keep the language selected in the Language row (SHELL-93.2) on this phone after the app is relaunched, except after an upgrade from Android 12 to 13 (SHELL-78.3), and use it from the first screen even when the local data cannot be opened (SHELL-77.2). The selection belongs to this phone alone: an export file, what Move to a New Phone sends (SHARING-334.1) and a sync event do not contain it, and importing or receiving a move leaves it unchanged.
 
 #### Scenario: the local data cannot be opened
 
@@ -1849,17 +1900,17 @@ The mobile app SHALL keep the language selected in the Language row (SHELL-93.1)
 
 ### Requirement: SHELL-110.1 The switch for scanning receipts
 
-WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the currency that New Expense would use now (LEDGER-15.2) has two decimal places, the mobile app SHALL show on the Settings root screen, after the PERIOD MENU section and before the DATA section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
+WHILE the phone has said that receipts can be scanned on it (LEDGER-560.1), and the currency that New Expense would use now (LEDGER-15.2) has two decimal places, the mobile app SHALL show on the Settings root screen, after the "Period Menu" section and before the "Data" section, a section without a heading with the switch "Scan Receipts" ("掃描收據"), which is the scan setting and off at first, and below it "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded." ("在「新增支出」加上掃描按鈕。掃描可能讀錯，請核對帶入的內容。收據在這部手機上讀取，不會上傳。"). At any other time Settings shows none of it, and the scan setting stays as it is.
 
 #### Scenario: after the first launch
 
 - **WHEN** Settings is opened after the first launch, where the phone region's currency is USD, or `XAU`, or the phone reports none
-- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "DATA", or SHELL-120.3's section where the phone has it
+- **THEN** after "Quarter" come "Scan Receipts", a switch that is off, and "Adds a scan button to New Expense. Scans can be wrong, so check what was filled in. Receipts are read on this phone and are not uploaded.", and then "Data", or SHELL-120.3's section where the phone has it
 
 #### Scenario: a phone where nothing can be scanned
 
 - **WHEN** Settings is opened on a phone with Android 8.1, on one that has not answered yet, or where the phone region's currency is JPY or KWD
-- **THEN** after "Quarter" comes "DATA", or SHELL-120.3's section where the phone has it
+- **THEN** after "Quarter" comes "Data", or SHELL-120.3's section where the phone has it
 
 ### Requirement: SHELL-111.1 Turning the scan setting on or off
 
@@ -1905,17 +1956,17 @@ WHEN the user turns "Scan Receipts" on, the mobile app SHALL ask for the documen
 
 ### Requirement: SHELL-120.3 The row for recording payments
 
-WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the DATA section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on an iPhone, while the switch is on, it has "Not Finished" in place of "On" for as long as SHELL-152.1 says; on Android, while the switch is on, it has "Not Allowed" ("未允許") when the access to notifications (ledger's LEDGER-750.1) is not given, and "Not Recording" ("未記錄") when it is given and Android does not connect the listener (ledger's LEDGER-764.1). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch is, what is done (SHELL-154.1) and, on Android, how the access is.
+WHERE the phone can record payments, the mobile app SHALL show on the Settings root screen, right before the "Data" section, a section without a heading with the row "Record Payments Automatically" ("自動記帳"), which has "On" ("開啟") or "Off" ("關閉") on its right, as the recording switch is; on an iPhone, while the switch is on, it has "Not Finished" in place of "On" for as long as SHELL-152.1 says; on Android, while the switch is on, it has "Not Allowed" ("未允許") when the access to notifications (ledger's LEDGER-750.1) is not given, and "Not Recording" ("未記錄") when it is given and Android does not connect the listener (ledger's LEDGER-764.1). An iPhone can when it has said that it has the action that records them (ledger's LEDGER-685.1) and the build names a shortcut for each interface language. An Android phone can when it has said that it can give an app the access to notifications, whatever shortcuts the build names. The row is a button with the accessibility label "Record Payments Automatically, <value>" ("自動記帳，<value>"), and tapping it pushes a screen with the row's name as its title on the Settings tab, the recording screen. Everywhere else Settings shows none of it: on an iPhone before iOS 27 or in a build that names no shortcuts, on an Android phone that can give no app the access, as one with little memory and Android 10 or older, and until the phone has said how the switch is, what is done (SHELL-154.1) and, on Android, how the access is.
 
 #### Scenario: an iPhone with iOS 27
 
 - **WHEN** Settings is opened after the first launch on an iPhone with iOS 27, where receipts can be scanned and the phone region's currency is USD, in English and in Traditional Chinese
-- **THEN** right before "DATA", after the text below "Scan Receipts", comes "Record Payments Automatically" with "Off" on its right; and right before "資料" comes "自動記帳" with "關閉" on its right
+- **THEN** right before "Data", after the text below "Scan Receipts", comes "Record Payments Automatically" with "Off" on its right; and right before "資料" comes "自動記帳" with "關閉" on its right
 
 #### Scenario: where receipts cannot be scanned
 
 - **WHEN** Settings is opened on that iPhone, and the phone region's currency is JPY
-- **THEN** between "Quarter" and "DATA" is only the row "Record Payments Automatically", with "Off"
+- **THEN** between "Quarter" and "Data" is only the row "Record Payments Automatically", with "Off"
 
 #### Scenario: opening it
 
@@ -1925,7 +1976,7 @@ WHERE the phone can record payments, the mobile app SHALL show on the Settings r
 #### Scenario: an Android phone
 
 - **WHEN** Settings is opened on three Android phones, in a build that names no shortcuts: one on which the switch was never turned on, one with the switch on and the access given, and one with the switch on and without the access, in English and in Traditional Chinese
-- **THEN** right before "DATA" is "Record Payments Automatically" with "Off", with "On", and with "Not Allowed" ("未允許") on its right
+- **THEN** right before "Data" is "Record Payments Automatically" with "Off", with "On", and with "Not Allowed" ("未允許") on its right
 
 #### Scenario: Android does not connect the listener
 
@@ -2131,7 +2182,7 @@ WHILE the recording screen is open on Android, the mobile app SHALL show below S
 - While the switch is on without the access: below that row, "Nothing is recorded until you allow it." ("允許後才會開始記錄。").
 - While the switch is on with the access, and Android does not connect the listener (ledger's LEDGER-764.1): below that row, "Nothing is being recorded, although access is allowed. Restart your phone, then open this app again." ("已經允許，但目前沒有在記錄。請將手機重新開機，再打開這個 App。").
 - While a payment can come in: the row that says whether one has (SHELL-151.1).
-- While the switch is on, the apps on this phone whose payments are recorded; and whatever the switch is, when none of them is on this phone, that there is none (SHELL-135.1).
+- While the switch is on, the apps on this phone whose payments are recorded; and whatever the switch is, when none of them is on this phone, that there is none (SHELL-135.2).
 
 There is nothing else below the switch: neither a step nor a word about a shortcut. Its counterpart on an iPhone: SHELL-122.3.
 
@@ -2236,24 +2287,24 @@ WHEN SHELL-132.1 or SHELL-137.1 opens the page of Android's settings, the mobile
 - **WHEN** "Agree" is tapped on a phone with Android 10
 - **THEN** the list of the apps that can be given the access opens, with this app in it
 
-### Requirement: SHELL-135.1 The apps on this phone whose payments are recorded
+### Requirement: SHELL-135.2 The apps on this phone whose payments are recorded
 
-WHILE the recording switch is on, the mobile app SHALL show at the bottom of the recording screen on Android the section "RECORDS PAYMENTS FROM" ("會記錄這些 App 的付款"), with one row for each app on the phone that is on the list (ledger's LEDGER-751.1): its name as the phone shows it, sorted by name in the interface's language, a name that several of them have only once. Below it stands "If your bank's app is not here, its payments are not recorded." ("如果這裡沒有你的銀行 App，它的付款不會記錄。"). When no app on the phone is on the list, only "No supported bank or wallet app is on this phone, so there is nothing to record." ("這部手機上沒有支援的銀行或錢包 App，所以沒有付款可以記錄。") stands there, and it does so while the switch is off too: nobody should give Android's access for nothing. What counts are the apps that are on the phone when the screen opens or the user comes back to the app (SHELL-136.1); until the phone has named them, nothing of this shows.
+WHILE the recording switch is on, the mobile app SHALL show at the bottom of the recording screen on Android the section "Records Payments From" ("會記錄這些 App 的付款"), with one row for each app on the phone that is on the list (ledger's LEDGER-751.1): its name as the phone shows it, sorted by name in the interface's language, a name that several of them have only once. Below it stands "If your bank's app is not here, its payments are not recorded." ("如果這裡沒有你的銀行 App，它的付款不會記錄。"). When no app on the phone is on the list, only "No supported bank or wallet app is on this phone, so there is nothing to record." ("這部手機上沒有支援的銀行或錢包 App，所以沒有付款可以記錄。") stands there, and it does so while the switch is off too: nobody should give Android's access for nothing. What counts are the apps that are on the phone when the screen opens or the user comes back to the app (SHELL-136.1); until the phone has named them, nothing of this shows.
 
 #### Scenario: three apps
 
 - **WHEN** the switch is on, and of the apps on the list the phone has "Wallet", "Example Bank" and two that are both called "Example Pay"
-- **THEN** below "RECORDS PAYMENTS FROM" are "Example Bank", "Example Pay" and "Wallet", in this order, and then "If your bank's app is not here, its payments are not recorded."
+- **THEN** below "Records Payments From" are "Example Bank", "Example Pay" and "Wallet", in this order, and then "If your bank's app is not here, its payments are not recorded."
 
 #### Scenario: none
 
 - **WHEN** no app on the phone is on the list, and the switch is on, was never turned on, or is off after it was on
-- **THEN** each time "No supported bank or wallet app is on this phone, so there is nothing to record." is at the bottom, without "RECORDS PAYMENTS FROM"
+- **THEN** each time "No supported bank or wallet app is on this phone, so there is nothing to record." is at the bottom, without "Records Payments From"
 
 #### Scenario: a phone that has not answered yet
 
 - **WHEN** the recording screen is opened, and the phone has not yet said which apps on the list it has
-- **THEN** neither "No supported bank or wallet app is on this phone, so there is nothing to record." nor "RECORDS PAYMENTS FROM" is there
+- **THEN** neither "No supported bank or wallet app is on this phone, so there is nothing to record." nor "Records Payments From" is there
 
 #### Scenario: Traditional Chinese
 
@@ -2356,7 +2407,7 @@ WHILE the recording switch is on, the mobile app SHALL show on the recording scr
 
 ### Requirement: SHELL-151.1 The first payment on Android
 
-WHILE a payment can come in on an Android phone, the mobile app SHALL show on the recording screen, between "Notification Access" (SHELL-130.2) and the apps whose payments are recorded (SHELL-135.1), the row "Make a Payment" ("付款一次"). One can come in while the recording switch is on, the access is given, Android connects the listener, and an app that is on the list is on the phone; while one of these is missing, the screen says so already, and does not have the row, nor does it before the phone has said how they are. When the switch is turned on with the access given, the listener counts as connected for the first 5 seconds; if it is not by then (ledger's LEDGER-764.1), the row goes. The row is no button and opens nothing. Its counterpart on an iPhone: SHELL-150.1.
+WHILE a payment can come in on an Android phone, the mobile app SHALL show on the recording screen, between "Notification Access" (SHELL-130.2) and the apps whose payments are recorded (SHELL-135.2), the row "Make a Payment" ("付款一次"). One can come in while the recording switch is on, the access is given, Android connects the listener, and an app that is on the list is on the phone; while one of these is missing, the screen says so already, and does not have the row, nor does it before the phone has said how they are. When the switch is turned on with the access given, the listener counts as connected for the first 5 seconds; if it is not by then (ledger's LEDGER-764.1), the row goes. The row is no button and opens nothing. Its counterpart on an iPhone: SHELL-150.1.
 
 - Until a payment has come in on this phone (ledger's LEDGER-780.1), it has below it "Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives." ("還沒設定完。下次付款時，只要收到付款通知，這筆付款就會出現在「支出」中。") and, as a text of its own, "If it does not, turn on payment notifications in your bank or wallet app." ("如果沒有出現，請在銀行或錢包 App 中打開付款通知。").
 - From then on it has a checkmark, and no text below it. Its accessibility label is then "Make a Payment, Done" ("付款一次，已完成"). When the row is there again after it was gone, it still has it.
@@ -2364,7 +2415,7 @@ WHILE a payment can come in on an Android phone, the mobile app SHALL show on th
 #### Scenario: no payment yet
 
 - **WHEN** the switch is on, the access is given, "Example Bank" is on the list and on the phone, and the recording screen is opened
-- **THEN** between "Notification Access" with "Allowed" and "RECORDS PAYMENTS FROM" is "Make a Payment", which is no button, with "Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives." and "If it does not, turn on payment notifications in your bank or wallet app." below it
+- **THEN** between "Notification Access" with "Allowed" and "Records Payments From" is "Make a Payment", which is no button, with "Not finished yet. The next time you pay, the payment shows up in Expenses once its notification arrives." and "If it does not, turn on payment notifications in your bank or wallet app." below it
 
 #### Scenario: the first payment
 
@@ -2384,7 +2435,7 @@ WHILE a payment can come in on an Android phone, the mobile app SHALL show on th
 #### Scenario: an app that is new on the phone
 
 - **WHEN** the switch is on, the access is given, no app that is on the list is on the phone, the recording screen is open, and the user leaves the app, installs "Example Bank" and comes back
-- **THEN** "Make a Payment" is there, right above "RECORDS PAYMENTS FROM"
+- **THEN** "Make a Payment" is there, right above "Records Payments From"
 
 #### Scenario: Traditional Chinese
 

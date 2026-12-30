@@ -320,7 +320,7 @@ test('[SYNC-390.4] [LEDGER-265.2] stores the store of an expense another phone a
     'Store',
     'Starbucks Taipei 101',
     STARBUCKS.address,
-    'YOUR POSITION',
+    'Your Position',
   ];
   expect(shownInOrder(detailLinesOn('Groups'), shown)).toEqual(shown);
   await tapTab('Expenses');

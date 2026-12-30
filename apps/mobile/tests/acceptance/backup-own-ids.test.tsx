@@ -1122,7 +1122,7 @@ function declaredColumns() {
   }
 }
 
-/** Gives the personal expense Coffee run an item and a discount (LEDGER-635.1). */
+/** Gives the personal expense Coffee run an item and a discount (LEDGER-635.2). */
 const COFFEE_RUN_WITH_ITEMS = `
   INSERT INTO personal_expense_items (expenseId, position, name, amountMinor)
     SELECT id, 1, 'Latte', 975 FROM expenses WHERE title = 'Coffee run';

@@ -149,7 +149,7 @@ function expectTraditional(key: string, text: string) {
   });
 }
 
-// How each interface language is written in both of them (SHELL-92.1): the only two messages that
+// How each interface language is written in both of them (SHELL-92.2): the only two messages that
 // read the same in both.
 const LANGUAGE_NAMES = ['English', '繁體中文'];
 

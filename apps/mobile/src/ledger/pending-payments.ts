@@ -41,7 +41,7 @@ export interface PendingPayment extends DatedPayment {
 
 /** A pending payment as New Expense opens from it (LEDGER-730.1). */
 export interface PaymentToEnter extends PendingPayment {
-  /** What its notifications said, a text to a line (LEDGER-749.1). */
+  /** What its notifications said, a text to a line (LEDGER-749.2). */
   texts: string[];
 }
 
@@ -168,7 +168,7 @@ export async function readPendingPayments(
 const saysSomething = (text: string | null): text is string =>
   text !== null && /[^\s\p{Cc}\p{Cf}]/u.test(text);
 
-/** What the notification said, a text to a line, without the app's name (LEDGER-749.1). */
+/** What the notification said, a text to a line, without the app's name (LEDGER-749.2). */
 const textsOf = ({ title, subtitle, body, longText }: RecordedPayment) =>
   [title, subtitle, saysSomething(longText) ? longText : body].filter(
     saysSomething,

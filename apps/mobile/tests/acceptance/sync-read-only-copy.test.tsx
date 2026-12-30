@@ -1536,8 +1536,8 @@ describe('LEDGER-392.3', () => {
   });
 });
 
-describe('CATEGORIES-60.1', () => {
-  test('[CATEGORIES-60.1] says above the categories of a read-only copy that they are read-only', async () => {
+describe('CATEGORIES-60.2', () => {
+  test('[CATEGORIES-60.2] says above the categories of a read-only copy that they are read-only', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
 
@@ -1551,7 +1551,7 @@ describe('CATEGORIES-60.1', () => {
     ).toBeNull();
   });
 
-  test('[CATEGORIES-60.1] says the same above the categories of an archived read-only copy, not that the group is archived', async () => {
+  test('[CATEGORIES-60.2] says the same above the categories of an archived read-only copy, not that the group is archived', async () => {
     await startSynced(GROUPS);
     await thisPhoneIsRemoved();
     await archiveGroup('Brisbane');

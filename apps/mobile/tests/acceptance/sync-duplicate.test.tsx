@@ -586,7 +586,7 @@ test.each<[string, 'trash' | 'supper' | 'dinner']>([
   ]);
 });
 
-test('[SYNC-202.2] [LEDGER-157.1] of three alike expenses from three phones, marks the two that others added, each compared with yours', async () => {
+test('[SYNC-202.2] [LEDGER-157.2] of three alike expenses from three phones, marks the two that others added, each compared with yours', async () => {
   const { brisbane } = await withSupper();
   await receive(
     brisbane,
@@ -1155,7 +1155,7 @@ test('[LEDGER-156.1] shows no mark on Deleted Expenses, and shows it again once 
 
 // The block on the details
 
-test('[LEDGER-157.1] names the other expense above the title of the details, with its payer and sharers and three buttons', async () => {
+test('[LEDGER-157.2] names the other expense above the title of the details, with its payer and sharers and three buttons', async () => {
   await withSupper();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
@@ -1179,7 +1179,7 @@ test('[LEDGER-157.1] names the other expense above the title of the details, wit
   }
 });
 
-test('[LEDGER-157.1] shows no block on the details of the other expense', async () => {
+test('[LEDGER-157.2] shows no block on the details of the other expense', async () => {
   await withSupper();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
@@ -1191,7 +1191,7 @@ test('[LEDGER-157.1] shows no block on the details of the other expense', async 
   expect(blockButtonOn('Expenses', NOT_A_DUPLICATE) === undefined).toBe(true);
 });
 
-test('[LEDGER-157.1] names the expense another phone added on the details of yours, when yours was recorded later', async () => {
+test('[LEDGER-157.2] names the expense another phone added on the details of yours, when yours was recorded later', async () => {
   await withEarlierSupper();
 
   await openDuplicate('Dinner');
@@ -1202,7 +1202,7 @@ test('[LEDGER-157.1] names the expense another phone added on the details of you
   ).toEqual(block);
 });
 
-test('[LEDGER-157.1] follows the other expense while the details are open: its new title, and a member by the new name', async () => {
+test('[LEDGER-157.2] follows the other expense while the details are open: its new title, and a member by the new name', async () => {
   const { brisbane, dinner } = await withSupper();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
@@ -1231,7 +1231,7 @@ test('[LEDGER-157.1] follows the other expense while the details are open: its n
   );
 });
 
-test('[LEDGER-157.1] shows the block on details that are open when the expense becomes a possible duplicate', async () => {
+test('[LEDGER-157.2] shows the block on details that are open when the expense becomes a possible duplicate', async () => {
   const { brisbane, dinner } = await withSupper({ amountMinor: 9000 });
   await tapTab('Expenses');
   await waitFor(() => expect(cardTitles()).toContain('Supper'));
@@ -1257,7 +1257,7 @@ test.each<[string, 'distinct' | 'deleted']>([
   ['another phone says the two are not duplicates', 'distinct'],
   ['another phone deletes the other expense for good', 'deleted'],
 ])(
-  '[LEDGER-157.1] takes the block off details that are open when %s',
+  '[LEDGER-157.2] takes the block off details that are open when %s',
   async (_case, what) => {
     const { brisbane, dinner, supper } = await withSupper();
     await openDuplicate();
@@ -1275,7 +1275,7 @@ test.each<[string, 'distinct' | 'deleted']>([
   },
 );
 
-test('[LEDGER-157.1] shows one block, for the earliest of the expenses it is alike to', async () => {
+test('[LEDGER-157.2] shows one block, for the earliest of the expenses it is alike to', async () => {
   const { brisbane } = await withDinner();
   await addDinner('Brunch');
   await receive(brisbane, await alikeCreated());
@@ -1288,7 +1288,7 @@ test('[LEDGER-157.1] shows one block, for the earliest of the expenses it is ali
   expect(otherOn('Groups')?.[0]).toBe('Dinner');
 });
 
-test('[LEDGER-157.1] shows the block of a replaced amount first and this block under it, both above the title', async () => {
+test('[LEDGER-157.2] shows the block of a replaced amount first and this block under it, both above the title', async () => {
   await withBothMarks();
 
   await openFromGroup('Brisbane', 'Dinner');
@@ -1312,7 +1312,7 @@ test('[LEDGER-157.1] shows the block of a replaced amount first and this block u
   expect(lines.indexOf(DELETE_THIS)).toBeLessThan(lines.indexOf('Dinner'));
 });
 
-test('[LEDGER-157.1] shows no block on the read-only details in Deleted Expenses', async () => {
+test('[LEDGER-157.2] shows no block on the read-only details in Deleted Expenses', async () => {
   await withSupper();
   await tapTab('Expenses');
   await waitFor(() => expect(linesIn(card('Supper'))).toContain(DUPLICATE));
@@ -1868,7 +1868,7 @@ test('[GROUPS-107.3] does not count a possible duplicate in the trash, and count
   await expectDuplicates('Brisbane', ['Supper']);
 });
 
-test('[LEDGER-157.1] [GROUPS-107.3] Use Mine takes both marks off when your amount is not the amount of the other expense', async () => {
+test('[LEDGER-157.2] [GROUPS-107.3] Use Mine takes both marks off when your amount is not the amount of the other expense', async () => {
   await withBothMarks();
   await openFromGroup('Brisbane', 'Dinner');
   await expectDuplicateBlockOn('Groups');

@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[SHELL-92.1] [SHELL-93.1] Chooses Traditional Chinese in the Language row of Settings, a system menu on iOS and a sheet on Android, sees the app change at once without leaving Settings, keeps it after a restart, and goes back to the language of the phone, also after a restart'
+name: '[SHELL-92.2] [SHELL-93.2] Chooses Traditional Chinese in the Language row of Settings, a system menu on iOS and a sheet on Android, sees the app change at once without leaving Settings, keeps it after a restart, and goes back to the language of the phone, also after a restart'
 tags:
   - android
 ---
@@ -46,7 +46,7 @@ tags:
 - waitForAnimationToEnd
 # Appearance has an option of this name too, further up than the list's first one.
 - tapOn:
-    text: 依照系統
+    text: 系統
     above: English
 - extendedWaitUntil:
     visible:

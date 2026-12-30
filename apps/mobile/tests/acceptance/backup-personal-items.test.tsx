@@ -169,7 +169,7 @@ const stored = (data: Data) => ({
   ).map(({ discountMinor }) => discountMinor),
 });
 
-test('[BACKUP-113.1] [BACKUP-13.5] [LEDGER-635.1] keeps the items and the discount of a personal expense through an export and an import on a new phone', async () => {
+test('[BACKUP-113.1] [BACKUP-13.5] [LEDGER-635.2] keeps the items and the discount of a personal expense through an export and an import on a new phone', async () => {
   const { file, data } = await exportWithItems();
   expect(stored(data)).toEqual({
     items: [
@@ -379,7 +379,7 @@ test.each<[string, string]>([
   },
 );
 
-test('[BACKUP-18.1] [LEDGER-635.1] imports a file exported before a personal expense could have items, with none on its expenses, which can have them from then on', async () => {
+test('[BACKUP-18.1] [LEDGER-635.2] imports a file exported before a personal expense could have items, with none on its expenses, which can have them from then on', async () => {
   const { file } = await taylorsExport();
   await startOn(phone);
 
@@ -387,7 +387,7 @@ test('[BACKUP-18.1] [LEDGER-635.1] imports a file exported before a personal exp
 
   await tapTab('Expenses');
   await openDetails('Coffee run');
-  expect(detailLines()).not.toContain('ITEMS');
+  expect(detailLines()).not.toContain('Items');
   await goBackFromDetails();
   const data = dataIn(phone.database);
   await openEditExpense(idOf(data, 'Coffee run'));

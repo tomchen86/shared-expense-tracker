@@ -26,14 +26,14 @@ tags:
     duration: 1500
 - waitForAnimationToEnd
 - assertNotVisible:
-    text: SAVED FILTERS
+    text: Saved Filters
     below: Done
 - assertNotVisible:
     text: Delete
     enabled: true
 - scrollUntilVisible:
     element:
-      text: SAVED FILTERS
+      text: Saved Filters
       below: Done
     direction: UP
 - waitForAnimationToEnd

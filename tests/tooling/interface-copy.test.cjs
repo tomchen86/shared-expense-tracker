@@ -43,7 +43,7 @@ const copy =
 const structured =
   /^(?:options|items|buttons|actions|action|menu|headerRightItems|headerLeftItems|headerSearchBarOptions|unstable_headerRightItems|unstable_headerLeftItems)$/;
 const hasWords = (text) => /\p{L}/u.test(text);
-// The two interface languages are written this way in both of them (SHELL-92.1). Nothing else is.
+// The two interface languages are written this way in both of them (SHELL-92.2). Nothing else is.
 const languageNames = new Set(['English', '繁體中文']);
 const needsTranslation = (text) =>
   hasWords(text) && !languageNames.has(text.trim());

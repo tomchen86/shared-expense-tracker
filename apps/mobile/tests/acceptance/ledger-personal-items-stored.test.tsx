@@ -10,6 +10,7 @@ import {
   expectFormClosed,
   fillForm,
   formButton,
+  formScreen,
   formCategory,
   openEditExpense,
   openNewExpense,
@@ -93,10 +94,11 @@ import {
   pressUndo,
 } from './ledger-trash-app';
 import { letAllGo, resetScanner } from './receipt-scanner-stand-in';
+import { headingsDrawn, inLook, iosLook } from './heading-look';
 import { allowWrites, failWritesAfter, settle } from './shell-appearance-app';
 import { tapTab } from './shell-tabs-app';
 
-// The items of a personal expense after Add (LEDGER-635.1 to LEDGER-638.1): what is stored of
+// The items of a personal expense after Add (LEDGER-635.2 to LEDGER-638.2): what is stored of
 // them, what Edit Expense brings in, what becomes of them when the expense becomes a group's, and
 // what the details show. The form itself is in ledger-personal-items.test.tsx, which this file
 // runs as; that the event of a shared ledger has nothing of them is in sync-split-events.test.tsx,
@@ -171,7 +173,7 @@ afterEach(async () => {
 /** Every value of every table on the phone, to look for a text in. */
 const everything = () => JSON.stringify(localData(file));
 
-/** Opens the details of the expense titled `title`, and gives the lines below ITEMS. */
+/** Opens the details of the expense titled `title`, and gives the lines below Items. */
 async function itemsOnDetails(title = 'Harbour Deli') {
   await openDetails(title);
   const lines = linesUnderItems(detailLines());
@@ -208,9 +210,9 @@ async function saveOnADiskThatFillsUp(
   return failed;
 }
 
-// LEDGER-635.1 and LEDGER-636.1: stored, and back in Edit Expense
+// LEDGER-635.2 and LEDGER-636.1: stored, and back in Edit Expense
 
-test('[LEDGER-635.1] [LEDGER-636.1] has the items and the discount in Edit Expense after the app starts again, with no field in focus and Save disabled', async () => {
+test('[LEDGER-635.2] [LEDGER-636.1] has the items and the discount in Edit Expense after the app starts again, with no field in focus and Save disabled', async () => {
   const app = await openPersonalForm();
   await doScan([VOUCHER_RECEIPT]);
   const id = await addTheExpense();
@@ -226,7 +228,7 @@ test('[LEDGER-635.1] [LEDGER-636.1] has the items and the discount in Edit Expen
   expect(formButton('Save').disabled).toBe(true);
 });
 
-test('[LEDGER-635.1] [LEDGER-636.1] stores a name without the spaces around it, an item with only a name or only an amount, and none with neither', async () => {
+test('[LEDGER-635.2] [LEDGER-636.1] stores a name without the spaces around it, an item with only a name or only an amount, and none with neither', async () => {
   await scanPersonal(DELI);
   await fillItem(1, { name: '  Broth  ', amount: '' });
   await fillItem(2, { name: '   ' });
@@ -253,7 +255,7 @@ test('[LEDGER-635.1] [LEDGER-636.1] stores a name without the spaces around it, 
   expect(itemNameField(2)).toHaveProp('placeholder', 'Item 2');
 });
 
-test('[SHELL-76.1] [LEDGER-635.1] takes a line feed and NUL out of a name pasted into an item, and stores the name without them', async () => {
+test('[SHELL-76.1] [LEDGER-635.2] takes a line feed and NUL out of a name pasted into an item, and stores the name without them', async () => {
   await scanPersonal(DELI);
 
   await fillItem(1, { name: 'Wi\nne\u0000' });
@@ -266,7 +268,7 @@ test('[SHELL-76.1] [LEDGER-635.1] takes a line feed and NUL out of a name pasted
   ]);
 });
 
-test('[LEDGER-635.1] stores no discount when no item is stored', async () => {
+test('[LEDGER-635.2] stores no discount when no item is stored', async () => {
   await scanPersonal(SOUP_WITH_VOUCHER);
   await fillItem(1, { name: '', amount: '' });
   expect(discountText()).toBe('2.00');
@@ -283,7 +285,7 @@ test('[LEDGER-635.1] stores no discount when no item is stored', async () => {
   expect(detailLines()).not.toContain('Discount');
 });
 
-test('[LEDGER-635.1] [LEDGER-638.1] adds an expense with 0 in Discount, with its items and no discount', async () => {
+test('[LEDGER-635.2] [LEDGER-638.2] adds an expense with 0 in Discount, with its items and no discount', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
   await fillDiscount('0');
 
@@ -293,7 +295,7 @@ test('[LEDGER-635.1] [LEDGER-638.1] adds an expense with 0 in Discount, with its
   expect(await itemsOnDetails()).toEqual(VOUCHER_LINES.slice(0, 4));
 });
 
-test('[LEDGER-635.1] [LEDGER-636.1] [LEDGER-638.1] keeps the items of two receipts apart, each in its own order, when one of them is changed, and gives none to an expense typed by hand', async () => {
+test('[LEDGER-635.2] [LEDGER-636.1] [LEDGER-638.2] keeps the items of two receipts apart, each in its own order, when one of them is changed, and gives none to an expense typed by hand', async () => {
   const deliId = await addPersonal(VOUCHER_RECEIPT);
   await openNewExpenseAtRest();
   await doScan([TWELVE_ITEMS]);
@@ -325,7 +327,7 @@ test('[LEDGER-635.1] [LEDGER-636.1] [LEDGER-638.1] keeps the items of two receip
   expect(showsItems()).toBe(false);
 });
 
-test('[LEDGER-635.1] puts the items and the discount of the form in the place of those stored before, and none when there are none', async () => {
+test('[LEDGER-635.2] puts the items and the discount of the form in the place of those stored before, and none when there are none', async () => {
   const id = await addPersonal(VOUCHER_RECEIPT);
   await openEditExpense(id);
   await fillItem(2, { name: 'Toast' });
@@ -353,7 +355,7 @@ test('[LEDGER-635.1] puts the items and the discount of the form in the place of
   expect(await storedItems(file)).toEqual(NOTHING_STORED);
 });
 
-test('[LEDGER-635.1] keeps the items and the discount when only the title is changed', async () => {
+test('[LEDGER-635.2] keeps the items and the discount when only the title is changed', async () => {
   const id = await addPersonal(VOUCHER_RECEIPT);
   await openEditExpense(id);
 
@@ -364,7 +366,7 @@ test('[LEDGER-635.1] keeps the items and the discount when only the title is cha
   expect(await storedItems(file)).toEqual(VOUCHER_STORED);
 });
 
-test('[LEDGER-635.1] [LEDGER-120.1] puts an expense of which only an item was changed first in the order Recently Edited', async () => {
+test('[LEDGER-635.2] [LEDGER-120.1] puts an expense of which only an item was changed first in the order Recently Edited', async () => {
   const id = await addPersonal(VOUCHER_RECEIPT);
   jest.setSystemTime(Date.now() + 60_000);
   await addExpense({ title: 'Bus', amount: '3' });
@@ -379,7 +381,7 @@ test('[LEDGER-635.1] [LEDGER-120.1] puts an expense of which only an item was ch
   await waitFor(() => expect(cardTitles()).toEqual(['Harbour Deli', 'Bus']));
 });
 
-test('[LEDGER-635.1] keeps the expense, its items and its discount as they were when a change cannot be saved, wherever it fails', async () => {
+test('[LEDGER-635.2] keeps the expense, its items and its discount as they were when a change cannot be saved, wherever it fails', async () => {
   const id = await addPersonal(VOUCHER_RECEIPT);
   const [stored] = await storedExpenses();
   await openEditExpense(id);
@@ -402,7 +404,7 @@ test('[LEDGER-635.1] keeps the expense, its items and its discount as they were 
   ]);
 });
 
-test('[LEDGER-635.1] adds no expense, no item and no discount when a scanned receipt cannot be saved, wherever it fails, and then one with all of them', async () => {
+test('[LEDGER-635.2] adds no expense, no item and no discount when a scanned receipt cannot be saved, wherever it fails, and then one with all of them', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
 
   const failures = await saveOnADiskThatFillsUp('Add', async () => {
@@ -432,7 +434,7 @@ test.each<[string, () => Promise<void>]>([
     },
   ],
 ])(
-  '[LEDGER-635.1] keeps the items of an expense in the trash, through Undo and Restore too, and nothing of them once it is %s',
+  '[LEDGER-635.2] keeps the items of an expense in the trash, through Undo and Restore too, and nothing of them once it is %s',
   async (_, deleteForGood) => {
     await addPersonal(VOUCHER_RECEIPT);
     await deleteByAction('Harbour Deli');
@@ -482,7 +484,7 @@ test('[LEDGER-636.1] [LEDGER-62.2] keeps a changed item on Edit Expense when a c
   expect(itemTexts()).toEqual([['Broth', '6.50'], VOUCHER_ITEMS[1]]);
 });
 
-test('[LEDGER-630.1] [LEDGER-50.6] keeps the stored items and the discount on Edit Expense when a group is selected and Split with others is turned off again', async () => {
+test('[LEDGER-630.2] [LEDGER-50.6] keeps the stored items and the discount on Edit Expense when a group is selected and Split with others is turned off again', async () => {
   await openEditExpense(await addPersonal(VOUCHER_RECEIPT));
   await chooseGroup('Brisbane');
   expect(rowValue('Split')).toBe('Equally');
@@ -494,7 +496,7 @@ test('[LEDGER-630.1] [LEDGER-50.6] keeps the stored items and the discount on Ed
   expect(discountText()).toBe('2.00');
 });
 
-test('[LEDGER-636.1] [LEDGER-638.1] has the items of an expense in yen, without decimals, in Edit Expense and on the details', async () => {
+test('[LEDGER-636.1] [LEDGER-638.2] has the items of an expense in yen, without decimals, in Edit Expense and on the details', async () => {
   setRegionCurrency('JPY');
   await startWithGroups({ Brisbane: ['Casey', 'Blake'] });
   await openNewExpense();
@@ -517,7 +519,7 @@ test('[LEDGER-636.1] [LEDGER-638.1] has the items of an expense in yen, without 
   expect(discountText()).toBe('100');
 });
 
-// LEDGER-637.1: into a group
+// LEDGER-637.2: into a group
 
 /** Opens the voucher expense's Edit Expense, turns Split with others on and selects Brisbane. */
 async function editIntoBrisbane(id: string) {
@@ -526,7 +528,7 @@ async function editIntoBrisbane(id: string) {
   expect(rowValue('Split')).toBe('Equally');
 }
 
-test('[LEDGER-637.1] [LEDGER-57.2] brings the items and the discount under By item, each for everyone, and stores them with the split alone', async () => {
+test('[LEDGER-637.2] [LEDGER-57.2] brings the items and the discount under By item, each for everyone, and stores them with the split alone', async () => {
   const id = await addPersonal(VOUCHER_RECEIPT);
   await editIntoBrisbane(id);
   await chooseWay('By item');
@@ -540,9 +542,9 @@ test('[LEDGER-637.1] [LEDGER-57.2] brings the items and the discount under By it
   expect(await storedItems(file)).toEqual(NOTHING_STORED);
   await openDetails('Harbour Deli');
   const lines = detailLines();
-  expect(lines).not.toContain('ITEMS');
-  expect(lines.slice(lines.indexOf('HOW IT WAS SPLIT'))).toEqual([
-    'HOW IT WAS SPLIT',
+  expect(lines).not.toContain('Items');
+  expect(lines.slice(lines.indexOf('How It Was Split'))).toEqual([
+    'How It Was Split',
     'Split',
     'By item',
     'Soup',
@@ -575,7 +577,7 @@ test.each<[string, () => Promise<void>]>([
   ],
   ['By amount', () => chooseWay('By amount')],
 ])(
-  '[LEDGER-637.1] [LEDGER-57.2] keeps nothing of the items on the phone once the expense is a group expense split %s',
+  '[LEDGER-637.2] [LEDGER-57.2] keeps nothing of the items on the phone once the expense is a group expense split %s',
   async (_, choose) => {
     const id = await addPersonal(VOUCHER_RECEIPT);
     expect(everything()).toContain('Rye Bread');
@@ -588,8 +590,8 @@ test.each<[string, () => Promise<void>]>([
     expect(everything()).not.toContain('Rye Bread');
     await openDetails('Harbour Deli');
     const lines = detailLines();
-    expect(lines).toContain('HOW IT WAS SPLIT');
-    for (const line of ['ITEMS', 'Soup', 'Discount'])
+    expect(lines).toContain('How It Was Split');
+    for (const line of ['Items', 'Soup', 'Discount'])
       expect(lines).not.toContain(line);
     await goBackFromDetails();
     await openEditExpense(id);
@@ -610,7 +612,7 @@ test('[LEDGER-287.5] keeps nothing of the items on the phone when a scanned rece
   expect(everything()).not.toContain('Rye Bread');
 });
 
-test('[LEDGER-637.1] [LEDGER-302.3] does not let stored items that are over the amount into a group split By item', async () => {
+test('[LEDGER-637.2] [LEDGER-302.3] does not let stored items that are over the amount into a group split By item', async () => {
   const id = await addPersonal(OVER);
   await editIntoBrisbane(id);
   expect(formButton('Save').disabled).toBe(false);
@@ -625,7 +627,7 @@ test.each<[string, () => Promise<void>]>([
   ['Equally', async () => undefined],
   ['By item', () => chooseWay('By item')],
 ])(
-  '[LEDGER-637.1] leaves a personal expense with its items when it cannot be saved as a group expense split %s, wherever it fails',
+  '[LEDGER-637.2] leaves a personal expense with its items when it cannot be saved as a group expense split %s, wherever it fails',
   async (_, choose) => {
     const id = await addPersonal(VOUCHER_RECEIPT);
     const [stored] = await storedExpenses();
@@ -642,9 +644,9 @@ test.each<[string, () => Promise<void>]>([
   },
 );
 
-// LEDGER-638.1: the details
+// LEDGER-638.2: the details
 
-test('[LEDGER-638.1] [LEDGER-37.3] lists the items and the discount under ITEMS, below the category and above NOTE, with nothing about what is left over', async () => {
+test('[LEDGER-638.2] [LEDGER-37.4] lists the items and the discount under Items, below the category and above Note, with nothing about what is left over', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
   await fillForm({ note: 'Oat milk' });
   await addTheExpense();
@@ -656,14 +658,14 @@ test('[LEDGER-638.1] [LEDGER-37.3] lists the items and the discount under ITEMS,
     '$8.25',
     'Oct 14, 2026',
     'Food & Dining',
-    'ITEMS',
+    'Items',
     ...VOUCHER_LINES,
-    'NOTE',
+    'Note',
     'Oat milk',
   ]);
 });
 
-test('[LEDGER-638.1] [LEDGER-263.2] has ITEMS below the store', async () => {
+test('[LEDGER-638.2] [LEDGER-263.3] has Items below the store', async () => {
   await scanPersonal(VOUCHER_RECEIPT);
   await chooseStore('Night market stall');
   await addTheExpense();
@@ -674,12 +676,12 @@ test('[LEDGER-638.1] [LEDGER-263.2] has ITEMS below the store', async () => {
   expect(lines.slice(lines.indexOf('Store'))).toEqual([
     'Store',
     'Night market stall',
-    'ITEMS',
+    'Items',
     ...VOUCHER_LINES,
   ]);
 });
 
-test('[LEDGER-638.1] calls an item with no name by its number, and says nothing of items that are off', async () => {
+test('[LEDGER-638.2] calls an item with no name by its number, and says nothing of items that are off', async () => {
   await scanPersonal(NAMELESS);
   await fillItem(1, { amount: '5' });
   await addTheExpense();
@@ -687,7 +689,7 @@ test('[LEDGER-638.1] calls an item with no name by its number, and says nothing 
   expect(await itemsOnDetails()).toEqual(['Soup', '$5.00', 'Item 2', '$4.00']);
 });
 
-test('[LEDGER-638.1] says $0.00 for an item with no amount', async () => {
+test('[LEDGER-638.2] says $0.00 for an item with no amount', async () => {
   await scanPersonal(DELI);
   await fillItem(2, { amount: '' });
   await addTheExpense();
@@ -700,7 +702,7 @@ test('[LEDGER-638.1] says $0.00 for an item with no amount', async () => {
   ]);
 });
 
-test('[LEDGER-638.1] [LEDGER-38.1] has a corrected item once Edit Expense, opened from the details, is saved', async () => {
+test('[LEDGER-638.2] [LEDGER-38.1] has a corrected item once Edit Expense, opened from the details, is saved', async () => {
   await addPersonal(VOUCHER_RECEIPT);
   await openDetails('Harbour Deli');
   expect(linesUnderItems(detailLines())).toEqual(VOUCHER_LINES);
@@ -731,7 +733,7 @@ function shrinksInItsRow(text: HostView, other: HostView) {
   throw new Error('The two texts do not stand in one row');
 }
 
-test('[LEDGER-638.1] lets a long name go on over more lines, and its amount keep its place beside it', async () => {
+test('[LEDGER-638.2] lets a long name go on over more lines, and its amount keep its place beside it', async () => {
   const name = 'a'.repeat(200);
   await scanPersonal(DELI);
   await fillItem(1, { name });
@@ -748,7 +750,7 @@ test('[LEDGER-638.1] lets a long name go on over more lines, and its amount keep
   expect(shrinksInItsRow(amount, long)).toBe(false);
 });
 
-test('[LEDGER-638.1] [LEDGER-78.5] lists the items on the read-only details in the trash', async () => {
+test('[LEDGER-638.2] [LEDGER-78.6] lists the items on the read-only details in the trash', async () => {
   await addPersonal(VOUCHER_RECEIPT);
   await deleteByAction('Harbour Deli');
   await openTrash();
@@ -757,12 +759,12 @@ test('[LEDGER-638.1] [LEDGER-78.5] lists the items on the read-only details in t
 
   const lines = expenseLines('Settings');
   expect(lines.slice(lines.indexOf('Food & Dining') + 1)).toEqual([
-    'ITEMS',
+    'Items',
     ...VOUCHER_LINES,
   ]);
 });
 
-test('[LEDGER-638.1] has no ITEMS on the details of an expense typed by hand, beside one with items', async () => {
+test('[LEDGER-638.2] has no Items on the details of an expense typed by hand, beside one with items', async () => {
   await addPersonal(MISREAD);
   await addExpense({ title: 'Coffee run', amount: '8.75' });
 
@@ -776,7 +778,7 @@ test('[LEDGER-638.1] has no ITEMS on the details of an expense typed by hand, be
 });
 
 // The helpers of the details go by the English names, so this reads the screen.
-test('[LEDGER-638.1] says 品項 and 折扣 on the details in Traditional Chinese', async () => {
+test('[LEDGER-638.2] says 品項 and 折扣 on the details in Traditional Chinese', async () => {
   await addPersonal(VOUCHER_RECEIPT);
   await openDetails('Harbour Deli');
 
@@ -793,4 +795,21 @@ test('[LEDGER-638.1] says 品項 and 折扣 on the details in Traditional Chines
     '折扣',
     '-US$2.00',
   ]);
+});
+
+test('[SHELL-160.1] [SHELL-161.1] draws Items as a section heading on the form of a scan and on its details', async () => {
+  const look = await iosLook();
+  await scanPersonal(VOUCHER_RECEIPT);
+  const onForm = headingsDrawn(formScreen(), ['Items'], look);
+  await addTheExpense();
+
+  await openDetails('Harbour Deli');
+
+  expect({
+    onForm,
+    onDetails: headingsDrawn(detailScreen(), ['Items'], look),
+  }).toEqual({
+    onForm: inLook(['Items'], look),
+    onDetails: inLook(['Items'], look),
+  });
 });

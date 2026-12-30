@@ -29,11 +29,11 @@ import { fontSizes } from '../ui/sizes';
 /** The money a side names people for: an expense's own, or a money unit's without the split it carries. */
 type Money = Omit<SyncMoney, 'split'>;
 
-/** What the block says under two sides whose every line is the same (LEDGER-152.5). */
+/** What the block says under two sides whose every line is the same (LEDGER-152.6). */
 const SPLIT_DETAILS_DIFFER = 'sync.splitOnly';
 
 /**
- * The mark's block above the details of an expense that needs review (LEDGER-152.5): the
+ * The mark's block above the details of an expense that needs review (LEDGER-152.6): the
  * money the expense has now beside the money the user entered, and the two ways to settle
  * it (LEDGER-153.1, LEDGER-154.1).
  */
@@ -162,7 +162,7 @@ export function DuplicateBlock({
   );
 }
 
-/** The member who changed the current amount group, named as the block's other lines name people (LEDGER-414.1). */
+/** The member who changed the current amount group, named as the block's other lines name people (LEDGER-414.2). */
 const changedByName = (member: GroupMember, userId: string, t: Translate) =>
   participantName({ members: [member] }, member.id, userId, t);
 
@@ -180,7 +180,7 @@ async function saveReviewChoice(save: () => Promise<void>) {
 
 /**
  * The line that names the way of an amount group whose split is one this app writes, such
- * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.5).
+ * as "Split by percentage"; none for any other group, one split Equally too (LEDGER-152.6).
  */
 function splitLine(money: SyncMoney, t: Translate): string[] {
   const way = wayOfMoney(money);
@@ -197,7 +197,7 @@ function splitLine(money: SyncMoney, t: Translate): string[] {
  * The two lines that name who paid and who shares an amount group. With `locale`, each
  * payer's name is followed by what they paid once two or more payments are in the group,
  * and each sharer's by their share when the shares are no even split of the amount in
- * their order (LEDGER-152.5); without it the lines hold names only (LEDGER-157.1).
+ * their order (LEDGER-152.6); without it the lines hold names only (LEDGER-157.2).
  */
 export function moneyPeople(
   money: Money,
@@ -254,6 +254,14 @@ function ReviewSide({
   );
 }
 
+/** What stands above some lines of a block and says what they are. */
+export function ReviewLabel({ children }: { children: string }) {
+  const colors = useThemeColors();
+  return (
+    <Text style={[styles.label, { color: colors.textMuted }]}>{children}</Text>
+  );
+}
+
 /** One side of a mark's block: its heading, what it sums up to, and the lines that say whose it is. */
 export function ReviewSideLines({
   heading,
@@ -267,9 +275,7 @@ export function ReviewSideLines({
   const colors = useThemeColors();
   return (
     <View style={[styles.side, { borderTopColor: colors.separator }]}>
-      <Text style={[styles.heading, { color: colors.textMuted }]}>
-        {heading}
-      </Text>
+      <ReviewLabel>{heading}</ReviewLabel>
       <Text style={[styles.amount, { color: colors.text }]}>{summary}</Text>
       {lines.map((line) => (
         <Text key={line} style={[styles.people, { color: colors.textMuted }]}>
@@ -363,7 +369,7 @@ const styles = StyleSheet.create({
     gap: 2,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  heading: { fontSize: fontSizes.footnote, marginBottom: 2 },
+  label: { fontSize: fontSizes.footnote, marginBottom: 2 },
   amount: { fontSize: fontSizes.title3, fontWeight: '600' },
   people: { fontSize: fontSizes.subheadline },
   differ: {

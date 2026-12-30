@@ -833,7 +833,7 @@ test('[INSIGHTS-50.1] pushes the details of the card pressed onto the Expenses t
     'Expense',
   ]);
   expect(app.getPathname()).toBe(`/expenses/${dinner}`);
-  expect(detailLinesOn('Expenses')).toContain('YOUR POSITION');
+  expect(detailLinesOn('Expenses')).toContain('Your Position');
   expect(editOn('Expenses')?.disabled).toBe(false);
   expect(hasExpenseActions('Expenses')).toBe(true);
 });

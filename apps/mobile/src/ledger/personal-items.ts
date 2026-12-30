@@ -2,7 +2,7 @@ import type { SqlExecutor } from '../storage';
 import type { ItemSplit } from './split';
 
 /**
- * What a personal expense keeps of its receipt (LEDGER-635.1): the items, in the form's order,
+ * What a personal expense keeps of its receipt (LEDGER-635.2): the items, in the form's order,
  * and the discount on all of them, over 0, left out when there is none. They are the expense's
  * own and of no split (ADR-0091).
  */

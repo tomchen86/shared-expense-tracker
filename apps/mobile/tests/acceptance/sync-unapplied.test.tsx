@@ -231,11 +231,11 @@ async function showSheet(group = 'Brisbane') {
   await openSheet(group);
 }
 
-/** The block of a new Dinner that was refused for its clock (LEDGER-230.5). */
+/** The block of a new Dinner that was refused for its clock (LEDGER-230.6). */
 const DINNER_BLOCK = [
   NOT_ADDED,
   CLOCK_TEXT,
-  'YOU ENTERED',
+  'You Entered',
   'Dinner',
   '$100.01',
   'Paid by Casey',
@@ -746,7 +746,7 @@ test('[SYNC-351.1] still shows the record as it was taken back after a restart',
 
 // Dismissing
 
-test('[SYNC-352.1] [GROUPS-171.1] dismisses a change without writing an event: the sheet closes on the last one, the button goes, and it stays gone after a restart and when the event arrives again', async () => {
+test('[SYNC-352.1] [GROUPS-171.2] dismisses a change without writing an event: the sheet closes on the last one, the button goes, and it stays gone after a restart and when the event arrives again', async () => {
   const { app, brisbane } = await start();
   await addDinner();
   const handed = await refuseOwn(brisbane);
@@ -771,7 +771,7 @@ test('[SYNC-352.1] [GROUPS-171.1] dismisses a change without writing an event: t
   await expectNotApplied('Brisbane', 0);
 });
 
-test('[SYNC-352.1] [GROUPS-171.1] dismisses one change and leaves the others: the sheet stays open and the button counts one fewer', async () => {
+test('[SYNC-352.1] [GROUPS-171.2] dismisses one change and leaves the others: the sheet stays open and the button counts one fewer', async () => {
   const { brisbane } = await start();
   await addDinner();
   await addDinner('Taxi');
@@ -906,7 +906,7 @@ test('[GROUPS-170.3] opens one Changes Not Applied when pressed twice', async ()
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
 });
 
-test('[GROUPS-170.3] [GROUPS-171.1] shows the button above the read-only line of an archived shared ledger, opens the sheet on the Settings tab, and dismisses there', async () => {
+test('[GROUPS-170.3] [GROUPS-171.2] shows the button above the read-only line of an archived shared ledger, opens the sheet on the Settings tab, and dismisses there', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -966,7 +966,7 @@ test('[GROUPS-170.3] still counts it after a restart', async () => {
 
 // Changes Not Applied
 
-test("[GROUPS-171.1] opens Changes Not Applied over the group's screen with Close alone, and closes it with Close", async () => {
+test("[GROUPS-171.2] opens Changes Not Applied over the group's screen with Close alone, and closes it with Close", async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -988,7 +988,7 @@ test("[GROUPS-171.1] opens Changes Not Applied over the group's screen with Clos
   expect(notAppliedCount('Brisbane')).toBe(notApplied(1));
 });
 
-test('[GROUPS-171.1] closes Changes Not Applied when it is swiped down', async () => {
+test('[GROUPS-171.2] closes Changes Not Applied when it is swiped down', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1000,7 +1000,7 @@ test('[GROUPS-171.1] closes Changes Not Applied when it is swiped down', async (
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'Brisbane']);
 });
 
-test('[GROUPS-171.1] [LEDGER-230.5] shows one block for a new expense refused for its clock: the icon and heading, the clock sentence, what you entered, and Dismiss', async () => {
+test('[GROUPS-171.2] [LEDGER-230.6] shows one block for a new expense refused for its clock: the icon and heading, the clock sentence, what you entered, and Dismiss', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1012,7 +1012,7 @@ test('[GROUPS-171.1] [LEDGER-230.5] shows one block for a new expense refused fo
   expect(dismissButtons()).toHaveLength(1);
 });
 
-test('[GROUPS-171.1] says the other sentence for a reason other than the clock', async () => {
+test('[GROUPS-171.2] says the other sentence for a reason other than the clock', async () => {
   const { brisbane } = await startWithLunch();
   await receiveEvents(
     brisbane,
@@ -1026,16 +1026,16 @@ test('[GROUPS-171.1] says the other sentence for a reason other than the clock',
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Brunch',
       DISMISS,
     ],
   ]);
 });
 
-test('[GROUPS-171.1] dismisses a change once when Dismiss is pressed twice before the save finishes', async () => {
+test('[GROUPS-171.2] dismisses a change once when Dismiss is pressed twice before the save finishes', async () => {
   const { brisbane } = await start();
   await addDinner();
   await addDinner('Taxi');
@@ -1065,7 +1065,7 @@ test('[GROUPS-171.1] dismisses a change once when Dismiss is pressed twice befor
   expect((await unapplied()).map(({ id }) => id)).toEqual([taxi.id]);
 });
 
-test('[GROUPS-171.1] says so when a dismissal cannot be saved, and keeps the block', async () => {
+test('[GROUPS-171.2] says so when a dismissal cannot be saved, and keeps the block', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1086,7 +1086,7 @@ test('[GROUPS-171.1] says so when a dismissal cannot be saved, and keeps the blo
   expect(await unapplied()).toEqual([]);
 });
 
-test('[GROUPS-171.1] adds a block while it is open when another change is refused', async () => {
+test('[GROUPS-171.2] adds a block while it is open when another change is refused', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1277,7 +1277,7 @@ test('[GROUPS-172.4] shows a change refused for its structure with a heading, th
 
 // Blocks of expense changes
 
-test('[LEDGER-230.5] shows a refused change of the amount under the expense it was made to', async () => {
+test('[LEDGER-230.6] shows a refused change of the amount under the expense it was made to', async () => {
   const { brisbane } = await startWithLunch();
   await editExpense(LUNCH, { amount: '45.00' });
   await refuseOwn(brisbane);
@@ -1288,9 +1288,9 @@ test('[LEDGER-230.5] shows a refused change of the amount under the expense it w
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       '$45.00',
       'Paid by Casey',
       `Split between ${YOU}, Casey`,
@@ -1299,7 +1299,7 @@ test('[LEDGER-230.5] shows a refused change of the amount under the expense it w
   ]);
 });
 
-test('[LEDGER-230.5] writes what each payer paid after their name in a refused change with two payers', async () => {
+test('[LEDGER-230.6] writes what each payer paid after their name in a refused change with two payers', async () => {
   const { brisbane } = await startWithLunch();
   await openEditExpense(LUNCH);
   await fillForm({ amount: '100.01' });
@@ -1316,9 +1316,9 @@ test('[LEDGER-230.5] writes what each payer paid after their name in a refused c
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       '$100.01',
       `Paid by ${YOU} $40.01, Casey $60.00`,
       `Split between ${YOU}, Casey`,
@@ -1327,7 +1327,7 @@ test('[LEDGER-230.5] writes what each payer paid after their name in a refused c
   ]);
 });
 
-test('[LEDGER-230.5] writes each share after its name in a refused change whose shares are no even split', async () => {
+test('[LEDGER-230.6] writes each share after its name in a refused change whose shares are no even split', async () => {
   const { brisbane } = await startWithLunch();
   await openEditExpense(LUNCH);
   await fillForm({ amount: '100.01' });
@@ -1343,9 +1343,9 @@ test('[LEDGER-230.5] writes each share after its name in a refused change whose 
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       '$100.01',
       'Paid by Casey',
       `Split between ${YOU} $70.01, Casey $30.00`,
@@ -1354,7 +1354,7 @@ test('[LEDGER-230.5] writes each share after its name in a refused change whose 
   ]);
 });
 
-test('[LEDGER-230.5] lists only the units the event changed, in order: the title before the note, the date before the category', async () => {
+test('[LEDGER-230.6] lists only the units the event changed, in order: the title before the note, the date before the category', async () => {
   const { brisbane } = await startWithLunch();
   await editExpense(LUNCH, { title: 'Brunch', note: 'Window seat' });
   await refuseOwn(brisbane);
@@ -1365,13 +1365,13 @@ test('[LEDGER-230.5] lists only the units the event changed, in order: the title
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Brunch', 'Window seat'],
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Oct 29, 2026', 'Shopping'],
+      ['Expense', 'Lunch', 'You Entered', 'Brunch', 'Window seat'],
+      ['Expense', 'Lunch', 'You Entered', 'Oct 29, 2026', 'Shopping'],
     ]),
   );
 });
 
-test('[LEDGER-230.5] says No note for a note that was cleared', async () => {
+test('[LEDGER-230.6] says No note for a note that was cleared', async () => {
   const { brisbane } = await startWithLunch({ note: 'Window seat' });
   await editExpense(LUNCH, { note: '' });
   await refuseOwn(brisbane);
@@ -1380,13 +1380,13 @@ test('[LEDGER-230.5] says No note for a note that was cleared', async () => {
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'No note'],
+      ['Expense', 'Lunch', 'You Entered', 'No note'],
     ]),
   );
   expect((await lunch()).note).toBe('Window seat');
 });
 
-// A store an event holds: Changes Not Applied lists its name, or No store (LEDGER-230.5).
+// A store an event holds: Changes Not Applied lists its name, or No store (LEDGER-230.6).
 // The events are ones this phone uploaded and every phone refuses for their clock, as
 // its saves that change a store are written (SYNC-23.6).
 const STARBUCKS = {
@@ -1397,7 +1397,7 @@ const STARBUCKS = {
   longitude: 121.564468,
 };
 
-test('[LEDGER-230.5] lists the store an event chose by its name alone, after the category and before the note', async () => {
+test('[LEDGER-230.6] lists the store an event chose by its name alone, after the category and before the note', async () => {
   const { brisbane } = await startWithLunch();
 
   await receiveEvents(
@@ -1416,9 +1416,9 @@ test('[LEDGER-230.5] lists the store an event chose by its name alone, after the
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
       [
-        'EXPENSE',
+        'Expense',
         'Lunch',
-        'YOU ENTERED',
+        'You Entered',
         'Shopping',
         'Starbucks Taipei 101',
         'Window seat',
@@ -1428,7 +1428,7 @@ test('[LEDGER-230.5] lists the store an event chose by its name alone, after the
   expect(sheetLines().join('\n')).not.toMatch(/Xinyi/);
 });
 
-test('[LEDGER-230.5] says No store for an event that took the store off', async () => {
+test('[LEDGER-230.6] says No store for an event that took the store off', async () => {
   const { brisbane } = await startWithLunch();
   await receive(
     brisbane,
@@ -1448,16 +1448,16 @@ test('[LEDGER-230.5] says No store for an event that took the store off', async 
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'No store',
       DISMISS,
     ],
   ]);
 });
 
-test('[LEDGER-230.5] says Deleted and Restored, and names the expense though it is in the trash', async () => {
+test('[LEDGER-230.6] says Deleted and Restored, and names the expense though it is in the trash', async () => {
   const { brisbane } = await startWithLunch();
   await expectCards(['Lunch']);
   await deleteByAction('Lunch');
@@ -1482,13 +1482,13 @@ test('[LEDGER-230.5] says Deleted and Restored, and names the expense though it 
 
   await waitFor(() =>
     expect(blocks().map(contentOf)).toEqual([
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Deleted'],
-      ['EXPENSE', 'Lunch', 'YOU ENTERED', 'Restored'],
+      ['Expense', 'Lunch', 'You Entered', 'Deleted'],
+      ['Expense', 'Lunch', 'You Entered', 'Restored'],
     ]),
   );
 });
 
-test('[LEDGER-230.5] names the payer and the sharers as they are called now', async () => {
+test('[LEDGER-230.6] names the payer and the sharers as they are called now', async () => {
   const { brisbane } = await start();
   await addDinner();
   await refuseOwn(brisbane);
@@ -1502,7 +1502,7 @@ test('[LEDGER-230.5] names the payer and the sharers as they are called now', as
   );
 });
 
-test('[LEDGER-230.5] leaves the amount group out for an event refused for its currency or its sums', async () => {
+test('[LEDGER-230.6] leaves the amount group out for an event refused for its currency or its sums', async () => {
   const { brisbane } = await startWithLunch();
   const { money } = await lunchUnits();
 
@@ -1532,25 +1532,25 @@ test('[LEDGER-230.5] leaves the amount group out for an event refused for its cu
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Brunch',
       DISMISS,
     ],
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Late lunch',
       DISMISS,
     ],
   ]);
 });
 
-test('[LEDGER-230.5] leaves the amount group out when its currency or its sums are wrong, though the event was refused for its clock or its device', async () => {
+test('[LEDGER-230.6] leaves the amount group out when its currency or its sums are wrong, though the event was refused for its clock or its device', async () => {
   const { brisbane } = await startWithLunch();
   const { money } = await lunchUnits();
 
@@ -1581,25 +1581,25 @@ test('[LEDGER-230.5] leaves the amount group out when its currency or its sums a
     [
       EXPENSE_CHANGE,
       CLOCK_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Brunch',
       DISMISS,
     ],
     [
       EXPENSE_CHANGE,
       OTHER_TEXT,
-      'EXPENSE',
+      'Expense',
       'Lunch',
-      'YOU ENTERED',
+      'You Entered',
       'Late lunch',
       DISMISS,
     ],
   ]);
 });
 
-test('[LEDGER-230.5] leaves EXPENSE out for an expense the phone does not have', async () => {
+test('[LEDGER-230.6] leaves Expense out for an expense the phone does not have', async () => {
   const { brisbane } = await start();
 
   await receiveEvents(
@@ -1610,11 +1610,11 @@ test('[LEDGER-230.5] leaves EXPENSE out for an expense the phone does not have',
   await showSheet();
 
   await expectBlocks([
-    [EXPENSE_CHANGE, CLOCK_TEXT, 'YOU ENTERED', 'Brunch', DISMISS],
+    [EXPENSE_CHANGE, CLOCK_TEXT, 'You Entered', 'Brunch', DISMISS],
   ]);
 });
 
-test('[LEDGER-230.5] shows a refused permanent deletion with the expense alone, and the expense stays', async () => {
+test('[LEDGER-230.6] shows a refused permanent deletion with the expense alone, and the expense stays', async () => {
   const { brisbane } = await startWithLunch();
 
   await receiveEvents(
@@ -1626,6 +1626,6 @@ test('[LEDGER-230.5] shows a refused permanent deletion with the expense alone, 
   await showSheet();
 
   await expectBlocks([
-    [EXPENSE_CHANGE, CLOCK_TEXT, 'EXPENSE', 'Lunch', DISMISS],
+    [EXPENSE_CHANGE, CLOCK_TEXT, 'Expense', 'Lunch', DISMISS],
   ]);
 });

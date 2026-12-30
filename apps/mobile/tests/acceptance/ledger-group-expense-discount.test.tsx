@@ -172,7 +172,7 @@ async function onlyExpense() {
 const amountsOf = (expense: { shares: readonly { amountMinor: number }[] }) =>
   expense.shares.map((share) => share.amountMinor);
 
-/** The shares the RESULT block shows, top to bottom: the second of each person's three lines. */
+/** The shares the Result block shows, top to bottom: the second of each person's three lines. */
 const resultShares = () =>
   (resultLines() ?? []).filter((_, index) => index % 3 === 1);
 
@@ -650,7 +650,7 @@ test('[LEDGER-287.5] [LEDGER-56.8] keeps the discount as Edit Expense leaves it:
   expect(discountText()).toBe('');
 });
 
-test('[LEDGER-287.5] [LEDGER-66.7] keeps no discount of 0', async () => {
+test('[LEDGER-287.5] [LEDGER-66.8] keeps no discount of 0', async () => {
   const { dinner } = await addDinner({ discount: '0' });
 
   await openDetails('Dinner');

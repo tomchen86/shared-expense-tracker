@@ -1,5 +1,5 @@
 appId: com.tomchen.sharedexpensetracker
-name: '[SHELL-88.1] [LEDGER-438.1] [LEDGER-439.1] [LEDGER-114.3] [INSIGHTS-33.3] Enables both shortcuts, swipes across a quarter on Expenses and a fortnight on Insights, and stops at today'
+name: '[SHELL-88.2] [LEDGER-438.1] [LEDGER-439.1] [LEDGER-114.3] [INSIGHTS-33.3] Enables both shortcuts, swipes across a quarter on Expenses and a fortnight on Insights, and stops at today'
 tags:
   - android
 ---

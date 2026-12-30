@@ -523,7 +523,7 @@ test('[LEDGER-77.4] shows only No deleted expenses. on Trash while the trash hol
   await waitFor(() => expect(trashLines()).toEqual([NO_DELETED]));
 });
 
-test('[LEDGER-78.5] shows only Expense not found. at the Trash URL of a group expense in the trash, with no Restore and no Expense actions', async () => {
+test('[LEDGER-78.6] shows only Expense not found. at the Trash URL of a group expense in the trash, with no Restore and no Expense actions', async () => {
   const app = await startWithGroups(BRISBANE);
   await addDinner();
   const { id } = await idOf('Dinner');
@@ -784,7 +784,7 @@ test('[LEDGER-241.2] never shows No deleted expenses. while Deleted Expenses rea
 
 // Read-only details from Deleted Expenses
 
-test("[LEDGER-242.2] [LEDGER-80.2] pushes a group expense's read-only details from Deleted Expenses, with what its details show, and neither Edit nor Expense actions", async () => {
+test("[LEDGER-242.3] [LEDGER-80.2] pushes a group expense's read-only details from Deleted Expenses, with what its details show, and neither Edit nor Expense actions", async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsDinner();
   await deleteFromList('Dinner');
@@ -805,17 +805,17 @@ test("[LEDGER-242.2] [LEDGER-80.2] pushes a group expense's read-only details fr
     '$60.00',
     'Oct 30, 2026',
     'Food & Dining',
-    'YOUR POSITION',
+    'Your Position',
     'You paid',
     '$60.00',
     'Your share',
     '$20.00',
     'You are owed',
     '$40.00',
-    'PAID BY',
+    'Paid By',
     YOU,
     '$60.00',
-    'SPLIT',
+    'Split',
     YOU,
     '$20.00',
     'Casey',
@@ -833,7 +833,7 @@ test("[LEDGER-242.2] [LEDGER-80.2] pushes a group expense's read-only details fr
   expect(hasExpenseActions('Groups')).toBe(false);
 });
 
-test('[LEDGER-242.2] shows how an expense split by percentage was split on its read-only details', async () => {
+test('[LEDGER-242.3] shows how an expense split by percentage was split on its read-only details', async () => {
   await startWithGroups(BRISBANE);
   await addGroupExpense({
     group: 'Brisbane',
@@ -850,12 +850,12 @@ test('[LEDGER-242.2] shows how an expense split by percentage was split on its r
     IN_DELETED,
     'Restore',
     'Dinner',
-    'SPLIT',
+    'Split',
     YOU,
     '$70.01',
     'Casey',
     '$30.00',
-    'HOW IT WAS SPLIT',
+    'How It Was Split',
     'Split',
     'By percentage',
     YOU,
@@ -870,7 +870,7 @@ test('[LEDGER-242.2] shows how an expense split by percentage was split on its r
   );
 });
 
-test('[LEDGER-242.2] pushes one read-only details when a card on Deleted Expenses is pressed twice, and goes back to Deleted Expenses', async () => {
+test('[LEDGER-242.3] pushes one read-only details when a card on Deleted Expenses is pressed twice, and goes back to Deleted Expenses', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -891,7 +891,7 @@ test('[LEDGER-242.2] pushes one read-only details when a card on Deleted Expense
   ]);
 });
 
-test('[LEDGER-242.2] never shows Expense not found. while the read-only details from Deleted Expenses load', async () => {
+test('[LEDGER-242.3] never shows Expense not found. while the read-only details from Deleted Expenses load', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');
@@ -908,7 +908,7 @@ test('[LEDGER-242.2] never shows Expense not found. while the read-only details 
   expect(screen.queryByText(NOT_FOUND)).toBeNull();
 });
 
-test("[LEDGER-242.2] shows Status but not Shared history on the read-only details of an archived group's expense, on the Settings tab", async () => {
+test("[LEDGER-242.3] shows Status but not Shared history on the read-only details of an archived group's expense, on the Settings tab", async () => {
   await startWithGroups(BRISBANE);
   await addTaylorsDinner();
   await deleteFromList('Dinner');
@@ -927,7 +927,7 @@ test("[LEDGER-242.2] shows Status but not Shared history on the read-only detail
   expect(expenseLines('Settings')).not.toContain(SHARED_HISTORY_TEXT);
 });
 
-test('[LEDGER-242.2] shows only Expense not found., with no Restore, once Undo takes the expense out of the trash', async () => {
+test('[LEDGER-242.3] shows only Expense not found., with no Restore, once Undo takes the expense out of the trash', async () => {
   await startWithGroups(BRISBANE);
   await addDinner();
   await deleteFromList('Dinner');

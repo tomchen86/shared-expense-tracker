@@ -9,6 +9,7 @@ import {
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useLocalIdentity } from '../shell';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
@@ -100,9 +101,7 @@ export function BalancesScreen() {
         {blocks.map(({ currency, rows }) => (
           <View key={currency} style={styles.section}>
             {blocks.length > 1 && (
-              <Text style={[styles.heading, { color: colors.textMuted }]}>
-                {currency}
-              </Text>
+              <SectionHeading style={styles.heading}>{currency}</SectionHeading>
             )}
             <GroupedSection>
               {rows.map(({ member, balance }) => (
@@ -210,11 +209,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 12,
   },
-  heading: {
-    fontSize: fontSizes.footnote,
-    marginHorizontal: 16,
-    marginBottom: 8,
-  },
+  heading: { marginHorizontal: 16, marginBottom: 8 },
   row: { paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
   // The net goes below a name that leaves it no room.
   nameAndNet: {

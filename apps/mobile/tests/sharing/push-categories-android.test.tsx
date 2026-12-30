@@ -124,7 +124,7 @@ test.each([
 
     expect(tabTitles()[2]).toBe('設定');
     expect(pushCategories()).toEqual(CHINESE);
-    await chooseLanguage('依照系統');
+    await chooseLanguage('系統');
     expect(pushCategories()).toEqual(ENGLISH);
     expect(promptsShown()).toBe(0);
   },

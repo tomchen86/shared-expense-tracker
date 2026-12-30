@@ -19,6 +19,7 @@ import { ReadOnlyCopyError } from '../sync/records';
 import { useSyncedFocusEffect } from '../sync/use-synced-focus-effect';
 import { HeaderActions } from '../ui/header-actions';
 import { OpaqueSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { SwipeScrollView } from '../ui/swipe-action';
 import { useThemeColors } from '../ui/theme';
 import { useSheetScroll } from '../ui/use-sheet-scroll';
@@ -71,7 +72,7 @@ export function ManageCategoriesScreen({
   const [checkedGroup, setCheckedGroup] = useState<{
     id: string | undefined;
     exists: boolean;
-    /** The group can only be looked at: it is archived, or a read-only copy (CATEGORIES-60.1). */
+    /** The group can only be looked at: it is archived, or a read-only copy (CATEGORIES-60.2). */
     archived: boolean;
     copy: boolean;
   }>();
@@ -182,7 +183,7 @@ export function ManageCategoriesScreen({
    * Whether `error` says that a change stored nothing because the group is a read-only copy
    * by now, though the screen had not drawn it as one yet. The screen then reads the group
    * again and shows the copy's categories, which can only be looked at (SYNC-460.1,
-   * CATEGORIES-60.1); an open form or Move list stays open over them.
+   * CATEGORIES-60.2); an open form or Move list stays open over them.
    */
   function refusedForCopy(error: unknown) {
     if (!(error instanceof ReadOnlyCopyError)) return false;
@@ -468,15 +469,9 @@ export function ManageCategoriesScreen({
             </Text>
           )}
           <View style={styles.sectionHeader}>
-            <Text
-              accessibilityRole="header"
-              style={[
-                styles.sectionLabel,
-                { marginBottom: 0, color: colors.textMuted },
-              ]}
-            >
-              {t('categories.section')}
-            </Text>
+            <SectionHeading style={styles.besideAbout}>
+              {t('categories.title')}
+            </SectionHeading>
             {!groupArchived && (
               <Pressable
                 accessibilityRole="button"
@@ -500,12 +495,9 @@ export function ManageCategoriesScreen({
             <View
               style={[styles.archived, { backgroundColor: colors.background }]}
             >
-              <Text
-                accessibilityRole="header"
-                style={[styles.sectionLabel, { color: colors.textMuted }]}
-              >
+              <SectionHeading style={styles.heading}>
                 {t('categories.archived')}
-              </Text>
+              </SectionHeading>
               <OpaqueSection>{rows(archivedCategories)}</OpaqueSection>
               <Text style={[styles.footer, { color: colors.textMuted }]}>
                 {t('categories.archiveHint')}
@@ -538,16 +530,13 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
   readOnlyNotice: { fontSize: fontSizes.callout, marginBottom: 20 },
-  sectionLabel: {
-    fontSize: fontSizes.footnote,
-    marginLeft: 16,
-    marginBottom: 8,
-  },
+  heading: { marginLeft: 16, marginBottom: 8 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 8,
   },
+  besideAbout: { marginLeft: 16, flexShrink: 1 },
   about: {
     minWidth: 48,
     minHeight: 48,

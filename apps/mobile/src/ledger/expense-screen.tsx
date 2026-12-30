@@ -15,6 +15,7 @@ import { useLocalDatabase, useLocalIdentity } from '../shell';
 import { markExpensesDistinct } from '../sync/duplicates';
 import { readExpense } from './expenses';
 import { GroupedSection } from '../ui/grouped-section';
+import { SectionHeading } from '../ui/section-heading';
 import { HeaderActions } from '../ui/header-actions';
 import { useThemeColors } from '../ui/theme';
 import {
@@ -53,8 +54,8 @@ const IN_TRASH: Record<
 
 /**
  * An expense's details, or with `trashed` the read-only details of one in the trash: a
- * personal expense from Trash (LEDGER-78.5) or a group expense from its group's Deleted
- * Expenses (LEDGER-242.2).
+ * personal expense from Trash (LEDGER-78.6) or a group expense from its group's Deleted
+ * Expenses (LEDGER-242.3).
  */
 export function ExpenseScreen({
   trashed,
@@ -255,9 +256,9 @@ export function ExpenseScreen({
             )}
             {expense.group && (
               <>
-                <Text style={[styles.heading, { color: colors.textMuted }]}>
+                <SectionHeading style={styles.heading}>
                   {t('ledger.position')}
-                </Text>
+                </SectionHeading>
                 <GroupedSection>
                   <DetailRow
                     label={t('ledger.youPaid')}
@@ -297,9 +298,9 @@ export function ExpenseScreen({
                   ] as const
                 ).map(([heading, allocations]) => (
                   <View key={heading}>
-                    <Text style={[styles.heading, { color: colors.textMuted }]}>
+                    <SectionHeading style={styles.heading}>
                       {heading}
-                    </Text>
+                    </SectionHeading>
                     <GroupedSection>
                       {allocations.map((share) => (
                         <DetailRow
@@ -322,9 +323,9 @@ export function ExpenseScreen({
                 ))}
                 {expense.split && (
                   <>
-                    <Text style={[styles.heading, { color: colors.textMuted }]}>
+                    <SectionHeading style={styles.heading}>
                       {t('ledger.howSplit')}
-                    </Text>
+                    </SectionHeading>
                     <GroupedSection>
                       <DetailRow
                         label={t('ledger.split')}
@@ -382,9 +383,9 @@ export function ExpenseScreen({
             )}
             {!!expense.personalItems?.items.length && (
               <>
-                <Text style={[styles.heading, { color: colors.textMuted }]}>
+                <SectionHeading style={styles.heading}>
                   {t('ledger.itemsHeading')}
-                </Text>
+                </SectionHeading>
                 <GroupedSection>
                   {itemRows(t, expense.personalItems, (amountMinor) =>
                     formatCurrency(amountMinor, expense.currency, locale),
@@ -406,9 +407,9 @@ export function ExpenseScreen({
             )}
             {expense.note && (
               <>
-                <Text style={[styles.heading, { color: colors.textMuted }]}>
-                  {t('ledger.noteHeading')}
-                </Text>
+                <SectionHeading style={styles.heading}>
+                  {t('ledger.noteField')}
+                </SectionHeading>
                 <GroupedSection>
                   <Text style={[styles.note, { color: colors.text }]}>
                     {expense.note}
@@ -467,7 +468,7 @@ function itemRows(
 }
 
 /**
- * The rows HOW IT WAS SPLIT has under Split for a split By amount or By item (LEDGER-66.7):
+ * The rows "How It Was Split" has under Split for a split By amount or By item (LEDGER-66.8):
  * each stored amount, or each stored item with who shares it and the discount on all of them,
  * then, while they leave some of the expense's amount, what is left over with its way and the
  * people who share it, when not everyone does, or each sharer's percentage of it.
@@ -593,12 +594,7 @@ export const styles = StyleSheet.create({
   },
   groupRows: { marginTop: 28 },
   history: { padding: 16, marginTop: 20, gap: 8 },
-  heading: {
-    marginTop: 28,
-    marginBottom: 8,
-    marginLeft: 16,
-    fontSize: fontSizes.footnote,
-  },
+  heading: { marginTop: 28, marginBottom: 8, marginLeft: 16 },
   row: {
     minHeight: 54,
     padding: 16,

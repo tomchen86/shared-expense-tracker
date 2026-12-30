@@ -7,6 +7,7 @@ import {
   membersButton,
   menuAfterPressing,
   tapMember,
+  screenOf,
 } from './group-details-app';
 import { mistakes, received, removeWorld, resetWorld } from './sharing-app';
 import {
@@ -25,6 +26,7 @@ import {
   startWithInvite,
   syncs,
 } from './sharing-decision-app';
+import { androidLook, headingsDrawn, inLook } from './heading-look';
 import { YOU, eachTestGetsAPhone, showMembers } from './sync-app';
 import { startEventApi } from './sync-screens-app';
 
@@ -168,4 +170,26 @@ test('[SHARING-432.1] [SHARING-433.1] Android Back dismisses just the request di
   expect(approvals(from)).toEqual([]);
   expect(requestsOn(brisbane)).toEqual([]);
   expect(link()).toEqual([BRISBANE_LINK]);
+});
+
+test('[SHELL-160.1] [SHELL-162.1] draws Requests and Notifications on Members, and Requests on Invite, as section headings', async () => {
+  const look = await androidLook();
+  await inMembersWithDana();
+  const onMembers = headingsDrawn(
+    screenOf('Members'),
+    ['Requests', 'Notifications'],
+    look,
+  );
+
+  await fireEvent.press(membersButton('Invite with Link'));
+  await waitFor(() => expect(androidInvite()).toBeDefined());
+  await waitFor(() => expect(inviteCodes(androidInvite()!)).toHaveLength(1));
+
+  expect({
+    onMembers,
+    onInvite: headingsDrawn(androidInvite()!, ['Requests'], look),
+  }).toEqual({
+    onMembers: inLook(['Requests', 'Notifications'], look),
+    onInvite: inLook(['Requests'], look),
+  });
 });

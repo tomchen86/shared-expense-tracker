@@ -96,14 +96,14 @@ WHEN the user taps "Add group" after a name has been saved, the mobile app SHALL
 - **WHEN** "Add group" is tapped two times in a row
 - **THEN** only one New Group opens; tapping Cancel once goes back to the Groups root screen
 
-### Requirement: GROUPS-6.1 What New Group has
+### Requirement: GROUPS-6.2 What New Group has
 
-The mobile app SHALL give New Group the title "New Group", the cancel "Cancel" and the confirm "Create" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "GROUP DETAILS", the one row "Name" in the section with its name field, and the description "Members can be added after the group is created."; the name field's accessibility label is "Group name", and when New Group opens, it is empty, shows "Group name", and has focus.
+The mobile app SHALL give New Group the title "New Group", the cancel "Cancel" and the confirm "Create" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "Group Details", the one row "Name" in the section with its name field, and the description "Members can be added after the group is created."; the name field's accessibility label is "Group name", and when New Group opens, it is empty, shows "Group name", and has focus.
 
 #### Scenario: opening New Group
 
 - **WHEN** New Group is opened
-- **THEN** the title is "New Group", and in the header the cancel is "Cancel" and the confirm is "Create"; from top to bottom are "GROUP DETAILS", "Name", the name field and "Members can be added after the group is created.", with no other field
+- **THEN** the title is "New Group", and in the header the cancel is "Cancel" and the confirm is "Create"; from top to bottom are "Group Details", "Name", the name field and "Members can be added after the group is created.", with no other field
 
 #### Scenario: the name field
 
@@ -831,9 +831,9 @@ IF a member's new name cannot be saved to the local data, THEN the mobile app SH
 - **WHEN** after "Blake" was typed on Blak's Rename Member and Save failed because the database could not be written to, the database recovers, and Save is tapped once more
 - **THEN** Rename Member closes, and their name is "Blake"
 
-### Requirement: GROUPS-40.3 Long-pressing the title or choosing Rename Group in Group actions opens Rename Group
+### Requirement: GROUPS-40.4 Long-pressing the title or choosing Rename Group in Group actions opens Rename Group
 
-WHEN the user long-presses the large title on an unarchived group's screen (GROUPS-100.1), or chooses "Rename Group" in Group actions, the mobile app SHALL open Rename Group, which rises from the bottom of the screen and covers the group's screen, with the title "Rename Group", the cancel "Cancel" and the confirm "Save" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "GROUP DETAILS", the one row "Name" in the section with its name field; the name field's accessibility label is "Group name", and when Rename Group opens, it holds the group's current name and has focus, and when cleared, it shows "Group name"; on an archived group, long-pressing the large title does nothing.
+WHEN the user long-presses the large title on an unarchived group's screen (GROUPS-100.1), or chooses "Rename Group" in Group actions, the mobile app SHALL open Rename Group, which rises from the bottom of the screen and covers the group's screen, with the title "Rename Group", the cancel "Cancel" and the confirm "Save" in the header (SHELL-47.2, SHELL-48.3), and as its content, from top to bottom, the section heading "Group Details", the one row "Name" in the section with its name field; the name field's accessibility label is "Group name", and when Rename Group opens, it holds the group's current name and has focus, and when cleared, it shows "Group name"; on an archived group, long-pressing the large title does nothing.
 
 #### Scenario: long-pressing the title
 
@@ -843,7 +843,7 @@ WHEN the user long-presses the large title on an unarchived group's screen (GROU
 #### Scenario: opening from Group actions
 
 - **WHEN** "Rename Group" is chosen in Group actions on Brisbane's screen
-- **THEN** Rename Group rises from the bottom and covers Brisbane's screen, with the title "Rename Group", and in the header the cancel is "Cancel" and the confirm is "Save"; from top to bottom are "GROUP DETAILS", "Name" and the name field, and the name field is "Brisbane" and already has focus
+- **THEN** Rename Group rises from the bottom and covers Brisbane's screen, with the title "Rename Group", and in the header the cancel is "Cancel" and the confirm is "Save"; from top to bottom are "Group Details", "Name" and the name field, and the name field is "Brisbane" and already has focus
 
 #### Scenario: an archived group
 
@@ -1375,7 +1375,7 @@ WHILE a group's screen has not yet finished reading this group's expenses, the m
 
 ### Requirement: GROUPS-63.1 Tapping a card on a group's screen pushes the details screen
 
-WHEN the user taps a card on a group's screen, the mobile app SHALL push this expense's details screen (LEDGER-37.3, LEDGER-66.7) on the tab the group's screen is in, with the title "Expense" and the URL `/groups/expenses/<expense ID>` on the Groups tab and `/settings/archived-groups/expenses/<expense ID>` on the Settings tab, and the tab bar still has the same tab selected; tapped two times in a row, it still pushes only one details screen, and going back or pressing Android's back button goes back to the group's screen.
+WHEN the user taps a card on a group's screen, the mobile app SHALL push this expense's details screen (LEDGER-37.4, LEDGER-66.8) on the tab the group's screen is in, with the title "Expense" and the URL `/groups/expenses/<expense ID>` on the Groups tab and `/settings/archived-groups/expenses/<expense ID>` on the Settings tab, and the tab bar still has the same tab selected; tapped two times in a row, it still pushes only one details screen, and going back or pressing Android's back button goes back to the group's screen.
 
 #### Scenario: the Groups tab
 
@@ -2127,7 +2127,7 @@ WHERE iOS 26 or later, WHILE an unarchived group's screen is open, WHEN the user
 
 ### Requirement: GROUPS-100.1 The large title on a group's screen
 
-The mobile app SHALL show the group's name in large type below the header of the group's screen, and not show the name in the header; only after the large title scrolls off the screen does the header show the name. The large title is a button, with the group's name as the accessibility label, collapsed by default to take only one line; one tap expands it to the full name, and another tap collapses it; on an unarchived group, a long press opens Rename Group (GROUPS-40.3), and the screen reader reads the accessibility hint "Shows the full name. Long press renames the group."; an archived group has no such hint. When the group cannot be found, the header is as GROUPS-21.1 says.
+The mobile app SHALL show the group's name in large type below the header of the group's screen, and not show the name in the header; only after the large title scrolls off the screen does the header show the name. The large title is a button, with the group's name as the accessibility label, collapsed by default to take only one line; one tap expands it to the full name, and another tap collapses it; on an unarchived group, a long press opens Rename Group (GROUPS-40.4), and the screen reader reads the accessibility hint "Shows the full name. Long press renames the group."; an archived group has no such hint. When the group cannot be found, the header is as GROUPS-21.1 says.
 
 #### Scenario: opening a group
 
@@ -2185,7 +2185,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 #### Scenario: tapping it
 
 - **WHEN** Dinner (`2026-10-30`) and Taxi (`2026-10-29`) both need review, the sort order of Brisbane's screen is Oldest First, and "2 expenses need review" is tapped
-- **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane" and "Expense", the URL is `/groups/expenses/` followed by Dinner's ID, and at the very top of the details screen is the mark's block (LEDGER-152.5)
+- **THEN** the Groups tab is still selected, the Groups tab's stack, from bottom to top, is "Groups", "Brisbane" and "Expense", the URL is `/groups/expenses/` followed by Dinner's ID, and at the very top of the details screen is the mark's block (LEDGER-152.6)
 
 #### Scenario: tapping two times in a row
 
@@ -2225,7 +2225,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 #### Scenario: a possible duplicate
 
 - **WHEN** Brisbane is a shared ledger, and after Dinner is added, the first event of another phone's Supper is applied (sync), Brisbane's screen is opened, and "1 expense needs review" is tapped
-- **THEN** the button is "1 expense needs review", not 2: Supper counts, and Dinner, the expense it may duplicate, does not; the tap pushes Supper's details screen, at the very top of which is the possible duplicate block (LEDGER-157.1)
+- **THEN** the button is "1 expense needs review", not 2: Supper counts, and Dinner, the expense it may duplicate, does not; the tap pushes Supper's details screen, at the very top of which is the possible duplicate block (LEDGER-157.2)
 
 #### Scenario: one of each of the two marks
 
@@ -2235,7 +2235,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 #### Scenario: the one that needs review has the later date
 
 - **WHEN** Supper on `2026-10-29` is a possible duplicate, Taxi on `2026-10-30` needs review, and "2 expenses need review" is tapped
-- **THEN** the tap pushes Taxi's details screen, at the very top of which is LEDGER-152.5's block: which comes first depends only on the order of LEDGER-28.1, not on the kind of mark
+- **THEN** the tap pushes Taxi's details screen, at the very top of which is LEDGER-152.6's block: which comes first depends only on the order of LEDGER-28.1, not on the kind of mark
 
 #### Scenario: one expense with the two kinds of mark
 
@@ -2259,7 +2259,7 @@ WHILE a shared ledger has expenses with a mark, that is, expenses that need revi
 
 ### Requirement: GROUPS-102.1 Opening Group Categories from Group actions
 
-WHEN the user chooses "Categories" in Group actions, the mobile app SHALL open a sheet covering the group's screen, with the URL `/manage-categories?scopeKind=group&spaceId=<group ID>` and this group's Group Categories as its content (CATEGORIES-23.4); it closes when "Close" is tapped, when it is swiped down on iOS, or when the back button is pressed on Android, going back to the group's screen. For an archived group, it opens read-only (CATEGORIES-43.1).
+WHEN the user chooses "Categories" in Group actions, the mobile app SHALL open a sheet covering the group's screen, with the URL `/manage-categories?scopeKind=group&spaceId=<group ID>` and this group's Group Categories as its content (CATEGORIES-23.4); it closes when "Close" is tapped, when it is swiped down on iOS, or when the back button is pressed on Android, going back to the group's screen. For an archived group, it opens read-only (CATEGORIES-43.2).
 
 #### Scenario: opening
 
@@ -2738,7 +2738,7 @@ WHILE a group is a read-only copy, the mobile app SHALL show a banner in the mes
 
 ### Requirement: GROUPS-156.2 A read-only copy's screen and Members are view-only
 
-WHILE a group is a read-only copy, the mobile app SHALL show its screen and Members as an archived group's, whether or not it is archived: Group actions is the archived group's kind in GROUPS-22.4, the screen has no "Add expense" button (GROUPS-64.1), and long-pressing the large title does not open Rename Group; Members lists only the members, as GROUPS-56.3 says, no member row has "Joined", and there is no "Invite with Link" or "Requests" section. Its expenses and categories are view-only too (ledger's LEDGER-220.1 to LEDGER-222.2, categories' CATEGORIES-60.1).
+WHILE a group is a read-only copy, the mobile app SHALL show its screen and Members as an archived group's, whether or not it is archived: Group actions is the archived group's kind in GROUPS-22.4, the screen has no "Add expense" button (GROUPS-64.1), and long-pressing the large title does not open Rename Group; Members lists only the members, as GROUPS-56.3 says, no member row has "Joined", and there is no "Invite with Link" or "Requests" section. Its expenses and categories are view-only too (ledger's LEDGER-220.1 to LEDGER-222.2, categories' CATEGORIES-60.2).
 
 #### Scenario: Group actions
 
@@ -2853,7 +2853,7 @@ WHEN the user taps "Delete" in "Delete This Copy?" (GROUPS-158.2), the mobile ap
 
 ### Requirement: GROUPS-170.3 The messages on a group's screen show how many changes were not applied
 
-WHILE a shared ledger has changes not applied (sync), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.2): LEDGER-151.1's icon, followed by "1 change wasn't applied", or "<count> changes weren't applied" when there is more than one, with a "›" on the right; the count is all of this shared ledger's changes not applied, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3; it is below the buttons of GROUPS-107.3 and GROUPS-197.1 and above the button of GROUPS-130.2, so when there are all four, from top to bottom they are the expenses with a mark, the repayments that need review, the changes not applied and the people who want to join; when there is neither of the first two, it is below the two sentences of SYNC-75.2 and SYNC-83.2, and on an archived shared ledger it shows above the read-only message (GROUPS-55.3); the screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the list"; tapping it opens Changes Not Applied (GROUPS-171.1), and tapped two times in a row, it still opens only one. When changes not applied are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the shared ledger has no changes not applied, it SHALL not show this button; another group's screen counts only its own.
+WHILE a shared ledger has changes not applied (sync), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.2): LEDGER-151.1's icon, followed by "1 change wasn't applied", or "<count> changes weren't applied" when there is more than one, with a "›" on the right; the count is all of this shared ledger's changes not applied, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3; it is below the buttons of GROUPS-107.3 and GROUPS-197.1 and above the button of GROUPS-130.2, so when there are all four, from top to bottom they are the expenses with a mark, the repayments that need review, the changes not applied and the people who want to join; when there is neither of the first two, it is below the two sentences of SYNC-75.2 and SYNC-83.2, and on an archived shared ledger it shows above the read-only message (GROUPS-55.3); the screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the list"; tapping it opens Changes Not Applied (GROUPS-171.2), and tapped two times in a row, it still opens only one. When changes not applied are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the shared ledger has no changes not applied, it SHALL not show this button; another group's screen counts only its own.
 
 #### Scenario: one
 
@@ -2905,9 +2905,9 @@ WHILE a shared ledger has changes not applied (sync), the mobile app SHALL show 
 - **WHEN** Dinner is added, its own event is not applied, the app is relaunched, and Brisbane's screen is opened
 - **THEN** it is still "1 change wasn't applied"
 
-### Requirement: GROUPS-171.1 Changes Not Applied lists the changes not applied, to be dismissed one by one
+### Requirement: GROUPS-171.2 Changes Not Applied lists the changes not applied, to be dismissed one by one
 
-WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a group's screen (GROUPS-170.3), the mobile app SHALL open Changes Not Applied, which rises from the bottom of the screen and covers the group's screen, with the title "Changes Not Applied" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); tapping Close, swiping it down or pressing Android's back button SHALL close it and go back to the group's screen. Changes Not Applied shows one block for each of this shared ledger's changes not applied, from top to bottom in the order they were recorded (SYNC-350.1), each block being, from top to bottom: LEDGER-151.1's icon and the block's title; a sentence of explanation; this change's content (LEDGER-230.5, GROUPS-172.4); and a button with the role button and the accessibility label "Dismiss". The explanation depends on the reason it was not applied: when the reason is the clock, it is "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again."; for every other reason, it is "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.". WHEN the user taps a block's "Dismiss", the mobile app SHALL dismiss that change not applied (SYNC-352.1): once it is saved, that block goes away, the other blocks do not change, and the count on the group's screen goes down with it; when the one dismissed is the last, Changes Not Applied closes, and the group's screen has no such button; tapping "Dismiss" again before it is saved does not do it again; when it cannot be saved to the local data, an alert shows with the title "Unable to Dismiss" and the message "Your change could not be saved. Please try again.", the block is still there, and the local data is the same as before the tap. When a change not applied is added while Changes Not Applied is open, one more block appears without it being reopened. On an archived shared ledger, "Dismiss" can be tapped just the same.
+WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a group's screen (GROUPS-170.3), the mobile app SHALL open Changes Not Applied, which rises from the bottom of the screen and covers the group's screen, with the title "Changes Not Applied" and only the cancel "Close" in the header (SHELL-47.2, SHELL-48.3); tapping Close, swiping it down or pressing Android's back button SHALL close it and go back to the group's screen. Changes Not Applied shows one block for each of this shared ledger's changes not applied, from top to bottom in the order they were recorded (SYNC-350.1), each block being, from top to bottom: LEDGER-151.1's icon and the block's title; a sentence of explanation; this change's content (LEDGER-230.6, GROUPS-172.4); and a button with the role button and the accessibility label "Dismiss". The explanation depends on the reason it was not applied: when the reason is the clock, it is "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again."; for every other reason, it is "The other phones in this group couldn't accept this change, so it was undone on this phone. Make the change again if you still need it.". WHEN the user taps a block's "Dismiss", the mobile app SHALL dismiss that change not applied (SYNC-352.1): once it is saved, that block goes away, the other blocks do not change, and the count on the group's screen goes down with it; when the one dismissed is the last, Changes Not Applied closes, and the group's screen has no such button; tapping "Dismiss" again before it is saved does not do it again; when it cannot be saved to the local data, an alert shows with the title "Unable to Dismiss" and the message "Your change could not be saved. Please try again.", the block is still there, and the local data is the same as before the tap. When a change not applied is added while Changes Not Applied is open, one more block appears without it being reopened. On an archived shared ledger, "Dismiss" can be tapped just the same.
 
 #### Scenario: opening and closing
 
@@ -2922,7 +2922,7 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 #### Scenario: the clock explanation
 
 - **WHEN** Dinner of 100.01 USD on `2026-10-30`, in Food & Dining, with no note, paid by Casey and split between Blake, Taylor and Casey, is added, its own event is not applied because of the clock, and Changes Not Applied is opened
-- **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.5), which is "YOU ENTERED", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining" and "No note", and last the button "Dismiss"
+- **THEN** there is only one block: the icon and "Expense not added", "This phone's clock was too far ahead when you made this change, so the other phones in this group didn't accept it. It was undone on this phone. Check the date and time, then make the change again.", the change's content (LEDGER-230.6), which is "You Entered", "Dinner", "$100.01", "Paid by Casey", "Split between Blake, Taylor (You), Casey", "Oct 30, 2026", "Food & Dining" and "No note", and last the button "Dismiss"
 
 #### Scenario: the explanation for other reasons
 
@@ -2966,7 +2966,7 @@ WHEN the user taps the "<count> change(s) wasn't/weren't applied" button on a gr
 
 ### Requirement: GROUPS-172.4 The blocks of changes that are neither expenses nor repayments, and of changes whose content cannot be read
 
-The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not applied whose event refers to neither an expense nor a repayment, and whose reason is not the structure, like this (for repayments, see ledger's LEDGER-387.1; for content the domain package does not accept, GROUPS-205.1): the block's title is "Group change not applied"; the content is only one line, depending on the kind of record the event refers to: for a group, "Group name: <name the event carries>"; for a member, "Member: <name>"; for a category, "Category: <name>"; for an invite, "Invite link"; for a "not a duplicate" record, "Not a Duplicate"; for a roster record, it depends on the representation the event carries: one representing a member is "Join approval", which is written when a join request is approved (sharing's SHARING-196.2); one representing no one is "Member removal", which is written for a phone that left when the group's key is rotated (sharing's SHARING-271.1). The name of a member or a category is the value of the name unit when the event carries that unit; when it does not, it is the current name of that member or that category this phone stores after the rollback (SYNC-351.1), former members and archived categories included; when this phone does not have that member or category, the line is only "Member" or "Category". For a change not applied whose reason is the structure, whatever the event refers to, the block's title is "Change not applied", and there is no content line.
+The mobile app SHALL show on Changes Not Applied (GROUPS-171.2) a change not applied whose event refers to neither an expense nor a repayment, and whose reason is not the structure, like this (for repayments, see ledger's LEDGER-387.2; for content the domain package does not accept, GROUPS-205.1): the block's title is "Group change not applied"; the content is only one line, depending on the kind of record the event refers to: for a group, "Group name: <name the event carries>"; for a member, "Member: <name>"; for a category, "Category: <name>"; for an invite, "Invite link"; for a "not a duplicate" record, "Not a Duplicate"; for a roster record, it depends on the representation the event carries: one representing a member is "Join approval", which is written when a join request is approved (sharing's SHARING-196.2); one representing no one is "Member removal", which is written for a phone that left when the group's key is rotated (sharing's SHARING-271.1). The name of a member or a category is the value of the name unit when the event carries that unit; when it does not, it is the current name of that member or that category this phone stores after the rollback (SYNC-351.1), former members and archived categories included; when this phone does not have that member or category, the line is only "Member" or "Category". For a change not applied whose reason is the structure, whatever the event refers to, the block's title is "Change not applied", and there is no content line.
 
 #### Scenario: the group's name
 
@@ -3006,7 +3006,7 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 #### Scenario: a repayment's change is not a Group change
 
 - **WHEN** an event of a repayment this phone recorded is not applied because of the clock, and Changes Not Applied is opened
-- **THEN** the block's title is "Repayment not added" (LEDGER-387.1), not "Group change not applied"
+- **THEN** the block's title is "Repayment not added" (LEDGER-387.2), not "Group change not applied"
 
 #### Scenario: a repayment event with the wrong structure
 
@@ -3015,7 +3015,7 @@ The mobile app SHALL show on Changes Not Applied (GROUPS-171.1) a change not app
 
 ### Requirement: GROUPS-205.1 A change not applied whose content is not an event the domain package accepts shows as one whose reason is the structure
 
-IF the content of a change not applied (sync's SYNC-350.1) whose reason is not the structure is content that the domain package, judging it by itself as an event this phone has not sent, finds not applied with the reason the structure (sync's SYNC-4.5, and every rule that gives that reason, such as SYNC-5.3's rules for an expense's units), or of a format version it does not support (SYNC-3.1), THEN the mobile app SHALL show its block on Changes Not Applied (GROUPS-171.1) as GROUPS-172.4 shows that of a change whose reason is the structure: the block's title is "Change not applied", and there is no content line. The content is read as `JSON.parse` reads it, a key written twice holding the last value written (backup's BACKUP-60.1). This requirement applies in place of GROUPS-172.4, ledger's LEDGER-230.5 and ledger's LEDGER-387.1 for such content, whatever record the content names. The explanation still follows the reason recorded (GROUPS-171.1), and the change counts on the group's screen (GROUPS-170.3) and is dismissed (SYNC-352.1) as any other. Such content is, for example, `null`, `{}`, an event of an expense that writes no stamp, and one whose date is `not-a-date`. The mobile app records as a change not applied only an event it uploaded, with its content as it uploaded it (SYNC-350.1), and an event it uploaded is one the domain package accepts unless its reason is the structure; an export file can still bring such content, which its import does not judge (backup's BACKUP-59.1, BACKUP-76.1), so a phone shows it after an import of an altered file, and Changes Not Applied then still opens and shows every block.
+IF the content of a change not applied (sync's SYNC-350.1) whose reason is not the structure is content that the domain package, judging it by itself as an event this phone has not sent, finds not applied with the reason the structure (sync's SYNC-4.5, and every rule that gives that reason, such as SYNC-5.3's rules for an expense's units), or of a format version it does not support (SYNC-3.1), THEN the mobile app SHALL show its block on Changes Not Applied (GROUPS-171.2) as GROUPS-172.4 shows that of a change whose reason is the structure: the block's title is "Change not applied", and there is no content line. The content is read as `JSON.parse` reads it, a key written twice holding the last value written (backup's BACKUP-60.1). This requirement applies in place of GROUPS-172.4, ledger's LEDGER-230.6 and ledger's LEDGER-387.2 for such content, whatever record the content names. The explanation still follows the reason recorded (GROUPS-171.2), and the change counts on the group's screen (GROUPS-170.3) and is dismissed (SYNC-352.1) as any other. Such content is, for example, `null`, `{}`, an event of an expense that writes no stamp, and one whose date is `not-a-date`. The mobile app records as a change not applied only an event it uploaded, with its content as it uploaded it (SYNC-350.1), and an event it uploaded is one the domain package accepts unless its reason is the structure; an export file can still bring such content, which its import does not judge (backup's BACKUP-59.1, BACKUP-76.1), so a phone shows it after an import of an altered file, and Changes Not Applied then still opens and shows every block.
 
 #### Scenario: content that is not an event, after an import
 
@@ -3292,7 +3292,7 @@ WHILE the payments or shares of a group's expenses in one currency that are not 
 
 ### Requirement: GROUPS-197.1 The messages on a group's screen show how many repayments need review
 
-WHILE a shared ledger has repayments that need review (sync's SYNC-424.2), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.2): LEDGER-151.1's icon, followed by "1 repayment needs review", or "<count> repayments need review" when there is more than one, with a "›" on the right; the count is all of this group's repayments that need review, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3. It is below the button of GROUPS-107.3 and above the button of GROUPS-170.3; when there is no button of GROUPS-107.3, it is in that button's place. The screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the first one"; tapping it pushes the details screen of the first one (ledger's LEDGER-370.1, LEDGER-385.2), that is, the first of these repayments in the Newest First order of the group's screen (LEDGER-350.3), whatever the screen's sort order, and tapped two times in a row, it still pushes only one. When repayments that need review are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the group has no repayments that need review, it SHALL not show this button; another group's screen counts only its own; an archived shared ledger shows it just the same, above the read-only message (GROUPS-55.3). A read-only copy's repayments do not count as needing review (SYNC-424.2), so a read-only copy's screen does not show this button, just as it does not show the button of GROUPS-107.3 (GROUPS-155.6).
+WHILE a shared ledger has repayments that need review (sync's SYNC-424.2), the mobile app SHALL show a button in the messages on its screen (GROUPS-177.2): LEDGER-151.1's icon, followed by "1 repayment needs review", or "<count> repayments need review" when there is more than one, with a "›" on the right; the count is all of this group's repayments that need review, following neither the period, the filter nor the search, and they are not counted in the count of GROUPS-107.3. It is below the button of GROUPS-107.3 and above the button of GROUPS-170.3; when there is no button of GROUPS-107.3, it is in that button's place. The screen reader reads it as one button, reading this sentence, but not the icon and the "›", and then the accessibility hint "Opens the first one"; tapping it pushes the details screen of the first one (ledger's LEDGER-370.1, LEDGER-385.3), that is, the first of these repayments in the Newest First order of the group's screen (LEDGER-350.3), whatever the screen's sort order, and tapped two times in a row, it still pushes only one. When repayments that need review are added or removed while the group's screen is open, the button appears, changes its count or goes away without the screen being reopened. When the group has no repayments that need review, it SHALL not show this button; another group's screen counts only its own; an archived shared ledger shows it just the same, above the read-only message (GROUPS-55.3). A read-only copy's repayments do not count as needing review (SYNC-424.2), so a read-only copy's screen does not show this button, just as it does not show the button of GROUPS-107.3 (GROUPS-155.6).
 
 #### Scenario: one
 
@@ -3302,7 +3302,7 @@ WHILE a shared ledger has repayments that need review (sync's SYNC-424.2), the m
 #### Scenario: tapping it
 
 - **WHEN** the name is "Taylor", and the shared ledger Brisbane has Dinner; this phone records Taylor repaying Casey 50.00 USD and changes it to 60.00, and then another phone's event changing it to 90.00, which had not seen that 60.00, is applied; "1 repayment needs review" is tapped, two times in a row
-- **THEN** only the details screen of that repayment is pushed, at the very top of which is the mark's block (LEDGER-385.2)
+- **THEN** only the details screen of that repayment is pushed, at the very top of which is the mark's block (LEDGER-385.3)
 
 #### Scenario: two, and an expense that needs review
 

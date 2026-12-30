@@ -542,9 +542,9 @@ test("[SYNC-29.3] shows another phone's changes on details that are open", async
     '$20.00',
     'You are owed',
     '$20.00',
-    'PAID BY',
+    'Paid By',
     'Taylor (You)',
-    'SPLIT',
+    'Split',
     'Taylor (You)',
     'Blake',
     'Window seat',
@@ -1339,7 +1339,7 @@ test('[LEDGER-241.2] [LEDGER-243.1] lists an expense another phone deleted on De
   });
 });
 
-test('[LEDGER-242.2] shows only Expense not found., with no Restore, on read-only details whose expense another phone restores', async () => {
+test('[LEDGER-242.3] shows only Expense not found., with no Restore, on read-only details whose expense another phone restores', async () => {
   await startShared();
   const brisbane = await groupId('Brisbane');
   const { dinner } = await dinnerLunchAndTaxi();

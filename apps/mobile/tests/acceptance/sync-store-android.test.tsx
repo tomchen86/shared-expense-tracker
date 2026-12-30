@@ -137,7 +137,7 @@ type Written = { value: unknown; base?: unknown } | undefined;
 const unitsIn = (event: unknown) =>
   (event as { units: Record<string, Written> }).units;
 
-test('[LEDGER-265.2] [SYNC-390.4] shows a store another phone chose in the card on the details on Android, between the category and YOUR POSITION, and the card opens the map app at its location', async () => {
+test('[LEDGER-265.2] [SYNC-390.4] shows a store another phone chose in the card on the details on Android, between the category and Your Position, and the card opens the map app at its location', async () => {
   const { dinner } = await withDinnerAtStarbucks();
 
   await push(`/expenses/${dinner.id}`);
@@ -149,7 +149,7 @@ test('[LEDGER-265.2] [SYNC-390.4] shows a store another phone chose in the card 
     'Store',
     'Starbucks Taipei 101',
     TAIPEI_101_ADDRESS,
-    'YOUR POSITION',
+    'Your Position',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
   expect(detailStoreAsRead()).toEqual({

@@ -1534,7 +1534,7 @@ test('[LEDGER-262.2] keeps the store, with its address and location, when only a
 
 // The details
 
-test('[LEDGER-263.2] shows the store in a card under the category tag on the details, in a row read as the link Open <name> in Maps', async () => {
+test('[LEDGER-263.3] shows the store in a card under the category tag on the details, in a row read as the link Open <name> in Maps', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, {
     title: 'Coffee',
@@ -1552,7 +1552,7 @@ test('[LEDGER-263.2] shows the store in a card under the category tag on the det
     'Store',
     'Starbucks Taipei 101',
     TAIPEI_101_ADDRESS,
-    'NOTE',
+    'Note',
     'Oat milk',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
@@ -1565,7 +1565,7 @@ test('[LEDGER-263.2] shows the store in a card under the category tag on the det
   expect(within(detailStore()!).queryByText(TAIPEI_101_ADDRESS)).toBeNull();
 });
 
-test('[LEDGER-263.2] draws the store name in the secondary text color, with chevron.right after it in that color', async () => {
+test('[LEDGER-263.3] draws the store name in the secondary text color, with chevron.right after it in that color', async () => {
   // Before the app starts: a hook's render becomes what `screen` queries.
   const colors = (await renderHook(() => useThemeColors())).result.current;
   await startExpenses();
@@ -1582,7 +1582,7 @@ test('[LEDGER-263.2] draws the store name in the secondary text color, with chev
   expect(colorOnDetails(TAIPEI_101_ADDRESS)).toEqual(colors.textMuted);
 });
 
-test('[LEDGER-263.2] [LEDGER-269.3] shows the card of a store with a location from a press on Store, at the left of the row', async () => {
+test('[LEDGER-263.3] [LEDGER-269.3] shows the card of a store with a location from a press on Store, at the left of the row', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   await openDetails('Coffee');
@@ -1603,7 +1603,7 @@ test('[LEDGER-263.2] [LEDGER-269.3] shows the card of a store with a location fr
   expect(openedUrls()).toEqual([]);
 });
 
-test('[LEDGER-263.2] [LEDGER-264.5] opens Maps for a store with no location from a press on Store, at the left of the row', async () => {
+test('[LEDGER-263.3] [LEDGER-264.5] opens Maps for a store with no location from a press on Store, at the left of the row', async () => {
   await startExpenses();
   await addExpenseAt("Ben & Jerry's", { title: 'Ice cream' });
   await openDetails('Ice cream');
@@ -1613,7 +1613,7 @@ test('[LEDGER-263.2] [LEDGER-264.5] opens Maps for a store with no location from
   expect(openedUrls()).toEqual([`${MAPS}?q=Ben%20%26%20Jerry's`]);
 });
 
-test('[LEDGER-263.2] shows only the name of a store that has only a name', async () => {
+test('[LEDGER-263.3] shows only the name of a store that has only a name', async () => {
   await startExpenses();
   await addExpenseAt('Night market stall', { title: 'Snack' });
 
@@ -1626,7 +1626,7 @@ test('[LEDGER-263.2] shows only the name of a store that has only a name', async
   expect(detailStoreIcons().map(({ name }) => name)).toEqual(['chevron.right']);
 });
 
-test('[LEDGER-263.2] shows the store of a group expense between the category tag and YOUR POSITION', async () => {
+test('[LEDGER-263.3] shows the store of a group expense between the category tag and Your Position', async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt('Night market stall');
 
@@ -1637,13 +1637,13 @@ test('[LEDGER-263.2] shows the store of a group expense between the category tag
     'Food & Dining',
     'Store',
     'Night market stall',
-    'YOUR POSITION',
+    'Your Position',
   ];
   expect(shownInOrder(detailLines(), expected)).toEqual(expected);
   expect(detailStoreTexts()).toEqual(['Store', 'Night market stall']);
 });
 
-test('[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
+test('[LEDGER-263.3] [LEDGER-264.5] shows the store on the read-only details on Trash, and its link opens Maps where Maps has no card of it', async () => {
   await startExpenses();
   await addExpenseAt(STARBUCKS_101, { title: 'Coffee' });
   mapFinds(STARBUCKS_101.name, []);
@@ -1662,7 +1662,7 @@ test('[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on 
   );
 });
 
-test("[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
+test("[LEDGER-263.3] [LEDGER-264.5] shows the store on the read-only details on a group's Deleted Expenses, and its link opens Maps where Maps has no card of it", async () => {
   await startWithGroups(BRISBANE);
   await addDinnerAt(STARBUCKS_101);
   mapFinds(STARBUCKS_101.name, []);
@@ -1680,7 +1680,7 @@ test("[LEDGER-263.2] [LEDGER-264.5] shows the store on the read-only details on 
   );
 });
 
-test('[LEDGER-263.2] shows no store on the details of an expense without one', async () => {
+test('[LEDGER-263.3] shows no store on the details of an expense without one', async () => {
   await startExpenses();
   await addExpense({ title: 'Coffee' });
 

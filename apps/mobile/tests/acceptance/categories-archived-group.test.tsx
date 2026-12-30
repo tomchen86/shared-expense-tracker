@@ -177,13 +177,13 @@ test("[CATEGORIES-23.4] opens a group's Group Categories at the URL Group action
   expect(within(categorySheet()).queryByText('Gym')).toBeNull();
 });
 
-test('[CATEGORIES-37.2] shows the archived categories of an archived group by their name only, not as buttons', async () => {
+test('[CATEGORIES-37.3] shows the archived categories of an archived group by their name only, not as buttons', async () => {
   const brisbane = await archivedGym();
   await archiveGroup('Brisbane');
 
   const screen = await openGroupCategories(brisbane.id);
 
-  expect(within(screen).getByText('ARCHIVED')).toBeOnTheScreen();
+  expect(within(screen).getByText('Archived')).toBeOnTheScreen();
   const gym = within(screen).getByText('Gym');
   expect(inAButton(gym)).toBe(false);
   expect(within(screen).queryByText('Restore')).toBeNull();
@@ -219,7 +219,7 @@ test("[CATEGORIES-38.2] leaves an archived category archived when it is pressed 
   await settle();
 
   expect(
-    within(screenOf('Group Categories')).getByText('ARCHIVED'),
+    within(screenOf('Group Categories')).getByText('Archived'),
   ).toBeOnTheScreen();
   expect(
     navigationBars().some((bar) => bar.props.title === 'Edit Category'),
@@ -232,6 +232,6 @@ test("[CATEGORIES-38.2] leaves an archived category archived when it is pressed 
   await settle();
   expect(await isArchived(brisbane.id, 'Gym')).toBe(false);
   expect(
-    within(screenOf('Group Categories')).queryByText('ARCHIVED'),
+    within(screenOf('Group Categories')).queryByText('Archived'),
   ).toBeNull();
 });

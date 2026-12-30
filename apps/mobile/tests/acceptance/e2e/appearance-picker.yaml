@@ -9,7 +9,7 @@ name: '[SHELL-40.1] [SHELL-39.1] Selects Dark with one tap and keeps it after a 
 - assertVisible:
     text: Settings
     selected: true
-# Text matching ignores case, so only its options tell the group from the APPEARANCE heading.
+# Text matching ignores case, so only its options tell the group from the Appearance heading.
 - assertVisible:
     text: Appearance
     containsDescendants:

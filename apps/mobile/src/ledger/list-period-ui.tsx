@@ -1017,6 +1017,8 @@ const styles = StyleSheet.create({
   listLine: {
     flexDirection: 'row',
     alignItems: 'center',
+    // The count wraps where the date needs the room.
+    flexShrink: 1,
     marginVertical: -14,
   },
   matchCount: { fontSize: fontSizes.subheadline, flexShrink: 1 },

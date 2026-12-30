@@ -437,13 +437,13 @@ test.each<[string, Partial<GroupExpenseInput>, number[], string]>([
   },
 );
 
-/** How Lunch was split, as its details say it: the lines from HOW IT WAS SPLIT up to Group. */
+/** How Lunch was split, as its details say it: the lines from How It Was Split up to Group. */
 function howLunchWasSplit() {
   const lines = detailLines();
-  return lines.slice(lines.indexOf('HOW IT WAS SPLIT'), lines.indexOf('Group'));
+  return lines.slice(lines.indexOf('How It Was Split'), lines.indexOf('Group'));
 }
 
-const BY_AMOUNT = ['HOW IT WAS SPLIT', 'Split', 'By amount'];
+const BY_AMOUNT = ['How It Was Split', 'Split', 'By amount'];
 
 /**
  * Files where a share was taken out of, or put into, an expense split By amount. Where
@@ -620,7 +620,7 @@ const addItemLunch = (input: Partial<GroupExpenseInput> = {}) =>
     ...input,
   });
 
-const BY_ITEM = ['HOW IT WAS SPLIT', 'Split', 'By item'];
+const BY_ITEM = ['How It Was Split', 'Split', 'By item'];
 
 /** Wine for 25, for Taylor and Casey, and Steak for 70, for everyone, with 20 off. */
 const WITH_A_DISCOUNT: Partial<GroupExpenseInput> = {

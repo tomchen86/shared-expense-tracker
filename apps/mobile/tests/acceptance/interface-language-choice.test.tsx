@@ -80,20 +80,20 @@ async function startOnSettings() {
 
 // The row
 
-test('[SHELL-92.1] shows Language as System while nothing is selected for the app, with each language by its own name', async () => {
+test('[SHELL-92.2] shows Language as System while nothing is selected for the app, with each language by its own name', async () => {
   setPhoneLanguage('zh-Hant-TW', 'en');
 
   await startOnSettings();
 
-  expect(languageRow()).toBe('語言，依照系統');
+  expect(languageRow()).toBe('語言，系統');
   expect(await languageOptions()).toEqual([
-    ['依照系統', true],
+    ['系統', true],
     ['English', false],
     ['繁體中文', false],
   ]);
 });
 
-test("[SHELL-92.1] [SHELL-77.2] shows 繁體中文 once it is selected for the app in the phone's settings while the app is in the background", async () => {
+test("[SHELL-92.2] [SHELL-77.2] shows 繁體中文 once it is selected for the app in the phone's settings while the app is in the background", async () => {
   setPhoneLanguage('en-US', 'zh-Hant-TW');
   await startOnSettings();
   expect(languageRow()).toBe('Language, System');
@@ -106,16 +106,16 @@ test("[SHELL-92.1] [SHELL-77.2] shows 繁體中文 once it is selected for the a
   await leaveAndComeBack(() => setAppLanguage('zh-Hant-TW'));
   expect(languageRow()).toBe('語言，繁體中文');
   expect(await languageOptions()).toEqual([
-    ['依照系統', false],
+    ['系統', false],
     ['English', false],
     ['繁體中文', true],
   ]);
 });
 
-test('[SHELL-92.1] [SHELL-77.2] shows English once it is selected in the settings of a phone in Traditional Chinese while the app is in the background', async () => {
+test('[SHELL-92.2] [SHELL-77.2] shows English once it is selected in the settings of a phone in Traditional Chinese while the app is in the background', async () => {
   setPhoneLanguage('zh-Hant-TW', 'en');
   await startOnSettings();
-  expect(languageRow()).toBe('語言，依照系統');
+  expect(languageRow()).toBe('語言，系統');
 
   await leaveAndComeBack(() => setAppLanguage('en-AU'));
   expect(languageRow()).toBe('Language, English');
@@ -126,7 +126,7 @@ test('[SHELL-92.1] [SHELL-77.2] shows English once it is selected in the setting
   ]);
 });
 
-test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its removal there, also after a relaunch", async () => {
+test("[SHELL-92.2] [SHELL-77.2] follows what is selected in the phone's settings after a choice in the app, and its removal there, also after a relaunch", async () => {
   setPhoneLanguage('zh-Hant-TW', 'en');
   const app = await startOnSettings();
   await chooseLanguage('繁體中文');
@@ -150,9 +150,9 @@ test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings
   await leaveAndComeBack(() => setAppLanguage(null));
   const removedThere = async () => {
     expect(tabTitles()).toEqual(CHINESE);
-    expect(languageRow()).toBe('語言，依照系統');
+    expect(languageRow()).toBe('語言，系統');
     expect(await languageOptions()).toEqual([
-      ['依照系統', true],
+      ['系統', true],
       ['English', false],
       ['繁體中文', false],
     ]);
@@ -165,7 +165,7 @@ test("[SHELL-92.1] [SHELL-77.2] follows what is selected in the phone's settings
 
 // Choosing
 
-test("[SHELL-93.1] [SHELL-77.2] shows the whole open app in the language chosen, at once, without leaving Settings or opening the phone's settings", async () => {
+test("[SHELL-93.2] [SHELL-77.2] shows the whole open app in the language chosen, at once, without leaving Settings or opening the phone's settings", async () => {
   const opened = [
     jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined),
     jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined),
@@ -181,7 +181,7 @@ test("[SHELL-93.1] [SHELL-77.2] shows the whole open app in the language chosen,
   expect(navigationBarTitles(tab('設定'))).toEqual(['設定']);
   expect(languageRow()).toBe('語言，繁體中文');
   expect(await languageOptions()).toEqual([
-    ['依照系統', false],
+    ['系統', false],
     ['English', false],
     ['繁體中文', true],
   ]);
@@ -197,7 +197,7 @@ test("[SHELL-93.1] [SHELL-77.2] shows the whole open app in the language chosen,
   expect(languageRow()).toBe('Language, English');
 });
 
-test("[SHELL-93.1] [SHELL-77.2] goes back to the first of the phone's languages the app has once System is chosen", async () => {
+test("[SHELL-93.2] [SHELL-77.2] goes back to the first of the phone's languages the app has once System is chosen", async () => {
   setPhoneLanguage('fr-FR', 'zh-Hant-TW', 'en');
   setAppLanguage('en');
   await startOnSettings();
@@ -207,22 +207,22 @@ test("[SHELL-93.1] [SHELL-77.2] goes back to the first of the phone's languages 
 
   expect(appLanguage()).toBeNull();
   expect(tabTitles()).toEqual(CHINESE);
-  expect(languageRow()).toBe('語言，依照系統');
+  expect(languageRow()).toBe('語言，系統');
 });
 
-test('[SHELL-93.1] [SHELL-77.2] shows English once 依照系統 is chosen on a phone in a language the app does not have', async () => {
+test('[SHELL-93.2] [SHELL-77.2] shows English once 系統 is chosen on a phone in a language the app does not have', async () => {
   setPhoneLanguage('ja-JP');
   setAppLanguage('zh-Hant');
   await startOnSettings();
   expect(tabTitles()).toEqual(CHINESE);
 
-  await chooseLanguage('依照系統');
+  await chooseLanguage('系統');
 
   expect(tabTitles()).toEqual(ENGLISH);
   expect(languageRow()).toBe('Language, System');
 });
 
-test("[SHELL-93.1] keeps English chosen on a phone in English after the phone's language changes", async () => {
+test("[SHELL-93.2] keeps English chosen on a phone in English after the phone's language changes", async () => {
   await startOnSettings();
 
   await chooseLanguage('English');
@@ -275,7 +275,7 @@ test('[SHELL-94.1] writes no sync event when a language is chosen', async () => 
   await tapTab('Settings');
 
   await chooseLanguage('繁體中文');
-  await chooseLanguage('依照系統');
+  await chooseLanguage('系統');
 
   expect(tabTitles()).toEqual(ENGLISH);
   expect(await unsent()).toEqual(before);

@@ -138,7 +138,7 @@ let exported: { name: string; bytes: Buffer } | undefined;
  * is a shared ledger since T. A minute later Taylor changed Brunch to 80.00 and the
  * repayment to 30.00: two events waiting to upload. A minute after that the phone applied
  * what `phone-b` wrote: Brunch at 90.00 and the repayment at 40.00, each based on the amount
- * Taylor's change was based on, so both need review (LEDGER-152.5, LEDGER-385.2) and the
+ * Taylor's change was based on, so both need review (LEDGER-152.6, LEDGER-385.3) and the
  * phone records its own money change for each; and an event that names an expense by LUNCH,
  * NUL and x, which is not applied for its structure (SYNC-451.1) and leaves a record
  * (SYNC-31.2). Then Taylor titled Dinner "Supper", and that event came back not applied
@@ -414,7 +414,7 @@ const NO_FILTER = `'{"categories":[],"ledgers":[],"payers":[],"paidByMe":false,"
  * file's expenses have a column for one (LEDGER-485.1), and a split By item whose
  * item Wine is for one of its people, with the left over shared by that one; Brunch is split
  * By percentage; the personal expense Snack, in the trash, has the item Pie and a discount
- * (LEDGER-635.1); Brisbane's list has an order and no filter; Brisbane has an invite and
+ * (LEDGER-635.2); Brisbane's list has an order and no filter; Brisbane has an invite and
  * another whose card is not uploaded yet; the phone has a device identity and two join
  * requests, one waiting for an answer for a group its invite's card named Tokyo, and one for
  * Osaka for which a choice has to be made again; a category has a chosen icon; there is a

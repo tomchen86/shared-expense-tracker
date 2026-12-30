@@ -26,6 +26,7 @@ import {
   titleField,
   watchAlerts,
 } from './ledger-expense-app';
+import { androidLook, headingsDrawn, inLook } from './heading-look';
 import { drawnTexts } from './ledger-expense-list-app';
 import {
   bank,
@@ -121,7 +122,7 @@ afterEach(async () => {
   await removePhones();
 });
 
-test('[LEDGER-730.1] [LEDGER-13.3] [LEDGER-273.2] opens New Expense from a payment on Android, with Cancel and Add', async () => {
+test('[LEDGER-730.1] [LEDGER-13.4] [LEDGER-273.2] opens New Expense from a payment on Android, with Cancel and Add', async () => {
   await startWith(phone);
 
   await openFrom('Bean Bar');
@@ -132,7 +133,7 @@ test('[LEDGER-730.1] [LEDGER-13.3] [LEDGER-273.2] opens New Expense from a payme
   expect(nameOf(categoryButton())).toBe('Category, Uncategorized');
   expect(nameOf(androidStoreRow()!)).toBe('Store, Bean Bar');
   expect(addressesShown()).toEqual([]);
-  const [heading] = drawnTexts(formScreen(), 'NOTIFICATION');
+  const [heading] = drawnTexts(formScreen(), 'Notification');
   expect(
     inTreeOrder(
       titleField(),
@@ -184,7 +185,7 @@ test('[LEDGER-742.1] [LEDGER-744.1] [LEDGER-745.1] dismisses a payment on the li
   await expectRows(BOTH);
 });
 
-test('[LEDGER-749.1] shows the longer text of a notification in place of its body, whole', async () => {
+test('[LEDGER-749.2] shows the longer text of a notification in place of its body, whole', async () => {
   await write(phone);
   const [id] = record(
     phone,
@@ -202,4 +203,15 @@ test('[LEDGER-749.1] shows the longer text of a notification in place of its bod
     'You spent $4.50 at Bean Bar.',
     'Available balance $1,204.33',
   ]);
+});
+
+test('[SHELL-160.1] [SHELL-162.1] draws Notification above the texts as a section heading', async () => {
+  const look = await androidLook();
+  await startWith(phone);
+
+  await openFrom('Bean Bar');
+
+  expect(headingsDrawn(formScreen(), ['Notification'], look)).toEqual(
+    inLook(['Notification'], look),
+  );
 });

@@ -32,13 +32,13 @@ export interface ExpenseView extends Expense {
   unsent: boolean;
   /** The money the user entered, while the expense needs review (LEDGER-151.1). */
   yours?: SyncMoney;
-  /** The split the money such an expense holds now carries, if any (LEDGER-152.5). */
+  /** The split the money such an expense holds now carries, if any (LEDGER-152.6). */
   held?: SyncSplit;
-  /** The member whose phone wrote the money such an expense holds now, if its group has one (LEDGER-414.1). */
+  /** The member whose phone wrote the money such an expense holds now, if its group has one (LEDGER-414.2). */
   changedBy?: GroupMember;
-  /** The way the expense has, on the screens that read it: the details (LEDGER-66.7). */
+  /** The way the expense has, on the screens that read it: the details (LEDGER-66.8). */
   split?: ExpenseSplit;
-  /** What a personal expense keeps of its receipt, on the same screens (LEDGER-638.1). */
+  /** What a personal expense keeps of its receipt, on the same screens (LEDGER-638.2). */
   personalItems?: PersonalItems;
   /** The earlier expense shown in the possible duplicate block, while this one is marked. */
   duplicateOf?: string;
@@ -243,8 +243,8 @@ export function useExpenseRead<T>(
 
 /**
  * Where a details screen finds its expense: out of the trash, among the personal expenses
- * in the trash (Trash, LEDGER-78.5), or among the group expenses there (Deleted Expenses,
- * LEDGER-242.2).
+ * in the trash (Trash, LEDGER-78.6), or among the group expenses there (Deleted Expenses,
+ * LEDGER-242.3).
  */
 export type ExpensePlace = 'out' | 'trash' | 'deleted';
 

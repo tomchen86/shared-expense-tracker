@@ -102,7 +102,7 @@ const DELI_ITEMS = [
   ['Rye Bread', '4.00'],
 ];
 
-test('[LEDGER-735.1] [LEDGER-749.1] leaves everything that the payment filled in as it is, and adds the items', async () => {
+test('[LEDGER-735.1] [LEDGER-749.2] leaves everything that the payment filled in as it is, and adds the items', async () => {
   await startWith(phone);
   await setScanning(true);
   await openFrom('Bean Bar');

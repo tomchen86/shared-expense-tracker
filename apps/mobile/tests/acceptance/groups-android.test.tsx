@@ -109,7 +109,7 @@ test('[GROUPS-5.1] opens New Group rising from the bottom on Android', async () 
   expect(navigationBarTitles(tab('Groups'))).toEqual(['Groups', 'New Group']);
 });
 
-test("[GROUPS-6.1] puts Cancel on the left and Create on the right of New Group's title bar on Android", async () => {
+test("[GROUPS-6.2] puts Cancel on the left and Create on the right of New Group's title bar on Android", async () => {
   await startWithName();
 
   await openNewGroup();

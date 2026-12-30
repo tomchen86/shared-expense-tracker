@@ -110,15 +110,15 @@ const isSqliteDatabase = (file: string) =>
   fs.readFileSync(file).subarray(0, 16).toString('latin1') ===
   'SQLite format 3\0';
 
-test('[SHELL-71.3] shows DATA after APP, with Export Data, Import Data, Move to a New Phone and the note below them', async () => {
+test('[SHELL-71.4] shows Data after App, with Export Data, Import Data, Move to a New Phone and the note below them', async () => {
   await startOn(phone);
 
   const layout = [
-    'APP',
+    'App',
     'Manage Categories',
     'Archived Groups',
     'Trash',
-    'DATA',
+    'Data',
     'Export Data',
     'Import Data',
     'Move to a New Phone',
@@ -127,7 +127,7 @@ test('[SHELL-71.3] shows DATA after APP, with Export Data, Import Data, Move to 
   expect(inOrder(layout)).toEqual(layout);
 });
 
-test('[SHELL-71.3] reads Export Data, Import Data and Move to a New Phone out as buttons', async () => {
+test('[SHELL-71.4] reads Export Data, Import Data and Move to a New Phone out as buttons', async () => {
   await startOn(phone);
 
   expect(dataRow('Export Data')).toBeOnTheScreen();
@@ -135,7 +135,7 @@ test('[SHELL-71.3] reads Export Data, Import Data and Move to a New Phone out as
   expect(dataRow('Move to a New Phone')).toBeOnTheScreen();
 });
 
-test('[SHELL-71.3] pushes Move to a New Phone on the Settings tab when its row is pressed, and Back returns to the Settings root', async () => {
+test('[SHELL-71.4] pushes Move to a New Phone on the Settings tab when its row is pressed, and Back returns to the Settings root', async () => {
   await startOn(phone);
 
   await fireEvent.press(dataRow('Move to a New Phone'));
@@ -152,7 +152,7 @@ test('[SHELL-71.3] pushes Move to a New Phone on the Settings tab when its row i
 });
 
 test.each(['Export Data', 'Import Data'] as const)(
-  '[SHELL-71.3] stays on the Settings root when %s is pressed',
+  '[SHELL-71.4] stays on the Settings root when %s is pressed',
   async (row) => {
     const app = await startOn(phone);
 
@@ -510,7 +510,7 @@ test('[BACKUP-7.2] exports when Export Data is pressed again after a failed expo
   expect(alertsShown()).toEqual([EXPORT_FAILED]);
 });
 
-test('[BACKUP-8.1] disables both DATA rows until the share sheet closes', async () => {
+test('[BACKUP-8.1] disables both Data rows until the share sheet closes', async () => {
   await startWithTaylorsData();
   shareSheet('stays open');
 
@@ -540,7 +540,7 @@ test('[BACKUP-8.1] exports once when Export Data is pressed twice', async () => 
   expect(sharedFiles()).toHaveLength(1);
 });
 
-test('[BACKUP-8.1] enables both DATA rows again after a failed export', async () => {
+test('[BACKUP-8.1] enables both Data rows again after a failed export', async () => {
   await startWithTaylorsData();
   shareSheet('cannot open');
 

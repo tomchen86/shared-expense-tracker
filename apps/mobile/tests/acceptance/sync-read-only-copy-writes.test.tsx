@@ -380,7 +380,7 @@ describe('Members that was not drawn again yet', () => {
 });
 
 describe('Group Categories that was not drawn again yet', () => {
-  /** Group Categories then shows the categories of a read-only copy (CATEGORIES-60.1). */
+  /** Group Categories then shows the categories of a read-only copy (CATEGORIES-60.2). */
   const expectCategoriesOnlyListed = () =>
     waitFor(() => expect(categoriesLines()[0]).toBe(CATEGORIES_OF_A_COPY));
 

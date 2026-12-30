@@ -59,6 +59,7 @@ import { HeaderActions, type HeaderChoice } from '../ui/header-actions';
 import { MenuFace } from '../ui/menu-face';
 import { MenuField } from '../ui/menu-field';
 import { useSidewaysDragIsNoPress } from '../ui/swipe-action';
+import { useHeadingLook } from '../ui/heading-look';
 import { useThemeColors } from '../ui/theme';
 import {
   useLocale,
@@ -109,7 +110,7 @@ function orderedDates(range: Dates) {
   return range.from <= range.to ? range : { from: range.to, to: range.from };
 }
 
-/** One TOTAL SPENT, then for each currency its total, your share on a group's Insights, and the comparison. */
+/** One "Total Spent", then for each currency its total, your share on a group's Insights, and the comparison. */
 function TotalCard({
   currencies,
   money,
@@ -257,6 +258,7 @@ function InsightsOverview({
   const t = useMessages();
 
   const colors = useThemeColors();
+  const headingLook = useHeadingLook();
   const locale = useLocale();
   // What the list whose total opened this showed (INSIGHTS-60.1); none for a URL of its own.
   const visit = listHandoff.useReceived(params.source);
@@ -319,7 +321,7 @@ function InsightsOverview({
     day,
     groupId,
     allName: t('period.all'),
-    // The dates shown, no later than today (INSIGHTS-46.2). Chosen again, a custom range stays.
+    // The dates shown, no later than today (INSIGHTS-46.3). Chosen again, a custom range stays.
     customStart:
       period.kind === 'custom'
         ? list.range
@@ -555,7 +557,8 @@ function InsightsOverview({
                 style={styles.heading}
               >
                 {currencies.length > 1 && (
-                  <Text style={[styles.code, { color: colors.textMuted }]}>
+                  // The view around it is the heading.
+                  <Text style={[headingLook, styles.code]}>
                     {currency.currency}
                   </Text>
                 )}
@@ -754,7 +757,7 @@ const styles = StyleSheet.create({
   comparison: { fontSize: fontSizes.subheadline, marginTop: 4 },
   currency: { marginTop: 20 },
   heading: { minHeight: 8, marginLeft: 16 },
-  code: { fontSize: fontSizes.footnote, marginBottom: 8 },
+  code: { marginBottom: 8 },
   categories: { paddingHorizontal: 16, paddingBottom: 8 },
   row: {
     minHeight: 52,

@@ -18,7 +18,7 @@ export interface IconSectionProps {
 }
 
 /**
- * The buttons under ICON on the category form (CATEGORIES-66.2): Automatic, with the emoji
+ * The buttons under Icon on the category form (CATEGORIES-66.3): Automatic, with the emoji
  * the name gives, then the icons the app offers, in their order. An emoji draws its own
  * colors, on no fill; the selected button has the ring a selected color has. None is ever
  * disabled: categories of one scope may have the same icon.

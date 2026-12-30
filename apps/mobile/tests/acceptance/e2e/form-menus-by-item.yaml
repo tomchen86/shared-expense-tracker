@@ -46,7 +46,7 @@ name: "[LEDGER-304.1] An item's Who Shares It? is a system menu that stays open 
 - assertVisible: Item 1 amount
 - assertVisible: Remove item 1
 # Who Shares It? opens with everyone in the split chosen, and stays open while a person is
-# taken out. The RESULT block names the same people, so the menu's rows are found as the
+# taken out. The Result block names the same people, so the menu's rows are found as the
 # ones marked as chosen.
 - tapOn: For, Everyone
 - waitForAnimationToEnd

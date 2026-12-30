@@ -322,7 +322,7 @@ test('[SYNC-424.2] does not mark a repayment recorded before the group became a 
 
 // The mark's block on the details
 
-test('[LEDGER-385.2] shows the block above the details: the mark, its sentence, the current and your amount, each with who paid whom, and the two buttons', async () => {
+test('[LEDGER-385.3] shows the block above the details: the mark, its sentence, the current and your amount, each with who paid whom, and the two buttons', async () => {
   await overriddenRepayment();
 
   await openMarked();
@@ -335,7 +335,7 @@ test('[LEDGER-385.2] shows the block above the details: the mark, its sentence, 
     expect(isDisabled(repaymentBlockButton(name)!)).toBe(false);
 });
 
-test('[LEDGER-385.2] names who paid whom on each side when the other phone replaced who paid', async () => {
+test('[LEDGER-385.3] names who paid whom on each side when the other phone replaced who paid', async () => {
   const brisbane = await startWithDinner();
   const { id } = await recordTaylors();
   const ids = await members('Brisbane');
@@ -359,7 +359,7 @@ test('[LEDGER-385.2] names who paid whom on each side when the other phone repla
   });
 });
 
-test('[LEDGER-385.2] [LEDGER-390.1] shows the block on details that are open when the other change arrives', async () => {
+test('[LEDGER-385.3] [LEDGER-390.1] shows the block on details that are open when the other change arrives', async () => {
   const brisbane = await startWithDinner();
   const { id } = await recordTaylors();
   await changeTo60();
@@ -370,7 +370,7 @@ test('[LEDGER-385.2] [LEDGER-390.1] shows the block on details that are open whe
   await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
 });
 
-// Who changed the current money (LEDGER-415.1)
+// Who changed the current money (LEDGER-415.2)
 
 /** A third phone. */
 const THIRD = 'phone-c';
@@ -378,7 +378,7 @@ const THIRD = 'phone-c';
 /** The lines of the block on the repayment's open details that say who changed its money. */
 const changedBy = () => changedByIn(repaymentBlock());
 
-test('[LEDGER-415.1] names the member whose phone wrote the current money, in a line under it and above YOURS, and names nobody on the row', async () => {
+test('[LEDGER-415.2] names the member whose phone wrote the current money, in a line under it and above Yours, and names nobody on the row', async () => {
   const { brisbane } = await overriddenRepayment();
   const { Casey } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Casey));
@@ -391,11 +391,11 @@ test('[LEDGER-415.1] names the member whose phone wrote the current money, in a 
     expect(repaymentBlock()).toEqual([
       MARK,
       REPAYMENT_MARK_TEXT,
-      'CURRENT',
+      'Current',
       '$90.00',
       ROW,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       '$60.00',
       ROW,
       KEEP_CURRENT,
@@ -417,7 +417,7 @@ test.each<[string, (casey: string) => unknown[]]>([
     (casey) => [represents(OTHER, casey), representsNobody(OTHER)],
   ],
 ])(
-  '[LEDGER-415.1] shows the block without that line while %s, and names the member once the record represents them',
+  '[LEDGER-415.2] shows the block without that line while %s, and names the member once the record represents them',
   async (_, records) => {
     const { brisbane } = await overriddenRepayment();
     const { Casey } = await members('Brisbane');
@@ -434,7 +434,7 @@ test.each<[string, (casey: string) => unknown[]]>([
   },
 );
 
-test('[LEDGER-415.1] writes "Changed by you" when the phone that wrote the current money represents your member', async () => {
+test('[LEDGER-415.2] writes "Changed by you" when the phone that wrote the current money represents your member', async () => {
   const { brisbane } = await overriddenRepayment();
   const { Taylor } = await members('Brisbane');
   await receive(brisbane, represents(OTHER, Taylor));
@@ -444,7 +444,7 @@ test('[LEDGER-415.1] writes "Changed by you" when the phone that wrote the curre
   await waitFor(() => expect(changedBy()).toEqual(['Changed by you']));
 });
 
-test("[LEDGER-415.1] follows the roster and the member's name on details that are open: the record applied, the member renamed, the record representing nobody", async () => {
+test("[LEDGER-415.2] follows the roster and the member's name on details that are open: the record applied, the member renamed, the record representing nobody", async () => {
   const { brisbane } = await overriddenRepayment();
   const { Blake } = await members('Brisbane');
   await openMarked();
@@ -454,7 +454,7 @@ test("[LEDGER-415.1] follows the roster and the member's name on details that ar
   await receive(brisbane, represents(OTHER, Blake));
 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Blake']));
-  expect(repaymentBlock()[repaymentBlock().indexOf('YOURS') - 1]).toBe(
+  expect(repaymentBlock()[repaymentBlock().indexOf('Yours') - 1]).toBe(
     'Changed by Blake',
   );
 
@@ -470,7 +470,7 @@ test("[LEDGER-415.1] follows the roster and the member's name on details that ar
   await waitFor(() => expect(repaymentBlock()).toEqual(BLOCK_90_60));
 });
 
-test('[LEDGER-415.1] names who wrote the money the repayment has now, when a third phone that had seen your change replaces the money that overrode it', async () => {
+test('[LEDGER-415.2] names who wrote the money the repayment has now, when a third phone that had seen your change replaces the money that overrode it', async () => {
   // Rules out the device kept when the mark was set, and whoever any record represents.
   const { brisbane, id } = await overriddenRepayment();
   const { Casey, Blake } = await members('Brisbane');
@@ -490,7 +490,7 @@ test('[LEDGER-415.1] names who wrote the money the repayment has now, when a thi
   });
 });
 
-test('[LEDGER-415.1] names the third phone on open details when it writes the same money again', async () => {
+test('[LEDGER-415.2] names the third phone on open details when it writes the same money again', async () => {
   // Rules out a line that follows only a reopening, or only a change of the stored repayment.
   const { brisbane, id } = await overriddenRepayment();
   const { Casey, Blake } = await members('Brisbane');
@@ -507,7 +507,7 @@ test('[LEDGER-415.1] names the third phone on open details when it writes the sa
   });
 });
 
-test('[LEDGER-415.1] still names who wrote the current money when an older change of it by another phone arrives afterwards', async () => {
+test('[LEDGER-415.2] still names who wrote the current money when an older change of it by another phone arrives afterwards', async () => {
   // Rules out the device of the last event applied that carries the money.
   const { brisbane, id } = await changedTo60();
   const { Casey, Blake } = await members('Brisbane');
@@ -532,7 +532,7 @@ test('[LEDGER-415.1] still names who wrote the current money when an older chang
   });
 });
 
-test('[LEDGER-415.1] still names who wrote the current money when another phone changes the date afterwards', async () => {
+test('[LEDGER-415.2] still names who wrote the current money when another phone changes the date afterwards', async () => {
   // Rules out the device of the last event applied to the repayment.
   const { brisbane, id } = await overriddenRepayment();
   const { Casey, Blake } = await members('Brisbane');
@@ -552,7 +552,7 @@ test('[LEDGER-415.1] still names who wrote the current money when another phone 
   await waitFor(() => expect(changedBy()).toEqual(['Changed by Casey']));
 });
 
-test('[LEDGER-415.1] names the member whose phone stamped the money that a snapshot brought and that raised the mark', async () => {
+test('[LEDGER-415.2] names the member whose phone stamped the money that a snapshot brought and that raised the mark', async () => {
   // Rules out a device kept from the event that raised the mark or brought the money: a
   // snapshot's records name no uploader, and its units keep their writers' stamps.
   const { brisbane, id } = await changedTo60();
@@ -570,11 +570,11 @@ test('[LEDGER-415.1] names the member whose phone stamped the money that a snaps
     expect(repaymentBlock()).toEqual([
       MARK,
       REPAYMENT_MARK_TEXT,
-      'CURRENT',
+      'Current',
       '$90.00',
       ROW,
       'Changed by Casey',
-      'YOURS',
+      'Yours',
       '$60.00',
       ROW,
       KEEP_CURRENT,
@@ -583,7 +583,7 @@ test('[LEDGER-415.1] names the member whose phone stamped the money that a snaps
   );
 });
 
-test('[LEDGER-385.2] [LEDGER-384.1] shows no mark for it in Deleted Expenses: not on its row and not on its read-only details', async () => {
+test('[LEDGER-385.3] [LEDGER-384.1] shows no mark for it in Deleted Expenses: not on its row and not on its read-only details', async () => {
   await overriddenRepayment();
   await deleteRepayment('Brisbane', ROW);
 

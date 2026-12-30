@@ -60,6 +60,8 @@ const styles = StyleSheet.create({
     marginLeft: 16,
     marginBottom: 8,
   },
-  date: { flex: 1, fontSize: fontSizes.footnote },
+  // At the largest text the count beside it can otherwise leave room for only one letter a line
+  // (SHELL-163.1).
+  date: { flex: 1, minWidth: '45%', fontSize: fontSizes.footnote },
   notFirst: { marginTop: 12 },
 });

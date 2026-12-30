@@ -275,11 +275,11 @@ export async function applyReceivedEvents(
       // Even a change of stamp alone can give or take away evidence (SYNC-483.1).
       if (changes > 0) visibleChange = true;
       // Newly marked, or marked already: the screens read the review again, which an
-      // event can end or change without changing the stored expense (LEDGER-152.5).
+      // event can end or change without changing the stored expense (LEDGER-152.6).
       await markIfOverridden(tx, event);
       if (await isMarked(tx, event.id)) visibleChange = true;
     }
-    // As for an expense: newly marked, or marked already (LEDGER-415.1).
+    // As for an expense: newly marked, or marked already (LEDGER-415.2).
     if (
       record.type === 'repayment' &&
       (await markRepaymentIfOverridden(tx, event))

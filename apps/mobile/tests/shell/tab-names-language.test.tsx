@@ -54,6 +54,6 @@ test('tells a screen reader the names of the tabs in the language chosen, both w
   expect(tabTitles()).toEqual(['群組', '支出', '設定']);
   expect(spokenNames()).toEqual(['群組', '支出', '設定']);
 
-  await chooseLanguage('依照系統');
+  await chooseLanguage('系統');
   expect(spokenNames()).toEqual(['Groups', 'Expenses', 'Settings']);
 });

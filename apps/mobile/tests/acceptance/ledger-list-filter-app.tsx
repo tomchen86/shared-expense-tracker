@@ -86,7 +86,7 @@ export const FILTER_SAVED = 'Filter Saved';
 export const CLEAR_FILTERS = 'Clear Filters';
 /** The action at the end of Filters (LEDGER-139.2). */
 export const REMOVE_FILTERS = 'Remove Filters';
-export const SAVED_FILTERS = 'SAVED FILTERS';
+export const SAVED_FILTERS = 'Saved Filters';
 
 // The rows of Filters that open a list
 
@@ -674,7 +674,7 @@ export const deletableFilters = () =>
     asRead(name).slice(APPLY.length),
   );
 
-/** Whether Filters shows the SAVED FILTERS heading. */
+/** Whether Filters shows the Saved Filters heading. */
 export const hasSavedSection = () =>
   linesIn(filtersRoot()).includes(SAVED_FILTERS);
 
