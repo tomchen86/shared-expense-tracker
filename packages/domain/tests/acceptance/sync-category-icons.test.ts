@@ -76,15 +76,15 @@ const absorbedIcon = (held: SyncRecord, incoming: SyncRecord) =>
     'icon',
   );
 
-// SYNC-6.3: a category's units
+// SYNC-6.4: a category's units
 
-test('[SYNC-6.3] a category may hold its icon beside its name, color and archived mark, in its first event or in an event of its own', () => {
+test('[SYNC-6.4] a category may hold its icon beside its name, color and archived mark, in its first event or in an event of its own', () => {
   for (const content of [fuelCreatedWith(FUEL), iconChange(at(2000), FUEL)]) {
     expect(judge(content)).toEqual({ status: 'valid', event: content });
   }
 });
 
-test('[SYNC-6.3] a group and a member have no icon unit', () => {
+test('[SYNC-6.4] a group and a member have no icon unit', () => {
   expect(judge(iconChange(at(2000), FUEL))).toMatchObject({ status: 'valid' });
 
   expect(

@@ -10,6 +10,7 @@ import {
   BLAKE_ID,
   BRISBANE,
   CREATED,
+  FUEL_CATEGORY,
   at,
   bothOrders,
   judge,
@@ -75,6 +76,32 @@ const absorbedAccount = (held: SyncRecord, incoming: SyncRecord) =>
     }).record,
     'account',
   );
+
+// SYNC-6.4: a member's units
+
+test('[SYNC-6.4] a member may hold its account beside its name and removed mark, in its first event or in an event of its own', () => {
+  for (const content of [blakeCreatedWith(A), accountChange(at(2000), A)]) {
+    expect(judge(content)).toEqual({ status: 'valid', event: content });
+  }
+});
+
+test('[SYNC-6.4] a group and a category have no account unit', () => {
+  expect(judge(accountChange(at(2000), A))).toMatchObject({ status: 'valid' });
+
+  expect(
+    judge(
+      unitsEvent('group', BRISBANE, at(2000), { name: 'Brissie', account: A }),
+    ),
+  ).toEqual(structure);
+  expect(
+    judge(
+      unitsEvent('category', 'cat-fuel', CREATED, {
+        ...FUEL_CATEGORY,
+        account: A,
+      }),
+    ),
+  ).toEqual(structure);
+});
 
 // SYNC-585.1: the account unit's value
 

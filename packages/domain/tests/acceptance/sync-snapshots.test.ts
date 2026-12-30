@@ -861,7 +861,7 @@ describe('Category name units', () => {
     'Travel',
     'Other',
   ])(
-    '[SYNC-506.1] [SYNC-6.3] accepts the exact %s template and preserves literal text',
+    '[SYNC-506.1] [SYNC-6.4] accepts the exact %s template and preserves literal text',
     (template) => {
       const change = event({ template });
       expect(judge(change)).toEqual({ status: 'valid', event: change });

@@ -1418,7 +1418,7 @@ IF, in the export file, the event ID of an event this phone uploads, one waiting
 
 ### Requirement: BACKUP-66.1 A category's current color and the color saved with an expense follow the same color rules
 
-IF, in the export file, a category's color or the category color saved with an expense is outside the rules for color in SYNC-6.3 and SYNC-5.3, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The whole text must be a color, with hexadecimal digits in either case. It need not be on the palette, and the two colors need not match. This covers every space, including archived groups and read-only copies, every category, including archived ones, and every expense, including those in the trash.
+IF, in the export file, a category's color or the category color saved with an expense is outside the rules for color in SYNC-6.4 and SYNC-5.3, THEN the mobile app SHALL write nothing and show the alert, as BACKUP-15.1 says. The whole text must be a color, with hexadecimal digits in either case. It need not be on the palette, and the two colors need not match. This covers every space, including archived groups and read-only copies, every category, including archived ones, and every expense, including those in the trash.
 
 #### Scenario: a short color or an extra character
 
