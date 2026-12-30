@@ -1,7 +1,14 @@
 import { categoryLabels, displayName } from './display';
 import { message as currentMessage, useMessages } from '../ui/i18n/provider';
 import { Fragment, useCallback, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { isReadOnlyGroup, listGroups } from '../groups';
@@ -433,73 +440,72 @@ export function ManageCategoriesScreen({
         }
       />
 
-      <SwipeScrollView
-        {...sheetScroll.scrollProps}
-        // Never taller than the sheet, even where the sheet's native sizing misses it (#363).
-        style={{ maxHeight: sheetScroll.maxScrollHeight }}
-        contentContainerStyle={
-          groupExists === undefined
-            ? undefined
-            : [
-                styles.content,
-                { paddingBottom: 32 + sheetScroll.bottomPadding },
-              ]
-        }
-      >
-        {groupExists === false && (
+      {groupExists === false && (
+        <ScrollView
+          {...sheetScroll.scrollProps}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: 32 + sheetScroll.bottomPadding },
+          ]}
+        >
           <Text style={{ color: colors.text }}>{t('groups.missing')}</Text>
-        )}
-        {groupExists && (
-          <>
-            {groupArchived && (
-              <Text style={[styles.readOnlyNotice, { color: colors.text }]}>
-                {groupIsCopy
-                  ? t('categories.copy')
-                  : t('categories.archivedGroup')}
-              </Text>
-            )}
-            <View style={styles.sectionHeader}>
-              <SectionHeading style={styles.besideAbout}>
-                {t('categories.title')}
-              </SectionHeading>
-              {!groupArchived && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('categories.aboutAction')}
-                  hitSlop={8}
-                  style={styles.about}
-                  onPress={() =>
-                    Alert.alert(
-                      currentMessage('categories.about'),
-                      currentMessage('categories.description'),
-                      [{ text: currentMessage('common.ok') }],
-                    )
-                  }
-                >
-                  <Text style={{ color: colors.accent }}>ⓘ</Text>
-                </Pressable>
-              )}
-            </View>
-            <OpaqueSection>{rows(activeCategories)}</OpaqueSection>
-            {archivedCategories.length > 0 && (
-              <View
-                style={[
-                  styles.archived,
-                  { backgroundColor: colors.background },
-                ]}
+        </ScrollView>
+      )}
+      {groupExists && (
+        <SwipeScrollView
+          {...sheetScroll.scrollProps}
+          // Never taller than the sheet, even where the sheet's native sizing misses it (#363).
+          style={{ maxHeight: sheetScroll.maxScrollHeight }}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: 32 + sheetScroll.bottomPadding },
+          ]}
+        >
+          {groupArchived && (
+            <Text style={[styles.readOnlyNotice, { color: colors.text }]}>
+              {groupIsCopy
+                ? t('categories.copy')
+                : t('categories.archivedGroup')}
+            </Text>
+          )}
+          <View style={styles.sectionHeader}>
+            <SectionHeading style={styles.besideAbout}>
+              {t('categories.title')}
+            </SectionHeading>
+            {!groupArchived && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('categories.aboutAction')}
+                hitSlop={8}
+                style={styles.about}
+                onPress={() =>
+                  Alert.alert(
+                    currentMessage('categories.about'),
+                    currentMessage('categories.description'),
+                    [{ text: currentMessage('common.ok') }],
+                  )
+                }
               >
-                <SectionHeading style={styles.heading}>
-                  {t('categories.archived')}
-                </SectionHeading>
-                <OpaqueSection>{rows(archivedCategories)}</OpaqueSection>
-                <Text style={[styles.footer, { color: colors.textMuted }]}>
-                  {t('categories.archiveHint')}
-                </Text>
-              </View>
+                <Text style={{ color: colors.accent }}>ⓘ</Text>
+              </Pressable>
             )}
-          </>
-        )}
-      </SwipeScrollView>
+          </View>
+          <OpaqueSection>{rows(activeCategories)}</OpaqueSection>
+          {archivedCategories.length > 0 && (
+            <View
+              style={[styles.archived, { backgroundColor: colors.background }]}
+            >
+              <SectionHeading style={styles.heading}>
+                {t('categories.archived')}
+              </SectionHeading>
+              <OpaqueSection>{rows(archivedCategories)}</OpaqueSection>
+              <Text style={[styles.footer, { color: colors.textMuted }]}>
+                {t('categories.archiveHint')}
+              </Text>
+            </View>
+          )}
+        </SwipeScrollView>
+      )}
 
       {groupExists && formState !== null && (
         <CategoryForm

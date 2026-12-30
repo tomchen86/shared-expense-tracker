@@ -125,6 +125,57 @@ index c435fdd1dab11f39dc78367860e8f568c953ea8c..359d75c76fbf51f13501350bf633b3d2
      NSDictionary *style = badgeObj[@"style"];
      if (style) {
        id colorObj = style[@"color"];
+diff --git a/ios/RNSScreen.mm b/ios/RNSScreen.mm
+index 049fd22427b2bde17fd7ca59b8de65d0ee07b4b5..af1c518acd2ae7af1bc569e5267bc57c84029804 100644
+--- a/ios/RNSScreen.mm
++++ b/ios/RNSScreen.mm
+@@ -8,6 +8,7 @@
+ 
+ #import <React/RCTConversions.h>
+ #import <React/RCTFabricComponentsPlugins.h>
++#import <React/RCTMountingTransactionObserving.h>
+ #import <React/RCTRootComponentView.h>
+ #import <React/RCTScrollViewComponentView.h>
+ #import <React/RCTSurfaceTouchHandler.h>
+@@ -48,6 +49,7 @@ @interface RNSScreenView () <UIAdaptivePresentationControllerDelegate,
+                              UISheetPresentationControllerDelegate,
+ #endif
+                              RCTRNSScreenViewProtocol,
++                             RCTMountingTransactionObserving,
+                              CAAnimationDelegate>
+ @end
+ 
+@@ -62,6 +64,7 @@ @implementation RNSScreenView {
+   ContentWrapperBox _contentWrapperBox;
+   bool _sheetHasInitialDetentSet;
+   BOOL _shouldUpdateScrollEdgeEffects;
++  __weak UIScrollView *_scrollViewWithEdgeEffects;
+   UITapGestureRecognizer *_backdropTapGestureRecognizer;
+   RCTSurfaceTouchHandler *_touchHandler;
+   react::RNSScreenShadowNode::ConcreteState::Shared _state;
+@@ -1157,6 +1160,22 @@ - (void)updateContentScrollViewEdgeEffectsIfExists
+                                       withProvider:self];
+ }
+ 
++// A scroll view that mounts after the screen was pushed, once its data is read, would keep the automatic edge.
++- (void)mountingTransactionDidMount:(const facebook::react::MountingTransaction &)transaction
++               withSurfaceTelemetry:(const facebook::react::SurfaceTelemetry &)surfaceTelemetry
++{
++  if (_topScrollEdgeEffect == RNSScrollEdgeEffectAutomatic && _bottomScrollEdgeEffect == RNSScrollEdgeEffectAutomatic &&
++      _leftScrollEdgeEffect == RNSScrollEdgeEffectAutomatic && _rightScrollEdgeEffect == RNSScrollEdgeEffectAutomatic) {
++    return;
++  }
++
++  UIScrollView *scrollView = [RNSScrollViewFinder findScrollViewInFirstDescendantChainFrom:self];
++  if (scrollView != nil && scrollView != _scrollViewWithEdgeEffects) {
++    _scrollViewWithEdgeEffects = scrollView;
++    [self updateContentScrollViewEdgeEffectsIfExists];
++  }
++}
++
+ #pragma mark - RNSSafeAreaProviding
+ 
+ - (UIEdgeInsets)providerSafeAreaInsets
 diff --git a/ios/RNSScreenStack.mm b/ios/RNSScreenStack.mm
 index 5da11964f5932cb44e1131c44a2480803c0a62b5..fe171daf2e1783874d485353e757ba0bc485db9a 100644
 --- a/ios/RNSScreenStack.mm

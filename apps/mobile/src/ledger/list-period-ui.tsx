@@ -444,7 +444,6 @@ interface PeriodListProps extends Pick<
   'onScroll' | 'scrollEventThrottle' | 'refreshControl'
 > {
   periods: ListPeriodState;
-  waiting?: boolean;
   /** Whether the screen can search its expenses, across all dates. */
   search?: boolean;
   /** On a pushed screen: iOS's back gesture gets the drags to the right that nothing here uses. */
@@ -496,7 +495,6 @@ export function PeriodList({ backSwipe, ...props }: PeriodListProps) {
 
 function PeriodListBody({
   periods,
-  waiting,
   search,
   top,
   total,
@@ -793,7 +791,7 @@ function PeriodListBody({
   return (
     <ListParts.Provider
       value={{
-        header: waiting ? null : header,
+        header,
         row: (item, index) => (
           <>
             <DateHeading

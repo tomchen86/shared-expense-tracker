@@ -2,12 +2,14 @@ import type { ReactNode } from 'react';
 import {
   Alert,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { GroupedSection } from '../ui/grouped-section';
 import type { LabelKey } from '../ui/i18n';
 import { message, useMessages } from '../ui/i18n/provider';
@@ -32,19 +34,28 @@ export function RecordingPage({
   children: ReactNode;
 }) {
   const t = useMessages();
+  const colors = useThemeColors();
   const { recording } = useRecordingSetting();
   return (
-    <>
-      <GroupedSection>
-        <SwitchRow
-          label={t('recording.setting')}
-          value={recording === 'on'}
-          onChange={onTurn}
-        />
-      </GroupedSection>
-      <Note>{t(note)}</Note>
-      {children}
-    </>
+    <SafeAreaView
+      edges={['left', 'right']}
+      style={[styles.screen, { backgroundColor: colors.background }]}
+    >
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
+      >
+        <GroupedSection>
+          <SwitchRow
+            label={t('recording.setting')}
+            value={recording === 'on'}
+            onChange={onTurn}
+          />
+        </GroupedSection>
+        <Note>{t(note)}</Note>
+        {children}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -129,6 +140,8 @@ export const pageStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 32 },
   note: { fontSize: fontSizes.footnote, marginHorizontal: 16, marginTop: 8 },
   step: {
     minHeight: 52,

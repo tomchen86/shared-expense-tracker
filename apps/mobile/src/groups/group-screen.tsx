@@ -224,151 +224,153 @@ export function GroupScreen({ base = '/groups' }: { base?: GroupBase }) {
           }}
         />
       )}
-      {/* iOS applies the header fade to the scroll view at push time, before the group is read. */}
-      <PeriodList
-        waiting={group === undefined}
-        backSwipe
-        refreshControl={
-          url ? (
-            <RefreshControl
-              refreshing={pulling === id}
-              onRefresh={() => refresh(url)}
-            />
-          ) : undefined
-        }
-        periods={periods}
-        search={canSearch}
-        scrollEventThrottle={16}
-        onScroll={titleScroll.onScroll}
-        top={
-          group && (
-            <GroupLargeTitle
-              name={group.name}
-              onLayout={titleScroll.onTitleLayout}
-              onRename={readOnly ? undefined : rename}
-            />
-          )
-        }
-        total={
-          amounts.length > 0
-            ? {
-                value: total === undefined ? '' : total || '—',
-                accessibilityLabel:
-                  total === undefined
-                    ? periods.name
-                    : total
-                      ? t('groups.total', {
-                          period: periods.name,
-                          amount: total,
+      {group !== undefined && (
+        <PeriodList
+          backSwipe
+          refreshControl={
+            url ? (
+              <RefreshControl
+                refreshing={pulling === id}
+                onRefresh={() => refresh(url)}
+              />
+            ) : undefined
+          }
+          periods={periods}
+          search={canSearch}
+          scrollEventThrottle={16}
+          onScroll={titleScroll.onScroll}
+          top={
+            group && (
+              <GroupLargeTitle
+                name={group.name}
+                onLayout={titleScroll.onTitleLayout}
+                onRename={readOnly ? undefined : rename}
+              />
+            )
+          }
+          total={
+            amounts.length > 0
+              ? {
+                  value: total === undefined ? '' : total || '—',
+                  accessibilityLabel:
+                    total === undefined
+                      ? periods.name
+                      : total
+                        ? t('groups.total', {
+                            period: periods.name,
+                            amount: total,
+                          })
+                        : t('groups.emptyTotal', { period: periods.name }),
+                  onPress: total
+                    ? () =>
+                        router.navigate({
+                          pathname: `${base}/insights`,
+                          params: { groupId: id, ...periods.insights() },
                         })
-                      : t('groups.emptyTotal', { period: periods.name }),
-                onPress: total
-                  ? () =>
-                      router.navigate({
-                        pathname: `${base}/insights`,
-                        params: { groupId: id, ...periods.insights() },
-                      })
-                  : undefined,
+                    : undefined,
+                }
+              : undefined
+          }
+          summary={
+            <GroupSummary
+              nets={yourNets(amounts, ownId!, locale)}
+              onOpenBalances={() =>
+                router.navigate({
+                  pathname: `${base}/balances`,
+                  params: { id },
+                })
               }
-            : undefined
-        }
-        summary={
-          <GroupSummary
-            nets={yourNets(amounts, ownId!, locale)}
-            onOpenBalances={() =>
-              router.navigate({
-                pathname: `${base}/balances`,
-                params: { id },
-              })
-            }
-          />
-        }
-        // In one place under your net balance, or under the large title while there is none
-        // (GROUPS-177.2).
-        below={
-          <>
-            {notices.lines.map((notice) => (
-              <Text
-                key={notice}
-                style={[styles.notice, { color: colors.textMuted }]}
-              >
-                {notice}
+            />
+          }
+          // In one place under your net balance, or under the large title while there is none
+          // (GROUPS-177.2).
+          below={
+            <>
+              {notices.lines.map((notice) => (
+                <Text
+                  key={notice}
+                  style={[styles.notice, { color: colors.textMuted }]}
+                >
+                  {notice}
+                </Text>
+              ))}
+              {toReview.length > 0 && !group?.readOnlyCopy && (
+                <ReviewButton
+                  count={toReview.length}
+                  onPress={() =>
+                    router.navigate(`${expenses}/${toReview[0].id}`)
+                  }
+                />
+              )}
+              {repaymentsToReview.length > 0 && (
+                <RepaymentReviewButton
+                  count={repaymentsToReview.length}
+                  onPress={() =>
+                    router.navigate(
+                      `${base}/repayments/${repaymentsToReview[0].id}`,
+                    )
+                  }
+                />
+              )}
+              {notices.unapplied > 0 && (
+                <UnappliedButton
+                  count={notices.unapplied}
+                  onPress={() =>
+                    router.navigate({
+                      pathname: `${base}/unapplied`,
+                      params: { id },
+                    })
+                  }
+                />
+              )}
+              {asking > 0 && group?.shared && !group.archived && (
+                <JoinRequestsButton
+                  count={asking}
+                  onPress={membersAction.onPress}
+                />
+              )}
+              {group?.copy && (
+                <CopyBanner
+                  copy={group.copy}
+                  deleting={deleting}
+                  onDelete={() => deleteCopy(group.copy!)}
+                />
+              )}
+              {group?.archived && !group.readOnlyCopy && (
+                <ArchivedBanner
+                  restoring={pending.has(id)}
+                  onRestore={() =>
+                    void save(id, false, () =>
+                      setGroup(
+                        (current) => current && { ...current, archived: false },
+                      ),
+                    )
+                  }
+                />
+              )}
+            </>
+          }
+          message={
+            (!group || periods.summary?.any === false) && (
+              <Text style={[styles.message, { color: colors.textMuted }]}>
+                {group ? t('groups.empty') : t('groups.missing')}
               </Text>
-            ))}
-            {toReview.length > 0 && !group?.readOnlyCopy && (
-              <ReviewButton
-                count={toReview.length}
-                onPress={() => router.navigate(`${expenses}/${toReview[0].id}`)}
-              />
-            )}
-            {repaymentsToReview.length > 0 && (
-              <RepaymentReviewButton
-                count={repaymentsToReview.length}
-                onPress={() =>
-                  router.navigate(
-                    `${base}/repayments/${repaymentsToReview[0].id}`,
-                  )
-                }
-              />
-            )}
-            {notices.unapplied > 0 && (
-              <UnappliedButton
-                count={notices.unapplied}
-                onPress={() =>
-                  router.navigate({
-                    pathname: `${base}/unapplied`,
-                    params: { id },
-                  })
-                }
-              />
-            )}
-            {asking > 0 && group?.shared && !group.archived && (
-              <JoinRequestsButton
-                count={asking}
-                onPress={membersAction.onPress}
-              />
-            )}
-            {group?.copy && (
-              <CopyBanner
-                copy={group.copy}
-                deleting={deleting}
-                onDelete={() => deleteCopy(group.copy!)}
-              />
-            )}
-            {group?.archived && !group.readOnlyCopy && (
-              <ArchivedBanner
-                restoring={pending.has(id)}
-                onRestore={() =>
-                  void save(id, false, () =>
-                    setGroup(
-                      (current) => current && { ...current, archived: false },
-                    ),
-                  )
-                }
-              />
-            )}
-          </>
-        }
-        message={
-          (!group || periods.summary?.any === false) && (
-            <Text style={[styles.message, { color: colors.textMuted }]}>
-              {group ? t('groups.empty') : t('groups.missing')}
-            </Text>
-          )
-        }
-        onRepaymentPress={(repayment) =>
-          router.navigate(`${base}/repayments/${repayment.id}`)
-        }
-        card={(expense) => (
-          <ExpenseCard
-            expense={expense}
-            search={periods.searched}
-            trailing={paidBy(expense, userId, t)}
-            onPress={() => router.navigate(`${expenses}/${expense.id}`)}
-            onDelete={readOnly ? undefined : () => void move(expense)}
-          />
-        )}
-      />
+            )
+          }
+          onRepaymentPress={(repayment) =>
+            router.navigate(`${base}/repayments/${repayment.id}`)
+          }
+          card={(expense) => (
+            <ExpenseCard
+              expense={expense}
+              search={periods.searched}
+              trailing={paidBy(expense, userId, t)}
+              onPress={() => router.navigate(`${expenses}/${expense.id}`)}
+              onDelete={readOnly ? undefined : () => void move(expense)}
+            />
+          )}
+        />
+      )}
       {periods.filters}
       {group && !readOnly && (
         <AddButton

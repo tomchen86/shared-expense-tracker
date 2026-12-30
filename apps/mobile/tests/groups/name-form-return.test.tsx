@@ -2,14 +2,13 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { ActionSheetIOS, Alert } from 'react-native';
-import { act, fireEvent, within } from '@testing-library/react-native';
+import { act, fireEvent } from '@testing-library/react-native';
 import type { Database } from '../../src/storage';
 import {
   allowReads,
   createGroup,
   expectNewGroupClosed,
   expectNewGroupOpen,
-  holdReads,
   pressAddGroup,
   saveName,
   startGroupsApp,
@@ -24,8 +23,6 @@ import {
 } from '../acceptance/shell-appearance-app';
 import {
   barTitled,
-  chooseForMember,
-  chooseGroupAction,
   expectClosed,
   expectMembers,
   groupNameField,
@@ -34,10 +31,8 @@ import {
   openRenameGroup,
   openRenameMember,
   openWithMembers,
-  screenOf,
   storedMemberNames,
 } from '../acceptance/group-details-app';
-import { nativeViews } from '../acceptance/shell-tabs-app';
 
 // On a busy phone the keys typed just before Return, or just before a press on the
 // title bar's Create or Save, can reach React in the same batch as it, before React
@@ -173,33 +168,6 @@ test('New Group creates the group with the whole name when the last keys come wi
   await expectNewGroupClosed();
   expect(await storedGroupNames()).toEqual(['Brisbane']);
 });
-
-test.each(['Rename Group', 'Rename Member'])(
-  '%s keeps its scroll view while reading the name',
-  async (title) => {
-    await startGroupsApp();
-    await saveName('Taylor');
-    await createGroup('Brisbane');
-    const group = title === 'Rename Group';
-    if (group) await openGroup('Brisbane');
-    else await openWithMembers('Brisbane', ['Casey']);
-    const reads = holdReads();
-    if (group) await chooseGroupAction('Brisbane', title);
-    else await chooseForMember('Casey', 'Rename');
-
-    const scroll = () => nativeViews(/^RCTScrollView$/, screenOf(title))[0];
-    const list = scroll();
-    expect(list).toBeDefined();
-    expect(within(list).queryAllByText(/./)).toHaveLength(0);
-    expect(within(list).queryAllByLabelText(/./)).toHaveLength(0);
-    await reads.release();
-    expect(scroll()).toBe(list);
-    expect(
-      within(list).getByDisplayValue(group ? 'Brisbane' : 'Casey').props
-        .autoFocus,
-    ).toBe(true);
-  },
-);
 
 async function startInRenameMember() {
   await startGroupsApp();
