@@ -1,4 +1,9 @@
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { act, waitFor, within } from '@testing-library/react-native';
+import { writeExportFile } from '../../src/backup/export';
 import { makeReadOnlyCopy } from '../../src/sync';
 import {
   accountIs,
@@ -10,6 +15,7 @@ import {
   questions,
   rests,
   secondsPass,
+  secretsOf,
   signIn,
   signInRequest,
   signIns,
@@ -19,7 +25,7 @@ import {
   startAccounts,
   tapApple,
 } from './accounts-app';
-import { onNextSheet, sheets } from './accounts-apple-app';
+import { TAYLORS_APPLE, onNextSheet, sheets } from './accounts-apple-app';
 import { openBalances, showGroup } from './group-balances-app';
 import {
   accessibleName,
@@ -30,6 +36,7 @@ import {
 } from './group-details-app';
 import { linesIn } from './ledger-expense-list-app';
 import { addGroupExpense, archiveGroup } from './ledger-group-expense-app';
+import { localData } from './groups-app';
 import {
   apiAnswersNext,
   apiLosesNextAnswer,
@@ -79,6 +86,14 @@ jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: async () =>
     jest.requireActual<typeof import('./sync-app')>('./sync-app').openPhone(),
 }));
+
+jest.mock('../../src/storage/expo-files', () =>
+  jest
+    .requireActual<typeof import('./files-on-this-machine')>(
+      './files-on-this-machine',
+    )
+    .filesOnThisMachine(),
+);
 
 // Not virtual, as in ledger-expense-form.test.tsx.
 jest.mock('expo-localization', () => {
@@ -356,10 +371,10 @@ type HostView = ReturnType<typeof screenOf>;
 
 const DANA = 'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d';
 
-/** The account that the phone's merged record of this member holds; undefined without the unit. */
-function accountOf(id: string) {
-  const records = everything()
-    .sync_records.map((row) => JSON.parse(row) as Record<string, string>)
+/** The account that the merged record of this member holds, on the phone or in `data`; undefined without the unit. */
+function accountOf(id: string, data = everything()) {
+  const records = data.sync_records
+    .map((row) => JSON.parse(row) as Record<string, string>)
     .filter((row) => row.type === 'member' && row.id === id);
   expect(records).toHaveLength(1);
   const { units } = JSON.parse(records[0].record) as {
@@ -483,4 +498,61 @@ test('[SYNC-591.1] the group’s screens and the expense list say word for word 
     expect(await sayAll()).toEqual(before);
     expect(alertsShown()).toHaveLength(alerts);
   }
+});
+
+/** The phone's own export file, as Export Data makes it: its rows and its bytes. */
+async function exported() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-sign-in-'));
+  try {
+    const file = await writeExportFile(appDatabase(), directory);
+    return { data: localData(file), bytes: fs.readFileSync(file) };
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test('[BACKUP-132.2] the export file of a phone that is signed in has of it the account of its own member, and nothing else', async () => {
+  await startSynced();
+  const brisbane = await groupId('Brisbane');
+  const { Taylor, Casey, Blake } = await members('Brisbane');
+  await signIn();
+  await rests();
+
+  const file = await exported();
+
+  const { token, nonce } = sheets()[0];
+  const { iat } = JSON.parse(
+    Buffer.from(token!.split('.')[1], 'base64url').toString(),
+  ) as { iat: number };
+  expect(accountOf(Taylor, file.data)).toEqual({
+    code: createHash('sha256')
+      .update(
+        JSON.stringify([
+          'shared-expense/account-code/v1',
+          'apple',
+          TAYLORS_APPLE,
+          brisbane,
+        ]),
+      )
+      .digest('hex'),
+    signedInAtMs: iat * 1000,
+  });
+  for (const other of [Casey, Blake])
+    expect(accountOf(other, file.data)).toBeUndefined();
+  const found = (bytes: Buffer) =>
+    Object.entries({
+      ...secretsOf(token!, nonce),
+      sub: TAYLORS_APPLE,
+      provider: 'apple',
+    })
+      .filter(([, secret]) =>
+        [
+          secret,
+          Buffer.from(secret).toString('base64').replace(/=+$/, ''),
+          Buffer.from(secret).toString('hex'),
+        ].some((writing) => bytes.includes(writing)),
+      )
+      .map(([name]) => name);
+  expect(found(Buffer.from(token!))).toContain('sub');
+  expect(found(file.bytes)).toEqual([]);
 });

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). Whether the phone is signed in with Apple (accounts) is in neither: a file does not say it (BACKUP-132.1), and an import does not change what the phone has noted of it (BACKUP-133.1). Their entry points are the two rows "Export Data" and "Import Data" in the "Data" section of the Settings root screen (SHELL-71.4).
+Manual export and import: saving all of this phone's data as one file, and replacing this phone's data with the contents of a file. The two read and write only what is on the phone, and connect to no server (ADR-0005). What the phone has noted of a sign-in with Apple (accounts) is in neither: a file has of it only the accounts that its sync data holds of the members of shared ledgers (BACKUP-132.2), and an import does not change what the phone has noted (BACKUP-133.1). Their entry points are the two rows "Export Data" and "Import Data" in the "Data" section of the Settings root screen (SHELL-71.4).
 
 All the data is everything in the local data (shell): personal and group expenses with their payments, shares, saved split (ledger's LEDGER-287.5) or items (ledger's LEDGER-635.2), last modified time and store, those in the trash included, and the sort order, filter and saved filters of the expense list and of each group's screen (ledger); each space's categories, archived ones included, each with its chosen icon (categories); groups and members, archived groups and former members included (groups); the local identity and its name, the appearance option and the scan setting (shell), which of the hints have shown (ledger's LEDGER-672.3), and Insights' chart type (insights); and the migration records of the migrations this data has run (ADR-0006). An export file is the file the app makes when it exports: a SQLite database file whose contents are a copy of all the data at one moment, which also records the export time, that is, the moment it was made (ADR-0020). An export file's version is its migration records: when the records are a beginning part of the app's list of migrations, the file is older than the app; when the records hold the whole list and after it migrations the app does not have, the file is newer than the app.
 
@@ -2628,14 +2628,19 @@ WHEN the user imports an export file that does not have the expense that entered
 - **WHEN** on Taylor's phone, Fruit was deleted on Trash, and "Coffee", an expense of Brisbane that entered Bean Bar's payment, has left the phone with "Delete Copy"; and a new phone imports the file that Taylor's phone exports
 - **THEN** on both phones there is Green Grocer's row, and none of Bean Bar
 
-### Requirement: BACKUP-132.1 An export file says nothing of a sign-in
+### Requirement: BACKUP-132.2 An export file has of a sign-in only the members' accounts
 
-WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write the same file whether the phone is signed in (accounts) or not: nothing in it says that somebody signed in, with which provider, or as whom.
+WHEN it writes an export file, for "Export Data" or for a move, the mobile app SHALL write nothing of a sign-in (accounts) in it but the accounts of members that its sync data holds (sync's SYNC-585.1), the one of this phone's own member among them: an account code and the time of a sign-in for each. So the file of a phone that has no shared ledger and no read-only copy is the same whether the phone is signed in or not, and in no file is the provider, the `sub` of an account, the token or a part of it, or the sign-in nonce.
 
 #### Scenario: signed out and signed in
 
-- **WHEN** a registered phone that is signed out exports; it signs in with Apple, and exports again
+- **WHEN** a registered phone without a shared ledger, signed out, exports; it signs in with Apple, and exports again
 - **THEN** apart from the time at which each was made, the data of the two files is the same, and in the bytes of the second one neither the `sub` of the account nor a part of the token can be found
+
+#### Scenario: signed in, with a shared ledger
+
+- **WHEN** Taylor's phone is in the shared ledger Brisbane with Casey and Blake; it signs in with Apple, syncs, and exports
+- **THEN** in the file the account of Taylor's member in Brisbane is the account code of Taylor's Apple account for Brisbane with the time of this sign-in, and Casey and Blake have none; in the file's bytes neither the word `apple`, nor the `sub`, nor a part of the token, nor the sign-in nonce can be found
 
 ### Requirement: BACKUP-133.1 An import leaves every noted sign-in as it was
 

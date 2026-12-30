@@ -24,8 +24,9 @@ import {
 import { dataIn, exportData, importFile, startOn } from './backup-app';
 import { tapTab } from './shell-tabs-app';
 
-// Runs on iOS. A sign-in and the export file (BACKUP-132.1, 133.1), with accounts-app: a
-// file says nothing of it, and an import changes nothing about it.
+// Runs on iOS. A sign-in and the export file (BACKUP-132.2, 133.1), with accounts-app: the
+// file of a phone without a shared ledger says nothing of it, and an import changes nothing
+// about it. What the file of a phone with one says is in sync-sign-in.test.tsx.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -114,7 +115,7 @@ async function imports(file: string) {
   await rests();
 }
 
-test('[BACKUP-132.1] the export file of a phone that is signed in is the one it writes signed out', async () => {
+test('[BACKUP-132.2] the export file of a phone without a shared ledger is, signed in, the one it writes signed out', async () => {
   await started();
   const before = await exportData();
 
