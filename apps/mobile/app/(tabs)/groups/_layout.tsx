@@ -14,6 +14,7 @@ export default function GroupsLayout() {
       screenOptions={{
         headerBackButtonDisplayMode: 'minimal',
         headerBackTitle: t('common.back'),
+        scrollEdgeEffects: { top: 'soft' },
       }}
     >
       <Stack.Screen

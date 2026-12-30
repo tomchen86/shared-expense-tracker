@@ -390,6 +390,30 @@ WHERE iOS, WHEN the content of a tab's root screen is longer than the screen and
 - **WHEN** on iOS the content of the Settings root screen is longer than the screen (for example, with a larger text size), and it is scrolled up
 - **THEN** the large title collapses into a regular title
 
+### Requirement: SHELL-168.1 (manual) Content fades out behind the header of the iOS tabs
+
+WHERE iOS 26 or later, WHILE "Reduce Transparency" is off, the mobile app SHALL make the content of every screen in a tab, a tab's root screen or one pushed onto it, fade out behind the header when it is scrolled up. There is no line between the header and the content, the content is not cut off neatly at the bottom edge of the header, and the title and the header's buttons stay clearly readable. With "Reduce Transparency" on, and on earlier iOS, the header and the content behind it look as the system draws them. Bottom sheets: SHELL-67.5.
+
+#### Scenario: a list of cards
+
+- **WHEN** on iOS 27 with "Reduce Transparency" off, in light and in dark, Expenses has 30 expenses, and the list is scrolled up until a card is half behind the header
+- **THEN** the card fades out toward the top of the screen, with no line across it and no neat cut; "Expenses" and the header's buttons are clearly readable
+
+#### Scenario: a pushed screen
+
+- **WHEN** on iOS 27 with "Reduce Transparency" off, Manage Categories is opened from Settings with 20 categories, and its list is scrolled up until a row is half behind the header
+- **THEN** the row fades out in the same way, and "Manage Categories" and the back button are clearly readable
+
+#### Scenario: a group's screen
+
+- **WHEN** on iOS 27 with "Reduce Transparency" off, in light and in dark, a group with 30 expenses is opened from Groups, and its list is scrolled up until a card is half behind the header
+- **THEN** the card fades out in the same way, and the group's name and the header's buttons are clearly readable
+
+#### Scenario: Reduce Transparency
+
+- **WHEN** on iOS 27 "Reduce Transparency" is turned on, and the list of 30 expenses is scrolled up in the same way
+- **THEN** the edge under the header is the one the system draws with that setting, and "Expenses" and the header's buttons are clearly readable
+
 ### Requirement: SHELL-26.2 The "Appearance" section of the Settings root screen
 
 The mobile app SHALL show the "Appearance" section between the "Profile" and "App" sections of the Settings root screen, holding a radio group with the accessibility label "Appearance", with the three options "System", "Light" and "Dark", in order, and mark the current appearance option; when none has been chosen yet, it is System. In Traditional Chinese the heading and the group's accessibility label are "外觀", and the options are "系統", "淺色" and "深色". What VoiceOver reads of it on iOS: SHELL-40.1.
@@ -1109,7 +1133,7 @@ WHERE iOS, the mobile app SHALL make bottom sheets look as the system presents i
 
 #### Scenario: scrolling content
 
-- **WHEN** on iOS 26 with Reduce Transparency off, in light and in dark, Members is opened for a group with so many members that it scrolls, the sheet opens to the full available height (SHELL-66.3), and then the list is scrolled up
+- **WHEN** on iOS 26 and on iOS 27 with Reduce Transparency off, in light and in dark, Members is opened for a group with so many members that it scrolls, the sheet opens to the full available height (SHELL-66.3), and then the list is scrolled up
 - **THEN** before scrolling, the first section is below the title, not covered by it; when scrolled up, rows pass behind the title and ✕, fading and blurring there like the system's own sheets, the title and ✕ are clearly readable, and rows are not cut off neatly on an invisible line below the title
 
 #### Scenario: closing without a grabber

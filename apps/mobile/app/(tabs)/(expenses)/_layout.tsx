@@ -14,6 +14,7 @@ export default function ExpensesLayout() {
       screenOptions={{
         headerBackButtonDisplayMode: 'minimal',
         headerBackTitle: t('common.back'),
+        scrollEdgeEffects: { top: 'soft' },
       }}
     >
       <Stack.Screen
