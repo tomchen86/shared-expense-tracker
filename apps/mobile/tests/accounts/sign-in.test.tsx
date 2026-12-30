@@ -1,10 +1,13 @@
+import { fireEvent } from '@testing-library/react-native';
 import { signIn } from '../../src/accounts/sign-in';
 import { inDeviceTurn } from '../../src/sharing/api-request';
 import { countLocalDataReplacement } from '../../src/sync/replacements';
 import {
   IN_USE,
   NO_SIGN_IN,
+  SIGN_OUT,
   WENT_WRONG,
+  askToSignOut,
   askedFromNow,
   caseysFile,
   endAccountsWorld,
@@ -14,9 +17,12 @@ import {
   nextSignInIsRefused,
   openPage,
   pageShows,
+  question,
   rests,
   signInRequest,
   signOut,
+  signOutButton,
+  signedIn,
   startAccountsWorld,
   started,
   tapApple,
@@ -31,14 +37,15 @@ import {
 import {
   apiLosesNextAnswer,
   failSecureStoreWrites,
+  holdSecureStoreReads,
   secureStoreWorks,
 } from '../acceptance/sharing-app';
 import { deviceOn, onPhone } from '../acceptance/sharing-transfer-app';
 import { tapTab } from '../acceptance/shell-tabs-app';
 
 // Signing in with Apple beyond the acceptance tests of docs/specs/accounts/spec.md: what is left
-// of a sign-in once the API has answered, when the secure store fails just then, a token written
-// another way, and local data that is replaced meanwhile. The app, Apple and the API are those of
+// of a sign-in once the API has answered, when the secure store fails just then, a sign-out that is
+// confirmed while the page asks, a token written another way, and local data that is replaced meanwhile. The app, Apple and the API are those of
 // accounts-sign-in.test.tsx.
 
 jest.mock('../../src/storage/expo', () => ({
@@ -169,6 +176,31 @@ test('a refusal says why also when the noted sign-in cannot be deleted, which go
 
   expect(pageShows()).toBe('out');
   expectOnlyTheSeed(deviceId);
+});
+
+test('a sign-out confirmed just as the page begins its question is sent after it, and no other can be asked for meanwhile', async () => {
+  await signedIn();
+  const answer = keepAnswersBack(question);
+  const secureStoreAnswers = holdSecureStoreReads();
+  await openPage();
+  await askToSignOut();
+  const asked = askedFromNow();
+  secureStoreAnswers();
+  await rests();
+  expect(asked()).toEqual(['GET']);
+
+  await pressAlertButton(SIGN_OUT);
+  await rests();
+  expect(pageShows()).toBe('in, dimmed, busy');
+  const alerts = alertsShown().length;
+  await fireEvent.press(signOutButton()!);
+  expect(alertsShown()).toHaveLength(alerts);
+  await answer();
+  await rests();
+
+  expect(asked()).toEqual(['GET', 'DELETE']);
+  expect(pageShows()).toBe('out');
+  expect(alertsShown()).toHaveLength(alerts);
 });
 
 test('a token in base64 instead of base64url is not sent, though it can be read', async () => {

@@ -49,9 +49,10 @@ export async function askApple(nonce: string): Promise<AppleAnswer> {
   }
 }
 
-// As high as the button of the welcome page, and higher with larger text, as iOS sizes the words by
-// the button's height. Only so far: at 80 points the English words are nearly as wide as the button
-// on a phone 375 points wide, and iOS makes them no larger than fits (seen on iOS 27.2).
+// About as high as iOS makes the button of the welcome page (seen on iOS 27.2), and higher with
+// larger text, as iOS sizes the words by the button's height. Only so far: at 80 points the English
+// words are nearly as wide as the button on a phone 375 points wide, and iOS makes them no larger
+// than fits.
 const HEIGHT = 50;
 const LARGEST_SCALE = 1.6;
 

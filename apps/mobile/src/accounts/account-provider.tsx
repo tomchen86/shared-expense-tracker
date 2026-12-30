@@ -63,6 +63,8 @@ export function AccountProvider({
   const running = useRef(false);
   const looks = useRef(0);
   const visit = useRef<Visit>(undefined);
+  /** What the page began when it last opened: the first look and the question to the API. */
+  const opening = useRef<Promise<unknown>>(undefined);
 
   // What was read before the data was replaced can be another device ID's.
   useLayoutEffect(() => {
@@ -110,7 +112,7 @@ export function AccountProvider({
     const leaving = new AbortController();
     const mine = { left: leaving.signal };
     visit.current = mine;
-    void look().then((note) => {
+    opening.current = look().then((note) => {
       if (note) return run(() => checkSignIn(database, note.deviceId));
     });
     return () => {
@@ -145,12 +147,12 @@ export function AccountProvider({
             {
               text: message('accounts.signOut'),
               style: 'destructive',
-              onPress: () =>
-                void run(
-                  () => signOut(database),
-                  left,
-                  'accounts.signOutFailed',
-                ),
+              onPress: () => {
+                const confirmed = () =>
+                  run(() => signOut(database), left, 'accounts.signOutFailed');
+                // The alert can open before the page's question begins, and be answered during it.
+                void Promise.resolve(opening.current).then(confirmed);
+              },
             },
           ],
         );
