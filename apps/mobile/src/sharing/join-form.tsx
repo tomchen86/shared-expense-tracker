@@ -22,7 +22,21 @@ import type { JoinCard } from './join-invite';
 import { fontSizes } from '../ui/sizes';
 
 const duplicateName = 'groups.duplicateMember';
-const newMember = -1;
+
+/** The ID of the member somebody asks to be, null for a new member, undefined for nobody yet. */
+type Choice = string | null | undefined;
+
+/** Whom the form has picked when it opens (SHARING-126.1, SHARING-129.3). */
+function firstChoice(card: JoinCard, name: string): Choice {
+  const match = card.members.find(
+    (member) =>
+      !member.hasDevice && memberNameKey(member.name) === memberNameKey(name),
+  );
+  return match ? match.id : hasRoom(card) ? null : undefined;
+}
+
+const hasRoom = (card: JoinCard) =>
+  card.members.length < MAX_SHARED_GROUP_MEMBERS;
 
 export function JoinForm({
   card,
@@ -43,15 +57,13 @@ export function JoinForm({
   const colors = useThemeColors();
   const [name, setName] = useState(initialName);
   const [duplicate, setDuplicate] = useState(false);
-  const atLimit = card.members.length >= MAX_SHARED_GROUP_MEMBERS;
-  const [selected, select] = useState<number | undefined>(() => {
-    const match = card.members.findIndex(
-      (member) =>
-        !member.hasDevice &&
-        memberNameKey(member.name) === memberNameKey(initialName),
-    );
-    return match !== -1 ? match : atLimit ? undefined : newMember;
-  });
+  const atLimit = !hasRoom(card);
+  const [picked, pick] = useState(() => firstChoice(card, initialName));
+  // The card is read again while the form is open. Whoever was picked and has no row on it
+  // any more is picked no longer.
+  const member = card.members.find(({ id }) => id === picked);
+  if (picked !== undefined && !member && (picked !== null || atLimit))
+    pick(firstChoice(card, initialName));
   const text = [styles.text, { color: colors.text }];
   const secondary = [styles.text, { color: colors.textMuted }];
   // Keep the entered name and selection mounted until the draft can be stored.
@@ -60,17 +72,16 @@ export function JoinForm({
       <Text style={[text, { textAlign: 'center' }]}>{t('join.sending')}</Text>
     );
 
-  const member = selected === undefined ? undefined : card.members[selected];
   const takeover = member?.hasDevice === true;
   const noApprover =
     takeover &&
     !card.members.some((other) => other.hasDevice && other.id !== member.id);
-  const disabled = !name.trim() || selected === undefined || noApprover;
-  function row(label: string, index: number, hasDevice = false) {
-    const checked = selected === index;
+  const disabled = !name.trim() || picked === undefined || noApprover;
+  function row(label: string, id: string | null, hasDevice = false) {
+    const checked = picked === id;
     return (
       <Pressable
-        key={index}
+        key={id}
         accessibilityRole="button"
         accessibilityLabel={
           hasDevice ? t('join.alreadyJoined', { name: label }) : label
@@ -82,7 +93,7 @@ export function JoinForm({
         ]}
         onPress={() => {
           if (!checked) setDuplicate(false);
-          select(index);
+          pick(id);
         }}
       >
         <Text style={[text, styles.label]}>{label}</Text>
@@ -101,7 +112,7 @@ export function JoinForm({
   function submit() {
     if (disabled) return;
     if (
-      selected === newMember &&
+      picked === null &&
       card.members.some(
         (member) => memberNameKey(member.name) === memberNameKey(name),
       )
@@ -110,7 +121,7 @@ export function JoinForm({
       AccessibilityInfo.announceForAccessibility(t(duplicateName));
       return;
     }
-    onSend(name.trim(), member?.id ?? null, takeover);
+    onSend(name.trim(), picked, takeover);
   }
   return (
     <View style={styles.content}>
@@ -149,9 +160,9 @@ export function JoinForm({
         {t('join.joinAs')}
       </Text>
       <GroupedSection>
-        {!atLimit && row(t('join.newMember'), newMember)}
-        {card.members.map((member, index) =>
-          row(member.name, index, member.hasDevice),
+        {!atLimit && row(t('join.newMember'), null)}
+        {card.members.map((member) =>
+          row(member.name, member.id, member.hasDevice),
         )}
       </GroupedSection>
       {atLimit && (
