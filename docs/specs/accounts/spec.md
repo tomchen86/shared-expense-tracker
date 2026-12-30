@@ -772,14 +772,19 @@ WHEN Apple's sheet has handed over a token that the phone may send (ACCOUNTS-39.
 - **WHEN** the local data of a phone that is signed in is put on another iPhone, whose secure store is empty, and the app is launched there
 - **THEN** in Settings "Account" has "Not Signed In", and the account page has Apple's button
 
-### Requirement: ACCOUNTS-41.1 Signing in or out leaves nothing else on the phone
+### Requirement: ACCOUNTS-41.2 Signing in or out leaves nothing else on the phone
 
-WHEN the phone signs in or out, or tries to, the mobile app SHALL change nothing on the phone but the noted sign-in and what the requests themselves change, which is the device identity and the clock offset (sharing's SHARING-20.1, SHARING-22.1, SHARING-27.2) and, on a phone whose authorization has lapsed, everything that SHARING-321.2 names. Apart from that, the expenses, the groups with their members, who the user is in each, the name and the settings stay as they are. The token, a part of it, the authorization code that Apple hands over with it, and the sign-in nonce are written nowhere on the phone, and the `sub` nowhere but in the noted sign-in: not in the local data, not in a file, not in the app's log, and not in an alert.
+WHEN the phone signs in or out, or tries to, the mobile app SHALL change nothing on the phone but the noted sign-in and what the requests themselves change, which is the device identity and the clock offset (sharing's SHARING-20.1, SHARING-22.1, SHARING-27.2) and, on a phone whose authorization has lapsed, everything that SHARING-321.2 names. When the phone is signed in or signed out by it, each of its shared ledgers syncs once (sync's SYNC-592.1), and that sync also writes the account of the user's member there (sync's SYNC-588.1). Apart from that, the expenses, the groups with their members, who the user is in each, the name and the settings stay as they are. The token, a part of it, the authorization code that Apple hands over with it, and the sign-in nonce are written nowhere on the phone, and the `sub` nowhere but in the noted sign-in: not in the local data, not in a file, not in the app's log, and not in an alert.
 
 #### Scenario: before and after
 
-- **WHEN** a registered phone with Taylor's data (backup's) signs in, and signs out again
+- **WHEN** a registered phone with Taylor's data (backup's), which has no shared ledger, signs in, and signs out again
 - **THEN** the local data is exactly the same before the sign-in, after it and after the sign-out
+
+#### Scenario: with a shared ledger
+
+- **WHEN** Taylor's phone is in the shared ledger Brisbane with Casey and Blake, which has the expense Dinner, all of it synced; the phone signs in, and signs out again
+- **THEN** after the sign-in the account of Taylor's member in Brisbane is that of this sign-in, and after the sign-out it is `null`; of Brisbane's records nothing else has changed, and neither has a group, a member, an expense, a category, the name or a setting
 
 #### Scenario: nothing to be found
 

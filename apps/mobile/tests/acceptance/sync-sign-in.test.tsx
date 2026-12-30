@@ -500,6 +500,49 @@ test('[SYNC-591.1] the group’s screens and the expense list say word for word 
   }
 });
 
+test('[ACCOUNTS-41.2] signing in, and signing out, changes of a shared ledger’s records the account of the user’s member alone, and of all else on the phone nothing', async () => {
+  await startSynced();
+  await addDinner();
+  await rests();
+  const { Taylor } = await members('Brisbane');
+  const kept = () => {
+    const data = everything();
+    // What a sync keeps for itself, and the clock offset that every request can change.
+    const own = Object.entries(data).filter(
+      ([table]) => !table.startsWith('sync_') && table !== 'device_identity',
+    );
+    const records = data.sync_records.map((row) => {
+      const { type, id, record } = JSON.parse(row) as Record<string, string>;
+      const { units } = JSON.parse(record) as {
+        units: Record<string, unknown>;
+      };
+      if (id === Taylor) delete units.account;
+      return { type, id, units };
+    });
+    return { own: Object.fromEntries(own), records };
+  };
+  await openPage();
+  await rests();
+  const before = kept();
+  expect(before.own.expenses).toHaveLength(1);
+  expect(before.records.map(({ type }) => type)).toContain('expense');
+
+  await tapApple();
+  await rests();
+
+  expect(accountOf(Taylor)).toEqual({
+    code: expect.any(String),
+    signedInAtMs: expect.any(Number),
+  });
+  expect(kept()).toEqual(before);
+
+  await signOut();
+  await rests();
+
+  expect(accountOf(Taylor)).toBeNull();
+  expect(kept()).toEqual(before);
+});
+
 /** The phone's own export file, as Export Data makes it: its rows and its bytes. */
 async function exported() {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'sync-sign-in-'));

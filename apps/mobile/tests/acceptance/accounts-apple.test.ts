@@ -93,7 +93,7 @@ test.each<[string, () => void, AppleAnswer]>([
   },
 );
 
-test('[ACCOUNTS-41.1] writes nothing that Apple hands over to the log, the authorization code neither', async () => {
+test('[ACCOUNTS-41.2] writes nothing that Apple hands over to the log, the authorization code neither', async () => {
   const written: unknown[] = [];
   for (const method of ['log', 'info', 'warn', 'error', 'debug'] as const)
     jest
