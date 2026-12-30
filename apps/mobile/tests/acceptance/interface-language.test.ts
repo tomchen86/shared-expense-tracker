@@ -128,6 +128,8 @@ const LATIN_NAMES = [
   // Apple's own names, which it does not translate.
   'App Store',
   'Apple Pay',
+  // The account somebody signs in with is one at Apple.
+  'Apple',
 ];
 // These names belong only in the message that explains them: one country's card network, and the
 // maker's name in Google Wallet, whose "Wallet" Chinese translates.
