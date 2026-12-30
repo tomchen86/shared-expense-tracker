@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useCoversScreens } from './in-front';
+import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
 import { fontSizes, radii } from './sizes';
 
@@ -62,6 +63,7 @@ export function PeriodPicker({
                 name={{ ios: 'xmark', android: 'close' }}
                 tintColor={colors.text}
                 size={24}
+                style={materialSymbolFrame}
               />
             </Pressable>
           </View>

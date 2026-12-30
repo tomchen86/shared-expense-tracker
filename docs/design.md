@@ -66,7 +66,7 @@ Apple 的設計指南（Human Interface Guidelines）要讀 `https://developer.a
 | Expenses 和群組的搜尋結果 | 未定。只在備註找到的文字在標題下多一行，符合的部分用粗體。Expenses 的群組按鈕另列在卡片或沒有結果的說明下，打開後還在 Expenses 分頁（LEDGER-440.1 至 LEDGER-442.1） | | |
 | Filters 的 Store 和清單上的 Store 膠囊 | 跟 Category 用同一種多選選單，在其他條件後面（LEDGER-109.3、LEDGER-133.3、LEDGER-443.1） | | |
 | Insights 和每一列的支出 | 未定。期間列與總額之間沿用清單的篩選膠囊。總額下面的分析方式是一個系統選單，只有一種時是文字。多種幣別才在各圖表上方寫幣別，是共用的區塊標題。沒有分析方式時和打開一列後，都沿用清單的日期和支出卡片（INSIGHTS-48.2、INSIGHTS-49.2、INSIGHTS-61.1 至 INSIGHTS-69.1） | | |
-| Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入 | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
+| Filters 的金額範圍 | Health › Add Data。原廠 app 裡沒有找到輸入數字範圍的畫面，這是最接近的數字輸入。大字級時照 New Expense 的金額列，把 Min 和 Max 一起移到 Amount 下方，兩欄仍左右並排（LEDGER-131.2） | 26.5 | `sim26-amount-entry__health-add-data-dark.png` |
 | Filters 最後的兩個動作 | 沒有卡片，直接在 sheet 的底上，置中，一上一下：「Save Current Filter…」，下面是圓圈裡一個減號和「Remove Filters」；沒有篩選條件時兩個都是灰色（LEDGER-139.2、LEDGER-445.1）。「Remove Filters」的用字和減號照 Photos 的篩選選單。owner 2026-12-22 在 issue 482 的決定，沒有截過對照的圖 | | |
 | Filters 的 Saved Filters 列 | 一列只有名稱，套用中的有打勾；往左滑出現刪除，和類別的列一樣，沒有減號按鈕，刪除前不問（LEDGER-446.1、LEDGER-447.1） | | |
 | 群組的畫面上你的淨額的卡片 | 我們自己的 Insights 的卡片：最上面是灰色的「Balances」和「›」，下面每個幣別一行，金額大，後面是灰色的「You owe」或「You're owed」（GROUPS-69.7）。owner 2026-12-22 在 issue 482 的決定 | | |

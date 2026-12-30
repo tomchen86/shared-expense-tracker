@@ -134,6 +134,7 @@ export function SavedFilterRows({
                   <SymbolView
                     name={{ ios: 'checkmark', android: 'check' }}
                     size={16}
+                    style={materialSymbolFrame}
                     tintColor={colors.accent}
                   />
                 )}
@@ -156,6 +157,7 @@ export function FilterRows({
   const t = useMessages();
 
   const colors = useThemeColors();
+  const stacked = useWindowDimensions().fontScale > 1.3;
   const { filter } = state;
   const { prompt: openNameDialog, dialog } = useFilterNamePrompt((name) =>
     state.editSaved(name, 'save'),
@@ -180,6 +182,7 @@ export function FilterRows({
         keyboardType="decimal-pad"
         style={[
           styles.input,
+          stacked ? styles.fill : styles.inlineInput,
           { color: colors.text, backgroundColor: colors.segmentedTrack },
         ]}
         value={raw[side]}
@@ -190,6 +193,13 @@ export function FilterRows({
       />
     );
   }
+  const bounds = (
+    <>
+      {amountField('min', t('filters.lowest'), t('filters.min'))}
+      <Text style={{ color: colors.textMuted }}>–</Text>
+      {amountField('max', t('filters.highest'), t('filters.max'))}
+    </>
+  );
   const row = (menu: FilterMenu) => (
     <MenuField
       {...menuProps(menu, change)}
@@ -204,7 +214,7 @@ export function FilterRows({
         {row(state.scope)}
         {state.scope.field === 'ledgers' && (
           <View style={styles.row}>
-            <Text style={[styles.label, { color: colors.text }]}>
+            <Text style={[styles.label, styles.fill, { color: colors.text }]}>
               {t('filters.paidByMe')}
             </Text>
             <Switch
@@ -217,13 +227,17 @@ export function FilterRows({
             />
           </View>
         )}
-        <View style={styles.row}>
-          <Text style={[styles.label, { color: colors.text }]}>
+        <View style={[styles.row, stacked && styles.stacked]}>
+          <Text
+            style={[
+              styles.label,
+              !stacked && styles.fill,
+              { color: colors.text },
+            ]}
+          >
             {t('ledger.amount')}
           </Text>
-          {amountField('min', t('filters.lowest'), t('filters.min'))}
-          <Text style={{ color: colors.textMuted }}>–</Text>
-          {amountField('max', t('filters.highest'), t('filters.max'))}
+          {stacked ? <View style={styles.bounds}>{bounds}</View> : bounds}
         </View>
         {state.currency && row(state.currency)}
         {row(state.store)}
@@ -368,7 +382,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  label: { flex: 1, fontSize: fontSizes.body },
+  label: { fontSize: fontSizes.body },
+  fill: { flex: 1 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
+  bounds: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   endAction: {
     minHeight: 48,
     paddingHorizontal: 16,
@@ -384,9 +401,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   pressed: { opacity: 0.6 },
+  inlineInput: { width: '25%', maxWidth: 100 },
   input: {
-    width: '25%',
-    maxWidth: 100,
     minHeight: 36,
     borderRadius: radii.field,
     paddingHorizontal: 4,

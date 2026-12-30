@@ -39,6 +39,7 @@ import { FadeText } from '../ui/fade-text';
 import { GroupedSection } from '../ui/grouped-section';
 import { HeaderSearch } from '../ui/header-search';
 import type { ButtonHint } from '../ui/held-actions';
+import { materialSymbolFrame } from '../ui/material-symbol-frame';
 import { MenuField } from '../ui/menu-field';
 import { Sheet } from '../ui/sheet';
 import {
@@ -645,6 +646,7 @@ function PeriodListBody({
             <SymbolView
               name={{ ios: 'arrow.up.arrow.down', android: 'swap_vert' }}
               size={18}
+              style={materialSymbolFrame}
               weight="medium"
               tintColor={order === 'newest' ? colors.textMuted : colors.accent}
             />
@@ -741,6 +743,7 @@ function PeriodListBody({
             <SymbolView
               name={{ ios: 'magnifyingglass', android: 'search' }}
               size={44}
+              style={materialSymbolFrame}
               tintColor={colors.textMuted}
             />
             <Text
@@ -954,6 +957,7 @@ function EmptyPeriod({
             : { ios: 'calendar', android: 'calendar_today' }
         }
         size={44}
+        style={materialSymbolFrame}
         tintColor={colors.textMuted}
       />
       <Text

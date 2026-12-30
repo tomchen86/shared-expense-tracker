@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { SymbolView } from 'expo-symbols';
 import { useMessages } from './i18n/provider';
+import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
 
 /** Previous period or Next period (LEDGER-108.4), disabled without `onPress`. */
@@ -29,6 +30,7 @@ export function PeriodArrow({
             : { ios: 'chevron.right', android: 'chevron_right' }
         }
         size={15}
+        style={materialSymbolFrame}
         weight="semibold"
         tintColor={onPress ? colors.text : colors.placeholder}
       />
