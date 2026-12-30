@@ -70,6 +70,7 @@ import {
   TAYLOR_TOKEN,
   approvedMessage,
   declinedMessage,
+  expectTicketStoredOnce,
   expoAnswers,
   expoAnswersAsUsual,
   expoHasReceipts,
@@ -87,6 +88,8 @@ import {
   sends,
   tokenRequest,
   useExpo,
+  waitForCount,
+  waitForTicket,
 } from './sharing-push-api';
 import {
   DANA,
@@ -173,38 +176,11 @@ async function pushedBy(action: () => Promise<unknown>) {
   return pushed().slice(before);
 }
 
-// Expo can be quiet before the API commits its writes. Leave the verdict
-// to the original assertion and cap retries even if the clock stops.
-async function waitForCount(
-  read: () => Promise<number>,
-  pending: (count: number) => boolean,
-) {
-  const until = Date.now() + 2_000;
-  let count = await read();
-  for (let retry = 0; pending(count) && retry < 100; retry++) {
-    if (Date.now() >= until) break;
-    await aWhile(20);
-    count = await read();
-  }
-  return count;
-}
-
-function waitForTicket(id: string) {
-  return waitForCount(
-    () => timesStored(id),
-    (count) => count === 0,
-  );
-}
-
 function waitForTokenRemoval(token: string) {
   return waitForCount(
     () => timesStored(token),
     (count) => count > 0,
   );
-}
-
-async function expectTicketStoredOnce(id: string) {
-  expect(await waitForTicket(id)).toBe(1);
 }
 
 /** Whether a later request under `code` is pushed to `token`: whether the device still has it. */
