@@ -73,6 +73,19 @@ test('a hint that ends while waiting for another try asks no more', async () => 
   expect(onEnd).not.toHaveBeenCalled();
 });
 
+test('a hint that ends before the system refuses its tip asks no more', async () => {
+  jest.useFakeTimers();
+  let refuse!: () => void;
+  mockShow.mockReturnValue(
+    new Promise((_, reject) => (refuse = () => reject(new Error('No')))),
+  );
+  const { rerender } = await render(<Button shows />);
+  await rerender(<Button shows={false} />);
+  await act(async () => refuse());
+  await jest.advanceTimersByTimeAsync(500);
+  expect(mockShow).toHaveBeenCalledTimes(1);
+});
+
 test('a tip that comes too late goes at once, and its hint has not shown', async () => {
   let answer!: () => void;
   mockShow.mockReturnValue(
