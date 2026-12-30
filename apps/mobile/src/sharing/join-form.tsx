@@ -206,7 +206,14 @@ export function JoinForm({
         {picked === null && (
           <>
             <View style={styles.under}>{separator}</View>
-            <View style={[styles.row, styles.under, styles.nameRow]}>
+            <View
+              style={[
+                styles.row,
+                styles.under,
+                styles.nameRow,
+                fontScale > 1.3 && styles.stacked,
+              ]}
+            >
               <Text style={secondary}>{t('common.name')}</Text>
               <TextInput
                 accessibilityLabel={t('join.yourName')}
@@ -276,12 +283,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  // As high as the other rows, around a field of 44. At a large text size the field goes under its label.
-  nameRow: {
-    paddingVertical: 2,
-    flexWrap: 'wrap',
-    columnGap: 24,
-    rowGap: 0,
+  // As high as the other rows, around a field of 44.
+  nameRow: { paddingVertical: 2, gap: 24 },
+  // At a large text size the field goes under its label.
+  stacked: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    paddingTop: 10,
+    gap: 0,
   },
   name: {
     flex: 1,
@@ -292,7 +301,7 @@ const styles = StyleSheet.create({
   },
   // What belongs to New Member stands in from its row.
   under: { marginLeft: 16 },
-  input: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minHeight: 44 },
+  input: { flexGrow: 1, flexShrink: 1, minHeight: 44 },
   error: {
     fontSize: fontSizes.subheadline,
     paddingHorizontal: 16,
