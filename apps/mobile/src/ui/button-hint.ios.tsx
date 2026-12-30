@@ -21,19 +21,26 @@ export function useTip(hint: ButtonHint | undefined, barButton?: string) {
     if (text === undefined || !hasTips()) return;
     let isWanted = true;
     let takeAway: (() => void) | undefined;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     const show = async () => {
-      takeAway = await showTip(place(), text, {
-        // The button hears of the finger too.
-        touched: () => onEnd(),
-        closed: () => onEnd(),
-      });
+      try {
+        takeAway = await showTip(place(), text, {
+          // The button hears of the finger too.
+          touched: () => onEnd(),
+          closed: () => onEnd(),
+        });
+      } catch {
+        // The button may not be on screen yet. Try again while the hint is wanted.
+        if (isWanted) retry = setTimeout(show, 500);
+        return;
+      }
       if (isWanted) onShow();
       else takeAway();
     };
-    // A tip that the system could not show counts as not shown, and comes with the next visit.
-    show().catch(() => {});
+    void show();
     return () => {
       isWanted = false;
+      clearTimeout(retry);
       takeAway?.();
     };
   }, [text]);
