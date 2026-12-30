@@ -45,7 +45,6 @@ export function InviteAction({
   destructive,
   inline,
   inRow,
-  disabled = false,
   onPress,
 }: InviteActionProps) {
   const colors = useThemeColors();
@@ -54,15 +53,8 @@ export function InviteAction({
       <NativeText
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
         onPress={onPress}
-        style={[
-          styles.button,
-          styles.inline,
-          { color: colors.accent },
-          disabled && styles.disabled,
-        ]}
+        style={[styles.button, styles.inline, { color: colors.accent }]}
       >
         {label}
       </NativeText>
@@ -73,8 +65,6 @@ export function InviteAction({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
       onPress={onPress}
       style={inRow ? undefined : styles.button}
     >
@@ -82,7 +72,6 @@ export function InviteAction({
         <MaterialHost matchContents={inRow ? { vertical: true } : true}>
           <Action
             onClick={onPress}
-            enabled={!disabled}
             modifiers={inRow ? [fillMaxWidth()] : undefined}
             contentPadding={
               inRow ? { start: 4, end: 4, top: 10, bottom: 10 } : undefined
@@ -115,5 +104,4 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     letterSpacing: 0.1,
   },
-  disabled: { opacity: 0.38 },
 });
