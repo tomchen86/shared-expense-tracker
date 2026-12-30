@@ -16,6 +16,7 @@ export default function SettingsLayout() {
       screenOptions={{
         headerBackButtonDisplayMode: 'minimal',
         headerBackTitle: t('common.back'),
+        scrollEdgeEffects: { top: 'soft' },
       }}
     >
       <Stack.Screen
