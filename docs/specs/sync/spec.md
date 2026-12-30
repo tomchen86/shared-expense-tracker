@@ -775,9 +775,9 @@ WHEN an event is merged, the domain package SHALL report the latest stamp the ph
 - **WHEN** `phone-a`, whose latest stamp seen is `1000/0/phone-a`, merges an event at `6000/0/phone-b`, and afterwards makes a change at the corrected time 5000
 - **THEN** the new change's stamp is `6000/1/phone-a`
 
-### Requirement: SYNC-16.3 A record has content to show only once every unit has arrived
+### Requirement: SYNC-16.4 A record has content to show only once every unit has arrived
 
-WHILE a record still lacks any unit of its kind of record, or has been permanently deleted, the domain package SHALL report that it has no content to show; when every unit has arrived, it reports the current value of each unit. An expense's store and a category's icon are not among the units that must arrive: a category whose three units name, color and whether it is archived have all arrived has content to show even without the icon unit, and the values reported have no icon entry; when it has that unit, the values reported carry it, even when its value is null; a category with only the icon unit has no content to show. An expense whose other six units have all arrived has content to show even without the store unit, and the values reported have no store entry; when it has that unit, the values reported carry it, even when its value is no store. An expense with only the store unit has no content to show. For a repayment, every unit has arrived when its three units date, the money unit and whether it is in the trash have all arrived.
+WHILE a record still lacks any unit of its kind of record, or has been permanently deleted, the domain package SHALL report that it has no content to show; when every unit has arrived, it reports the current value of each unit. An expense's store, a category's icon and a member's account are not among the units that must arrive: a category whose three units name, color and whether it is archived have all arrived has content to show even without the icon unit, and the values reported have no icon entry; when it has that unit, the values reported carry it, even when its value is null; a category with only the icon unit has no content to show. In the same way, a member whose two units name and whether it is removed from the group have both arrived has content to show even without the account unit, and the values reported have no account entry; when it has that unit, the values reported carry it, even when its value is null; a member with only the account unit has no content to show. An expense whose other six units have all arrived has content to show even without the store unit, and the values reported have no store entry; when it has that unit, the values reported carry it, even when its value is no store. An expense with only the store unit has no content to show. For a repayment, every unit has arrived when its three units date, the money unit and whether it is in the trash have all arrived.
 
 #### Scenario: every unit has arrived
 
@@ -818,6 +818,16 @@ WHILE a record still lacks any unit of its kind of record, or has been permanent
 
 - **WHEN** the phone does not have Fuel yet and has merged only an event that changes its icon to ⛽️
 - **THEN** there is no content to show; once Fuel's first event is merged later, there is, and the values carry the icon ⛽️
+
+#### Scenario: a member's account
+
+- **WHEN** the first event of the member Blake, which carries no account, is merged; then an event that changes the account to account A (SYNC-585.1); then an event that changes the account to null
+- **THEN** each of the three times there is content to show: the first time the values are Blake's name and whether Blake is removed from the group, with no account entry; the second time account A is added; the third time the account entry is null
+
+#### Scenario: only the account
+
+- **WHEN** the phone does not have the member Dana yet and has applied only an event that changes Dana's account to account A
+- **THEN** there is no content to show, and Members does not list Dana; once Dana's first event is applied later, it does
 
 #### Scenario: a repayment
 
@@ -948,7 +958,7 @@ The domain package SHALL give a "not a duplicate" record only one unit, "the two
 #### Scenario: merging
 
 - **WHEN** the first event of `pair-1`, whose value of "the two expenses" is, in order, `dinner` and `supper`, is merged
-- **THEN** the record has content to show: `dinner` and `supper` (SYNC-16.3)
+- **THEN** the record has content to show: `dinner` and `supper` (SYNC-16.4)
 
 #### Scenario: the same stamp
 
@@ -1209,7 +1219,7 @@ WHEN a repayment's events are merged into the repayment they refer to, or a repa
 #### Scenario: a change arrives before the first event
 
 - **WHEN** the phone does not have Blake's repayment yet, and first merges the event at `2000/0/phone-a` that changes the date to `2025-03-21`, then its first event
-- **THEN** first there is a record with only one unit, the date, which has no content to show (SYNC-16.3); after that, the date is still `2025-03-21`, with the stamp `2000/0/phone-a`, and the other two units come from the first event
+- **THEN** first there is a record with only one unit, the date, which has no content to show (SYNC-16.4); after that, the date is still `2025-03-21`, with the stamp `2000/0/phone-a`, and the other two units come from the first event
 
 #### Scenario: shuffled order and repeats
 
@@ -7004,7 +7014,7 @@ The domain package SHALL give an invite only one unit, "link", whose value is th
 #### Scenario: merging
 
 - **WHEN** the first event of an invite is merged
-- **THEN** the record has content to show: that secret and expiry time (SYNC-16.3)
+- **THEN** the record has content to show: that secret and expiry time (SYNC-16.4)
 
 #### Scenario: after revoking
 
@@ -9008,7 +9018,7 @@ The domain package SHALL give a roster record only one unit, "representation": t
 #### Scenario: merging
 
 - **WHEN** the first event of a roster record is merged; then an event with a later stamp that changes the member ID represented to Casey's member ID, carrying the version it is based on, is merged
-- **THEN** first, the record has content to show: Blake's member ID, the user ID `a5e70000-0000-4000-8000-00000000000b` and that box public key (SYNC-16.3); after that, it represents Casey's member ID, with the latter event's stamp
+- **THEN** first, the record has content to show: Blake's member ID, the user ID `a5e70000-0000-4000-8000-00000000000b` and that box public key (SYNC-16.4); after that, it represents Casey's member ID, with the latter event's stamp
 
 #### Scenario: joining again after leaving
 

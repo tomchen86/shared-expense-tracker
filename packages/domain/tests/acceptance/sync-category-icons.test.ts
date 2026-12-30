@@ -263,9 +263,9 @@ test.each<[string, unknown]>([
   });
 });
 
-// SYNC-16.3: a category shows with or without the unit
+// SYNC-16.4: a category shows with or without the unit
 
-test('[SYNC-16.3] a category shows with its three other units, and its values hold the icon only once it has the unit', () => {
+test('[SYNC-16.4] a category shows with its three other units, and its values hold the icon only once it has the unit', () => {
   const without = fuel();
   const withIcon = merged([iconChange(at(2000), FUEL)], without);
   const undone = merged([iconChange(at(3000), null)], withIcon);
@@ -276,7 +276,7 @@ test('[SYNC-16.3] a category shows with its three other units, and its values ho
   expect(syncRecordValues(undone)).toEqual({ ...FUEL_CATEGORY, icon: null });
 });
 
-test('[SYNC-16.3] a category with only its icon unit has nothing to show until its first event arrives', () => {
+test('[SYNC-16.4] a category with only its icon unit has nothing to show until its first event arrives', () => {
   const early = merged([iconChange(at(2000, 0, 'phone-b'), FUEL)]);
 
   expect(early.units).toEqual({

@@ -24,6 +24,7 @@ import { openBalances, showGroup } from './group-balances-app';
 import {
   accessibleName,
   alertsShown,
+  expectMembers,
   openMembers,
   screenOf,
 } from './group-details-app';
@@ -43,6 +44,7 @@ import {
   appDatabase,
   at,
   changed,
+  created,
   eachTestGetsAPhone,
   everything,
   groupId,
@@ -311,6 +313,20 @@ test.each([
 
 type HostView = ReturnType<typeof screenOf>;
 
+const DANA = 'd4a1b2c3-0e5f-4a6b-9c7d-8e9f0a1b2c3d';
+
+/** The account that the phone's merged record of this member holds; undefined without the unit. */
+function accountOf(id: string) {
+  const records = everything()
+    .sync_records.map((row) => JSON.parse(row) as Record<string, string>)
+    .filter((row) => row.type === 'member' && row.id === id);
+  expect(records).toHaveLength(1);
+  const { units } = JSON.parse(records[0].record) as {
+    units: { account?: { value: unknown } };
+  };
+  return units.account?.value;
+}
+
 /** Everything that a screen says, to a person who reads it and to one who hears it. */
 const saidOn = (root: HostView) => ({
   lines: linesIn(root),
@@ -377,6 +393,28 @@ test.each([
     expect(alertsShown()).toEqual([]);
   },
 );
+
+test('[SYNC-16.4] [SYNC-36.4] lists nobody for an account that arrives before the member’s name, and lists the member with their name', async () => {
+  await startSynced();
+  const brisbane = await groupId('Brisbane');
+  const account = { code: 'ab'.repeat(32), signedInAtMs: LATER };
+  await showMembers('Brisbane');
+
+  await receive(
+    brisbane,
+    changed('member', DANA, at(LATER + 1000), { account }),
+  );
+  await rests();
+  await expectMembers([YOU, 'Casey', 'Blake', 'Add Member']);
+  expect(Object.keys(await members('Brisbane'))).not.toContain('');
+
+  await receive(
+    brisbane,
+    created('member', DANA, at(LATER), { name: 'Dana', removed: false }),
+  );
+  await expectMembers([YOU, 'Casey', 'Blake', 'Dana', 'Add Member']);
+  expect(accountOf(DANA)).toEqual(account);
+});
 
 test('[SYNC-591.1] the group’s screens and the expense list say word for word the same once this phone has signed in, and once it has signed out', async () => {
   await startSynced();

@@ -252,6 +252,32 @@ test.each<[string, unknown]>([
   });
 });
 
+// SYNC-16.4: a member shows with or without the unit
+
+test('[SYNC-16.4] a member shows with its two other units, and its values hold the account only once it has the unit', () => {
+  const without = blake();
+  const signedIn = merged([accountChange(at(2000), A)], without);
+  const signedOut = merged([accountChange(at(3000), null)], signedIn);
+
+  expect(syncRecordValues(without)).toEqual(BLAKE);
+  expect(syncRecordValues(without)).not.toHaveProperty('account');
+  expect(syncRecordValues(signedIn)).toEqual({ ...BLAKE, account: A });
+  expect(syncRecordValues(signedOut)).toEqual({ ...BLAKE, account: null });
+});
+
+test('[SYNC-16.4] a member with only its account unit has nothing to show until its first event arrives', () => {
+  const early = merged([accountChange(at(2000, 0, 'phone-b'), A)]);
+
+  expect(early.units).toEqual({
+    account: { value: A, stamp: at(2000, 0, 'phone-b') },
+  });
+  expect(syncRecordValues(early)).toBeUndefined();
+  expect(syncRecordValues(merged([blakeCreated()], early))).toEqual({
+    ...BLAKE,
+    account: A,
+  });
+});
+
 // SYNC-586.1: the account merges by itself
 
 test('[SYNC-586.1] a rename, a removal and adding back leave the account and its stamp, whenever it arrives', () => {
