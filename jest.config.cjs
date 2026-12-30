@@ -199,7 +199,7 @@ module.exports = {
     './apps/mobile/src/sharing/invite-link-sheet.tsx': { branches: 100 },
     './apps/mobile/src/sharing/invite-sheet.tsx': { branches: 88.05 },
     './apps/mobile/src/sharing/invites.ts': { branches: 95.45 },
-    './apps/mobile/src/sharing/join-form.tsx': { branches: 95.23 },
+    './apps/mobile/src/sharing/join-form.tsx': { branches: 95.55 },
     './apps/mobile/src/sharing/join-invite.ts': { branches: 100 },
     './apps/mobile/src/sharing/join-requests.ts': { branches: 96.38 },
     './apps/mobile/src/sharing/join-state.tsx': { branches: 100 },
