@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import { SymbolView } from 'expo-symbols';
 import { FadeText } from './fade-text';
 import { MaterialMenu } from './material-menu.android';
+import { materialSymbolFrame } from './material-symbol-frame';
 import type { PeriodNameProps } from './period-name';
 import { useThemeColors } from './theme';
 import { fontSizes } from './sizes';
@@ -43,6 +44,7 @@ export function PeriodName({
             <SymbolView
               name={{ android: 'arrow_drop_down' }}
               size={18}
+              style={materialSymbolFrame}
               tintColor={colors.textMuted}
             />
           </Animated.View>

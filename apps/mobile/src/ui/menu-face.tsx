@@ -6,6 +6,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { SymbolView } from 'expo-symbols';
+import { materialSymbolFrame } from './material-symbol-frame';
 import { useThemeColors } from './theme';
 
 /**
@@ -33,6 +34,7 @@ export function MenuFace({
       <SymbolView
         name={{ ios: 'chevron.down', android: 'arrow_drop_down' }}
         size={14}
+        style={materialSymbolFrame}
         tintColor={colors.textMuted}
       />
     </View>
