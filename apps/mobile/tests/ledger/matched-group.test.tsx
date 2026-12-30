@@ -10,12 +10,14 @@ import {
   openBalances,
   showGroup,
 } from '../acceptance/group-balances-app';
-import { goBackFrom } from '../acceptance/group-details-app';
+import { goBackFrom, screenOf } from '../acceptance/group-details-app';
+import { groupsRoot } from '../acceptance/groups-app';
 import { expectInsights, goBackFromInsights } from '../acceptance/insights-app';
 import { resetPhone, watchAlerts } from '../acceptance/ledger-expense-app';
 import {
   allowReads,
   expensesRoot,
+  holdReads,
   phoneDatabaseWithReads,
 } from '../acceptance/ledger-expense-list-app';
 import {
@@ -26,7 +28,7 @@ import {
 import { choose } from '../acceptance/ledger-list-filter-app';
 import { endSearch, typeSearch } from '../acceptance/ledger-list-find-app';
 import { allowWrites, settle } from '../acceptance/shell-appearance-app';
-import { selectedTab, tapTab } from '../acceptance/shell-tabs-app';
+import { nativeViews, selectedTab, tapTab } from '../acceptance/shell-tabs-app';
 
 let mockOpen: () => Promise<Database>;
 jest.mock('../../src/storage/expo', () => ({
@@ -86,6 +88,27 @@ async function openFromSearch(before?: () => Promise<void>) {
   await settle();
   return app;
 }
+
+test('a group keeps the same empty scroll view from the push until its content arrives', async () => {
+  await startWithGroups({ Brisbane: [] });
+  await tapTab('Groups');
+  const reads = holdReads();
+  await fireEvent.press(
+    within(groupsRoot()).getByRole('button', { name: 'Open Brisbane' }),
+  );
+  await settle();
+
+  const scroll = (title: string) =>
+    nativeViews(/^RCTScrollView$/, screenOf(title))[0];
+  const list = scroll('Group Details');
+  expect(list).toBeDefined();
+  expect(within(list).queryAllByText(/./)).toHaveLength(0);
+  expect(within(list).queryAllByLabelText(/./)).toHaveLength(0);
+
+  await reads.release();
+  expect(scroll('Brisbane')).toBe(list);
+  expect(within(list).getByLabelText('Brisbane')).toBeOnTheScreen();
+});
 
 test('what a group found by a search opens stays on the Expenses tab', async () => {
   const app = await openFromSearch();
