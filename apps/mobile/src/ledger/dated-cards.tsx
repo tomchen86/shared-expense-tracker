@@ -60,8 +60,8 @@ const styles = StyleSheet.create({
     marginLeft: 16,
     marginBottom: 8,
   },
-  // At the largest text what is beside it would leave less than a year's width, and at a thousand
-  // items less than a digit's (SHELL-163.1).
+  // At the largest text the count beside it can otherwise leave room for only one letter a line
+  // (SHELL-163.1).
   date: { flex: 1, minWidth: '45%', fontSize: fontSizes.footnote },
   notFirst: { marginTop: 12 },
 });
