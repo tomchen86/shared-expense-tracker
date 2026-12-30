@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { screen, within } from '@testing-library/react-native';
+import { screen, waitFor, within } from '@testing-library/react-native';
 import {
   barAction,
   barTitled,
@@ -9,6 +9,7 @@ import {
 } from './group-details-app';
 import {
   androidLook,
+  headingNames,
   headingsDrawn,
   inLook,
   textsDrawn,
@@ -17,7 +18,11 @@ import {
 import { inTreeOrder, setAppLanguage } from './ledger-expense-app';
 import { linesIn } from './ledger-expense-list-app';
 import { received } from './sharing-app';
-import { keepAnswersBack, until } from './sharing-invite-app';
+import {
+  keepAnswersBack,
+  revokedByAnotherPhone,
+  until,
+} from './sharing-invite-app';
 import { receiveLink } from './sharing-invite-link-app';
 import { comesToForeground, goesToBackground } from './sharing-refresh-app';
 import { iconNames, touchSize } from './shell-actions-app';
@@ -25,6 +30,7 @@ import {
   ALREADY_JOINED,
   APPROVAL,
   BRISBANE_LINK,
+  CODE_A,
   JOIN_AS,
   LOADING,
   NAME,
@@ -40,17 +46,34 @@ import {
   isRead,
   isSending,
   joinButton,
+  joinContent,
   joinHeader,
   joinLines,
   joinSettles,
   nameField,
   openLink,
+  openRequest,
   pressInJoin,
   reads,
+  send,
   sendings,
   startAs,
   typeName,
+  waitingLines,
 } from './sharing-join-app';
+import {
+  APPROVED,
+  DECLINED,
+  FINISH_FAILED,
+  INVALID,
+  closeJoin,
+  comesBack,
+  memberApproves,
+  memberRejects,
+  readBesidesTheLines,
+  symbolsShown,
+} from './sharing-outcome-app';
+import { tapTab } from './shell-tabs-app';
 
 // Runs on Android only (apps/mobile/jest.config.cjs), as sharing-join.test.tsx does on
 // iOS: Dana's phone, with Brisbane's invite on the API behind `fetch`. It checks what
@@ -289,3 +312,57 @@ test('[SHARING-536.1] [SHELL-79.2] draws 送出 in the header on Android in Trad
   expect(linesIn(sendInHeader('加入群組', '送出申請'))).toEqual(['送出']);
   expect(screen.queryByText('Send')).toBeNull();
 });
+
+/** Dana's phone has sent its request for Brisbane, and Join Group is closed. */
+async function waits() {
+  brisbaneInvites();
+  await startAs();
+  await openLink(BRISBANE_LINK);
+  await send();
+  await closeJoin();
+}
+
+test.each<[string, string, string[], () => unknown]>([
+  [
+    'waits for approval',
+    'hourglass',
+    waitingLines('Brisbane'),
+    () => undefined,
+  ],
+  [
+    'is approved and has not finished',
+    'check_circle',
+    [APPROVED, FINISH_FAILED, 'Try Again'],
+    () => memberApproves({ snapshot: false }),
+  ],
+  ['is declined', 'cancel', DECLINED, () => memberRejects()],
+  [
+    'has an invite that is no longer valid',
+    'cancel',
+    INVALID,
+    () => revokedByAnotherPhone(CODE_A),
+  ],
+])(
+  '[SHARING-537.1] shows on Android, when the request %s, its symbol, the title as a heading and the sentence, the symbol and the sentence in the secondary text color',
+  async (_state, symbol, lines, answer) => {
+    const { text, textMuted } = await themeColors();
+    await waits();
+    answer();
+    await comesBack();
+    await tapTab('Groups');
+
+    await openRequest('Brisbane');
+
+    await waitFor(() => expect(joinLines()).toEqual(lines));
+    const [shown, ...others] = symbolsShown('android', textMuted);
+    expect(others).toEqual([]);
+    expect(shown).toMatchObject({ name: symbol, isSecondary: true });
+    const title = within(screenOf(TITLE)).getByText(lines[0]);
+    expect(inTreeOrder(shown.view, title)).toBe(true);
+    expect(headingNames(joinContent()[0])).toEqual([lines[0]]);
+    expect(
+      textsDrawn(screenOf(TITLE), lines[1], { text, secondary: textMuted }),
+    ).toMatchObject([{ words: lines[1], color: 'secondary' }]);
+    expect(readBesidesTheLines()).toEqual([]);
+  },
+);

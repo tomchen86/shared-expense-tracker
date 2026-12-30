@@ -1,7 +1,7 @@
 import { openCategories, closeCategories } from './categories-icon-app';
-import { setAppLanguage } from './ledger-expense-app';
+import { inTreeOrder, setAppLanguage } from './ledger-expense-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
-import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { listExpenses, listRepayments } from '../../src/ledger';
 import { makeReadOnlyCopy, readOnlyCopyOf } from '../../src/sync';
 import { snapshotRecords } from '../../src/sync/records';
@@ -26,8 +26,10 @@ import {
   goBackFrom,
   isOpen,
   pressAlertButton,
+  screenOf,
 } from './group-details-app';
 import { cardNames, createGroup } from './groups-app';
+import { drawn, headingNames, textsDrawn, themeColors } from './heading-look';
 import {
   addExpense,
   expectForm,
@@ -113,6 +115,7 @@ import {
   invites,
   isSending,
   joinButton,
+  joinContent,
   joined,
   joinHeader,
   joinLines,
@@ -142,15 +145,16 @@ import {
   CHOOSE_CARD,
   DECLINED,
   DECLINED_CARD,
-  FINISHING,
+  FINISH_FAILED,
   FINISH_OFFLINE,
   FINISH_UPDATE,
+  FINISHING,
   GROUP_KEY,
   INVALID,
   INVALID_CARD,
   NOT_SENT_CARD,
-  WAITING_CARD,
   UNCATEGORIZED,
+  WAITING_CARD,
   asked,
   cardBecomes,
   closeJoin,
@@ -161,6 +165,8 @@ import {
   memberRemovesThePhone,
   memberUploadsSnapshot,
   phoneDevice,
+  readBesidesTheLines,
+  symbolsShown,
 } from './sharing-outcome-app';
 import {
   DELETED_EXPENSES,
@@ -175,7 +181,14 @@ import {
   openDeletedExpenses,
   restoreFromTrash,
 } from './ledger-trash-app';
-import { allowWrites, failWrites, settle } from './shell-appearance-app';
+import { comesToForeground, goesToBackground } from './sharing-refresh-app';
+import {
+  allowWrites,
+  changeReduceMotion,
+  failWrites,
+  fakeReduceMotion,
+  settle,
+} from './shell-appearance-app';
 import { navigationBarTitles, push, tab, tabs, tapTab } from './shell-tabs-app';
 import {
   appDatabase,
@@ -255,7 +268,7 @@ async function shownCard(group = 'Brisbane') {
 
 /** Waits until Join Group says that the phone was approved and is finishing. */
 const expectFinishing = () =>
-  waitFor(() => expect(joinLines()).toEqual([APPROVED, 'Brisbane', FINISHING]));
+  waitFor(() => expect(joinLines()).toEqual([APPROVED, FINISHING]));
 
 /** Waits until Join Group shows exactly these lines. */
 const expectJoinLines = (lines: string[]) =>
@@ -906,8 +919,8 @@ describe('SHARING-212.3', () => {
   });
 });
 
-describe('SHARING-213.1', () => {
-  test("[SHARING-213.1] marks a request a member rejected, and keeps none of the invite's secret or code", async () => {
+describe('SHARING-213.2', () => {
+  test("[SHARING-213.2] marks a request a member rejected, and keeps none of the invite's secret or code", async () => {
     await waiting();
     memberRejects();
 
@@ -920,7 +933,7 @@ describe('SHARING-213.1', () => {
     expect(groupKeys()).toEqual([]);
   });
 
-  test('[SHARING-213.1] says it was declined, and forgets it on OK without asking the API', async () => {
+  test('[SHARING-213.2] says it was declined, and forgets it on OK without asking the API', async () => {
     await waiting();
     memberRejects();
     await comesBack();
@@ -938,7 +951,7 @@ describe('SHARING-213.1', () => {
     expect(cancellations()).toEqual([]);
   });
 
-  test('[SHARING-213.1] opens the form again when the link is opened after a rejection', async () => {
+  test('[SHARING-213.2] opens the form again when the link is opened after a rejection', async () => {
     await waiting();
     memberRejects();
     await comesBack();
@@ -950,8 +963,8 @@ describe('SHARING-213.1', () => {
   });
 });
 
-describe('SHARING-214.1', () => {
-  test('[SHARING-214.1] says the invite is no longer valid once it was revoked, and forgets the request on OK', async () => {
+describe('SHARING-214.2', () => {
+  test('[SHARING-214.2] says the invite is no longer valid once it was revoked, and forgets the request on OK', async () => {
     await waiting();
     revokedByAnotherPhone(CODE_A);
 
@@ -966,7 +979,7 @@ describe('SHARING-214.1', () => {
     await expectCard(undefined);
   });
 
-  test('[SHARING-214.1] says the same of a request that was never sent', async () => {
+  test('[SHARING-214.2] says the same of a request that was never sent', async () => {
     await unsent();
     revokedByAnotherPhone(CODE_A);
 
@@ -1257,8 +1270,8 @@ describe('SHARING-219.2', () => {
   });
 });
 
-describe('SHARING-221.1', () => {
-  test('[SHARING-221.1] says it is finishing while the snapshot is on its way', async () => {
+describe('SHARING-221.2', () => {
+  test('[SHARING-221.2] says it is finishing while the snapshot is on its way', async () => {
     await waiting();
     memberApproves();
     const chunk = keepAnswersBack(isChunk);
@@ -1273,7 +1286,7 @@ describe('SHARING-221.1', () => {
     await waitFor(() => expect(isOpen(TITLE)).toBe(false));
   });
 
-  test('[SHARING-221.1] keeps the request as approved when the snapshot does not arrive, also after a restart, and joins when it is opened again', async () => {
+  test('[SHARING-221.2] keeps the request as approved when the snapshot does not arrive, also after a restart, and joins when it is opened again', async () => {
     const app = await waiting();
     memberApproves();
     apiLosesNextAnswer(isChunk);
@@ -1281,7 +1294,7 @@ describe('SHARING-221.1', () => {
     await tapTab('Groups');
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', FINISH_OFFLINE, 'Try Again']);
+    await expectJoinLines([APPROVED, FINISH_OFFLINE, 'Try Again']);
     expect(hasBrisbane()).toBe(false);
     await closeJoin();
     await expectCard(['Brisbane', APPROVED_CARD]);
@@ -1296,13 +1309,13 @@ describe('SHARING-221.1', () => {
     await waitFor(() => expect(hasBrisbane()).toBe(true));
   });
 
-  test('[SHARING-221.1] asks again and joins when Try Again is pressed', async () => {
+  test('[SHARING-221.2] asks again and joins when Try Again is pressed', async () => {
     await waiting();
     memberApproves();
     apiLosesNextAnswer(isChunk);
     await tapTab('Groups');
     await openRequest('Brisbane');
-    await expectJoinLines([APPROVED, 'Brisbane', FINISH_OFFLINE, 'Try Again']);
+    await expectJoinLines([APPROVED, FINISH_OFFLINE, 'Try Again']);
     const before = asked().length;
 
     await pressInJoin('Try Again');
@@ -1311,14 +1324,14 @@ describe('SHARING-221.1', () => {
     expect(asked()).toHaveLength(before + 1);
   });
 
-  test('[SHARING-221.1] says something went wrong when the API has no snapshot for it', async () => {
+  test('[SHARING-221.2] says it was unable to finish when the API has no snapshot for it', async () => {
     await waiting();
     memberApproves({ snapshot: false });
 
     await tapTab('Groups');
     await openRequest('Brisbane');
 
-    await expectJoinLines([APPROVED, 'Brisbane', WENT_WRONG, 'Try Again']);
+    await expectJoinLines([APPROVED, FINISH_FAILED, 'Try Again']);
     expect(hasBrisbane()).toBe(false);
   });
 
@@ -1326,7 +1339,7 @@ describe('SHARING-221.1', () => {
     ['the snapshot', { snapshotVersion: '02' }],
     ['the box', { boxVersion: '02' }],
   ])(
-    '[SHARING-221.1] asks for an update when %s is in a version it does not know',
+    '[SHARING-221.2] asks for an update when %s is in a version it does not know',
     async (_case, changes) => {
       await waiting();
       memberApproves(changes);
@@ -1334,7 +1347,7 @@ describe('SHARING-221.1', () => {
       await tapTab('Groups');
       await openRequest('Brisbane');
 
-      await expectJoinLines([APPROVED, 'Brisbane', FINISH_UPDATE]);
+      await expectJoinLines([APPROVED, FINISH_UPDATE]);
       expect(hasBrisbane()).toBe(false);
     },
   );
@@ -1668,8 +1681,8 @@ describe('SHARING-222.1', () => {
   });
 });
 
-describe('SHARING-225.1', () => {
-  test('[SHARING-225.1] changes what Join Group shows when the answer comes while it is open', async () => {
+describe('SHARING-225.2', () => {
+  test('[SHARING-225.2] changes what Join Group shows when the answer comes while it is open', async () => {
     await waiting();
     await tapTab('Groups');
     await openRequest('Brisbane');
@@ -1680,9 +1693,26 @@ describe('SHARING-225.1', () => {
 
     await expectJoinLines(DECLINED);
     expect(isOpen(TITLE)).toBe(true);
+    expect(joinHeader()).toEqual(['Close']);
   });
 
-  test('[SHARING-225.1] shows a request that was not sent as waiting once the API says it has it', async () => {
+  test('[SHARING-225.2] [SHARING-536.1] has Send Request in the header while the request has to choose again, and not once it is declined', async () => {
+    await waiting('Casey');
+    cardBecomes(taken(CASEY_ID));
+    await comesBack();
+    await tapTab('Groups');
+    await openRequest('Brisbane');
+    await waitFor(() => expect(joinLines()[0]).toBe(CHOOSE_AGAIN));
+    expect(joinHeader()).toEqual(['Close', SEND]);
+    memberRejects();
+
+    await comesBack();
+
+    await expectJoinLines(DECLINED);
+    expect(joinHeader()).toEqual(['Close']);
+  });
+
+  test('[SHARING-225.2] shows a request that was not sent as waiting once the API says it has it', async () => {
     brisbaneInvites();
     await startAs();
     await openLink(BRISBANE_LINK);
@@ -1693,6 +1723,227 @@ describe('SHARING-225.1', () => {
     await comesBack();
 
     await expectJoinLines(waitingLines('Brisbane'));
+  });
+});
+
+// Every state that is no form: how the phone gets there, and what its content is then.
+const STATES: [string, string, string[], () => Promise<unknown>][] = [
+  [
+    'waits for approval',
+    'hourglass',
+    waitingLines('Brisbane'),
+    () => waiting(),
+  ],
+  [
+    'is approved and has not finished',
+    'checkmark.circle',
+    [APPROVED, FINISH_FAILED, 'Try Again'],
+    async () => {
+      await waiting();
+      memberApproves({ snapshot: false });
+    },
+  ],
+  [
+    'is declined',
+    'xmark.circle',
+    DECLINED,
+    async () => {
+      await waiting();
+      memberRejects();
+    },
+  ],
+  [
+    'has an invite that is no longer valid',
+    'xmark.circle',
+    INVALID,
+    async () => {
+      await waiting();
+      revokedByAnotherPhone(CODE_A);
+    },
+  ],
+];
+
+/** Opens the request from its card and waits until Join Group shows `lines`. */
+async function opensTo(lines: string[]) {
+  await comesBack();
+  await tapTab('Groups');
+  await openRequest('Brisbane');
+  await expectJoinLines(lines);
+}
+
+describe('SHARING-537.1', () => {
+  test.each(STATES)(
+    '[SHARING-537.1] shows, when the request %s, its symbol, the title as a heading and the sentence, the symbol and the sentence in the secondary text color',
+    async (_state, symbol, lines, arrive) => {
+      const { text, textMuted } = await themeColors();
+      await arrive();
+
+      await opensTo(lines);
+
+      const [shown, ...others] = symbolsShown('ios', textMuted);
+      expect(others).toEqual([]);
+      expect(shown).toMatchObject({ name: symbol, isSecondary: true });
+      const screenOfIt = screenOf(TITLE);
+      expect(
+        inTreeOrder(shown.view, within(screenOfIt).getByText(lines[0])),
+      ).toBe(true);
+      expect(headingNames(joinContent()[0])).toEqual([lines[0]]);
+      expect(
+        textsDrawn(screenOfIt, lines[1], { text, secondary: textMuted }),
+      ).toMatchObject([{ words: lines[1], color: 'secondary' }]);
+      expect(readBesidesTheLines()).toEqual([]);
+    },
+  );
+
+  test('[SHARING-537.1] [SHARING-221.2] shows the check while the phone is joining', async () => {
+    const { textMuted } = await themeColors();
+    await waiting();
+    memberApproves();
+    const chunk = keepAnswersBack(isChunk);
+
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+    await expectOpen(TITLE);
+    await expectFinishing();
+
+    expect(symbolsShown('ios', textMuted)).toMatchObject([
+      { name: 'checkmark.circle', isSecondary: true },
+    ]);
+    await chunk();
+    await waitFor(() => expect(isOpen(TITLE)).toBe(false));
+  });
+
+  test('[SHARING-537.1] has a long group name with quotation marks whole in its sentence', async () => {
+    const { textMuted } = await themeColors();
+    const name =
+      'The “Great Ocean Road” trip with everyone from work, "2026" & the year after';
+    invites(CODE_A, S, { ...BRISBANE_CARD, name });
+    await startAs();
+    await openLink(BRISBANE_LINK);
+
+    await send();
+
+    const lines = waitingLines(name);
+    await expectJoinLines(lines);
+    expect(
+      drawn(within(screenOf(TITLE)).getByText(lines[1]), textMuted),
+    ).toMatchObject({ color: 'as it should be', cut: [] });
+  });
+
+  test.each([false, true])(
+    '[SHARING-537.1] keeps the hourglass and its lines when Reduce Motion, first %s, is switched while the request waits',
+    async (first) => {
+      const { textMuted } = await themeColors();
+      fakeReduceMotion(first);
+      await waiting();
+      await opensTo(waitingLines('Brisbane'));
+      const hourglass = [{ name: 'hourglass', isSecondary: true }];
+      expect(symbolsShown('ios', textMuted)).toMatchObject(hourglass);
+
+      await changeReduceMotion(!first);
+
+      expect(symbolsShown('ios', textMuted)).toMatchObject(hourglass);
+      expect(joinLines()).toEqual(waitingLines('Brisbane'));
+      await changeReduceMotion(first);
+      expect(symbolsShown('ios', textMuted)).toMatchObject(hourglass);
+    },
+  );
+});
+
+describe('the states of a request in Traditional Chinese', () => {
+  /** The phone's language changes to Traditional Chinese while the app is in the background. */
+  async function expectInChinese(lines: string[]) {
+    await goesToBackground();
+    setAppLanguage('zh-Hant');
+    await comesToForeground();
+    await waitFor(() => expect(joinLines('加入群組')).toEqual(lines));
+  }
+
+  const CHINESE: [string, string, string[], string[], () => unknown][] = [
+    [
+      'SHARING-138.2',
+      'a request that waits',
+      waitingLines('Brisbane'),
+      [
+        '等待核准',
+        '你已申請加入「Brisbane」。成員核准後就會加入，等待期間可繼續使用應用程式。',
+        '取消申請',
+      ],
+      () => undefined,
+    ],
+    [
+      'SHARING-213.2',
+      'a declined request',
+      DECLINED,
+      ['申請遭拒', '「Brisbane」的成員拒絕了你的申請。', '好'],
+      () => memberRejects(),
+    ],
+    [
+      'SHARING-214.2',
+      'an invite that is no longer valid',
+      INVALID,
+      [
+        '邀請已失效',
+        '「Brisbane」的邀請已過期或已停用。請向群組成員索取新連結。',
+        '好',
+      ],
+      () => revokedByAnotherPhone(CODE_A),
+    ],
+    [
+      'SHARING-221.2',
+      'an approval that needs an update',
+      [APPROVED, FINISH_UPDATE],
+      ['已核准', '請更新應用程式以完成加入「Brisbane」。'],
+      () => memberApproves({ snapshotVersion: '02' }),
+    ],
+    [
+      'SHARING-221.2',
+      'an approval that could not be finished',
+      [APPROVED, FINISH_FAILED, 'Try Again'],
+      ['已核准', '無法完成加入「Brisbane」，請稍後再試。', '再試一次'],
+      () => memberApproves({ snapshot: false }),
+    ],
+  ];
+
+  test.each(CHINESE)(
+    '[%s] [SHARING-537.1] [SHELL-79.2] says so for %s',
+    async (_id, _state, english, chinese, answer) => {
+      await waiting();
+      answer();
+      await opensTo(english);
+
+      await expectInChinese(chinese);
+    },
+  );
+
+  test('[SHARING-221.2] [SHARING-537.1] [SHELL-79.2] says so while the phone is joining', async () => {
+    await waiting();
+    memberApproves();
+    const chunk = keepAnswersBack(isChunk);
+    await tapTab('Groups');
+    await fireEvent.press(requestCard('Brisbane')!);
+    await expectOpen(TITLE);
+    await expectFinishing();
+
+    await expectInChinese(['已核准', '正在加入「Brisbane」…']);
+
+    await chunk();
+  });
+
+  test('[SHARING-221.2] [SHARING-537.1] [SHELL-79.2] says so for an approval that needs a connection', async () => {
+    await waiting();
+    memberApproves();
+    apiLosesNextAnswer(isChunk);
+    await tapTab('Groups');
+    await openRequest('Brisbane');
+    await expectJoinLines([APPROVED, FINISH_OFFLINE, 'Try Again']);
+    goOffline();
+
+    await expectInChinese([
+      '已核准',
+      '請連上網路以完成加入「Brisbane」。',
+      '再試一次',
+    ]);
   });
 });
 
@@ -2746,7 +2997,7 @@ describe('SHARING-289.6', () => {
     };
   }
 
-  test('[SHARING-289.6] [SHARING-214.1] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
+  test('[SHARING-289.6] [SHARING-214.2] keeps a read-only copy as it was when the invite of its request is no longer valid', async () => {
     const expectCopyAsItWas = await copyAsksAgain();
     await closeJoin();
 

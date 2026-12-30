@@ -1963,8 +1963,8 @@ describe('SHARING-211.1', () => {
   });
 });
 
-describe('SHARING-213.1', () => {
-  test('[SHARING-213.1] learns it was rejected, and keeps nothing of the group but its name', async () => {
+describe('SHARING-213.2', () => {
+  test('[SHARING-213.2] learns it was rejected, and keeps nothing of the group but its name', async () => {
     const { invite, dana, brisbane, code, secret, request } =
       await danaListed();
     expect(await reject(invite, request)).toEqual({ outcome: 'rejected' });
@@ -1979,8 +1979,8 @@ describe('SHARING-213.1', () => {
   });
 });
 
-describe('SHARING-214.1', () => {
-  test('[SHARING-214.1] learns that its invite is gone, and keeps nothing of the group but its name', async () => {
+describe('SHARING-214.2', () => {
+  test('[SHARING-214.2] learns that its invite is gone, and keeps nothing of the group but its name', async () => {
     const { invite, taylor, dana, brisbane, code, secret } = await danaAsked();
     expect(
       (await send(taylor, 'DELETE', `/groups/${brisbane}/invites/${code}`))

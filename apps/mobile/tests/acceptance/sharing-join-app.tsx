@@ -72,11 +72,10 @@ export const FULL =
   'This group is full. A shared group can have up to 20 members.';
 export const WAITING = 'Waiting for Approval';
 export const CANCEL = 'Cancel Request';
-/** What Join Group shows while the request to join `group` waits for approval (SHARING-138.1). */
+/** What Join Group shows while the request to join `group` waits for approval (SHARING-138.2). */
 export const waitingLines = (group: string) => [
   WAITING,
-  group,
-  'A member of this group has to approve your request. You can keep using the app while you wait.',
+  `You asked to join “${group}”. You'll join once a member approves. You can keep using the app while you wait.`,
   CANCEL,
 ];
 export const NOT_SENT = "Your request hasn't been sent.";

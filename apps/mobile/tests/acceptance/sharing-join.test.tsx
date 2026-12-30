@@ -2355,7 +2355,7 @@ test('[SHARING-137.1] puts neither the secret, a key derived from it, a name nor
   }
 });
 
-test('[SHARING-138.1] shows Waiting for Approval, the group, what happens next and Cancel Request, under the same title bar', async () => {
+test('[SHARING-138.2] [SHARING-537.1] shows Waiting for Approval, one sentence that names the group and Cancel Request, under the same title bar', async () => {
   brisbaneInvites();
   await startAs();
 
@@ -2364,6 +2364,7 @@ test('[SHARING-138.1] shows Waiting for Approval, the group, what happens next a
   expect(joinLines()).toEqual(waitingLines('Brisbane'));
   expect(joinButton(CANCEL)).toBeOnTheScreen();
   expect(isOpen(TITLE)).toBe(true);
+  expect(joinHeader()).toEqual(['Close']);
 });
 
 describe('SHARING-139.2', () => {

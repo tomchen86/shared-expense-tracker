@@ -133,6 +133,37 @@ export async function changeReduceTransparency(enabled: boolean) {
 export const reduceTransparencyQuestions = () =>
   jest.mocked(AccessibilityInfo.isReduceTransparencyEnabled).mock.calls.length;
 
+// The phone's Reduce Motion setting
+
+const motionListeners = new Set<(enabled: boolean) => void>();
+
+/** Reduce Motion is `on` when the app asks, and the app hears when it is switched. Call it before the app starts. */
+export function fakeReduceMotion(on: boolean) {
+  motionListeners.clear();
+  jest
+    .mocked(AccessibilityInfo.isReduceMotionEnabled)
+    .mockImplementation(() => Promise.resolve(on));
+  jest.mocked(AccessibilityInfo.addEventListener).mockImplementation(((
+    event: string,
+    handler: (enabled: boolean) => void,
+  ) => {
+    if (event === 'reduceMotionChanged') motionListeners.add(handler);
+    return {
+      remove: () => {
+        motionListeners.delete(handler);
+      },
+    };
+  }) as typeof AccessibilityInfo.addEventListener);
+}
+
+/** The user turns Reduce Motion on or off in the system's settings while the app runs. */
+export async function changeReduceMotion(on: boolean) {
+  jest
+    .mocked(AccessibilityInfo.isReduceMotionEnabled)
+    .mockImplementation(() => Promise.resolve(on));
+  await act(() => motionListeners.forEach((listener) => listener(on)));
+}
+
 // The phone's text size
 
 /** iOS's text sizes as React Native reports them: the default, the largest outside the accessibility sizes, and the smallest and largest of those. */

@@ -1708,8 +1708,8 @@ describe('SHARING-282.1', () => {
   });
 });
 
-describe('SHARING-214.1', () => {
-  test('[SHARING-214.1] keeps no key of a later epoch that an earlier try had fetched, once the invite is gone, though the last try, in a new run of the app, got no answer about the snapshot', async () => {
+describe('SHARING-214.2', () => {
+  test('[SHARING-214.2] keeps no key of a later epoch that an earlier try had fetched, once the invite is gone, though the last try, in a new run of the app, got no answer about the snapshot', async () => {
     const world = await evanBehindTwoRotations();
     const { ids, ask, epochsHeld, triesInVain } = world;
     await triesInVain(world.evan);
@@ -2703,7 +2703,7 @@ describe('SHARING-289.6', () => {
     expect(await copy()).toEqual(before);
   });
 
-  test('[SHARING-289.6] [SHARING-214.1] a phone that was approved again keeps none of the group’s keys, and its copy as it was, once a member has removed it and revoked its invite', async () => {
+  test('[SHARING-289.6] [SHARING-214.2] a phone that was approved again keeps none of the group’s keys, and its copy as it was, once a member has removed it and revoked its invite', async () => {
     const world = await danaStopsAtTheSnapshot();
     const { taylor, ids, invite, keys, copy, before, ask } = world;
     // The removal revokes the invite on the API (SHARING-500.1).

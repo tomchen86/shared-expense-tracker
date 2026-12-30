@@ -6,7 +6,9 @@ import {
   encrypt,
   sealBox,
 } from '@shared-expense/domain/crypto';
+import { within } from '@testing-library/react-native';
 import { expectClosed, pressOnBar } from './group-details-app';
+import { isColor } from './ledger-list-filter-app';
 import { leaveAndComeBack } from './ledger-list-period-app';
 import { T, fromHex, requestsReceived, toHex, utf8 } from './sharing-app';
 import {
@@ -29,13 +31,19 @@ import {
   TAYLOR_ID,
   TITLE,
   expectState,
+  joinContent,
   joinLines,
   joinSettles,
   lastRequest,
   sealedCard,
   sendings,
 } from './sharing-join-app';
+import { iconsIn } from './shell-actions-app';
 import { settle } from './shell-appearance-app';
+import { nativeViews } from './shell-tabs-app';
+import { modifiersOf, swiftLabel, swiftViews } from './swift-menu-app';
+
+type HostView = ReturnType<typeof nativeViews>[number];
 
 // The screen tests of learning the answer start the whole app on Dana's phone, as the
 // join tests do (sharing-join-app), with a request it has sent. They stand in for the
@@ -55,20 +63,21 @@ export const CHOOSE_AGAIN =
 // What Join Group shows for a request to join Brisbane whose answer has come, all its lines.
 export const DECLINED = [
   'Request Declined',
-  'Brisbane',
-  'A member of this group declined your request.',
+  'A member of “Brisbane” declined your request.',
   'OK',
 ];
 export const INVALID = [
   'Invite No Longer Valid',
-  'Brisbane',
-  'This invite has expired or was turned off. Ask a member for a new link.',
+  'The invite to “Brisbane” has expired or was turned off. Ask a member for a new link.',
   'OK',
 ];
 export const APPROVED = 'Approved';
-export const FINISHING = 'Finishing up…';
-export const FINISH_OFFLINE = 'Connect to the internet to finish joining.';
-export const FINISH_UPDATE = 'Update the app to finish joining this group.';
+export const FINISHING = 'Joining “Brisbane”…';
+export const FINISH_OFFLINE =
+  'Connect to the internet to finish joining “Brisbane”.';
+export const FINISH_UPDATE = 'Update the app to finish joining “Brisbane”.';
+export const FINISH_FAILED =
+  'Unable to finish joining “Brisbane”. Try again later.';
 export const ALREADY_IN = 'This phone is already in this group.';
 
 // The same states, for a test that only needs to know which of them shows (expectState).
@@ -81,6 +90,65 @@ export function expectUnfinished() {
   expectState(APPROVED, 'Brisbane', 'Try Again');
   expect(joinLines().join('\n')).toContain('Try again later.');
 }
+
+/** The colors a symbol is given: its own, and through SwiftUI's modifiers its own or those of a view around it. */
+function colorsOf(symbol: HostView): unknown[] {
+  const colors = [symbol.props.tintColor, symbol.props.tint];
+  for (let view: HostView | null = symbol; view; view = view.parent)
+    for (const { $type, style, color } of modifiersOf(view) as {
+      $type: string;
+      style?: { type?: string; style?: string; color?: unknown };
+      color?: unknown;
+    }[])
+      if (/^(foregroundStyle|foregroundColor|tint)$/.test($type))
+        colors.push(color, style, style?.color, style?.style);
+  return colors;
+}
+
+/**
+ * The symbols Join Group's content draws, top to bottom, whatever draws them: their names
+ * on `platform`, and whether each has the color `secondary`, which SwiftUI also knows by
+ * the name "secondary".
+ */
+export function symbolsShown(
+  platform: 'ios' | 'android',
+  secondary: unknown,
+  title = TITLE,
+) {
+  return joinContent(title).flatMap((content) => [
+    ...iconsIn(content, platform).map(({ name, color, view }) => ({
+      name,
+      isSecondary: isColor(color, secondary),
+      view,
+    })),
+    ...swiftViews('systemName', content).map((view) => ({
+      name: String(view.props.systemName),
+      isSecondary: colorsOf(view).some(
+        (color) => color === 'secondary' || isColor(color, secondary),
+      ),
+      view,
+    })),
+  ]);
+}
+
+/**
+ * What a screen reader finds in Join Group's content besides its lines: an image, or a
+ * view with a name of its own that is no line.
+ */
+export const readBesidesTheLines = (title = TITLE) =>
+  joinContent(title).flatMap((content) => [
+    ...within(content)
+      .queryAllByRole(/^ima?ge?$/)
+      .map(() => 'an image'),
+    ...[
+      ...within(content)
+        .queryAllByLabelText(/./)
+        .map((view) =>
+          String(view.props.accessibilityLabel ?? view.props['aria-label']),
+        ),
+      ...nativeViews(/ExpoUI/, content).map((view) => swiftLabel(view)),
+    ].filter((name) => name !== undefined && !joinLines(title).includes(name)),
+  ]);
 
 const HANDOVER = 'shared-expense/invite/handover/v1';
 const SNAPSHOT = 'shared-expense/snapshot/v1';
