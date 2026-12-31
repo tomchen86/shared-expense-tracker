@@ -1342,7 +1342,7 @@ IF another phone than the replaced one wrote the member's account unit, as the d
 
 #### Scenario: written by a second phone of the same member
 
-- **WHEN** the roster has a record of Dana's phone too that represents Casey, and that phone wrote Casey's account unit, with the right code and the right time; and two proofs are checked, Casey's, and one that has Dana's phone as the replaced phone and is Casey's in every other way
+- **WHEN** the roster has two records that represent Casey, that of the old phone and that of `d1c0b9a8-7f6e-4d5c-8b4a-392817060504`, as after a move until the old phone's record is changed (sharing's SHARING-353.1); this second phone wrote Casey's account unit, with the right code and the right time; and two proofs are checked, Casey's, and one that has the second phone as the replaced phone and is Casey's in every other way
 - **THEN** the first fails, and Apple is not asked; and the second holds
 
 #### Scenario: written before the record in the roster
