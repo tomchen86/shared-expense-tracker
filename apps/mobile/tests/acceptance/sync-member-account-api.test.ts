@@ -1,10 +1,12 @@
 import type { SyncAccount } from '@shared-expense/domain';
+import { DAY, cleanUpAt, waits } from './sync-catch-up-app';
 import {
   MINUTE,
   addExpense,
   answerNext,
   beforeSecureStoreReadOf,
   copyOfData,
+  countedSize,
   deviceId,
   everythingIn,
   failSecureStoreReadsOf,
@@ -24,6 +26,7 @@ import {
   storedEvents,
   sync,
   titles,
+  trySync,
   unsent,
   uploadAs,
   uploads,
@@ -90,6 +93,25 @@ const SECOND_TIME = 1794987120000;
 /** The last time that the unit can have. */
 const END_OF_TIME = 9007199254740991;
 const MADE_UP = 'ab'.repeat(32);
+
+/**
+ * How long the ID of a device can be for the event that writes `account` over what it wrote
+ * at LATER to have exactly 65,536 bytes, as SYNC-27.3 counts them: every ID here has 36.
+ */
+const longestFor = (account: SyncAccount) =>
+  65_536 -
+  countedSize({
+    version: 1,
+    stamp: { ms: LATER, counter: 0, device: TAYLOR },
+    type: 'member',
+    id: CASEY,
+    units: {
+      account: {
+        value: account,
+        base: { ms: LATER, counter: 0, device: '' },
+      },
+    },
+  } as Parameters<typeof countedSize>[0]);
 
 /** Asserts that this phone's next syncs upload nothing and leave nothing waiting. */
 async function rests(phone: Phone, times = 1) {
@@ -556,6 +578,168 @@ describe('SYNC-588.1', () => {
         signedInAtMs: SIGNED_IN,
       }),
     ]);
+  });
+});
+
+describe('SYNC-593.1', () => {
+  /** Too long for any event that is based on a stamp with it. */
+  const TOO_LONG = 65_300;
+
+  /**
+   * Changes the phone's own data: a device with an ID of `length` letters wrote this
+   * member's account, a made-up one. Each snapshot that the phone makes then says so too.
+   */
+  async function saysWrittenBy(phone: Phone, memberId: string, length: number) {
+    const account = {
+      value: { code: MADE_UP, signedInAtMs: SIGNED_IN },
+      stamp: { ms: LATER, counter: 0, device: 'x'.repeat(length) },
+    };
+    await phone.database.run(
+      `UPDATE sync_records SET record = json_set(record, '$.units.account', json(?))
+       WHERE groupId = ? AND type = 'member' AND id = ?`,
+      [JSON.stringify(account), BRISBANE, memberId],
+    );
+    return account;
+  }
+
+  /**
+   * Taylor's phone, and Casey's, which joined with a snapshot that has such an account of
+   * Casey's. With `subject`, Casey's was signed in before the sync that ends the joining.
+   */
+  async function joinedWith(length: number, subject?: string) {
+    const invite = await taylorsBrisbane();
+    const { taylor } = invite;
+    let account: Awaited<ReturnType<typeof saysWrittenBy>> | undefined;
+    const casey = await joins(invite, 'Casey', CASEY, {
+      asked: async () => {
+        account = await saysWrittenBy(taylor, CASEY, length);
+      },
+      approved: async (phone) => {
+        if (subject) await signsIn(phone, subject);
+      },
+    });
+    return { invite, taylor, casey, account: account! };
+  }
+
+  /** The phone adds Dinner and syncs three times, and only Dinner is uploaded, by the first sync. */
+  async function sendsDinnerAlone(phone: Phone) {
+    const before = (await storedEvents(BRISBANE)).length;
+    await addExpense(phone, { title: 'Dinner' });
+    const from = mark();
+    for (let count = 0; count < 3; count += 1) {
+      expect(await trySync(phone)).toBeUndefined();
+      expect(await uploads(phone, from)).toHaveLength(1);
+      expect(await storedEvents(BRISBANE)).toHaveLength(before + 1);
+      expect(await unsent(phone)).toEqual([]);
+    }
+  }
+
+  test.each([
+    ['nobody has signed in', undefined],
+    ['its user has signed in', CASEYS_APPLE],
+  ])(
+    '[SYNC-593.1] [SYNC-588.1] on a phone that joined with an account by a device whose ID is too long for an event, each sync goes on and uploads the rest when %s',
+    async (_, subject) => {
+      const { taylor, casey, account } = await joinedWith(TOO_LONG, subject);
+
+      await sendsDinnerAlone(casey);
+
+      expect(unitsOn(casey, 'member', CASEY)!.account).toEqual(account);
+      expect(await accountEvents(taylor)).toEqual([]);
+      await sync(taylor);
+      expect(await titles(taylor)).toEqual(['Dinner']);
+    },
+  );
+
+  test.each([
+    ['nobody has signed in', false],
+    ['its user has signed in', true],
+  ])(
+    '[SYNC-593.1] [SYNC-588.1] on a phone that caught up with such a snapshot after a month, each sync goes on and uploads the rest when %s',
+    async (_, signedIn) => {
+      const { taylor, casey } = await caseyIn();
+      await addExpense(casey, { title: 'Lunch' });
+      await sync(casey);
+      const away = LATER + 31 * DAY;
+      setApiTime(away);
+      setClock(taylor, away);
+      setClock(casey, away);
+      await cleanUpAt(away);
+      await sync(taylor);
+      expect(await waits(taylor, BRISBANE)).toBe(true);
+      const account = await saysWrittenBy(casey, TAYLOR, TOO_LONG);
+      await sync(casey);
+      if (signedIn) await signsIn(taylor, TAYLORS_APPLE);
+      expect(await trySync(taylor)).toBeUndefined();
+      expect(await waits(taylor, BRISBANE)).toBe(false);
+      expect(unitsOn(taylor, 'member', TAYLOR)!.account).toEqual(account);
+
+      await sendsDinnerAlone(taylor);
+
+      expect(unitsOn(taylor, 'member', TAYLOR)!.account).toEqual(account);
+      expect(await accountEvents(casey)).toEqual([]);
+      await sync(casey);
+      expect((await titles(casey)).sort()).toEqual(['Dinner', 'Lunch']);
+    },
+  );
+
+  test.each<{ name: string; subject?: string; account: SyncAccount }>([
+    { name: 'null', account: null },
+    { name: 'the phone’s own', subject: CASEYS_APPLE, account: CASEYS },
+  ])(
+    '[SYNC-593.1] [SYNC-588.1] [SYNC-27.3] writes $name over an account by a device with a long ID in an event of 65,536 bytes, counted with room for its stamps',
+    async ({ subject, account }) => {
+      const {
+        taylor,
+        casey,
+        account: before,
+      } = await joinedWith(longestFor(account), subject);
+
+      await sync(casey);
+      await rests(casey, 2);
+
+      const events = await accountEvents(taylor);
+      expect(events).toEqual([
+        onlyTheAccount(await deviceId(casey), CASEY, account, before.stamp),
+      ]);
+      expect(countedSize(events[0].content)).toBe(65_536);
+      await sync(taylor);
+      expect(accountOn(taylor, CASEY)).toEqual(account);
+    },
+  );
+
+  test.each<{ name: string; subject?: string; account: SyncAccount }>([
+    { name: 'null', account: null },
+    { name: 'the phone’s own', subject: CASEYS_APPLE, account: CASEYS },
+  ])(
+    '[SYNC-593.1] [SYNC-27.3] does not write $name over an account by a device whose ID is one letter longer than that',
+    async ({ subject, account }) => {
+      const held = await joinedWith(longestFor(account) + 1, subject);
+
+      await sendsDinnerAlone(held.casey);
+
+      expect(await accountEvents(held.taylor)).toEqual([]);
+      expect(unitsOn(held.casey, 'member', CASEY)!.account).toEqual(
+        held.account,
+      );
+    },
+  );
+
+  test('[SYNC-593.1] [SYNC-588.1] writes the phone’s own account once another phone has written that unit again', async () => {
+    const { invite, taylor, casey } = await joinedWith(TOO_LONG, CASEYS_APPLE);
+    await sendsDinnerAlone(casey);
+    await writes(taylor, invite.key, CASEY, {
+      code: MADE_UP,
+      signedInAtMs: SIGNED_IN,
+    });
+
+    expect(await trySync(casey)).toBeUndefined();
+
+    const base = await stampOf(taylor, LATER + 1, 0);
+    expect((await accountEvents(taylor)).at(-1)).toEqual(
+      onlyTheAccount(await deviceId(casey), CASEY, CASEYS, base),
+    );
+    await rests(casey);
   });
 });
 
