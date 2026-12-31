@@ -399,11 +399,6 @@ test.each<[string, (account: unknown) => string, [string, string]]>([
     (account) => extraRecord(account, 'category'),
     ['category', 'member'],
   ],
-  [
-    'of a member whose JSON says category',
-    (account) => `${caseysAccount(account)}; ${SAID_AS_CATEGORY}`,
-    ['member', 'category'],
-  ],
 ])(
   '[BACKUP-134.2] asks to replace for a file with a record %s, whose account follows the rules',
   async (_which, edit, kinds) => {
@@ -455,3 +450,143 @@ test.each<[string, unknown]>([
     await expectReplace(file);
   },
 );
+
+// Records that are not whole
+
+/** SQL that puts this SQL value in place of Casey's record. */
+const caseysRecord = (record: string) =>
+  `UPDATE sync_records SET record = ${record} WHERE ${CASEYS}`;
+
+/** SQL that keeps a received result beside Casey's record, whose record is this SQL value. */
+const receivedRecord = (record: string) =>
+  `INSERT OR REPLACE INTO sync_received (groupId, type, id, state)
+   SELECT groupId, type, id, json_object(
+     'record', json(${record}),
+     'created', json(created),
+     'seeded', json(CASE seeded WHEN 1 THEN 'true' ELSE 'false' END))
+   FROM sync_records WHERE ${CASEYS}`;
+
+/** SQL that adds a record like Casey's that no member matches, its content this SQL value. */
+const recordOfNoMember = (record: string) =>
+  `INSERT INTO sync_records (groupId, type, id, created, record, seeded)
+   SELECT groupId, type, '${EXTRA}', created, json_set(${record}, '$.id', '${EXTRA}'), seeded
+   FROM sync_records WHERE ${CASEYS}`;
+
+const OTHER_PHONE = 'phone-b';
+
+/** A roster record of another phone that represents Casey: its content, in SQL. */
+const ROSTER = `json_object('type', 'device', 'id', '${OTHER_PHONE}', 'units', json_object(
+  'member', json_object(
+    'value', json_object('memberId', id, 'userId', '${EXTRA}', 'boxKey', '${'5a'.repeat(32)}'),
+    'stamp', json_extract(record, '$.units.name.stamp'))))`;
+
+/** SQL that adds that roster record, its content this SQL value. */
+const rosterRecord = (record: string) =>
+  `INSERT INTO sync_records (groupId, type, id, created, record, seeded)
+   SELECT groupId, 'device', '${OTHER_PHONE}', created, ${record}, 0
+   FROM sync_records WHERE ${CASEYS}`;
+
+const WITHOUT_UNITS = `json_remove(record, '$.units')`;
+
+test.each<[string, string]>([
+  ['is null', `'null'`],
+  ['is an empty object', `'{}'`],
+  ['has no units', WITHOUT_UNITS],
+  [
+    'has an empty object as its units',
+    `json_set(record, '$.units', json('{}'))`,
+  ],
+  ['has a name without a stamp', `json_remove(record, '$.units.name.stamp')`],
+  ['has a name without a value', `json_remove(record, '$.units.name.value')`],
+  ['has the number 7 as its name', `json_set(record, '$.units.name.value', 7)`],
+  [
+    'does not say whether Casey is removed',
+    `json_remove(record, '$.units.removed')`,
+  ],
+  ['has no name', `json_remove(record, '$.units.name')`],
+  ['writes another ID', `json_set(record, '$.id', '${EXTRA}')`],
+  ['writes another kind', `json_set(record, '$.type', 'category')`],
+  [
+    'has a tombstone',
+    `json_set(record, '$.deleted', json_extract(record, '$.units.name.stamp'))`,
+  ],
+  [
+    'has one more unit',
+    `json_set(record, '$.units.more', json_extract(record, '$.units.name'))`,
+  ],
+])(
+  '[BACKUP-135.1] writes nothing and says the file cannot be used for a member’s record that %s',
+  async (_what, record) => {
+    const whole = await ledgerFile();
+    const recordIn = (file: string) =>
+      rowsIn(file, `SELECT record FROM sync_records WHERE ${CASEYS}`);
+    const [{ record: before }] = recordIn(whole);
+    const file = edited(whole, caseysRecord(record));
+    expect(recordIn(file)).toHaveLength(1);
+    expect(recordIn(file)[0].record).not.toBe(before);
+
+    await expectCannotUse(file);
+  },
+);
+
+test.each<[string, string]>([
+  ['is null', `'null'`],
+  ['has no unit', `json_remove(${ROSTER}, '$.units.member')`],
+  [
+    'has a unit without a stamp',
+    `json_remove(${ROSTER}, '$.units.member.stamp')`,
+  ],
+  [
+    'has a unit without a value',
+    `json_remove(${ROSTER}, '$.units.member.value')`,
+  ],
+])(
+  '[BACKUP-135.1] writes nothing and says the file cannot be used for a roster record that %s',
+  async (_what, record) => {
+    const file = edited(await ledgerFile(), rosterRecord(record));
+    expect(
+      rowsIn(file, `SELECT id FROM sync_records WHERE type = 'device'`),
+    ).toEqual([{ id: OTHER_PHONE }]);
+
+    await expectCannotUse(file);
+  },
+);
+
+test.each<[string, string, { copy?: boolean }]>([
+  ['the received result beside a record', receivedRecord(WITHOUT_UNITS), {}],
+  [
+    'the record that a read-only copy stores',
+    caseysRecord(WITHOUT_UNITS),
+    { copy: true },
+  ],
+  ['a record that no member matches', recordOfNoMember(WITHOUT_UNITS), {}],
+])(
+  '[BACKUP-135.1] writes nothing and says the file cannot be used when %s has no units',
+  async (_where, edit, options) => {
+    await expectCannotUse(edited(await ledgerFile(options), edit));
+  },
+);
+
+test.each<[string, string]>([
+  ['a roster record that represents a member', rosterRecord(ROSTER)],
+  [
+    'a roster record that represents no one',
+    rosterRecord(`json_set(${ROSTER}, '$.units.member.value', json('null'))`),
+  ],
+  [
+    'a member’s record with only an account, which no member matches',
+    recordOfNoMember(
+      `json_set(record, '$.units', json_object('account', json_object(
+         'value', ${asJson(RIGHT)},
+         'stamp', json_extract(record, '$.units.name.stamp'))))`,
+    ),
+  ],
+  [
+    'a received result that says that nothing has been received yet',
+    `INSERT OR REPLACE INTO sync_received (groupId, type, id, state)
+     SELECT groupId, type, id, NULL FROM sync_records WHERE ${CASEYS}`,
+  ],
+  ['a received result like the record', receivedRecord('record')],
+])('[BACKUP-135.1] asks to replace for a file with %s', async (_what, edit) => {
+  await expectReplace(edited(await ledgerFile(), edit));
+});
