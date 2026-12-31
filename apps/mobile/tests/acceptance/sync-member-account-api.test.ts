@@ -274,6 +274,7 @@ describe('SYNC-588.1', () => {
       name: 'its own code with a later time',
       account: { code: TAYLORS_CODE, signedInAtMs: END_OF_TIME },
     },
+    { name: 'the very account that it says already', account: TAYLORS },
     { name: 'null', account: null },
   ])(
     '[SYNC-588.1] puts its own member’s account right in one event once another phone has written $name',
@@ -344,20 +345,31 @@ describe('SYNC-588.1', () => {
     });
   });
 
-  test('[SYNC-588.1] leaves the account that says so already when another phone wrote it after the phone had its place', async () => {
+  test('[SYNC-588.1] writes the right account once more, and only once, when a phone that never had the place wrote it', async () => {
     const invite = await taylorsBrisbane();
     const { taylor } = invite;
     const casey = await joins(invite, 'Casey', CASEY, {
       asked: (phone) => signsIn(phone, CASEYS_APPLE),
       approved: () => writes(taylor, invite.key, CASEY, CASEYS),
     });
+    const [early] = await accountEvents(taylor);
+    expect(early).toEqual(onlyTheAccount(invite.A, CASEY, CASEYS));
 
-    await syncUntilRest(BRISBANE, casey, taylor);
+    await sync(casey);
 
-    expect(accountOn(casey, CASEY)).toEqual(CASEYS);
-    expect(await accountEvents(taylor)).toEqual([
-      onlyTheAccount(invite.A, CASEY, CASEYS),
+    const by = await deviceId(casey);
+    const written = await accountEvents(taylor);
+    expect(written).toEqual([
+      early,
+      onlyTheAccount(by, CASEY, CASEYS, early.content.stamp),
     ]);
+    await rests(casey, 2);
+    await syncUntilRest(BRISBANE, taylor, casey);
+    expect(await accountEvents(taylor)).toEqual(written);
+    expect(unitsOn(taylor, 'member', CASEY)!.account).toMatchObject({
+      value: CASEYS,
+      stamp: { device: by },
+    });
   });
 
   test('[SYNC-588.1] leaves the null that the phone before it wrote when nobody is signed in', async () => {

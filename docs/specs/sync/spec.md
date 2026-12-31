@@ -4618,7 +4618,7 @@ IF the event to be written after a sync's download for a repayment whose record 
 
 ### Requirement: SYNC-588.1 A sync makes the account of the phone's own member say what the phone's sign-in says
 
-WHEN the mobile app syncs a shared ledger (SYNC-68.4) and the download before this sync's upload is done, as SYNC-411.4 says, the mobile app SHALL, before the upload, compare the account unit of the member this phone stands for there (SYNC-589.1) with who is signed in on this phone (accounts). What the unit should say is the account code of that account in this group (accounts' ACCOUNTS-50.1) with the time of the sign-in, or null when the phone is signed out. When it says so already, or the member has no such unit and the phone is signed out, nothing is written. A code and a time that another phone wrote, with a stamp not later than that of this phone's record in the roster, do not say so, even when they are the right ones, because they do not count for this phone (accounts' ACCOUNTS-73.1); while the roster has no record of this phone, the value alone decides. Otherwise the mobile app merges the value into the record and writes one event waiting to upload, as SYNC-21.1 says, that carries only this unit, the version it is based on being the stamp the unit had. The event is uploaded in this sync, unless it is held behind another event (SYNC-480.1, SYNC-481.1), and later like any other when it could not be. What another phone has written into this unit is put right the same way, so a sync writes at most one such event.
+WHEN the mobile app syncs a shared ledger (SYNC-68.4) and the download before this sync's upload is done, as SYNC-411.4 says, the mobile app SHALL, before the upload, compare the account unit of the member this phone stands for there (SYNC-589.1) with who is signed in on this phone (accounts). What the unit should say is the account code of that account in this group (accounts' ACCOUNTS-50.1) with the time of the sign-in, or null when the phone is signed out. The right code and time say so already only when this phone wrote them, as the device ID in the unit's stamp says, because from another phone they do not count for this one (accounts' ACCOUNTS-73.1). When the phone is signed out, a null says so whoever wrote it, and so does a missing unit. When the unit says so already, nothing is written. Otherwise the mobile app merges the value into the record and writes one event waiting to upload, as SYNC-21.1 says, that carries only this unit, the version it is based on being the stamp the unit had. The event is uploaded in this sync, unless it is held behind another event (SYNC-480.1, SYNC-481.1), and later like any other when it could not be. What another phone has written into this unit is put right the same way, so a sync writes at most one such event.
 
 Whether the phone is signed in goes by the noted sign-in of the device ID that this phone has in this shared ledger: one of which the phone does not know that the API took it leaves the phone signed out, and a sign-out that the API did not confirm leaves it signed in (accounts' ACCOUNTS-45.1). In a sync whose download is not done nothing is written: what has not been read yet can hold this unit. A read-only copy does not sync, nor write events (SYNC-302.1).
 
@@ -4644,7 +4644,7 @@ Whether the phone is signed in goes by the noted sign-in of the device ID that t
 
 #### Scenario: another phone writes into the unit
 
-- **WHEN** Taylor's phone is signed in and has synced; Casey's phone changes the account of Taylor's member to a made-up code, or to Taylor's own, with the time 9007199254740991, or to null, and syncs; and Taylor's phone syncs three times
+- **WHEN** Taylor's phone is signed in and has synced; Casey's phone changes the account of Taylor's member to a made-up code, or to Taylor's own, with the time 9007199254740991, or to the very code and time that it says already, or to null, and syncs; and Taylor's phone syncs three times
 - **THEN** the first of the three syncs uploads one event with Taylor's own code and time, the other two nothing; and Casey's phone has Taylor's own account once it syncs
 
 #### Scenario: a code for somebody who never signed in
@@ -4657,10 +4657,10 @@ Whether the phone is signed in goes by the noted sign-in of the device ID that t
 - **WHEN** Casey's old phone is signed in, and its account is in Brisbane; a new phone takes over Casey's place (sharing's SHARING-320.2), and its noted sign-in is to the same account with the same time; and it syncs three times
 - **THEN** the first of the three syncs uploads one event with that same code and time, based on the stamp of the one before, and the other two upload nothing: the account is the new phone's own now
 
-#### Scenario: the right account, from another phone since
+#### Scenario: the right account, from a phone that never had the place
 
-- **WHEN** Taylor's phone approves a phone as Casey's, and after that changes the account of Casey's member to the code and the time of that phone's noted sign-in; and the approved phone syncs twice
-- **THEN** it uploads no event that carries an account
+- **WHEN** Taylor's phone approves a phone as Casey's, and after that changes the account of Casey's member to the code and the time of that phone's noted sign-in; and the approved phone syncs three times
+- **THEN** the first of the three syncs uploads one event with that same code and time, based on the stamp of the one before, and the other two upload nothing
 
 #### Scenario: null, from the phone before this one
 
