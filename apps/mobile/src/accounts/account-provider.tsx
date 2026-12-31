@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Alert } from 'react-native';
+import { storedDeviceId } from '../sharing/device-identity';
 import type { Database } from '../storage';
 import type { LabelKey } from '../ui/i18n';
 import { message } from '../ui/i18n/provider';
@@ -148,8 +149,16 @@ export function AccountProvider({
               text: message('accounts.signOut'),
               style: 'destructive',
               onPress: () => {
+                // Read now: while this waits, an import can bring another one (ACCOUNTS-48.1).
+                const deviceId = storedDeviceId(database);
+                // That it cannot be read is told once the wait is over.
+                deviceId.catch(() => undefined);
                 const confirmed = () =>
-                  run(() => signOut(database), left, 'accounts.signOutFailed');
+                  run(
+                    async () => signOut(database, await deviceId),
+                    left,
+                    'accounts.signOutFailed',
+                  );
                 // The alert can open before the page's question begins, and be answered during it.
                 void Promise.resolve(opening.current).then(confirmed);
               },

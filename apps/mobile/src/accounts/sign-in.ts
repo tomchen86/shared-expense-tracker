@@ -238,12 +238,16 @@ export async function signIn(
   return refusal === 'in-use' ? IN_USE : WENT_WRONG;
 }
 
-/** Signs out, at the API first (ACCOUNTS-44.1, ACCOUNTS-45.1). */
+/**
+ * Signs `deviceId` out, at the API first (ACCOUNTS-44.1, ACCOUNTS-45.1), unless the phone has another
+ * device ID by now, which may be signed in too (ACCOUNTS-48.1).
+ */
 export async function signOut(
   database: Database,
+  deviceId: string | null,
 ): Promise<Failure | undefined> {
   const note = await readCurrentNote(database);
-  if (!note) return undefined;
+  if (!note || note.deviceId !== deviceId) return undefined;
   const answer = await send(database, note.deviceId, 'DELETE');
   if (!answer) return OFFLINE;
   if (answer.status !== 200) return WENT_WRONG;
