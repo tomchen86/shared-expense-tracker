@@ -192,6 +192,16 @@ module.exports = {
     './apps/api/src/sharing/signed-requests.ts': { branches: 100 },
     './apps/mobile/src/sharing/api-request.ts': { branches: 100 },
     './apps/mobile/src/sharing/device-identity.ts': { branches: 100 },
+    // Who is signed in on a member's phone, and what the other members' phones make of the
+    // proof of a sign-in (ADR-0103): the account codes, RS256 with the provider's keys and
+    // where the phone gets those, the check by the roster, and the event of a sync.
+    './packages/domain/src/crypto/base64url.ts': { branches: 100 },
+    './packages/domain/src/crypto/rs256.ts': { branches: 100 },
+    './packages/domain/src/crypto/sign-in.ts': { branches: 100 },
+    './packages/domain/src/crypto/sign-in-proof.ts': { branches: 100 },
+    './apps/mobile/src/accounts/provider-keys.ts': { branches: 100 },
+    './apps/mobile/src/accounts/sign-in-proof.ts': { branches: 100 },
+    './apps/mobile/src/sync/own-account.ts': { branches: 100 },
     // Invite links, join requests and the sync records that carry links between phones.
     './apps/mobile/src/sharing/group-key.ts': { branches: 100 },
     './apps/mobile/src/sharing/invite-api.ts': { branches: 89.18 },

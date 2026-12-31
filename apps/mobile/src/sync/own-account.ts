@@ -84,20 +84,14 @@ export async function sendOwnAccount(
   guard: () => void,
 ): Promise<void> {
   const before = await readSyncing(database, groupId);
-  if (!before) return;
-  let account: SyncAccount;
-  try {
-    account = await signedInAs(before);
-  } catch {
-    // The secure store cannot say who is signed in: the sync goes on without (SYNC-590.1).
-    return;
-  }
+  const account = before && (await signedInAs(before).catch(() => undefined));
+  // Undefined also when the secure store cannot say: the sync goes on without (SYNC-590.1).
+  if (account === undefined) return;
   await database.transaction(async (tx) => {
     guard();
-    // The user can have left the group while the note was read, and it is of this device ID.
+    // The user can have left the group while the note was read.
     const ledger = await readSyncing(tx, groupId);
-    if (ledger?.device !== before.device) return;
-    const member = await ownMember(tx, ledger);
+    const member = ledger && (await ownMember(tx, ledger));
     if (!member) return;
     const unit = storedJson(member.record, 'units', 'account') as
       { value: SyncAccount; stamp: SyncStamp } | undefined;
