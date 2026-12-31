@@ -274,13 +274,17 @@ export function unstampedExpenseUnits(
  * The units among `values` whose value differs from the one in `stored`, each with the
  * stamp it has there as its base, and with no base where `stored` has none. `stored` is
  * what the record holds, or what it held when the form that made the change opened
- * (SYNC-23.6).
+ * (SYNC-23.6). With `again`, the units whose value is the same are among them.
  */
-export function changedUnits(values: object, stored: UnitBaseline) {
+export function changedUnits(
+  values: object,
+  stored: UnitBaseline,
+  again = false,
+) {
   const changes: Record<string, { value: unknown; base?: SyncStamp }> = {};
   for (const [name, value] of Object.entries(values)) {
     const unit = stored[name];
-    if (!unit || !sameSyncUnitValue(name, value, unit.value))
+    if (again || !unit || !sameSyncUnitValue(name, value, unit.value))
       changes[name] = unit?.stamp ? { value, base: unit.stamp } : { value };
   }
   return changes;
@@ -450,7 +454,8 @@ async function writeEvent(
  * `values` that changed, or nothing when none did. Called inside the transaction that
  * writes the capability's own rows (SYNC-21.1). A change made in a form gives `opened`,
  * the units the record held when the form opened: the event then holds what differs from
- * those, based on their stamps, whatever the record holds now (SYNC-23.6). Resolves with
+ * those, based on their stamps, whatever the record holds now (SYNC-23.6). With `again`,
+ * it holds all of `values`, also what the record says already (SYNC-588.1). Resolves with
  * the stamp of the event it wrote, if it wrote one.
  */
 export async function writeLocalChange<T extends SyncRecordType>(
@@ -460,10 +465,11 @@ export async function writeLocalChange<T extends SyncRecordType>(
   id: string,
   values: Partial<SyncUnits[T]>,
   opened?: UnitBaseline,
+  again = false,
 ) {
   const previous = await readSyncRecord(tx, group.groupId, type, id);
   const baseline: UnitBaseline = opened ?? previous?.record.units ?? {};
-  const units = changedUnits(values, baseline);
+  const units = changedUnits(values, baseline, again);
   const names = Object.keys(units);
   if (names.length === 0) return undefined;
 

@@ -66,6 +66,7 @@ import {
 import { localDataReplacements } from './replacements';
 import { fetchSnapshot, sendSnapshot } from './snapshots';
 import { sendKeptStores } from './kept-stores';
+import { sendOwnAccount } from './own-account';
 import {
   checkUnsentStamps,
   recheckStamps,
@@ -92,7 +93,8 @@ export {
 // A phone syncs one shared ledger with the API (ADR-0027, ADR-0034). It downloads
 // from its cursor, uploads its unsent events under the group key, and downloads once
 // more if the API confirmed any upload. Between the first download and the upload it
-// writes the events its repayments still lack (SYNC-427.3). What the API's answers ask of the phone it does
+// writes the events its repayments still lack (SYNC-427.3), and the one that says who is
+// signed in on this phone (SYNC-588.1). What the API's answers ask of the phone it does
 // before the sync has ended (ADR-0041): it makes the ledger a read-only copy, fetches a
 // group key it lacks, rotates the key for a group that needs it, and revokes the invites
 // a device that left knows.
@@ -818,6 +820,9 @@ async function syncOnce(
     guard,
     Boolean(follow.stopped || follow.keyMissing),
   );
+  // So is what the group does not know yet of the phone's own sign-in. What has not been
+  // read yet can say it already, so not after a download that stopped (SYNC-588.1).
+  if (!follow.stopped) await sendOwnAccount(database, ledger.groupId, guard);
   const complete = await upload(database, ledger, end, follow);
   // An upload refused as no member ends the sync: the ledger is a copy (SYNC-160.2).
   if (follow.copy) return end;
