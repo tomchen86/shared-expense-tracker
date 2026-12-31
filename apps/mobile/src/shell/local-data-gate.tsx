@@ -98,7 +98,7 @@ export type StartedOn =
   | 'launch'
   /**
    * The data an import wrote, which is no opening of the app and asks the API nothing
-   * (SHARING-210.2, BACKUP-11.4).
+   * (SHARING-210.2, BACKUP-11.5).
    */
   | 'import'
   /** The data a transfer wrote, which is no opening for the push token (SHARING-412.2). */

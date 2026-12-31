@@ -83,7 +83,7 @@ const elapsed = () => performance.now();
  * the request (docs/specs/sync/spec.md, SYNC-370.2 to 374.1; docs/specs/sharing/spec.md,
  * SHARING-392.1 and 393.2). Starting it is the app opening: it syncs each shared ledger
  * once, as its connection opens or cannot be made, and after 2 seconds at the latest
- * (SYNC-89.4, SYNC-371.1).
+ * (SYNC-89.5, SYNC-371.1).
  */
 export function startDoorbell(
   database: Database,

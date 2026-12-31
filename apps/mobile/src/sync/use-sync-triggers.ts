@@ -7,7 +7,7 @@ import { UNSENT_EVENTS, subscribeToUnsentEvents } from './records';
 /**
  * Starts a sync of a ledger once this phone has saved an unsent event of it (SYNC-88.1).
  * Saving does not wait for it. The syncs of the app's opening are the doorbell's, which
- * waits for each ledger's connection first (SYNC-89.4, SYNC-371.1; sharing/use-doorbell.ts).
+ * waits for each ledger's connection first (SYNC-89.5, SYNC-371.1; sharing/use-doorbell.ts).
  * A build that names no API starts none, and reads nothing for one (SYNC-93.1).
  */
 export function useSyncTriggers(database: Database | undefined) {

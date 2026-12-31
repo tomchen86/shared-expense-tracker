@@ -18,7 +18,7 @@ export const sharingMigrations: readonly string[] = [
  * request is unsent or waits. A request that was declined, or whose invite is gone, keeps
  * the group's name and nothing else (SHARING-213.2, SHARING-214.2). `copyGroupId` is the
  * copy of the invite's group this phone held when it asked, which an approval may replace
- * (SHARING-226.5).
+ * (SHARING-226.6).
  */
 export const joinRequestMigration = `
   CREATE TABLE join_requests (

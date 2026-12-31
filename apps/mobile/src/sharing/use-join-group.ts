@@ -53,7 +53,7 @@ export interface FormPage {
   kind: 'form';
   card: JoinCard;
   link: InviteCredentials;
-  /** The copy of the group this phone holds, which an approval replaces (SHARING-226.5). */
+  /** The copy of the group this phone holds, which an approval replaces (SHARING-226.6). */
   copy?: JoinCopy;
   /** The request is being stored: a failure brings the form back as it was. */
   preparing?: boolean;
@@ -369,7 +369,7 @@ export function useJoinGroup() {
   // When the app opens, which is when it starts and when it comes back from the
   // background, it asks about every request it holds that has not ended (SHARING-210.2).
   // Coming back to the loaded app after an import is no opening: an import connects to no
-  // server (BACKUP-11.4), so what it brought is asked about at the next opening. After a
+  // server (BACKUP-11.5), so what it brought is asked about at the next opening. After a
   // move it asks, but the push token waits for the next opening: the move has handed it
   // (SHARING-412.2, SHARING-413.3).
   useEffect(() => {
@@ -511,7 +511,7 @@ export function useJoinGroup() {
         copyGroupId: copy?.groupId ?? null,
       };
       // Asked once, where something of the copy can be lost: always for the phone's own
-      // copy, and for a read-only copy that has changes it never sent (SHARING-226.5).
+      // copy, and for a read-only copy that has changes it never sent (SHARING-226.6).
       const ask = copy && (copy.own || copy.unsent > 0);
       if (!ask) {
         send(form, request);
