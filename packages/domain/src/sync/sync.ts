@@ -93,7 +93,17 @@ export type SyncStore = {
   shortAddress?: string;
 } | null;
 
-/** Each kind of record's units, and the value each unit holds (SYNC-5.3, SYNC-6.3, SYNC-250.2). */
+/**
+ * The value of a member's account unit (SYNC-585.1): the account that the member is signed in
+ * to, as its code in this group (ACCOUNTS-50.1), or null for none.
+ */
+export type SyncAccount = {
+  code: string;
+  /** The time of the sign-in: milliseconds since the Unix epoch. */
+  signedInAtMs: number;
+} | null;
+
+/** Each kind of record's units, and the value each unit holds (SYNC-5.3, SYNC-6.4, SYNC-250.2). */
 export interface SyncUnits {
   expense: {
     title: string;
@@ -106,7 +116,7 @@ export interface SyncUnits {
     money: SyncMoney;
     /** Whether the expense is in the trash. */
     trashed: boolean;
-    /** Left out while the expense has never had the unit: it then has no store (SYNC-16.3). */
+    /** Left out while the expense has never had the unit: it then has no store (SYNC-16.4). */
     store?: SyncStore;
   };
   repayment: SyncRepaymentUnits;
@@ -116,12 +126,17 @@ export interface SyncUnits {
     archived: boolean;
     /**
      * The chosen icon, or null for none (SYNC-469.1). Left out while the category has never
-     * had the unit: it then has no chosen icon either (SYNC-16.3).
+     * had the unit: it then has no chosen icon either (SYNC-16.4).
      */
     icon?: string | null;
   };
   group: { name: string };
-  member: { name: string; removed: boolean };
+  member: {
+    name: string;
+    removed: boolean;
+    /** Left out while the member has never had the unit: it is then signed in to no account. */
+    account?: SyncAccount;
+  };
   invite: { link: { secret: string; expiresAtMs: number } };
   /**
    * A roster entry (ADR-0039): its ID is a device ID, and it says which member that device
@@ -399,9 +414,10 @@ export function syncRecordValues<R extends SyncRecord>(
   const values: Record<string, unknown> = {};
   for (const name of Object.keys(unitValidators[record.type])) {
     const unit = units[name];
-    // An expense needs its other six units, never its store, and a category its other
-    // three, never its icon (SYNC-16.3).
-    if (!unit && (name === 'store' || name === 'icon')) continue;
+    // An expense needs its other six units, never its store, a category its other three,
+    // never its icon, and a member its other two, never its account (SYNC-16.4).
+    if (!unit && (name === 'store' || name === 'icon' || name === 'account'))
+      continue;
     if (!unit) return undefined;
     values[name] = unit.value;
   }
@@ -471,7 +487,7 @@ export function isStamp(value: unknown): value is SyncStamp {
   );
 }
 
-/** The color of a category and the one saved with an expense (SYNC-6.3, SYNC-5.3). */
+/** The color of a category and the one saved with an expense (SYNC-6.4, SYNC-5.3). */
 export function isColor(value: unknown): boolean {
   return (
     typeof value === 'string' &&
@@ -665,6 +681,16 @@ function isStore(value: unknown): boolean {
   );
 }
 
+function isAccount(value: unknown): boolean {
+  return (
+    value === null ||
+    (hasFields(value, ['code', 'signedInAtMs']) &&
+      typeof value.code === 'string' &&
+      /^[0-9a-f]{64}$/.test(value.code) &&
+      isClockInteger(value.signedInAtMs))
+  );
+}
+
 const isDate = (value: unknown) =>
   typeof value === 'string' && isLocalDate(value);
 const isBoolean = (value: unknown) => typeof value === 'boolean';
@@ -701,6 +727,7 @@ const unitValidators: {
   member: {
     name: isNonemptyString,
     removed: (value) => typeof value === 'boolean',
+    account: isAccount,
   },
   invite: {
     link: (value) =>
@@ -1082,6 +1109,14 @@ function compareStores(
   );
 }
 
+/** The order of two accounts (SYNC-587.1). */
+function compareAccounts(
+  a: NonNullable<SyncAccount>,
+  b: NonNullable<SyncAccount>,
+): number {
+  return compare(a.code, b.code) || compare(a.signedInAtMs, b.signedInAtMs);
+}
+
 export function categorySpelling(name: SyncUnits['category']['name']): string {
   return typeof name === 'string' ? name : name.template;
 }
@@ -1132,6 +1167,9 @@ function compareUnitValues(name: string, a: unknown, b: unknown): number {
   }
   if (name === 'store') {
     return compareNullable(a as SyncStore, b as SyncStore, compareStores);
+  }
+  if (name === 'account') {
+    return compareNullable(a as SyncAccount, b as SyncAccount, compareAccounts);
   }
   if (name === 'category') {
     const first = a as SyncUnits['expense']['category'];

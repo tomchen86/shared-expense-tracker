@@ -15,6 +15,7 @@ import {
 } from '../sharing/device-identity';
 import { replaceLapsedDevice } from '../sharing/join-requests';
 import type { Database } from '../storage';
+import { syncGroup } from '../sync/loop';
 import { localDataReplacements } from '../sync/replacements';
 import { GIVE_UP_AFTER_MS, jsonIn } from '../sync/transport';
 import { askApple } from './apple';
@@ -28,7 +29,8 @@ import {
 
 // Signing in and out, and asking the API whether a sign-in holds (ADR-0102). Each resolves with what
 // the user is told when it failed, and rejects when something else went wrong. What an error here says
-// is written nowhere, and none of them names the token or a part of it.
+// is written nowhere, and none of them names the token or a part of it. The members' phones learn of a
+// sign-in, and of a sign-out, by the syncs that it starts (ADR-0103).
 
 const OFFLINE = 'common.offline';
 export const WENT_WRONG = 'common.tryAgain';
@@ -73,6 +75,29 @@ async function send(
 }
 
 /**
+ * Syncs each shared ledger once: by what the API said, `deviceId` has just become signed in or signed
+ * out (SYNC-592.1). Nothing waits for these syncs. A phone that has another device ID by now has become
+ * neither, and starts none.
+ */
+function syncLedgers(database: Database, deviceId: string) {
+  const url = apiUrl();
+  if (!url) return;
+  void database
+    .all<{ groupId: string }>(
+      `SELECT groupId FROM sync_groups WHERE readOnly IS NULL
+         AND EXISTS (SELECT 1 FROM device_identity WHERE deviceId = ?)`,
+      [deviceId],
+    )
+    .then((ledgers) => {
+      for (const { groupId } of ledgers)
+        void syncGroup(database, { apiUrl: url, groupId }).catch(
+          () => undefined,
+        );
+    })
+    .catch(() => undefined);
+}
+
+/**
  * Asks the API which account the phone is linked to. Whether that is by the noted sign-in, which then
  * counts as taken; undefined when there was no answer.
  */
@@ -89,14 +114,20 @@ async function askIfTaken(database: Database, deviceId: string) {
     account.signedInAtMs !== note.signedInAtMs
   )
     return false;
-  if (!note.taken) await saveNote(deviceId, { ...note, taken: true });
+  if (!note.taken) {
+    await saveNote(deviceId, { ...note, taken: true });
+    syncLedgers(database, deviceId);
+  }
   return true;
 }
 
 /** Finds out whether the sign-in that is noted for `deviceId` still holds (ACCOUNTS-46.1). */
 export async function checkSignIn(database: Database, deviceId: string) {
-  if ((await askIfTaken(database, deviceId)) === false)
-    await deleteNote(deviceId);
+  if ((await askIfTaken(database, deviceId)) !== false) return;
+  const note = await readNote(deviceId);
+  await deleteNote(deviceId);
+  // One that the API never took had not made the phone signed in.
+  if (note?.taken) syncLedgers(database, deviceId);
 }
 
 /** This phone's device identity, a new one when it has none or has lost its seed (SHARING-321.2). */
@@ -195,6 +226,7 @@ export async function signIn(
   if (answer?.status === 200) {
     visit.again = undefined;
     await saveNote(deviceId, { ...note, taken: true });
+    syncLedgers(database, deviceId);
     return undefined;
   }
   const said = answer?.said;
@@ -206,15 +238,20 @@ export async function signIn(
   return refusal === 'in-use' ? IN_USE : WENT_WRONG;
 }
 
-/** Signs out, at the API first (ACCOUNTS-44.1, ACCOUNTS-45.1). */
+/**
+ * Signs out `deviceId`, whose sign-in the page showed, at the API first (ACCOUNTS-44.1, ACCOUNTS-45.1),
+ * unless the phone has another device ID by now, which may be signed in too (ACCOUNTS-48.1).
+ */
 export async function signOut(
   database: Database,
+  deviceId: string | null | undefined,
 ): Promise<Failure | undefined> {
   const note = await readCurrentNote(database);
-  if (!note) return undefined;
+  if (!note || note.deviceId !== deviceId) return undefined;
   const answer = await send(database, note.deviceId, 'DELETE');
   if (!answer) return OFFLINE;
   if (answer.status !== 200) return WENT_WRONG;
   await deleteNote(note.deviceId);
+  syncLedgers(database, note.deviceId);
   return undefined;
 }

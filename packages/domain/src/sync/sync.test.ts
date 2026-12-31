@@ -234,3 +234,12 @@ test('two icons of one stamp are the same value only when they are the same text
   expect(sameSyncUnitValue('icon', '\u26FD', '\u26FD\uFE0F')).toBe(false);
   expect(sameSyncUnitValue('icon', null, '\u26FD\uFE0F')).toBe(false);
 });
+
+test('takes a list with one code for no account code', () => {
+  const account = { code: 'a1'.repeat(32), signedInAtMs: 1000 };
+
+  expect(isSyncUnitValue('member', 'account', account)).toBe(true);
+  expect(
+    isSyncUnitValue('member', 'account', { ...account, code: [account.code] }),
+  ).toBe(false);
+});

@@ -14,6 +14,7 @@ import {
   listFormerMembers,
   listGroups,
   renameGroup,
+  renameGroupMember,
   type Group,
 } from '../../src/groups';
 import { listExpenses } from '../../src/ledger/expenses';
@@ -64,12 +65,14 @@ import {
   settle,
 } from './shell-appearance-app';
 import {
+  ACCOUNTS,
   MINUTE,
   OTHER,
   PHONE,
   at,
   changed,
   created,
+  lastEventIsOfAnAccount,
   relayed,
 } from './sync-app';
 import { openGroup } from './group-details-app';
@@ -1002,7 +1005,7 @@ test.each([
   [1, ['Brissie']],
   [3, ['Bris', 'Brissie', 'Sydney']],
 ])(
-  '[BACKUP-11.4] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
+  '[BACKUP-11.5] says in the confirmation how many unsent changes the import would lose, and how to send them first: %s',
   async (count, names) => {
     const taylors = newPhone();
     await writeSharedBrisbane(taylors);
@@ -1021,7 +1024,7 @@ test.each([
   },
 );
 
-test('[BACKUP-11.4] does not count an unsent change that the export file holds too', async () => {
+test('[BACKUP-11.5] does not count an unsent change that the export file holds too', async () => {
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
   await renameOn(taylors, T + MINUTE, 'Brisbane', 'Brissie');
@@ -1034,7 +1037,39 @@ test('[BACKUP-11.4] does not count an unsent change that the export file holds t
   expect(written).toBe(`${EXPORTED_AT_1433}\n\n${lost(1)}`);
 });
 
-test('[BACKUP-11.4] does not count the unsent changes of a read-only copy', async () => {
+test.each(
+  Object.entries(ACCOUNTS).flatMap(([of, account]) => [
+    { of, account, name: 'when nothing else waits', renamed: false },
+    { of, account, name: 'beside a new name for the group', renamed: true },
+  ]),
+)(
+  '[BACKUP-11.5] does not count the unsent event of $of, $name',
+  async ({ account, renamed }) => {
+    const taylors = newPhone();
+    await writeSharedBrisbane(taylors);
+    const { file } = await exportFrom(taylors, iso(T + MINUTE));
+    if (renamed) await renameOn(taylors, T + 2 * MINUTE, 'Brisbane', 'Brissie');
+    await onPhone(taylors, T + 2 * MINUTE, async (database) => {
+      const group = await groupNamed(
+        database,
+        renamed ? 'Brissie' : 'Brisbane',
+      );
+      const casey = memberOf(group, 'Casey');
+      await renameGroupMember(database, group.id, casey, 'Casey C.');
+      await lastEventIsOfAnAccount(account, database);
+    });
+    expect(await unsentOn(taylors)).toHaveLength(renamed ? 2 : 1);
+
+    const { alert, written } = await chooseOn(taylors, file);
+
+    expect(alert[0]).toBe(REPLACE);
+    expect(written).toBe(
+      renamed ? `${EXPORTED_AT_1433}\n\n${lost(1)}` : EXPORTED_AT_1433,
+    );
+  },
+);
+
+test('[BACKUP-11.5] does not count the unsent changes of a read-only copy', async () => {
   const { file } = await taylorsExport();
   const taylors = newPhone();
   await writeSharedBrisbane(taylors);
@@ -1714,7 +1749,7 @@ describe('BACKUP-49.2', () => {
 });
 
 test.each([1, 3])(
-  '[BACKUP-11.4] [SHELL-87.1] the Traditional Chinese confirmation warns about all %i unsent changes and how to send them before replacing anything',
+  '[BACKUP-11.5] [SHELL-87.1] the Traditional Chinese confirmation warns about all %i unsent changes and how to send them before replacing anything',
   async (count) => {
     const device = newPhone();
     await writeSharedBrisbane(device);

@@ -142,7 +142,7 @@ let exported: { name: string; bytes: Buffer } | undefined;
  * phone records its own money change for each; and an event that names an expense by LUNCH,
  * NUL and x, which is not applied for its structure (SYNC-451.1) and leaves a record
  * (SYNC-31.2). Then Taylor titled Dinner "Supper", and that event came back not applied
- * for its clock (SYNC-9.1): a change not applied (SYNC-350.1), taken back (SYNC-351.1).
+ * for its clock (SYNC-9.1): a change not applied (SYNC-350.2), taken back (SYNC-351.1).
  */
 export async function taylorsFile(): Promise<string> {
   if (exported === undefined) {

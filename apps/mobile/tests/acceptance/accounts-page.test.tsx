@@ -10,6 +10,7 @@ import {
   accountIs,
   accountRow,
   appleButton,
+  askToSignOut,
   askedFromNow,
   caseysFile,
   deviceIdOf,
@@ -24,6 +25,7 @@ import {
   relaunch,
   rests,
   secondsPass,
+  signIn,
   signInRequest,
   signIns,
   signOut,
@@ -36,23 +38,34 @@ import {
   tapTwice,
   taylorsPhone,
 } from './accounts-app';
-import { nextSheetWaits, sheets } from './accounts-apple-app';
 import {
+  CASEYS_APPLE,
+  nextSheetWaits,
+  onNextSheet,
+  sheets,
+} from './accounts-apple-app';
+import {
+  REPLACE,
   alertsShown,
+  chooseFile,
   importFile,
   newPhone,
+  nextAlert,
+  pressAlertButton,
   startOn,
   writeSamsData,
 } from './backup-app';
 import { setAppLanguage } from './ledger-expense-app';
 import { colorOf } from './ledger-group-expense-app';
 import {
+  addSecureStoreEntry,
   apiAnswersNext,
   emptySecureStore,
   failSecureStoreReads,
   fetchCalls,
   goOffline,
   goOnline,
+  holdSecureStoreReads,
   secureStoreEntries,
   secureStoreWorks,
 } from './sharing-app';
@@ -564,3 +577,77 @@ test("[ACCOUNTS-48.1] an answer to the page's question says nothing of the devic
     secureStoreEntries().filter(({ key }) => key.includes(casey.deviceId)),
   ).toEqual([]);
 });
+
+/**
+ * Taylor's phone, signed in, which has had two device IDs and has noted a sign-in for each,
+ * and an export file of the other one.
+ */
+async function signedInTwice() {
+  let noted: ReturnType<typeof secureStoreEntries> = [];
+  const other = await caseysFile(async () => {
+    onNextSheet((sheet) => sheet.signIn({ sub: CASEYS_APPLE }));
+    await signIn();
+    await leavePage();
+    noted = secureStoreEntries();
+  });
+  const it = await signedIn();
+  for (const { key, value } of noted) addSecureStoreEntry(key, value);
+  return { it, other };
+}
+
+test("[ACCOUNTS-48.1] a sign-out that waits for the page's question does not sign out the device ID of a file imported meanwhile", async () => {
+  const { it, other } = await signedInTwice();
+  const answer = keepAnswersBack(question);
+  const letRead = holdSecureStoreReads();
+  await openPage();
+  await askToSignOut();
+  letRead();
+  await rests();
+  expect(pageShows()).toBe('in, dimmed, busy');
+  await pressAlertButton(SIGN_OUT);
+  await leavePage();
+  await importFile(other.file);
+  expect(await deviceIdOf(it.phone)).toBe(other.deviceId);
+  const asked = askedFromNow();
+
+  await answer();
+  await rests();
+  await tapTab('Settings');
+  await rests();
+
+  expect(asked()).toEqual([]);
+  expect(accountRow()).toBe('Account, Apple');
+});
+
+test.each([
+  ['confirmed while the file is written', true],
+  ['asked for while the file is written, and confirmed after that,', false],
+])(
+  "[ACCOUNTS-48.1] a sign-out %s does not sign out the device ID of another phone's file",
+  async (_when, confirmedFirst) => {
+    const { it, other } = await signedInTwice();
+    const alerts = alertsShown().length;
+    await chooseFile(other.file);
+    expect((await nextAlert(alerts + 1))[0]).toBe(REPLACE);
+    // The import reads the secure store before it is done, and stands still there. Done, it leaves
+    // the app on the Expenses tab (BACKUP-14.1).
+    const letRead = holdSecureStoreReads();
+    await pressAlertButton('Replace');
+    const asked = askedFromNow();
+    await openPage();
+    await askToSignOut();
+    if (confirmedFirst) await pressAlertButton(SIGN_OUT);
+    expect(selectedTab()).toBe('Settings');
+
+    letRead();
+    await rests();
+    expect(await deviceIdOf(it.phone)).toBe(other.deviceId);
+    if (!confirmedFirst) await pressAlertButton(SIGN_OUT);
+    await rests();
+    await tapTab('Settings');
+    await rests();
+
+    expect(asked()).not.toContain('DELETE');
+    expect(accountRow()).toBe('Account, Apple');
+  },
+);

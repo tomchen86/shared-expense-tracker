@@ -81,6 +81,8 @@ interface PhoneState {
   failingReads: string | null;
   /** Deletions of entries whose name holds this fail; none while it is null. */
   failingDeletes: string | null;
+  /** Runs before a read is answered, with the entry's name; nothing while it is undefined. */
+  beforeRead?: (name: string) => Promise<void>;
   clockMs: number;
 }
 
@@ -197,7 +199,10 @@ function storeOf(state: PhoneState) {
     canUseBiometricAuthentication: () => false,
     setItemAsync: async (key: string, value: string, options?: object) =>
       write(key, value, options),
-    getItemAsync: async (key: string) => read(key),
+    getItemAsync: async (key: string) => {
+      if (state.beforeRead) await state.beforeRead(key);
+      return read(key);
+    },
     deleteItemAsync: async (key: string) => {
       check(key);
       if (state.failingDeletes !== null && key.includes(state.failingDeletes)) {
@@ -495,6 +500,10 @@ export interface Phone {
   repayments: typeof import('../../src/ledger/repayments');
   repaymentChanges: typeof import('../../src/ledger/repayment-changes');
   categories: typeof import('../../src/categories/repository');
+  /** What the phone has noted of a sign-in, as the account page leaves it (ACCOUNTS-40.1). */
+  notes: typeof import('../../src/accounts/noted-sign-in');
+  /** Where the phone's code hears that its data was replaced (SYNC-323.2). */
+  replacements: typeof import('../../src/sync/replacements');
   /** The ID of Brisbane, and of Tokyo. */
   brisbane: string;
   tokyo: string;
@@ -579,6 +588,12 @@ async function startOn(
       typeof import('../../src/ledger/repayment-changes')
     >('../../src/ledger/repayment-changes'),
     categories,
+    notes: actual<typeof import('../../src/accounts/noted-sign-in')>(
+      '../../src/accounts/noted-sign-in',
+    ),
+    replacements: actual<typeof import('../../src/sync/replacements')>(
+      '../../src/sync/replacements',
+    ),
     state,
   };
   const database = openNodeDatabase(state.file);
@@ -645,8 +660,13 @@ export async function restoreData(phone: Phone, copy: string): Promise<Phone> {
  * (BACKUP-28.1, BACKUP-29.2), and the modules a plain `requireActual` gives are those of
  * the phone started last, with that phone's secure store. So the import is loaded anew
  * for this phone, as starting a phone loads its modules; the phone's own stay as they are.
+ * They do not hear that the data was replaced, as they do in the app, unless `heard` is true.
  */
-export async function importData(phone: Phone, copy: string): Promise<void> {
+export async function importData(
+  phone: Phone,
+  copy: string,
+  { heard = false } = {},
+): Promise<void> {
   turnTo(phone);
   world().starting = phone.state;
   jest.resetModules();
@@ -654,7 +674,10 @@ export async function importData(phone: Phone, copy: string): Promise<void> {
     '../../src/backup/import',
   );
   await backup.importData(phone.database, copy, (replace) =>
-    phone.database.transaction(replace),
+    phone.database.transaction(async (tx) => {
+      await replace(tx);
+      if (heard) phone.replacements.countLocalDataReplacement(phone.database);
+    }),
   );
 }
 
@@ -749,6 +772,19 @@ export function failSecureStoreReadsOf(phone: Phone, part: string | null) {
 /** From now on deleting an entry whose name holds `part` reports an error, and the entry stays; null lets every deletion through again. */
 export function failSecureStoreDeletes(phone: Phone, part: string | null) {
   phone.state.failingDeletes = part;
+}
+
+/** `hook` runs before the phone's secure store answers the next read of an entry whose name holds `part`. */
+export function beforeSecureStoreReadOf(
+  { state }: Phone,
+  part: string,
+  hook: () => Promise<void>,
+) {
+  state.beforeRead = async (name) => {
+    if (!name.includes(part)) return;
+    state.beforeRead = undefined;
+    await hook();
+  };
 }
 
 export function secureStoreWorks(phone: Phone) {

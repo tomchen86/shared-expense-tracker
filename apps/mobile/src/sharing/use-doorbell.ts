@@ -9,7 +9,7 @@ import { startDoorbell, type Doorbell } from './doorbell';
  * starts when the app opens, which is when it starts and when it comes back from the
  * background, and stops when the app goes to the background. An app that is only
  * inactive, and has not been in the background, keeps it. Starting it syncs each shared
- * ledger once (SYNC-89.4). A build that names no API starts none (SYNC-93.1).
+ * ledger once (SYNC-89.5). A build that names no API starts none (SYNC-93.1).
  */
 export function useDoorbell(database: Database | undefined) {
   useEffect(() => {

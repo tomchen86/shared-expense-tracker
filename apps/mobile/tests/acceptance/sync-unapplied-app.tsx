@@ -26,7 +26,7 @@ import {
   unsent,
 } from './sync-app';
 
-// What the app does with a change of its own that no phone applies (sync spec, SYNC-350.1
+// What the app does with a change of its own that no phone applies (sync spec, SYNC-350.2
 // to SYNC-352.1): an event this phone uploaded and that is refused when it comes back in a
 // download. The tests make one as the sync tests hand the app events (sync-app): they
 // change the ledger through the app's screens, which leaves an unsent event, and hand the
@@ -185,7 +185,7 @@ export const aheadStamp = (counter = 0) => ({
   device: PHONE,
 });
 
-/** The changes of this phone that were not applied and are not dismissed, in order (SYNC-350.1). */
+/** The changes of this phone that were not applied and are not dismissed, in order (SYNC-350.2). */
 export const unapplied = () => listUnappliedChanges(appDatabase());
 
 // The button in a group's notices

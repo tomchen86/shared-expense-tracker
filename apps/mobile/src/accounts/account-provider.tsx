@@ -58,7 +58,8 @@ export function AccountProvider({
   starts: number;
   children: ReactNode;
 }) {
-  const [signedIn, setSignedIn] = useState<boolean>();
+  /** The device ID whose sign-in is shown: null while it has none, undefined while nobody knows. */
+  const [shown, setShown] = useState<string | null>();
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
   const looks = useRef(0);
@@ -69,7 +70,7 @@ export function AccountProvider({
   // What was read before the data was replaced can be another device ID's.
   useLayoutEffect(() => {
     looks.current += 1;
-    setSignedIn(undefined);
+    setShown(undefined);
   }, [starts]);
 
   /**
@@ -81,7 +82,7 @@ export function AccountProvider({
     const note = await readCurrentNote(database).catch(() => undefined);
     // A later look has read what is true now.
     if (mine === looks.current)
-      setSignedIn(note === null ? false : note?.taken);
+      setShown(note && (note.taken ? note.deviceId : null));
     return note;
   }, [database]);
 
@@ -124,7 +125,7 @@ export function AccountProvider({
 
   const value = useMemo(
     () => ({
-      signedIn,
+      signedIn: shown === undefined ? undefined : shown !== null,
       busy,
       look,
       open,
@@ -139,6 +140,8 @@ export function AccountProvider({
       },
       signOut: () => {
         const left = visit.current?.left;
+        // `shown` stays what it was at this tap, whatever an import or a look brings until the
+        // user has answered and the sign-out is sent (ACCOUNTS-48.1).
         Alert.alert(
           message('accounts.signOutTitle'),
           message('accounts.signOutNote'),
@@ -149,7 +152,11 @@ export function AccountProvider({
               style: 'destructive',
               onPress: () => {
                 const confirmed = () =>
-                  run(() => signOut(database), left, 'accounts.signOutFailed');
+                  run(
+                    () => signOut(database, shown),
+                    left,
+                    'accounts.signOutFailed',
+                  );
                 // The alert can open before the page's question begins, and be answered during it.
                 void Promise.resolve(opening.current).then(confirmed);
               },
@@ -158,7 +165,7 @@ export function AccountProvider({
         );
       },
     }),
-    [signedIn, busy, look, open, run, database],
+    [shown, busy, look, open, run, database],
   );
   return (
     <AccountContext.Provider value={value}>{children}</AccountContext.Provider>

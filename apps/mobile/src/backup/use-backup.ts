@@ -44,7 +44,7 @@ function describe(
 }
 
 // Include every lost change in the count. Reconnecting can send only those
-// in shared ledgers this phone still belongs to (BACKUP-11.4).
+// in shared ledgers this phone still belongs to (BACKUP-11.5).
 function lossWarning(count: number, couldBeSent: number, t: Translate) {
   if (couldBeSent === 0)
     return count === 1

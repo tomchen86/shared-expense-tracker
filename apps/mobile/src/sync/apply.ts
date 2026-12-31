@@ -22,6 +22,7 @@ import { pendingMoney } from './pending-money';
 import { orderSyncedRows } from './positions';
 import { applyRoster, readRoster } from './roster';
 import {
+  isOnlyAnAccount,
   latestStamp,
   mergeRecordEvent,
   readSyncRecord,
@@ -212,7 +213,8 @@ export async function applyReceivedEvents(
     if (verdict.status === 'unsupported')
       throw new Error('Unknown sync event format version');
     if (verdict.status === 'refused') {
-      await tx.run(
+      const content = JSON.stringify(received.content);
+      const refusal = await tx.run(
         `INSERT INTO sync_refusals (groupId, id, device, receivedAtMs, content, reason)
          VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (groupId, id) DO NOTHING`,
         [
@@ -220,16 +222,19 @@ export async function applyReceivedEvents(
           received.id,
           received.device,
           received.receivedAtMs,
-          JSON.stringify(received.content),
+          content,
           verdict.reason,
         ],
       );
       if (received.device === group.device) {
-        const notice = await tx.run(
-          `INSERT INTO sync_unapplied (refusal) SELECT position FROM sync_refusals
-           WHERE groupId = ? AND id = ? ON CONFLICT (refusal) DO NOTHING`,
-          [groupId, received.id],
-        );
+        // Not the user's change, so they are not told that it was not applied (SYNC-350.2).
+        const notice = isOnlyAnAccount(content)
+          ? refusal
+          : await tx.run(
+              `INSERT INTO sync_unapplied (refusal) SELECT position FROM sync_refusals
+               WHERE groupId = ? AND id = ? ON CONFLICT (refusal) DO NOTHING`,
+              [groupId, received.id],
+            );
         if (notice.changes) visibleChange = true;
         const undone = await undoRefusedEvent(
           tx,

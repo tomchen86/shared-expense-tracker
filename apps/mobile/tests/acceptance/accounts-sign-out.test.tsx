@@ -56,7 +56,8 @@ import {
 } from './sharing-app';
 
 // Runs on iOS. Signing out (ACCOUNTS-44.1, 45.1), and what signing in and out leaves on
-// the phone (ACCOUNTS-41.1), with accounts-app.
+// the phone (ACCOUNTS-41.2), with accounts-app. What it leaves in a shared ledger is in
+// sync-sign-in.test.tsx.
 
 jest.mock('../../src/storage/expo', () => ({
   openPhoneDatabase: () =>
@@ -283,7 +284,7 @@ test.each([
 
 // What it leaves
 
-test('[ACCOUNTS-41.1] leaves the local data exactly as it was, signing in and signing out', async () => {
+test('[ACCOUNTS-41.2] leaves the local data of a phone without a shared ledger exactly as it was, signing in and signing out', async () => {
   const { phone } = await started();
   const before = dataIn(phone.database);
 
@@ -297,7 +298,7 @@ test('[ACCOUNTS-41.1] leaves the local data exactly as it was, signing in and si
   expect(dataIn(phone.database)).toEqual(before);
 });
 
-test('[ACCOUNTS-41.1] leaves nothing of the token, the sub or the nonce in a file, in the log or in an alert, however it ends', async () => {
+test('[ACCOUNTS-41.2] leaves nothing of the token, the sub or the nonce in a file, in the log or in an alert, however it ends', async () => {
   const written = watchTheConsole();
   const { phone, deviceId } = await started();
   await openPage();

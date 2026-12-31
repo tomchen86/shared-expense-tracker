@@ -2005,7 +2005,7 @@ describe('SHARING-355.2', () => {
     await tapTab('Settings');
     await importFile(exported.copy);
 
-    // Brisbane waits again, and nothing is sent until the next sync (BACKUP-11.4).
+    // Brisbane waits again, and nothing is sent until the next sync (BACKUP-11.5).
     expect(localDataHolds(phone, finishes()[0].transferId)).toBe(true);
     await showMove();
     expect(moveLines()).toEqual([WAITING_TEXT, TRY_AGAIN]);
@@ -3963,7 +3963,7 @@ describe('SHARING-210.2', () => {
     await comesToRest();
     await msPass(HOUR);
 
-    // The import connects to no server (BACKUP-11.4), and showing its data is no opening.
+    // The import connects to no server (BACKUP-11.5), and showing its data is no opening.
     expect(asking()).toBe(asked);
 
     await syncs();

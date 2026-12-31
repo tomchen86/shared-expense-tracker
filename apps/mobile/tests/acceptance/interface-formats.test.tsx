@@ -110,7 +110,7 @@ test.each([
   },
 );
 
-test('[SHELL-84.1] [BACKUP-11.4] a local short time and the previous day survive the loss of every Traditional Chinese date and time format', async () => {
+test('[SHELL-84.1] [BACKUP-11.5] a local short time and the previous day survive the loss of every Traditional Chinese date and time format', async () => {
   mockBackup = true;
   resetPhones();
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
@@ -137,7 +137,7 @@ test.each([
   ['Etc/GMT-12', '下午6:32'],
   ['Etc/GMT-13', '晚上7:32'],
 ])(
-  '[SHELL-84.1] [BACKUP-11.4] with no Traditional Chinese time format, the export time in %s reads %s',
+  '[SHELL-84.1] [BACKUP-11.5] with no Traditional Chinese time format, the export time in %s reads %s',
   async (timeZone, time) => {
     mockBackup = true;
     resetPhones();

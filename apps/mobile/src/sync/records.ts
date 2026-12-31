@@ -28,6 +28,19 @@ export interface SharedGroup {
 
 export class SyncEventTooLargeError extends Error {}
 
+/** Whether `write` wrote its event: not when that is too large, and then it wrote nothing. */
+export async function writesUnlessTooLarge(
+  write: () => Promise<unknown>,
+): Promise<boolean> {
+  try {
+    await write();
+    return true;
+  } catch (error) {
+    if (error instanceof SyncEventTooLargeError) return false;
+    throw error;
+  }
+}
+
 export async function sharedGroup(
   tx: SqlExecutor,
   groupId: string,
@@ -148,14 +161,16 @@ export function isReceivedRecord(
 }
 
 /** With no row here the merged record itself is the received result (including old backups
- * and records seeded at sharing). A row with NULL means nothing has been received yet. */
+ * and records seeded at sharing). A row with NULL means nothing has been received yet. One of
+ * an imported file can lack its creation stamp (BACKUP-48.5): the stored record's stands in. */
 export async function readReceived(
   tx: SqlExecutor,
   groupId: string,
   key: Pick<SyncRecord, 'type' | 'id'>,
 ) {
-  const [row] = await tx.all<{ state: string | null }>(
-    'SELECT state FROM sync_received WHERE groupId = ? AND type = ? AND id = ?',
+  const [row] = await tx.all<{ state: string | null; created: string }>(
+    `SELECT state, created FROM sync_received JOIN sync_records USING (groupId, type, id)
+     WHERE groupId = ? AND type = ? AND id = ?`,
     [groupId, key.type, key.id],
   );
   if (row)
@@ -163,7 +178,10 @@ export async function readReceived(
       state:
         row.state === null
           ? undefined
-          : (JSON.parse(row.state) as StoredRecord),
+          : Object.assign(
+              { created: JSON.parse(row.created) as SyncStamp },
+              JSON.parse(row.state) as StoredRecord,
+            ),
     };
 }
 
@@ -274,13 +292,17 @@ export function unstampedExpenseUnits(
  * The units among `values` whose value differs from the one in `stored`, each with the
  * stamp it has there as its base, and with no base where `stored` has none. `stored` is
  * what the record holds, or what it held when the form that made the change opened
- * (SYNC-23.6).
+ * (SYNC-23.6). With `again`, the units whose value is the same are among them.
  */
-export function changedUnits(values: object, stored: UnitBaseline) {
+export function changedUnits(
+  values: object,
+  stored: UnitBaseline,
+  again = false,
+) {
   const changes: Record<string, { value: unknown; base?: SyncStamp }> = {};
   for (const [name, value] of Object.entries(values)) {
     const unit = stored[name];
-    if (!unit || !sameSyncUnitValue(name, value, unit.value))
+    if (again || !unit || !sameSyncUnitValue(name, value, unit.value))
       changes[name] = unit?.stamp ? { value, base: unit.stamp } : { value };
   }
   return changes;
@@ -338,6 +360,15 @@ export async function readUnsentRecords(
   return (groupId: string, id: string) =>
     named.has(JSON.stringify([groupId, id]));
 }
+
+/**
+ * Whether an event, its content as it is stored, carries only a member's account. A sync
+ * wrote it and not the user, so it is no change of theirs that waits, is lost or was not
+ * applied: the next sync that can writes what is still needed (SYNC-588.1).
+ */
+export const isOnlyAnAccount = (content: string) =>
+  storedJson(content, 'type') === 'member' &&
+  Object.keys(Object(storedJson(content, 'units'))).join() === 'account';
 
 /** Put retained uploads ahead of the ledger's unsent events in their original write order (SYNC-161.1). */
 export async function requeueConfirmedEvents(tx: SqlExecutor, groupId: string) {
@@ -450,7 +481,8 @@ async function writeEvent(
  * `values` that changed, or nothing when none did. Called inside the transaction that
  * writes the capability's own rows (SYNC-21.1). A change made in a form gives `opened`,
  * the units the record held when the form opened: the event then holds what differs from
- * those, based on their stamps, whatever the record holds now (SYNC-23.6). Resolves with
+ * those, based on their stamps, whatever the record holds now (SYNC-23.6). With `again`,
+ * it holds all of `values`, also what the record says already (SYNC-588.1). Resolves with
  * the stamp of the event it wrote, if it wrote one.
  */
 export async function writeLocalChange<T extends SyncRecordType>(
@@ -460,10 +492,11 @@ export async function writeLocalChange<T extends SyncRecordType>(
   id: string,
   values: Partial<SyncUnits[T]>,
   opened?: UnitBaseline,
+  again = false,
 ) {
   const previous = await readSyncRecord(tx, group.groupId, type, id);
   const baseline: UnitBaseline = opened ?? previous?.record.units ?? {};
-  const units = changedUnits(values, baseline);
+  const units = changedUnits(values, baseline, again);
   const names = Object.keys(units);
   if (names.length === 0) return undefined;
 

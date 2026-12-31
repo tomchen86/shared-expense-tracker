@@ -49,18 +49,24 @@ export type SyncSnapshotVerdict =
   // The snapshot, or an event it covers, is in a format version newer than these rules know.
   | { status: 'unsupported' };
 
-function isSnapshotRecord(value: unknown): value is SyncSnapshotRecord {
+/**
+ * Whether a value is one record as a snapshot may hold it (SYNC-98.10): exactly its type, its
+ * ID, its units, its tombstone when it has one, and the fields `besides`, which are the
+ * caller's to judge. A phone stores the record without any (BACKUP-135.1).
+ */
+export function isWholeSyncRecord(
+  value: unknown,
+  besides: readonly string[] = [],
+): value is SyncRecord {
   if (!isObject(value)) return false;
   const tombstone = Object.hasOwn(value, 'deleted');
-  const fields = ['type', 'id', 'units', 'created', 'seeded'];
+  const fields = ['type', 'id', 'units', ...besides];
   if (tombstone) fields.push('deleted');
-  const { type, id, created, seeded, units } = value;
+  const { type, id, units } = value;
   if (
     !hasFields(value, fields) ||
     !isRecordType(type) ||
     !isSyncRecordId(type, id) ||
-    !isStamp(created) ||
-    typeof seeded !== 'boolean' ||
     !isObject(units)
   )
     return false;
@@ -85,6 +91,12 @@ function isSnapshotRecord(value: unknown): value is SyncSnapshotRecord {
             undefined),
     )
   );
+}
+
+function isSnapshotRecord(value: unknown): value is SyncSnapshotRecord {
+  if (!isWholeSyncRecord(value, ['created', 'seeded'])) return false;
+  const { created, seeded } = value as Partial<SyncSnapshotRecord>;
+  return isStamp(created) && typeof seeded === 'boolean';
 }
 
 const newerVersion = (version: unknown) =>

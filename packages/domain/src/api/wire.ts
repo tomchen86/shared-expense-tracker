@@ -6,6 +6,10 @@ const LOWERCASE_HEX = /^[0-9a-f]*$/;
 // package's lib does not declare.
 const Bytes = Uint8Array as unknown as { fromHex(hex: string): Uint8Array };
 
+/** The fields of a JSON value, whatever else it says. What is no object has none that is looked for. */
+export const fieldsOf = (value: unknown) =>
+  Object(value) as Record<string, unknown>;
+
 /** Whether `value` is an object, as JSON has them, with exactly the keys `keys`. */
 export function hasExactly<Key extends string>(
   value: unknown,

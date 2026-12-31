@@ -1725,7 +1725,7 @@ The mobile app SHALL use the interface language with the phone's region for date
 #### Scenario: a short time with no Traditional Chinese formatter
 
 - **WHEN** a file exported at `2026-11-18T06:32:00Z` is picked for import in `America/Los_Angeles`, the interface is Traditional Chinese, the region is Australia and the platform has no Traditional Chinese date or time format
-- **THEN** the export time in the confirmation (BACKUP-11.4) is "2026年11月17日 晚上10:32"
+- **THEN** the export time in the confirmation (BACKUP-11.5) is "2026年11月17日 晚上10:32"
 
 #### Scenario: each part of the day with no Traditional Chinese time format
 

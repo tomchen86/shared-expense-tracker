@@ -661,7 +661,7 @@ test('[BACKUP-14.1] [LEDGER-287.5] shows the way the money of an expense gives a
   expect(waysOn('Groups')).toEqual(['Equally']);
 });
 
-test('[BACKUP-11.4] counts no change as lost for a repayment the group has whole, after an import whose repayment record writes its units twice, the last with all three', async () => {
+test('[BACKUP-11.5] counts no change as lost for a repayment the group has whole, after an import whose repayment record writes its units twice, the last with all three', async () => {
   const taylors = await taylorsFile();
   const file = withKeyTwice(
     taylors,
@@ -684,7 +684,7 @@ test('[BACKUP-11.4] counts no change as lost for a repayment the group has whole
   expect(message).not.toMatch(/sent yet/);
 });
 
-test("[BACKUP-11.4] counts no change as lost for a repayment the local data has a tombstone for, after an import whose repayment record writes whether it is deleted twice, the last the tombstone's stamp", async () => {
+test("[BACKUP-11.5] counts no change as lost for a repayment the local data has a tombstone for, after an import whose repayment record writes whether it is deleted twice, the last the tombstone's stamp", async () => {
   const taylors = await taylorsFile();
   const id = idIn(taylors, 'repayments', 'amountMinor = 1000');
   const stamp = at(T + 2 * MINUTE, 9);
