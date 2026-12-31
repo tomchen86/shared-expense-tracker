@@ -164,6 +164,11 @@ test.each([
     await database.run('UPDATE sync_received SET state = ?', [
       JSON.stringify({ record, seeded: false }),
     ]);
+    const received = await records.readReceived(database, trip, {
+      type: 'member',
+      id: me,
+    });
+    expect(received?.state?.created).toEqual(JSON.parse(before));
     const [{ id, content }] = await listUnsentSyncEvents(database);
 
     await applySyncEvents(database, trip, [
