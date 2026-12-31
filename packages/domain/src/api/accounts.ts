@@ -1,5 +1,5 @@
 import { REFUSAL_STATUS } from './signed-request';
-import { hasExactly, isHexContent, isId, isWhole } from './wire';
+import { fieldsOf, hasExactly, isHexContent, isId, isWhole } from './wire';
 
 // How a phone is linked to an account at Apple or Google (ADR-0101,
 // docs/specs/accounts/spec.md): what it sends, what the API answers, and the bytes whose
@@ -49,7 +49,7 @@ export const ACCOUNT_REFUSAL_STATUS = {
 
 export type AccountRefusal = { error: keyof typeof ACCOUNT_REFUSAL_STATUS };
 
-const isProvider = (value: unknown): value is Provider =>
+export const isProvider = (value: unknown): value is Provider =>
   value === 'apple' || value === 'google';
 
 /** Whether `value` is a public key: 64 lowercase hexadecimal characters. */
@@ -65,9 +65,6 @@ export function isSignInRequest(value: unknown): value is SignInRequest {
     isWhole(value.startedAtMs, 0)
   );
 }
-
-/** The fields of what the API answered, among them those this phone does not know. */
-const fieldsOf = (value: unknown) => Object(value) as Record<string, unknown>;
 
 /** Whether a phone can read `value` as the API's answer when it asks (ACCOUNTS-3.1). */
 export function isAccountResponse(value: unknown): value is AccountResponse {
