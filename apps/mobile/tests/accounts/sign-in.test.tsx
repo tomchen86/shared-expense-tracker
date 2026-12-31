@@ -1,15 +1,22 @@
 import { fireEvent } from '@testing-library/react-native';
-import { signIn } from '../../src/accounts/sign-in';
+import { saveNote } from '../../src/accounts/noted-sign-in';
+import { checkSignIn, signIn } from '../../src/accounts/sign-in';
+import { listGroups } from '../../src/groups';
 import { inDeviceTurn } from '../../src/sharing/api-request';
+import { shareGroup } from '../../src/sync';
 import { countLocalDataReplacement } from '../../src/sync/replacements';
 import {
+  CASEYS_PHONE,
   IN_USE,
   NO_SIGN_IN,
   SIGN_OUT,
+  T,
+  TAYLORS_APPLE,
   WENT_WRONG,
   askToSignOut,
   askedFromNow,
   caseysFile,
+  deviceIdOf,
   endAccountsWorld,
   expectOnlyTheSeed,
   keepAnswersBack,
@@ -35,9 +42,11 @@ import {
   pressAlertButton,
 } from '../acceptance/backup-app';
 import {
+  addSecureStoreEntry,
   apiLosesNextAnswer,
   failSecureStoreWrites,
   holdSecureStoreReads,
+  received,
   secureStoreWorks,
 } from '../acceptance/sharing-app';
 import { deviceOn, onPhone } from '../acceptance/sharing-transfer-app';
@@ -45,7 +54,8 @@ import { tapTab } from '../acceptance/shell-tabs-app';
 
 // Signing in with Apple beyond the acceptance tests of docs/specs/accounts/spec.md: what is left
 // of a sign-in once the API has answered, when the secure store fails just then, a sign-out that is
-// confirmed while the page asks, a token written another way, and local data that is replaced meanwhile. The app, Apple and the API are those of
+// confirmed while the page asks, a token written another way, local data that is replaced meanwhile,
+// and which answers of the API start no sync. The app, Apple and the API are those of
 // accounts-sign-in.test.tsx.
 
 jest.mock('../../src/storage/expo', () => ({
@@ -257,3 +267,43 @@ test('makes no device identity for local data that was replaced while it waited'
 
   expect(await deviceOn(phone)).toBeUndefined();
 });
+
+test.each([
+  ['syncs the shared ledger', 'had taken', true, false],
+  ['starts no sync', 'never took', false, false],
+  [
+    'starts no sync',
+    'had taken, on a phone with other data by now',
+    true,
+    true,
+  ],
+])(
+  '%s when the API has no account for a sign-in that it %s',
+  async (what, _, taken, replaced) => {
+    const phone = await taylorsPhone();
+    const deviceId = await deviceIdOf(phone);
+    await onPhone(phone, async (database) => {
+      const [{ id: groupId }] = await listGroups(database);
+      await shareGroup(database, { groupId, device: deviceId });
+      const note = { subject: TAYLORS_APPLE, signedInAtMs: T, taken };
+      await saveNote(deviceId, { provider: 'apple', ...note });
+      const answer = keepAnswersBack(question);
+      const asking = checkSignIn(database, deviceId);
+      await rests();
+      // As an import does of a file from when this phone had another device ID.
+      if (replaced) {
+        addSecureStoreEntry(`device-seed.${CASEYS_PHONE}`, 'a1'.repeat(32));
+        await database.run('UPDATE device_identity SET deviceId = ?', [
+          CASEYS_PHONE,
+        ]);
+      }
+      await answer();
+      await asking;
+      await rests();
+
+      expect(
+        received().some(({ path }) => path.startsWith(`/groups/${groupId}`)),
+      ).toBe(what.startsWith('syncs'));
+    });
+  },
+);
