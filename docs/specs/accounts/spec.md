@@ -1294,12 +1294,12 @@ WHEN the mobile app checks the proof of a sign-in for a shared ledger, the mobil
 
 #### Scenario: checked again
 
-- **WHEN** Casey's proof holds, an event is applied that gives Casey's unit the time 1794987120000, and the same proof is checked again
+- **WHEN** Casey's proof holds, an event of the old phone is applied that gives Casey's unit the time 1794987120000, and the same proof is checked again
 - **THEN** it fails
 
 #### Scenario: something changes while Apple is asked
 
-- **WHEN** Apple takes 3 seconds to answer, and meanwhile an event is applied that gives Casey's unit the time 1794987120000, or one after which Casey's old phone represents no one
+- **WHEN** Apple takes 3 seconds to answer, and meanwhile an event of the old phone is applied that gives Casey's unit the time 1794987120000, or one after which Casey's old phone represents no one
 - **THEN** each time the proof fails
 
 #### Scenario: Google, whatever the build says
@@ -1321,9 +1321,9 @@ IF the group is not a shared ledger on this phone, or a read-only copy there, or
 - **WHEN** Casey's proof is checked for a group that is not on this phone, or that is and is not shared; or Brisbane has become a read-only copy
 - **THEN** each time the proof fails, and Apple is not asked
 
-### Requirement: ACCOUNTS-73.1 An account that another phone wrote before the replaced phone had its place does not count
+### Requirement: ACCOUNTS-73.1 An account counts only when the replaced phone wrote it itself
 
-IF another phone than the replaced one wrote the member's account unit, as the device ID in the unit's stamp says, and that stamp is not later (sync's SYNC-1.1) than the stamp of the replaced phone's record in the roster, THEN the mobile app SHALL judge the proof as that of a member who has no account unit: it fails (ACCOUNTS-60.1). A phone that takes a member's place over (sharing's SHARING-323.1) or gets it by a move (SHARING-353.1) finds such a unit in the record, that of the phone before it, until it has written what its own sign-in says (sync's SYNC-588.1); and the place can have gone to somebody else. What the replaced phone wrote itself counts whatever its stamp, because a phone that created the group can write an account before the roster has a record of it.
+IF another phone than the replaced one wrote the member's account unit, as the device ID in the unit's stamp says, THEN the mobile app SHALL judge the proof as that of a member who has no account unit: it fails (ACCOUNTS-60.1), also when the unit's code and time are the right ones. A phone that takes a member's place over (sharing's SHARING-323.1) or gets it by a move (SHARING-353.1) finds the unit of the phone before it in the record until it has written what its own sign-in says (sync's SYNC-588.1), and the place can have gone to somebody else. When the unit was written plays no part: what the replaced phone wrote itself counts also when it is earlier than its own record in the roster, as in a group that it created.
 
 #### Scenario: a place that has gone to somebody else
 
@@ -1335,15 +1335,20 @@ IF another phone than the replaced one wrote the member's account unit, as the d
 - **WHEN** after that Dana's phone writes the account that Dana is signed in to there, with the `sub` `001234.d1d2d3d4d5d6d7d8d9d0e1e2e3e4e5e6.0634`; and two proofs are checked with Dana's phone as the replaced phone, Casey's, and one that has Dana's `sub` and is Casey's in every other way
 - **THEN** the first fails, and the second holds
 
+#### Scenario: written by another phone
+
+- **WHEN** Casey's account unit has the right code and the right time, but Blake's phone wrote it, an hour before the old phone's record in the roster was written; or an hour after that
+- **THEN** each time Casey's proof fails, and Apple is not asked
+
+#### Scenario: written by a second phone of the same member
+
+- **WHEN** the roster has a record of Dana's phone too that represents Casey, and that phone wrote Casey's account unit, with the right code and the right time; and two proofs are checked, Casey's, and one that has Dana's phone as the replaced phone and is Casey's in every other way
+- **THEN** the first fails, and Apple is not asked; and the second holds
+
 #### Scenario: written before the record in the roster
 
-- **WHEN** Casey's account unit has a stamp an hour earlier than that of the old phone's record in the roster, and the old phone wrote it, as in a group that it created; or Blake's phone wrote it
-- **THEN** Casey's proof holds; or fails
-
-#### Scenario: written in the same millisecond
-
-- **WHEN** Blake's phone wrote the old phone's record in the roster and Casey's account unit in the same millisecond, the unit with the greater counter; or with the same or the smaller one
-- **THEN** Casey's proof holds; or fails
+- **WHEN** the old phone wrote Casey's account unit an hour before its own record in the roster was written, as in a group that it created
+- **THEN** Casey's proof holds
 
 ### Requirement: ACCOUNTS-67.1 No provider is asked about a proof that fails without its keys
 

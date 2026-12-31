@@ -246,10 +246,12 @@ test.each<[string, (phone: ProofPhone) => Promise<ShownProof>]>([
       const nobody = '5d2c0e4f-8b1a-4c3d-9e7f-6a5b4c3d2e1f';
       await represents(phone, shown.replacedDeviceId, nobody);
       // Of this member only the account has arrived, and it is Casey's.
-      await accountIs(phone, nobody, {
-        code: CASEYS_APPLE_CODE,
-        signedInAtMs: SIGNED_IN,
-      });
+      await accountIs(
+        phone,
+        nobody,
+        { code: CASEYS_APPLE_CODE, signedInAtMs: SIGNED_IN },
+        { by: shown.replacedDeviceId },
+      );
       return shown;
     },
   ],
@@ -285,7 +287,7 @@ test.each<[string, (phone: ProofPhone) => Promise<ShownProof>]>([
   expect(requests()).toEqual([]);
 });
 
-// ACCOUNTS-73.1: an account that another phone left there
+// ACCOUNTS-73.1: which phone wrote the account
 
 test('[ACCOUNTS-73.1] for a phone that took a place over, a sign-in of the one before fails, and one of its own user holds once it has written its account', async () => {
   const phone = await taylorsPhone();
@@ -310,52 +312,52 @@ test('[ACCOUNTS-73.1] for a phone that took a place over, a sign-in of the one b
   expect(await answers(phone, danas)).toBe('holds');
 });
 
-/** The stamp of the old phone's record in the roster, which Blake's phone writes. */
-const RECORD = { ms: T + 3 * HOUR, counter: 1 };
+/** When Blake's phone writes the old phone's record in the roster. */
+const RECORD = T + 3 * HOUR;
 
 test.each([
   {
     answer: 'holds',
     name: 'the replaced phone itself wrote an hour before the roster had its record',
     by: OLD_PHONE,
-    at: { ms: RECORD.ms - HOUR },
+    ms: RECORD - HOUR,
   },
   {
     answer: 'fails',
     name: 'another phone wrote an hour before the roster had that record',
     by: BLAKES_PHONE,
-    at: { ms: RECORD.ms - HOUR },
-  },
-  {
-    answer: 'holds',
-    name: 'another phone wrote in the same millisecond as that record, and after it',
-    by: BLAKES_PHONE,
-    at: { ms: RECORD.ms, counter: 2 },
+    ms: RECORD - HOUR,
   },
   {
     answer: 'fails',
-    name: 'another phone wrote in the same millisecond as that record, and before it',
+    name: 'another phone wrote an hour after the roster had that record',
     by: BLAKES_PHONE,
-    at: { ms: RECORD.ms, counter: 0 },
-  },
-  {
-    answer: 'fails',
-    name: 'another phone wrote with the stamp of that record',
-    by: BLAKES_PHONE,
-    at: RECORD,
+    ms: RECORD + HOUR,
   },
 ])(
   '[ACCOUNTS-73.1] a proof $answer by an account that $name',
-  async ({ answer, by, at }) => {
+  async ({ answer, by, ms }) => {
     const phone = await taylorsPhone({ casey: 'never signed in' });
-    await represents(phone, OLD_PHONE, CASEY, { at: RECORD });
+    await represents(phone, OLD_PHONE, CASEY, { at: { ms: RECORD } });
     const account = { code: CASEYS_APPLE_CODE, signedInAtMs: SIGNED_IN };
-    await accountIs(phone, CASEY, account, { by, at });
+    await accountIs(phone, CASEY, account, { by, at: { ms } });
 
     expect(await answers(phone)).toBe(answer);
     expect(requests()).toHaveLength(answer === 'holds' ? 1 : 0);
   },
 );
+
+test('[ACCOUNTS-73.1] an account that a second phone of the same member wrote counts for that phone alone', async () => {
+  const phone = await taylorsPhone({ casey: 'never signed in' });
+  await represents(phone, DANAS_PHONE, CASEY);
+  const account = { code: CASEYS_APPLE_CODE, signedInAtMs: SIGNED_IN };
+  await accountIs(phone, CASEY, account, { by: DANAS_PHONE });
+
+  expect(await answers(phone)).toBe('fails');
+  expect(requests()).toEqual([]);
+  const forDanas = shownProof({}, { replacedDeviceId: DANAS_PHONE });
+  expect(await answers(phone, forDanas)).toBe('holds');
+});
 
 // ACCOUNTS-67.1: nobody is asked in vain
 

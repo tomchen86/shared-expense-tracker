@@ -391,13 +391,23 @@ export function applies(
   ]);
 }
 
-/** From now on the member's account unit is this one. */
+/**
+ * From now on the member's account unit is this one. The phone that the member has in
+ * Brisbane wrote it, unless `by` names another (ACCOUNTS-73.1).
+ */
 export const accountIs = (
   phone: ProofPhone,
   memberId: string,
   account: SyncAccount,
-  change?: Change,
-) => applies(phone, 'member', memberId, { account }, change);
+  change: Change = {},
+) =>
+  applies(
+    phone,
+    'member',
+    memberId,
+    { account },
+    { by: inBrisbane.find(({ id }) => id === memberId)?.phone, ...change },
+  );
 
 /** From now on a phone's record in the roster represents this member, or no one. */
 export const represents = (
@@ -443,8 +453,7 @@ export async function taylorsPhone({
   await sharesGroup(phone, BRISBANE);
   for (const { id, phone: deviceId } of inBrisbane)
     await represents(phone, deviceId, id);
-  if (casey !== 'never signed in')
-    await accountIs(phone, CASEY, casey, { by: OLD_PHONE });
+  if (casey !== 'never signed in') await accountIs(phone, CASEY, casey);
   return phone;
 }
 
