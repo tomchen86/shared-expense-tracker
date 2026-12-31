@@ -148,23 +148,26 @@ export function isReceivedRecord(
 }
 
 /** With no row here the merged record itself is the received result (including old backups
- * and records seeded at sharing). A row with NULL means nothing has been received yet. */
+ * and records seeded at sharing). A row with NULL means nothing has been received yet. One of
+ * an imported file can lack its creation stamp (BACKUP-48.5): the stored record's stands in. */
 export async function readReceived(
   tx: SqlExecutor,
   groupId: string,
   key: Pick<SyncRecord, 'type' | 'id'>,
 ) {
-  const [row] = await tx.all<{ state: string | null }>(
-    'SELECT state FROM sync_received WHERE groupId = ? AND type = ? AND id = ?',
+  const [row] = await tx.all<{ state: string | null; created: string }>(
+    `SELECT state, created FROM sync_received JOIN sync_records USING (groupId, type, id)
+     WHERE groupId = ? AND type = ? AND id = ?`,
     [groupId, key.type, key.id],
   );
-  if (row)
-    return {
-      state:
-        row.state === null
-          ? undefined
-          : (JSON.parse(row.state) as StoredRecord),
-    };
+  if (!row) return undefined;
+  if (row.state === null) return { state: undefined };
+  const state = JSON.parse(row.state) as StoredRecord;
+  return {
+    state: isReceivedRecord(state, key)
+      ? Object.assign({ created: JSON.parse(row.created) as SyncStamp }, state)
+      : state,
+  };
 }
 
 /** Once a local write has separated the two results, merge each delivery into both. */
