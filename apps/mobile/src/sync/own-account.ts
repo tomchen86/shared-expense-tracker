@@ -7,7 +7,11 @@ import {
 import { accountCode } from '@shared-expense/domain/crypto';
 import { readNote } from '../accounts/noted-sign-in';
 import type { Database, SqlExecutor } from '../storage';
-import { writeLocalChange, type SharedGroup } from './records';
+import {
+  SyncEventTooLargeError,
+  writeLocalChange,
+  type SharedGroup,
+} from './records';
 import { readRoster } from './roster';
 import { storedJson } from './stored-json';
 
@@ -75,7 +79,8 @@ async function ownMember(
  * Once a sync's first download has run to its end, before its upload: makes the account of
  * the phone's own member say what the phone's sign-in says, in one event (SYNC-588.1). An
  * account that another phone wrote counts for this one nowhere (ACCOUNTS-73.1), so the same
- * one is written once more; that nobody is signed in, whoever wrote it, is not. `guard`
+ * one is written once more; that nobody is signed in, whoever wrote it, is not. An event
+ * that is too large is not written, and the sync goes on without (SYNC-593.1). `guard`
  * throws inside the transaction when the sync may no longer write.
  */
 export async function sendOwnAccount(
@@ -84,14 +89,17 @@ export async function sendOwnAccount(
   guard: () => void,
 ): Promise<void> {
   const before = await readSyncing(database, groupId);
-  const account = before && (await signedInAs(before).catch(() => undefined));
-  // Undefined also when the secure store cannot say: the sync goes on without (SYNC-590.1).
+  if (!before) return;
+  // Undefined when the secure store cannot say: the sync goes on without (SYNC-590.1).
+  const account = await signedInAs(before).catch(() => undefined);
   if (account === undefined) return;
   await database.transaction(async (tx) => {
     guard();
-    // The user can have left the group while the note was read.
+    // While the note was read, the user can have left the group, and joined it again as
+    // another device, of which the note says nothing.
     const ledger = await readSyncing(tx, groupId);
-    const member = ledger && (await ownMember(tx, ledger));
+    if (ledger?.device !== before.device) return;
+    const member = await ownMember(tx, ledger);
     if (!member) return;
     const unit = storedJson(member.record, 'units', 'account') as
       { value: SyncAccount; stamp: SyncStamp } | undefined;
@@ -100,14 +108,20 @@ export async function sendOwnAccount(
       (account === null || unit?.stamp.device === ledger.device)
     )
       return;
-    await writeLocalChange(
-      tx,
-      ledger,
-      'member',
-      member.id,
-      { account },
-      undefined,
-      true,
-    );
+    try {
+      await writeLocalChange(
+        tx,
+        ledger,
+        'member',
+        member.id,
+        { account },
+        undefined,
+        true,
+      );
+    } catch (error) {
+      // What came with a snapshot or a file can name a device so long that no event based on
+      // it is small enough. Nothing was written then.
+      if (!(error instanceof SyncEventTooLargeError)) throw error;
+    }
   });
 }
