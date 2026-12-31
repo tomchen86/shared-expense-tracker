@@ -9,7 +9,6 @@ import {
   type ReactNode,
 } from 'react';
 import { Alert } from 'react-native';
-import { storedDeviceId } from '../sharing/device-identity';
 import type { Database } from '../storage';
 import type { LabelKey } from '../ui/i18n';
 import { message } from '../ui/i18n/provider';
@@ -59,7 +58,8 @@ export function AccountProvider({
   starts: number;
   children: ReactNode;
 }) {
-  const [signedIn, setSignedIn] = useState<boolean>();
+  /** The device ID whose sign-in is shown: null while it has none, undefined while nobody knows. */
+  const [shown, setShown] = useState<string | null>();
   const [busy, setBusy] = useState(false);
   const running = useRef(false);
   const looks = useRef(0);
@@ -70,7 +70,7 @@ export function AccountProvider({
   // What was read before the data was replaced can be another device ID's.
   useLayoutEffect(() => {
     looks.current += 1;
-    setSignedIn(undefined);
+    setShown(undefined);
   }, [starts]);
 
   /**
@@ -82,7 +82,7 @@ export function AccountProvider({
     const note = await readCurrentNote(database).catch(() => undefined);
     // A later look has read what is true now.
     if (mine === looks.current)
-      setSignedIn(note === null ? false : note?.taken);
+      setShown(note && (note.taken ? note.deviceId : null));
     return note;
   }, [database]);
 
@@ -125,7 +125,7 @@ export function AccountProvider({
 
   const value = useMemo(
     () => ({
-      signedIn,
+      signedIn: shown === undefined ? undefined : shown !== null,
       busy,
       look,
       open,
@@ -140,6 +140,8 @@ export function AccountProvider({
       },
       signOut: () => {
         const left = visit.current?.left;
+        // `shown` stays what it was at this tap, whatever an import or a look brings until the
+        // user has answered and the sign-out is sent (ACCOUNTS-48.1).
         Alert.alert(
           message('accounts.signOutTitle'),
           message('accounts.signOutNote'),
@@ -149,13 +151,9 @@ export function AccountProvider({
               text: message('accounts.signOut'),
               style: 'destructive',
               onPress: () => {
-                // Read now: while this waits, an import can bring another one (ACCOUNTS-48.1).
-                const deviceId = storedDeviceId(database);
-                // That it cannot be read is told once the wait is over.
-                deviceId.catch(() => undefined);
                 const confirmed = () =>
                   run(
-                    async () => signOut(database, await deviceId),
+                    () => signOut(database, shown),
                     left,
                     'accounts.signOutFailed',
                   );
@@ -167,7 +165,7 @@ export function AccountProvider({
         );
       },
     }),
-    [signedIn, busy, look, open, run, database],
+    [shown, busy, look, open, run, database],
   );
   return (
     <AccountContext.Provider value={value}>{children}</AccountContext.Provider>

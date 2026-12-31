@@ -239,12 +239,12 @@ export async function signIn(
 }
 
 /**
- * Signs `deviceId` out, at the API first (ACCOUNTS-44.1, ACCOUNTS-45.1), unless the phone has another
- * device ID by now, which may be signed in too (ACCOUNTS-48.1).
+ * Signs out `deviceId`, whose sign-in the page showed, at the API first (ACCOUNTS-44.1, ACCOUNTS-45.1),
+ * unless the phone has another device ID by now, which may be signed in too (ACCOUNTS-48.1).
  */
 export async function signOut(
   database: Database,
-  deviceId: string | null,
+  deviceId: string | null | undefined,
 ): Promise<Failure | undefined> {
   const note = await readCurrentNote(database);
   if (!note || note.deviceId !== deviceId) return undefined;
