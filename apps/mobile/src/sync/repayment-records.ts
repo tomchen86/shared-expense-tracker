@@ -16,6 +16,7 @@ import {
   CONFIRMED_EVENT_IDS,
   SyncEventTooLargeError,
   UNSENT_EVENTS,
+  isOnlyAnAccount,
   writeLocalChange,
   type SharedGroup,
 } from './records';
@@ -151,20 +152,23 @@ const sameStamp = (a: SyncStamp, b: SyncStamp) =>
 
 /**
  * How many of the unsent events of the read-only copy `groupId` are lost when a snapshot
- * replaces the copy (SHARING-226.5): all of them but those of a repayment that was never
- * sent, which the rejoin keeps whole and sends later (LEDGER-354.4). A repayment was never
- * sent while it is still stored, every unit of its record has the stamp of one of its unsent
- * events, the record was not there when the group became a shared ledger, nothing was ever
- * received for it, and no event of it waits for the page that confirms its upload.
+ * replaces the copy (SHARING-226.6): all of them but those that carry only a member's
+ * account, and those of a repayment that was never sent, which the rejoin keeps whole and
+ * sends later (LEDGER-354.4). A repayment was never sent while it is still stored, every
+ * unit of its record has the stamp of one of its unsent events, the record was not there
+ * when the group became a shared ledger, nothing was ever received for it, and no event of
+ * it waits for the page that confirms its upload.
  */
 export async function countUnsentLost(
   database: SqlExecutor,
   groupId: string,
 ): Promise<number> {
-  const unsent = await database.all<{ content: string }>(
-    `SELECT content FROM ${UNSENT_EVENTS} WHERE groupId = ?`,
-    [groupId],
-  );
+  const unsent = (
+    await database.all<{ content: string }>(
+      `SELECT content FROM ${UNSENT_EVENTS} WHERE groupId = ?`,
+      [groupId],
+    )
+  ).filter(({ content }) => !isOnlyAnAccount(content));
   // The repayments an event names that the API has while its page is still to come, each
   // event read as it was sent (storedJson), never by the statement.
   const uploaded = new Set(

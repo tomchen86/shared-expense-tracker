@@ -4,7 +4,7 @@ import { keepRepaymentPlaces } from '../ledger/repayments';
 import { deleteGroupKey, readGroupKeyEntry } from '../sharing/group-key';
 import type { Database, SqlExecutor, SqlValue } from '../storage';
 import { notifyApplied } from './apply';
-import { UNSENT_EVENTS } from './records';
+import { UNSENT_EVENTS, isOnlyAnAccount } from './records';
 import { storedJson } from './stored-json';
 
 // A shared ledger this phone no longer syncs (docs/specs/sync/spec.md, SYNC-300.1 to
@@ -36,22 +36,26 @@ export async function readOnlyCopyOf(
 ): Promise<ReadOnlyCopy | undefined> {
   const [copy] = await database.all<{
     reason: ReadOnlyCopyReason;
-    unsent: number;
     takenOver: number | null;
     transferred: number | null;
   }>(
-    `SELECT s.readOnly AS reason, s.takenOver, s.transferred,
-       (SELECT COUNT(*) FROM ${UNSENT_EVENTS} o WHERE o.groupId = s.groupId) AS unsent
-     FROM sync_groups s WHERE s.groupId = ? AND s.readOnly IS NOT NULL`,
+    `SELECT readOnly AS reason, takenOver, transferred
+     FROM sync_groups WHERE groupId = ? AND readOnly IS NOT NULL`,
     [groupId],
   );
   if (!copy) return undefined;
-  const { reason, unsent, takenOver, transferred } = copy;
+  const { reason, takenOver, transferred } = copy;
+  const events = await database.all<{ content: string }>(
+    `SELECT content FROM ${UNSENT_EVENTS} WHERE groupId = ?`,
+    [groupId],
+  );
   return {
     reason,
     // What it never sent: its unsent events, and each expense whose way was never sent
-    // (GROUPS-155.6, SYNC-437.3), which a copy that does not sync never sends either.
-    unsent: unsent + (await listUnsentWays(database, groupId)).length,
+    // (GROUPS-155.7, SYNC-437.3), which a copy that does not sync never sends either.
+    unsent:
+      events.filter(({ content }) => !isOnlyAnAccount(content)).length +
+      (await listUnsentWays(database, groupId)).length,
     ...(takenOver === 1 && { takenOver: true }),
     ...(transferred === 1 && { transferred: true }),
   };

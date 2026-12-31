@@ -9,6 +9,7 @@ import {
   isLocalDate,
   isStamp,
   isSyncId,
+  isSyncUnitValue,
   isSyncUuid,
   MAX_SYNC_PLAINTEXT_BYTES,
   syncUnitIds,
@@ -37,6 +38,7 @@ import { openDatabaseFile } from '../storage/expo-files';
 import { deleteGroupKeys } from '../sync/read-only-copy';
 import {
   UNSENT_EVENTS,
+  isOnlyAnAccount,
   latestStamp,
   saveLatestStamp,
   stampRoom,
@@ -51,7 +53,7 @@ import {
 import { readCategoryIdentities, validCategoryName } from './category-names';
 import { CREATE_EXPORT_TABLE, EXPORT_TABLE } from './export';
 
-/** What the confirmation says about an export file (BACKUP-11.4). */
+/** What the confirmation says about an export file (BACKUP-11.5). */
 export interface ExportFileSummary {
   exportedAt: Date;
   /** Archived groups too. */
@@ -65,9 +67,9 @@ export interface ExportFileSummary {
   memberOf: string[];
   /**
    * How many changes of the phone's shared groups an import of the file would lose: the
-   * unsent events of the shared ledgers this phone is in that the file does not hold, and
-   * the repayments a shared ledger or a read-only copy does not have whole that the file
-   * does not hold as they are stored.
+   * unsent events of the shared ledgers this phone is in that the file does not hold,
+   * without those that carry only a member's account, and the repayments a shared ledger or
+   * a read-only copy does not have whole that the file does not hold as they are stored.
    */
   unsentLost: number;
   /**
@@ -647,13 +649,13 @@ const found = (values: unknown[]) =>
  * gives and as one of the type its JSON gives, both, of which the member ID and the user ID
  * a roster entry represents are UUIDs too. Its texts, those a person typed that its units'
  * values hold, read both ways alike: none holds a character SYNC-468.1 refuses, and a
- * category's icon that is a text is one SYNC-469.1 takes (BACKUP-56.2). Its stamps,
- * each one SYNC-4.5 takes: every unit's, its deletion's, and `created`, its creation's,
- * which a received result holds; the one kept beside a record is a text of its own, which
- * `isStoredStamp` judges, and is undefined here. What is no record of the
- * app's holds none from where it differs, and no rule here is about it: an ID or a stamp
- * that is absent and a value that is no text are not judged, and a unit that cannot be read
- * leaves the others.
+ * category's icon that is a text is one SYNC-469.1 takes (BACKUP-56.2). A member's account,
+ * read both ways too: one SYNC-585.1 takes (BACKUP-134.1). Its stamps, each one SYNC-4.5
+ * takes: every unit's, its deletion's, and `created`, its creation's, which a received
+ * result holds; the one kept beside a record is a text of its own, which `isStoredStamp`
+ * judges, and is undefined here. What is no record of the app's holds none from where it
+ * differs, and no rule here is about it: an ID or a stamp that is absent and a value that is
+ * no text are not judged, and a unit that cannot be read leaves the others.
  */
 function syncs(
   type: string,
@@ -668,6 +670,7 @@ function syncs(
   const ids: unknown[] = [];
   const uuids: unknown[] = [];
   let texts = true;
+  let accounts = true;
   try {
     const { units, ...own } = record as {
       id?: unknown;
@@ -682,6 +685,8 @@ function syncs(
         for (const held of syncUnitIds(of, name, unit?.value)) ids.push(held);
         uuids.push(...syncUnitUuids(of, name, unit?.value));
         texts &&= hasSyncTexts(of, name, unit?.value);
+        if (of === 'member' && name === 'account')
+          accounts &&= isSyncUnitValue(of, name, unit?.value);
       }
     }
   } catch {
@@ -697,6 +702,7 @@ function syncs(
     found(ids).every((held) => isSyncId(held)) &&
     found(uuids).every((held) => isSyncUuid(held)) &&
     texts &&
+    accounts &&
     found(recordStamps(record, created)).every((stamp) => isStamp(stamp))
   );
 }
@@ -767,11 +773,12 @@ async function ledgersToLeave(
  * which of them the file does not hold as this phone's shared ledger, and how many of
  * their unsent events it does not hold either. A read-only copy is not one the phone is in,
  * and none of its unsent events counts: it could not send them, and a rejoin drops them.
- * What a rejoin keeps of a copy does count (BACKUP-11.4): each repayment its group does not
- * have whole, once, however many unsent events point at it. In a shared ledger the phone is
- * in, such a repayment counts when no unsent event points at it, as one a build from before
- * repayments synced left: with one, its events are counted already. A repayment the file
- * holds as the phone stores it comes back with the import, and is not counted.
+ * Nor does one that carries only a member's account, in any ledger. What a rejoin keeps of a
+ * copy does count (BACKUP-11.5): each repayment its group does not have whole, once, however
+ * many unsent events point at it. In a shared ledger the phone is in, such a repayment counts
+ * when no unsent event points at it, as one a build from before repayments synced left: with
+ * one, its events are counted already. A repayment the file holds as the phone stores it
+ * comes back with the import, and is not counted.
  */
 async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
   const memberOf = await ledgersToLeave(database, file, 'main');
@@ -780,9 +787,9 @@ async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
       ({ id }) => id,
     ),
   );
-  const unsent = await database.all<{ id: string }>(
-    `SELECT o.id FROM ${UNSENT_EVENTS} o JOIN sync_groups s ON s.groupId = o.groupId
-     WHERE s.readOnly IS NULL`,
+  const unsent = await database.all<{ id: string; content: string }>(
+    `SELECT o.id, o.content FROM ${UNSENT_EVENTS} o
+     JOIN sync_groups s ON s.groupId = o.groupId WHERE s.readOnly IS NULL`,
   );
   const filedRepayments = new Set(
     (
@@ -795,7 +802,9 @@ async function sharedLedgersAtStake(database: Database, file: SqlExecutor) {
     ({ inCopy, waiting, stored }) =>
       (inCopy || !waiting) && !filedRepayments.has(stored),
   );
-  const lostEvents = unsent.filter(({ id }) => !kept.has(id)).length;
+  const lostEvents = unsent.filter(
+    ({ id, content }) => !kept.has(id) && !isOnlyAnAccount(content),
+  ).length;
   return {
     memberOf,
     unsentLost: lostEvents + repayments.length,
@@ -980,7 +989,7 @@ export async function readExportFile(
     check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
     // (BACKUP-48.5, BACKUP-55.1), a category's icon and a store's short address among the
-    // texts (BACKUP-56.2, BACKUP-105.1).
+    // texts (BACKUP-56.2, BACKUP-105.1), nor an account that none may hold (BACKUP-134.1).
     const records = await file.all<{
       groupId: string;
       type: string;

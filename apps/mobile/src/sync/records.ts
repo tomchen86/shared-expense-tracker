@@ -343,6 +343,15 @@ export async function readUnsentRecords(
     named.has(JSON.stringify([groupId, id]));
 }
 
+/**
+ * Whether an event, its content as it is stored, carries only a member's account. A sync
+ * wrote it and not the user, so it is no change of theirs that waits, is lost or was not
+ * applied: the next sync that can writes what is still needed (SYNC-588.1).
+ */
+export const isOnlyAnAccount = (content: string) =>
+  storedJson(content, 'type') === 'member' &&
+  Object.keys(Object(storedJson(content, 'units'))).join() === 'account';
+
 /** Put retained uploads ahead of the ledger's unsent events in their original write order (SYNC-161.1). */
 export async function requeueConfirmedEvents(tx: SqlExecutor, groupId: string) {
   await tx.run(
