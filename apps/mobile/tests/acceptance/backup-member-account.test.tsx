@@ -259,7 +259,7 @@ test.each<[string, unknown]>([
     { code: CODE, signedInAtMs: 9_007_199_254_740_992 },
   ],
 ])(
-  '[BACKUP-134.1] writes nothing and says the file cannot be used for a member’s record whose account is %s',
+  '[BACKUP-134.2] writes nothing and says the file cannot be used for a member’s record whose account is %s',
   async (_what, account) => {
     const file = edited(await ledgerFile(), caseysAccount(account));
     expect(accountsIn(file)).toEqual([['member', 'member', account]]);
@@ -268,7 +268,77 @@ test.each<[string, unknown]>([
   },
 );
 
-test('[BACKUP-134.1] writes nothing and says the file cannot be used for such an account in the received result beside a record', async () => {
+/** SQL that takes `part`, the value or the stamp, out of the account in Casey's record. */
+const withoutIts = (part: 'value' | 'stamp') =>
+  `UPDATE sync_records SET record = json_remove(record, '$.units.account.${part}')
+   WHERE ${CASEYS}`;
+
+const RIGHT = { code: CODE, signedInAtMs: SIGNED_IN };
+
+test.each<[string, string, unknown]>([
+  [
+    'has no value',
+    `${caseysAccount(RIGHT)}; ${withoutIts('value')}`,
+    { stamp: expect.objectContaining({ device: PHONE }) as unknown },
+  ],
+  [
+    'has no stamp',
+    `${caseysAccount(RIGHT)}; ${withoutIts('stamp')}`,
+    { value: RIGHT },
+  ],
+  [
+    'is null and has no stamp',
+    `${caseysAccount(null)}; ${withoutIts('stamp')}`,
+    { value: null },
+  ],
+  [
+    'has a stamp of the device “phone a”',
+    `${caseysAccount(RIGHT)}; UPDATE sync_records
+     SET record = json_set(record, '$.units.account.stamp.device', 'phone a')
+     WHERE ${CASEYS}`,
+    {
+      value: RIGHT,
+      stamp: expect.objectContaining({ device: 'phone a' }) as unknown,
+    },
+  ],
+  [
+    'is a unit that is null',
+    `UPDATE sync_records SET record = json_set(record, '$.units.account', json('null'))
+     WHERE ${CASEYS}`,
+    null,
+  ],
+])(
+  '[BACKUP-134.2] writes nothing and says the file cannot be used for a member’s record whose account %s',
+  async (_what, edit, unit) => {
+    const file = edited(await ledgerFile(), edit);
+    const [{ record }] = rowsIn(
+      file,
+      `SELECT record FROM sync_records WHERE ${CASEYS}`,
+    );
+    expect((JSON.parse(record) as Told).units.account).toEqual(unit);
+
+    await expectCannotUse(file);
+  },
+);
+
+test('[BACKUP-134.2] writes nothing and says the file cannot be used for an account without a stamp in the received result beside a record', async () => {
+  const file = edited(
+    await ledgerFile(),
+    `${caseysAccount(RIGHT)}; ${receivedAccount(RIGHT)}; UPDATE sync_received
+     SET state = json_remove(state, '$.record.units.account.stamp') WHERE ${CASEYS}`,
+  );
+  const [{ state }] = rowsIn(
+    file,
+    `SELECT state FROM sync_received WHERE ${CASEYS}`,
+  );
+  expect((JSON.parse(state) as { record: Told }).record.units.account).toEqual({
+    value: RIGHT,
+  });
+
+  await expectCannotUse(file);
+});
+
+test('[BACKUP-134.2] writes nothing and says the file cannot be used for such an account in the received result beside a record', async () => {
   const good = { code: CODE, signedInAtMs: SIGNED_IN };
   const file = edited(
     await ledgerFile(),
@@ -286,7 +356,7 @@ test('[BACKUP-134.1] writes nothing and says the file cannot be used for such an
   await expectCannotUse(file);
 });
 
-test('[BACKUP-134.1] writes nothing and says the file cannot be used for such an account in a record a read-only copy stores', async () => {
+test('[BACKUP-134.2] writes nothing and says the file cannot be used for such an account in a record a read-only copy stores', async () => {
   const file = edited(await ledgerFile({ copy: true }), caseysAccount({}));
   expect(accountsIn(file)).toEqual([['member', 'member', {}]]);
   expect(rowsIn(file, 'SELECT readOnly FROM sync_groups')).toEqual([
@@ -300,7 +370,7 @@ test.each([
   ['that no member matches', 'member'],
   ['whose row says category and whose JSON is a member’s', 'category'],
 ])(
-  '[BACKUP-134.1] writes nothing and says the file cannot be used for such an account in a record %s',
+  '[BACKUP-134.2] writes nothing and says the file cannot be used for such an account in a record %s',
   async (_which, type) => {
     const file = edited(await ledgerFile(), extraRecord({}, type));
     expect(accountsIn(file)).toEqual([[type, 'member', {}]]);
@@ -312,7 +382,7 @@ test.each([
 const SAID_AS_CATEGORY = `UPDATE sync_records
   SET record = json_set(record, '$.type', 'category') WHERE ${CASEYS}`;
 
-test('[BACKUP-134.1] writes nothing and says the file cannot be used for such an account in a member’s record whose JSON says category', async () => {
+test('[BACKUP-134.2] writes nothing and says the file cannot be used for such an account in a member’s record whose JSON says category', async () => {
   const file = edited(
     await ledgerFile(),
     `${caseysAccount({})}; ${SAID_AS_CATEGORY}`,
@@ -335,7 +405,7 @@ test.each<[string, (account: unknown) => string, [string, string]]>([
     ['member', 'category'],
   ],
 ])(
-  '[BACKUP-134.1] asks to replace for a file with a record %s, whose account follows the rules',
+  '[BACKUP-134.2] asks to replace for a file with a record %s, whose account follows the rules',
   async (_which, edit, kinds) => {
     const account = { code: CODE, signedInAtMs: SIGNED_IN };
     const file = edited(await ledgerFile(), edit(account));
@@ -353,7 +423,7 @@ test.each<[string, unknown]>([
   ],
   ['null, of a member who has signed out', null],
 ])(
-  '[BACKUP-134.1] asks to replace for a file whose member’s record has an account with %s',
+  '[BACKUP-134.2] asks to replace for a file whose member’s record has an account with %s',
   async (_what, account) => {
     const file = edited(await ledgerFile(), caseysAccount(account));
     expect(accountsIn(file)).toEqual([['member', 'member', account]]);
@@ -369,7 +439,7 @@ test.each<[string, unknown]>([
   ],
   ['null for one who has signed out', null],
 ])(
-  '[BACKUP-134.1] asks to replace for a file with an event waiting to upload that carries nothing but %s',
+  '[BACKUP-134.2] asks to replace for a file with an event waiting to upload that carries nothing but %s',
   async (_what, account) => {
     const file = edited(
       await ledgerFile(),
