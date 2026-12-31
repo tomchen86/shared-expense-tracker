@@ -11,7 +11,9 @@ import {
   isSyncId,
   isSyncUnitValue,
   isSyncUuid,
+  isWholeSyncRecord,
   MAX_SYNC_PLAINTEXT_BYTES,
+  syncRecordValues,
   syncUnitIds,
   syncUnitUuids,
   utf8Text,
@@ -506,7 +508,10 @@ const OWN_MONEY = `
   SELECT 'repayment', ownMoney FROM repayments WHERE ownMoney IS NOT NULL`;
 
 /** What the shared ledgers' and read-only copies' records hold, with each ID column `inHex`. */
-const STORED_RECORDS = `SELECT groupId, type, ${inHex('id')} AS id, record FROM sync_records`;
+const STORED_RECORDS = `
+  SELECT groupId, type, ${inHex('id')} AS id, record,
+    type = 'member' AND (groupId, id) IN (SELECT groupId, id FROM group_members) AS shown
+  FROM sync_records`;
 
 /**
  * Every stamp kept as a text of its own. The creation stamp beside a record (BACKUP-48.5)
@@ -650,7 +655,7 @@ const found = (values: unknown[]) =>
  * a roster entry represents are UUIDs too. Its texts, those a person typed that its units'
  * values hold, read both ways alike: none holds a character SYNC-468.1 refuses, and a
  * category's icon that is a text is one SYNC-469.1 takes (BACKUP-56.2). A member's account,
- * read both ways too: one SYNC-585.1 takes (BACKUP-134.1). Its stamps, each one SYNC-4.5
+ * read both ways too: one SYNC-585.1 takes, with its stamp (BACKUP-134.2). Its stamps, each one SYNC-4.5
  * takes: every unit's, its deletion's, and `created`, its creation's, which a received
  * result holds; the one kept beside a record is a text of its own, which `isStoredStamp`
  * judges, and is undefined here. What is no record of the app's holds none from where it
@@ -675,7 +680,7 @@ function syncs(
     const { units, ...own } = record as {
       id?: unknown;
       type?: unknown;
-      units: Record<string, { value?: unknown } | null>;
+      units: Record<string, { value?: unknown; stamp?: unknown } | null>;
     };
     written.push(own.id);
     types.push(own.type);
@@ -686,7 +691,8 @@ function syncs(
         uuids.push(...syncUnitUuids(of, name, unit?.value));
         texts &&= hasSyncTexts(of, name, unit?.value);
         if (of === 'member' && name === 'account')
-          accounts &&= isSyncUnitValue(of, name, unit?.value);
+          accounts &&=
+            isSyncUnitValue(of, name, unit?.value) && isStamp(unit?.stamp);
       }
     }
   } catch {
@@ -704,6 +710,22 @@ function syncs(
     texts &&
     accounts &&
     found(recordStamps(record, created)).every((stamp) => isStamp(stamp))
+  );
+}
+
+/**
+ * Whether the stored content of a member's record or of a roster record, the kind and the ID
+ * as its row gives them, the ID `inHex`, is that record as a snapshot may hold it
+ * (BACKUP-135.1). One that a group of the file shows as its member also has what the app
+ * shows no member without. A record of another kind is not judged here.
+ */
+function isWhole(type: string, id: string, record: unknown, shown = 0) {
+  if (type !== 'member' && type !== 'device') return true;
+  return (
+    isWholeSyncRecord(record) &&
+    record.type === type &&
+    record.id === idOf(id) &&
+    (!shown || syncRecordValues(record) !== undefined)
   );
 }
 
@@ -989,18 +1011,21 @@ export async function readExportFile(
     check(!notes.some(({ text }) => CONTROL_IN_NOTE_IN_HEX.test(text)));
     // Nor does a phone store, for a record, an ID, a text or a stamp that none may hold
     // (BACKUP-48.5, BACKUP-55.1), a category's icon and a store's short address among the
-    // texts (BACKUP-56.2, BACKUP-105.1), nor an account that none may hold (BACKUP-134.1).
+    // texts (BACKUP-56.2, BACKUP-105.1), nor an account that none may hold (BACKUP-134.2),
+    // nor a part of what a sync reads of the members and the roster (BACKUP-135.1).
     const records = await file.all<{
       groupId: string;
       type: string;
       id: string;
       record: string;
+      shown: number;
     }>(STORED_RECORDS);
     check(
-      records.every(({ groupId, type, id, record }) => {
+      records.every(({ groupId, type, id, record, shown }) => {
         const content = storedJson(record);
         return (
           syncs(type, id, content, undefined, reserved.get(groupId)) &&
+          isWhole(type, id, content, shown) &&
           !recordStamps(content, undefined).some(ahead)
         );
       }),
@@ -1029,7 +1054,9 @@ export async function readExportFile(
             result?.record,
             result?.created,
             reserved.get(groupId),
-          ) && !recordStamps(result?.record, result?.created).some(ahead)
+          ) &&
+          isWhole(type, id, result?.record) &&
+          !recordStamps(result?.record, result?.created).some(ahead)
         );
       }),
     );
