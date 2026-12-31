@@ -1,6 +1,10 @@
 import { fireEvent } from '@testing-library/react-native';
 import { saveNote } from '../../src/accounts/noted-sign-in';
-import { checkSignIn, signIn } from '../../src/accounts/sign-in';
+import {
+  checkSignIn,
+  signIn,
+  signOut as signOutPhone,
+} from '../../src/accounts/sign-in';
 import { listGroups } from '../../src/groups';
 import { inDeviceTurn } from '../../src/sharing/api-request';
 import { shareGroup } from '../../src/sync';
@@ -90,12 +94,23 @@ jest.mock('expo-localization', () => {
   };
 });
 
+// What a delete from the secure store waits for: nothing, but for the test that holds one.
+let mockDeletesHeld: Promise<void> | undefined;
+
 jest.mock(
   'expo-secure-store',
-  () =>
-    jest.requireActual<typeof import('../acceptance/sharing-app')>(
-      '../acceptance/sharing-app',
-    ).secureStore,
+  () => {
+    const { secureStore } = jest.requireActual<
+      typeof import('../acceptance/sharing-app')
+    >('../acceptance/sharing-app');
+    return {
+      ...secureStore,
+      deleteItemAsync: async (key: string, options?: object) => {
+        await mockDeletesHeld;
+        return secureStore.deleteItemAsync(key, options);
+      },
+    };
+  },
   { virtual: true },
 );
 
@@ -307,3 +322,28 @@ test.each([
     });
   },
 );
+
+test('a sign-out syncs the shared ledger only once the noted sign-in is deleted', async () => {
+  const phone = await taylorsPhone();
+  const deviceId = await deviceIdOf(phone);
+  await onPhone(phone, async (database) => {
+    const [{ id: groupId }] = await listGroups(database);
+    await shareGroup(database, { groupId, device: deviceId });
+    const note = { subject: TAYLORS_APPLE, signedInAtMs: T, taken: true };
+    await saveNote(deviceId, { provider: 'apple', ...note });
+    const synced = () =>
+      received().some(({ path }) => path.startsWith(`/groups/${groupId}`));
+    let secureStoreDeletes = () => {};
+    mockDeletesHeld = new Promise((resolve) => (secureStoreDeletes = resolve));
+
+    const signingOut = signOutPhone(database, deviceId);
+    await rests();
+    expect(received().map(({ method }) => method)).toContain('DELETE');
+    expect(synced()).toBe(false);
+
+    secureStoreDeletes();
+    await signingOut;
+    await rests();
+    expect(synced()).toBe(true);
+  });
+});
