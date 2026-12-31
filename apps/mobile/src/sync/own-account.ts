@@ -8,8 +8,8 @@ import { accountCode } from '@shared-expense/domain/crypto';
 import { readNote } from '../accounts/noted-sign-in';
 import type { Database, SqlExecutor } from '../storage';
 import {
-  SyncEventTooLargeError,
   writeLocalChange,
+  writesUnlessTooLarge,
   type SharedGroup,
 } from './records';
 import { readRoster } from './roster';
@@ -108,8 +108,10 @@ export async function sendOwnAccount(
       (account === null || unit?.stamp.device === ledger.device)
     )
       return;
-    try {
-      await writeLocalChange(
+    // What came with a snapshot or a file can name a device so long that no event based on it
+    // is small enough.
+    await writesUnlessTooLarge(() =>
+      writeLocalChange(
         tx,
         ledger,
         'member',
@@ -117,11 +119,7 @@ export async function sendOwnAccount(
         { account },
         undefined,
         true,
-      );
-    } catch (error) {
-      // What came with a snapshot or a file can name a device so long that no event based on
-      // it is small enough. Nothing was written then.
-      if (!(error instanceof SyncEventTooLargeError)) throw error;
-    }
+      ),
+    );
   });
 }

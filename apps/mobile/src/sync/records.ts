@@ -28,6 +28,19 @@ export interface SharedGroup {
 
 export class SyncEventTooLargeError extends Error {}
 
+/** Whether `write` wrote its event: not when that is too large, and then it wrote nothing. */
+export async function writesUnlessTooLarge(
+  write: () => Promise<unknown>,
+): Promise<boolean> {
+  try {
+    await write();
+    return true;
+  } catch (error) {
+    if (error instanceof SyncEventTooLargeError) return false;
+    throw error;
+  }
+}
+
 export async function sharedGroup(
   tx: SqlExecutor,
   groupId: string,
@@ -160,14 +173,16 @@ export async function readReceived(
      WHERE groupId = ? AND type = ? AND id = ?`,
     [groupId, key.type, key.id],
   );
-  if (!row) return undefined;
-  if (row.state === null) return { state: undefined };
-  const state = JSON.parse(row.state) as StoredRecord;
-  return {
-    state: isReceivedRecord(state, key)
-      ? Object.assign({ created: JSON.parse(row.created) as SyncStamp }, state)
-      : state,
-  };
+  if (row)
+    return {
+      state:
+        row.state === null
+          ? undefined
+          : Object.assign(
+              { created: JSON.parse(row.created) as SyncStamp },
+              JSON.parse(row.state) as StoredRecord,
+            ),
+    };
 }
 
 /** Once a local write has separated the two results, merge each delivery into both. */

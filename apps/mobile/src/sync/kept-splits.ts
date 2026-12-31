@@ -1,8 +1,8 @@
 import { listUnsentWays } from '../ledger/expenses';
 import type { SqlExecutor } from '../storage';
 import {
-  SyncEventTooLargeError,
   writeLocalChange,
+  writesUnlessTooLarge,
   type SharedGroup,
 } from './records';
 
@@ -21,13 +21,12 @@ export async function sendKeptSplits(
 ): Promise<boolean> {
   let wrote = false;
   for (const { id, money } of await listUnsentWays(tx, group.groupId)) {
-    try {
-      await writeLocalChange(tx, group, 'expense', id, { money });
-    } catch (error) {
-      if (error instanceof SyncEventTooLargeError) continue;
-      throw error;
-    }
-    wrote = true;
+    if (
+      await writesUnlessTooLarge(() =>
+        writeLocalChange(tx, group, 'expense', id, { money }),
+      )
+    )
+      wrote = true;
   }
   return wrote;
 }
