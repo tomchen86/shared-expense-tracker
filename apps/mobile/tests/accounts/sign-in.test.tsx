@@ -7,7 +7,9 @@ import {
 } from '../../src/accounts/sign-in';
 import { listGroups } from '../../src/groups';
 import { inDeviceTurn } from '../../src/sharing/api-request';
+import type { Database } from '../../src/storage';
 import { shareGroup } from '../../src/sync';
+import { subscribeToSyncEnds } from '../../src/sync/loop';
 import { countLocalDataReplacement } from '../../src/sync/replacements';
 import {
   CASEYS_PHONE,
@@ -17,6 +19,7 @@ import {
   T,
   TAYLORS_APPLE,
   WENT_WRONG,
+  accountIs,
   askToSignOut,
   askedFromNow,
   caseysFile,
@@ -59,7 +62,7 @@ import { tapTab } from '../acceptance/shell-tabs-app';
 // Signing in with Apple beyond the acceptance tests of docs/specs/accounts/spec.md: what is left
 // of a sign-in once the API has answered, when the secure store fails just then, a sign-out that is
 // confirmed while the page asks, a token written another way, local data that is replaced meanwhile,
-// and which answers of the API start no sync. The app, Apple and the API are those of
+// which answers of the API start a sync, and that what a sync goes by is noted before it. The app, Apple and the API are those of
 // accounts-sign-in.test.tsx.
 
 jest.mock('../../src/storage/expo', () => ({
@@ -94,8 +97,9 @@ jest.mock('expo-localization', () => {
   };
 });
 
-// What a delete from the secure store waits for: nothing, but for the test that holds one.
-let mockDeletesHeld: Promise<void> | undefined;
+// What the secure store waits for before it notes that the API took a sign-in, and before it deletes
+// a note: nothing, but for the test that holds these.
+let mockNotesHeld: Promise<void> | undefined;
 
 jest.mock(
   'expo-secure-store',
@@ -105,8 +109,12 @@ jest.mock(
     >('../acceptance/sharing-app');
     return {
       ...secureStore,
+      setItemAsync: async (key: string, value: string, options?: object) => {
+        if (value.includes('"taken":true')) await mockNotesHeld;
+        return secureStore.setItemAsync(key, value, options);
+      },
       deleteItemAsync: async (key: string, options?: object) => {
-        await mockDeletesHeld;
+        await mockNotesHeld;
         return secureStore.deleteItemAsync(key, options);
       },
     };
@@ -323,27 +331,92 @@ test.each([
   },
 );
 
-test('a sign-out syncs the shared ledger only once the noted sign-in is deleted', async () => {
-  const phone = await taylorsPhone();
-  const deviceId = await deviceIdOf(phone);
-  await onPhone(phone, async (database) => {
-    const [{ id: groupId }] = await listGroups(database);
-    await shareGroup(database, { groupId, device: deviceId });
-    const note = { subject: TAYLORS_APPLE, signedInAtMs: T, taken: true };
-    await saveNote(deviceId, { provider: 'apple', ...note });
-    const synced = () =>
-      received().some(({ path }) => path.startsWith(`/groups/${groupId}`));
-    let secureStoreDeletes = () => {};
-    mockDeletesHeld = new Promise((resolve) => (secureStoreDeletes = resolve));
+test.each<{
+  what: string;
+  /** What is noted before: a sign-in, and whether the API took it. */
+  noted?: { taken: boolean };
+  /** Whether the API has that sign-in. */
+  known?: boolean;
+  does: (database: Database, deviceId: string) => Promise<unknown>;
+  answered: string;
+}>([
+  {
+    what: 'a sign-in',
+    does: (database) =>
+      signIn(database, { left: new AbortController().signal }),
+    answered: 'PUT',
+  },
+  {
+    what: 'the answer that the API took a sign-in',
+    noted: { taken: false },
+    known: true,
+    does: checkSignIn,
+    answered: 'GET',
+  },
+  {
+    what: 'the answer that the API has it no more',
+    noted: { taken: true },
+    does: checkSignIn,
+    answered: 'GET',
+  },
+  {
+    what: 'a sign-out',
+    noted: { taken: true },
+    known: true,
+    does: signOutPhone,
+    answered: 'DELETE',
+  },
+])(
+  '$what syncs the shared ledger once, and only when the phone has noted it',
+  async ({ noted, known, does, answered }) => {
+    const phone = await taylorsPhone();
+    const deviceId = await deviceIdOf(phone);
+    await onPhone(phone, async (database) => {
+      const [{ id: groupId }] = await listGroups(database);
+      await shareGroup(database, { groupId, device: deviceId });
+      const note = { subject: TAYLORS_APPLE, signedInAtMs: T };
+      if (noted)
+        await saveNote(deviceId, { provider: 'apple', ...note, ...noted });
+      if (known) accountIs(deviceId, note);
+      let synced = 0;
+      const stop = subscribeToSyncEnds(database, () => (synced += 1));
+      let secureStoreGoesOn = () => {};
+      mockNotesHeld = new Promise((resolve) => (secureStoreGoesOn = resolve));
 
-    const signingOut = signOutPhone(database, deviceId);
-    await rests();
-    expect(received().map(({ method }) => method)).toContain('DELETE');
-    expect(synced()).toBe(false);
+      const doing = does(database, deviceId);
+      await rests();
+      expect(received().map(({ method }) => method)).toContain(answered);
+      expect(
+        received().some(({ path }) => path.startsWith(`/groups/${groupId}`)),
+      ).toBe(false);
 
-    secureStoreDeletes();
-    await signingOut;
-    await rests();
-    expect(synced()).toBe(true);
-  });
+      secureStoreGoesOn();
+      await doing;
+      await rests();
+      expect(synced).toBe(1);
+      stop();
+    });
+  },
+);
+
+test('a sign-out sends nothing when the API says, while the alert is open, that nobody is signed in', async () => {
+  const { deviceId } = await signedIn();
+  const answer = keepAnswersBack(question);
+  const secureStoreAnswers = holdSecureStoreReads();
+  await openPage();
+  await askToSignOut();
+  accountIs(deviceId, null);
+  const asked = askedFromNow();
+  secureStoreAnswers();
+  await rests();
+  await answer();
+  await rests();
+  expect(pageShows()).toBe('out');
+
+  await pressAlertButton(SIGN_OUT);
+  await rests();
+
+  expect(asked()).toEqual(['GET']);
+  expect(pageShows()).toBe('out');
+  expect(alertsShown()).toHaveLength(1);
 });
